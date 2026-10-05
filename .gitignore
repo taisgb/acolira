@@ -20,3 +20,4 @@ docs/
 .next-*/
 /apps/mobile/expo-env.d.ts
 docs/
+mobile/
