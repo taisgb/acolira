@@ -1,0 +1,16 @@
+DROP FUNCTION auth_api.change_password(text,text);
+DROP FUNCTION auth_api.revoke_sessions(uuid);
+DROP FUNCTION auth_api.rotate_refresh(text,text);
+DROP FUNCTION auth_api.create_session(uuid,text,uuid,text,timestamptz);
+DROP FUNCTION auth_api.login_failure(text);
+DROP FUNCTION auth_api.lookup_credentials(text);
+DROP FUNCTION auth_api.register_user(uuid,text,text,text,text);
+DROP TRIGGER invalidate_sessions_after_identity_change ON app.users;
+DROP FUNCTION auth_private.invalidate_sessions_on_identity_change();
+DROP TABLE app.audit_logs;
+DROP TABLE auth_private.refresh_tokens;
+DROP TABLE app.sessions;
+DROP TABLE auth_private.credentials;
+DROP TABLE app.users;
+DROP SCHEMA auth_api;
+DROP SCHEMA auth_private;

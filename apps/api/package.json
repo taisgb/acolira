@@ -1,0 +1,51 @@
+{
+  "name": "@acolira/api",
+  "private": true,
+  "version": "0.24.0",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm build && node --env-file=../../.env dist/src/server.js",
+    "start": "node dist/src/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run test/unit",
+    "test:integration": "vitest run test/integration --no-file-parallelism",
+    "db:migrate": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/migrate.js up",
+    "db:rollback": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/migrate.js down",
+    "openapi": "pnpm build && node dist/scripts/openapi.js",
+    "db:seed": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/seed.js",
+    "admin:provision": "node --env-file-if-exists=../../.env dist/scripts/provision-admin.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-kms": "3.1137.0",
+    "@aws-sdk/client-s3": "3.1137.0",
+    "@aws-sdk/s3-request-presigner": "3.1137.0",
+    "@fastify/cors": "11.3.0",
+    "@fastify/helmet": "13.1.1",
+    "@fastify/rate-limit": "10.3.0",
+    "@fastify/swagger": "9.9.0",
+    "argon2": "0.45.1",
+    "drizzle-orm": "0.45.3",
+    "fastify": "5.12.5",
+    "fastify-type-provider-zod": "6.1.0",
+    "jose": "6.2.12",
+    "nodemailer": "10.0.10",
+    "pdfkit": "0.20.2",
+    "pg": "8.23.0",
+    "pino": "10.3.1",
+    "uuid": "13.0.2",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.13.6",
+    "@types/nodemailer": "8.0.2",
+    "@types/pdfkit": "0.17.6",
+    "@types/pg": "8.23.1",
+    "eslint": "10.11.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.70.1",
+    "vitest": "4.1.11"
+  }
+}

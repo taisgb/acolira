@@ -1,0 +1,69 @@
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
+// The browser cannot select a host, inject Authorization or read authentication tokens.
+export function sameOrigin(request: Request): boolean {
+  const expected =
+    process.env.WEB_ORIGIN ||
+    (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173");
+  return Boolean(
+    expected &&
+    request.headers.get("origin") === expected &&
+    request.headers.get("sec-fetch-site") !== "cross-site",
+  );
+}
+export function permittedPath(path: string): boolean {
+  return (
+    /^\/(?:me(?:\/|$)|emotions$|emotional-records(?:\/|$)|session-items(?:\/|$)|relationships(?:\/|$)|consents$|invitations(?:\/|$)|psychologist\/patients(?:\/|$)|plans$|subscriptions\/me(?:\/|$)|billing\/(?:checkouts|events)(?:\/|$)|tools\/self-guided(?:\/|$)|therapeutic-tools(?:\/|$)|tool-(?:sessions|assignments|artifacts)(?:\/|$)|admin\/(?:overview|users|relationships|invitations|subscriptions|plans|audit|background-jobs|beta)(?:\/|$)|auth\/(?:register|password-recovery\/(?:request|confirm)|email-verification\/(?:request|confirm)|sessions(?:\/[^/]+)?|password|logout-all)$)/.test(
+      path,
+    ) &&
+    !/[\\%?#]/.test(path) &&
+    !path.split("/").some((p) => p === "." || p === "..")
+  );
+}
+export function publicPath(path: string) {
+  return [
+    "/invitations/resolve",
+    "/auth/register",
+    "/auth/password-recovery/request",
+    "/auth/password-recovery/confirm",
+  ].includes(path);
+}
+export async function upstream(path: string, init: RequestInit = {}, request?: Request) {
+  const base =
+    process.env.API_INTERNAL_URL ||
+    (process.env.NODE_ENV === "production" ? "" : "http://127.0.0.1:3000");
+  if (!base) throw Error("API_NOT_CONFIGURED");
+  const headers = new Headers(init.headers);
+  for (const name of ["x-acolira-client-ip", "x-acolira-origin-time", "x-acolira-origin-signature"]) headers.delete(name);
+  // Enable only behind an ingress that OVERWRITES this header and blocks direct BFF access.
+  const header = process.env.BFF_TRUSTED_CLIENT_IP_HEADER;
+  const origin = header ? request?.headers.get(header) : null;
+  const secret = process.env.BFF_ORIGIN_SECRET;
+  if (origin && isIP(origin) && secret && secret.length >= 32) {
+    const time = String(Date.now());
+    headers.set("x-acolira-client-ip", origin);
+    headers.set("x-acolira-origin-time", time);
+    headers.set("x-acolira-origin-signature", createHmac("sha256", secret).update(`${time}\n${init.method || "GET"}\n/api/v1${path}\n${origin}`).digest("hex"));
+  }
+  return fetch(`${base}/api/v1${path}`, {
+    ...init,
+    headers,
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(20000),
+  });
+}
+export const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict" as const,
+  path: "/",
+};
+export const accessCookie =
+  process.env.NODE_ENV === "production"
+    ? "__Host-acolira-access"
+    : "acolira-access";
+export const refreshCookie =
+  process.env.NODE_ENV === "production"
+    ? "__Host-acolira-refresh"
+    : "acolira-refresh";

@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "Acolira",
+    "slug": "acolira",
+    "scheme": "acolira",
+    "version": "0.28.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ],
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "iosMicrophonePermission": "O Acolira usa o microfone somente quando você decide gravar um áudio para a próxima sessão.",
+          "androidPermissions": [
+            "android.permission.RECORD_AUDIO"
+          ],
+          "androidForegroundService": false,
+          "androidFSTypes": []
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "acolira-general"
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "br.com.acolira.app",
+      "associatedDomains": [
+        "applinks:app.acolira.com.br"
+      ]
+    },
+    "android": {
+      "package": "br.com.acolira.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.acolira.com.br",
+              "pathPrefix": "/accept-invitation"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "39644d26-205e-44ac-bbb5-7a673b236147"
+      }
+    },
+    "owner": "taisgb"
+  }
+}

@@ -1,0 +1,19 @@
+import nodemailer from 'nodemailer';
+import { renderEmail } from './templates.js';
+import type { CareConfig } from '../../modules/care/config.js';
+export interface EmailMessage {to:string;kind:'verify-email'|'invitation'|'reset-password'|'password-changed'|'confirm-email-change'|'email-change-requested'|'email-changed'|'account-closed';token:string;invitationType?:'PATIENT'|'BETA'|undefined;senderName?:string|undefined;expiresAt?:string|undefined}
+export interface EmailDelivery { send(message:EmailMessage):Promise<void> }
+export class SmtpEmailDelivery implements EmailDelivery {
+  private readonly transport;
+  constructor(private readonly config:CareConfig) {
+    this.transport=nodemailer.createTransport({host:config.SMTP_HOST,port:config.SMTP_PORT,secure:config.SMTP_SECURE,requireTLS:config.deployed,
+      ...(config.SMTP_USER ? {auth:{user:config.SMTP_USER,pass:config.SMTP_PASSWORD}} : {}),
+      tls:{rejectUnauthorized:true,minVersion:'TLSv1.2'},logger:false,debug:false,connectionTimeout:5000,socketTimeout:10000,
+      disableFileAccess:true,disableUrlAccess:true});
+  }
+  async send(message:EmailMessage):Promise<void> {
+    const rendered=renderEmail(message,this.config.PUBLIC_APP_ORIGIN);
+    const result=await this.transport.sendMail({from:this.config.SMTP_FROM,to:message.to,...rendered});
+    if(result.accepted.length!==1 || result.rejected.length>0) throw new Error('Email delivery failed');
+  }
+}

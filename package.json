@@ -1,0 +1,31 @@
+{
+  "name": "acolira",
+  "private": true,
+  "version": "0.28.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @acolira/api dev",
+    "build": "pnpm --filter @acolira/api build && pnpm --filter @acolira/web build",
+    "lint": "pnpm --filter @acolira/api lint && pnpm --filter @acolira/web lint",
+    "typecheck": "pnpm --filter @acolira/api typecheck && pnpm --filter @acolira/web typecheck",
+    "test": "pnpm --filter @acolira/api test && pnpm --filter @acolira/web test",
+    "test:integration": "pnpm --filter @acolira/api test:integration",
+    "db:migrate": "pnpm --filter @acolira/api db:migrate",
+    "db:rollback": "pnpm --filter @acolira/api db:rollback",
+    "openapi": "pnpm --filter @acolira/api openapi",
+    "db:seed": "pnpm --filter @acolira/api db:seed",
+    "admin:provision": "pnpm --filter @acolira/api admin:provision",
+    "dev:web": "pnpm --filter @acolira/web dev",
+    "start:web": "pnpm --filter @acolira/web start",
+    "test:web:e2e": "pnpm --filter @acolira/web test:e2e",
+    "mobile:start": "pnpm --dir apps/mobile start",
+    "mobile:contracts": "node apps/mobile/scripts/validate-contracts.mjs",
+    "mobile:tools": "node apps/mobile/scripts/validate-tool-renderer.mjs",
+    "mobile:typecheck": "pnpm --filter @acolira/mobile typecheck",
+    "clean:generated": "node tools/clean-generated.mjs",
+    "verify:beta:local": "node tools/beta-readiness-local.mjs"
+  },
+  "packageManager": "pnpm@10.34.5"
+}

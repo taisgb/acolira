@@ -1,0 +1,12 @@
+DROP TRIGGER invalidate_recovery_password ON auth_private.credentials;
+DROP TRIGGER invalidate_recovery_identity ON app.users;
+DROP FUNCTION auth_private.invalidate_recovery();
+DROP FUNCTION auth_api.request_recovery(text,uuid,jsonb);
+DROP FUNCTION auth_api.claim_recovery(uuid);
+DROP FUNCTION auth_api.prepare_recovery(uuid,uuid,text,text);
+DROP FUNCTION auth_api.finish_recovery(uuid,uuid,boolean);
+DROP FUNCTION auth_api.recovery_target(text);
+DROP FUNCTION auth_api.confirm_recovery(text,text,uuid,jsonb);
+DROP TABLE auth_private.password_reset_tokens;
+DROP TABLE auth_private.recovery_outbox;
+DROP TABLE auth_private.recovery_requests;

@@ -1,0 +1,31 @@
+export const colors = {
+  background: "#F6F8F6",
+  surface: "#FFFFFF",
+  surfaceMuted: "#EEF3F0",
+  primary: "#285B50",
+  primaryPressed: "#204B42",
+  primarySoft: "#DDEBE6",
+  text: "#1D2A27",
+  textMuted: "#66736F",
+  border: "#D8E0DC",
+  danger: "#8B3A3A",
+  dangerSoft: "#F7E8E8",
+  warning: "#7A5B21",
+  warningSoft: "#F6EFD9",
+  positive: "#3F6E5D",
+} as const;
+
+export const spacing = {
+  xs: 6,
+  sm: 10,
+  md: 16,
+  lg: 24,
+  xl: 32,
+} as const;
+
+export const radius = {
+  sm: 10,
+  md: 16,
+  lg: 22,
+  pill: 999,
+} as const;

@@ -1,0 +1,10 @@
+import {randomBytes} from 'node:crypto';
+import {beforeEach,it,expect,vi} from 'vitest';
+const sendMail=vi.hoisted(()=>vi.fn());
+vi.mock('nodemailer',()=>({default:{createTransport:()=>({sendMail})}}));
+import {SmtpEmailDelivery} from '../../src/infrastructure/email/service.js';
+import {loadCareConfig} from '../../src/modules/care/config.js';
+const config=loadCareConfig({NODE_ENV:'test',LOCAL_CRYPTO_KEYS_JSON:JSON.stringify({v1:randomBytes(32).toString('base64')}),PUBLIC_APP_ORIGIN:'https://app.example.com'});
+beforeEach(()=>{sendMail.mockReset();sendMail.mockResolvedValue({accepted:['person@example.com'],rejected:[]});});
+it('puts mailbox proof in the URL fragment for the correct frontend route',async()=>{const email=new SmtpEmailDelivery(config),token='a'.repeat(43);await email.send({to:'person@example.com',kind:'confirm-email-change',token});const message=sendMail.mock.calls[0]![0] as {text:string;subject:string};expect(message.text).toContain('https://app.example.com/confirm-email-change#token='+token);expect(message.text).not.toContain('?token=');expect(message.subject).toContain('novo e-mail');});
+it.each(['email-change-requested','email-changed','account-closed'] as const)('sends %s without a secret link or clinical content',async kind=>{const email=new SmtpEmailDelivery(config);await email.send({to:'person@example.com',kind,token:''});const message=sendMail.mock.calls[0]![0] as {text:string};expect(message.text).not.toContain('http');expect(message.text).not.toContain('token');if(kind==='account-closed')expect(message.text).toContain('não representa exclusão física');});

@@ -1,0 +1,5 @@
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM auth_private.account_closures) OR EXISTS(SELECT 1 FROM auth_private.account_outbox WHERE status='PENDING') THEN RAISE EXCEPTION 'Account privacy state exists; reviewed rollback required'; END IF; END $$;
+DROP TRIGGER guard_closed_account ON app.users;DROP TRIGGER cancel_account_identity ON app.users;DROP TRIGGER cancel_account_password ON auth_private.credentials;DROP TRIGGER invalidate_recovery_email ON app.users;
+DROP FUNCTION auth_private.guard_closed_account(),auth_private.cancel_account_challenges();
+DROP FUNCTION auth_api.request_email_change(text,text,text,uuid,jsonb,uuid,jsonb),auth_api.confirm_email_change(text,uuid,jsonb),auth_api.claim_account_mail(uuid),auth_api.prepare_account_mail(uuid,uuid,text),auth_api.finish_account_mail(uuid,uuid,boolean),auth_api.audit_data_export(text),auth_api.close_account(text,uuid,jsonb),auth_api.account_guard(text);
+DROP TABLE auth_private.email_changes,auth_private.account_outbox,auth_private.account_closures;

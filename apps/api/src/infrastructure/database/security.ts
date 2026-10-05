@@ -1,0 +1,154 @@
+import type pg from 'pg';
+import { assertRuntimeRole } from './pool.js';
+import approvedPolicies from './security-policies.json' with { type: 'json' };
+
+// This is the reviewed runtime privilege contract, not a grant-all convention.
+// Future migrations that expose resources must extend this contract and its negative tests.
+type Access = { select?: true | readonly string[]; insert?: readonly string[]; update?: readonly string[] };
+const tables: Record<string, Access> = {
+  'auth_private.push_devices': {},
+  'care_private.worker_heartbeats': {},
+  'care_private.storage_cleanup': {},
+  'care_private.mail_outbox': {},
+  'billing_private.recovery_jobs': {},
+  'auth_private.email_changes': {},
+  'auth_private.account_outbox': {},
+  'auth_private.account_closures': {},
+  'app.sync_operations': {select:true,insert:['patient_id','dedupe_key','operation_id','resource_type','action','client_generated_id','resource_id','request_encrypted']},
+  'app.therapeutic_approaches': {"select":true},
+  'app.therapeutic_goals': {"select":true},
+  'app.therapeutic_topics': {"select":true},
+  'app.tools': {"select":true},
+  'app.tool_versions': {"select":true},
+  'app.tool_steps': {"select":true},
+  'app.tool_approaches': {"select":true},
+  'app.tool_goals': {"select":true},
+  'app.tool_topics': {"select":true},
+  'app.tool_beta_access': {},
+  'app.patient_tool_assignments': {"select":true,"insert":["id","patient_id","psychologist_id","relationship_id","tool_version_id","custom_instruction_encrypted","config_encrypted","available_from","available_until","allow_reuse","idempotency_key","request_encrypted"],"update":["custom_instruction_encrypted","config_encrypted","available_from","available_until","allow_reuse","status","updated_at"]},
+  'app.tool_sessions': {"select":true,"insert":["id","patient_id","assignment_id","tool_version_id","source_emotional_record_id","artifact_version_id","config_snapshot_encrypted","phase","idempotency_key","request_encrypted"],"update":["status","phase","revision","last_saved_at","completed_at","updated_at"]},
+  'app.tool_answers': {"select":true,"insert":["id","session_id","tool_version_id","step_id","value_encrypted"],"update":["value_encrypted","updated_at"]},
+  'app.tool_session_mutations': {"select":true,"insert":["session_id","idempotency_key","request_encrypted","result_revision"]},
+  'app.tool_feedback': {"select":true,"insert":["id","session_id","actor_user_id","role","rating","comment_encrypted"],"update":["rating","comment_encrypted","updated_at"]},
+  'app.tool_artifacts': {"select":true,"insert":["id","patient_id","tool_id"],"update":["status","updated_at"]},
+  'app.tool_artifact_versions': {"select":true,"insert":["id","artifact_id","patient_id","session_id","version"]},
+  'app.users': { select: true, update: ['display_name', 'updated_at'] },
+  'app.sessions': { select: true },
+  'app.audit_logs': {},
+  'app.patient_profiles': { select: true },
+  'app.psychologist_profiles': { select: true },
+  'app.psychologist_patient_relationships': { select: true },
+  'app.invitations': { select: ['id', 'psychologist_id', 'email', 'status', 'expires_at', 'accepted_at', 'created_at'] },
+  'app.consents': { select: true },
+  'app.emotions': { select: true },
+  'app.emotion_variants': { select: true },
+  'app.emotional_records': { select: true,
+    insert: ['id', 'patient_id', 'emotion_id', 'emotion_variant_id', 'intensity', 'occurred_at', 'context_encrypted','client_generated_id'],
+    update: ['emotion_id', 'emotion_variant_id', 'intensity', 'context_encrypted', 'updated_at', 'deleted_at'] },
+  'auth_private.credentials': {},
+  'auth_private.admin_mfa': {},
+  'auth_private.password_reset_tokens': {},
+  'auth_private.recovery_requests': {},
+  'auth_private.recovery_outbox': {},
+  'auth_private.refresh_tokens': {},
+  'auth_private.email_verification_tokens': {},
+  'app.plans': {select:true},
+  'app.plan_features': {select:true},
+  'app.plan_prices': {select:true},
+  'app.subscriptions': {select:true},
+  'app.billing_events': {select:true},
+  'app.payment_provider_customers': {},
+  'billing_private.checkouts': {},
+  'billing_private.webhook_events': {},
+  'app.session_items': {select:true,insert:['id','patient_id','type','text_content_encrypted','audio_storage_key','audio_duration_seconds','audio_size_bytes','client_generated_id','authored_at'],update:['text_content_encrypted','updated_at','deleted_at']},
+  'app.professional_slugs': {select:true},
+};
+const schemas = ['app', 'auth_api', 'auth_private', 'care_api', 'care_private','billing_api','billing_private','admin_api'];
+const unavailable = () => new Error('Unsafe database security configuration');
+
+/** Read-only check. Never repairs grants or changes role/security settings at runtime. */
+export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
+  await assertRuntimeRole(pool);
+  const client = await pool.connect();
+  try {
+    const base = await client.query<{ safe: boolean }>(`
+      SELECT current_setting('row_security')='on'
+        AND NOT has_database_privilege(current_database(),'CREATE')
+        AND NOT has_database_privilege(current_database(),'TEMP')
+        AND NOT has_schema_privilege('public','CREATE') AS safe`);
+    if (base.rows[0]?.safe !== true) throw unavailable();
+    const namespaces = await client.query<{ name: string; safe: boolean }>(`
+      SELECT n.nspname AS name, r.rolname='acolira_migrator'
+        AND NOT has_schema_privilege(n.oid,'CREATE')
+        AND has_schema_privilege(n.oid,'USAGE')=(n.nspname IN ('app','auth_api','care_api','billing_api','admin_api'))
+        AND NOT EXISTS (SELECT 1 FROM aclexplode(n.nspacl) a WHERE a.grantee=0) AS safe
+      FROM pg_namespace n JOIN pg_roles r ON r.oid=n.nspowner WHERE n.nspname=ANY($1)`, [schemas]);
+    if (namespaces.rowCount !== schemas.length || namespaces.rows.some(r => !r.safe)) throw unavailable();
+    const relations = await client.query<{ name: string; safe: boolean }>(`
+      SELECT n.nspname||'.'||c.relname AS name,
+        c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity
+        AND owner.rolname='acolira_migrator'
+        AND NOT has_table_privilege(c.oid,'DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+        AND NOT EXISTS (SELECT 1 FROM aclexplode(c.relacl) a WHERE a.grantee=0 OR a.is_grantable)
+        AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid)
+        AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND 0=ANY(p.polroles)) AS safe
+      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_roles owner ON owner.oid=c.relowner
+      WHERE n.nspname=ANY($1) AND c.relkind IN ('r','p','v','m','f')`, [schemas]);
+    if (relations.rowCount !== Object.keys(tables).length || relations.rows.some(r => !r.safe || !tables[r.name])) throw unavailable();
+    // PostgreSQL 17 deparsed predicates from the reviewed, versioned migrations.
+    // Detect changed/extra policies, including permissive OR policies for runtime.
+    const policies = await client.query(`
+      SELECT schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check FROM pg_policies
+      WHERE schemaname=ANY($1)
+      ORDER BY schemaname COLLATE "C",tablename COLLATE "C",policyname COLLATE "C"`, [schemas]);
+    if (JSON.stringify(policies.rows) !== JSON.stringify(approvedPolicies)) throw unavailable();
+    const columns = await client.query<{ name: string; column: string; privilege: 'select'|'insert'|'update'; allowed: boolean; unsafe_acl: boolean }>(`
+      SELECT n.nspname||'.'||c.relname AS name, a.attname AS column, p.privilege,
+        has_column_privilege(c.oid,a.attnum,p.privilege) AS allowed,
+        EXISTS(SELECT 1 FROM aclexplode(a.attacl) acl WHERE acl.grantee=0 OR acl.is_grantable) AS unsafe_acl
+      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
+      CROSS JOIN (VALUES ('select'),('insert'),('update')) p(privilege)
+      WHERE n.nspname=ANY($1) AND c.relkind='r'`, [schemas]);
+    for (const row of columns.rows) {
+      const expected = tables[row.name]?.[row.privilege];
+      if (row.unsafe_acl || row.allowed !== (expected === true || Boolean(expected?.includes(row.column)))) throw unavailable();
+    }
+    const functions = await client.query<{ unsafe: boolean }>(`
+      SELECT EXISTS (
+        SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_roles r ON r.oid=p.proowner
+        WHERE n.nspname=ANY($1) AND (
+          r.rolname<>'acolira_migrator' OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication
+          OR EXISTS(SELECT 1 FROM pg_roles other WHERE other.oid<>r.oid AND pg_has_role(r.oid,other.oid,'MEMBER'))
+          OR p.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog']::text[]
+          OR EXISTS(SELECT 1 FROM aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee=0 OR a.is_grantable)
+          OR (n.nspname IN ('auth_private','care_private','billing_private') AND has_function_privilege(p.oid,'EXECUTE'))
+        )) AS unsafe`, [schemas]);
+    if (functions.rows[0]?.unsafe !== false) throw unavailable();
+    const invitations=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.inspect_invitation(text)','care_api.redeem_invitation(text,uuid)','auth_api.register_invitation(text,uuid,text,text,uuid,uuid,text,timestamptz)','admin_api.create_beta_invitation(uuid,text,text,uuid,jsonb)']) AS signature`);
+    if(invitations.rows[0]?.ready!==true)throw unavailable();
+    const billing=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.register_worker(uuid,text,boolean,integer)','care_api.pulse_workers(uuid)','care_api.start_worker_cycle(uuid,text,uuid)','care_api.finish_worker_cycle(uuid,text,uuid,text)','care_api.stop_workers(uuid)','admin_api.worker_status(integer,integer)','admin_api.queue_overview()','admin_api.set_beta(uuid,boolean)','admin_api.end_beta()','care_api.stage_storage_orphan(uuid,text,timestamptz)','care_api.claim_storage_cleanup(uuid)','care_api.finish_storage_cleanup(uuid,uuid,boolean)','care_api.issue_verification_mail(text,uuid,jsonb,text)','care_api.create_invitation_mail(uuid,text,text,uuid,jsonb)','care_api.claim_mail(uuid)','care_api.prepare_mail(uuid,uuid,text,text)','care_api.finish_mail(uuid,uuid,boolean)','billing_api.claim_checkout_recovery(uuid)','billing_api.finish_checkout_recovery(uuid,uuid,boolean,text)','billing_api.own_checkout_recovery(uuid)','billing_api.checkout_by_key(uuid)','billing_api.recover_checkout(uuid,text,text,timestamptz,integer,text,text,text)']) AS signature`);
+    if(billing.rows[0]?.ready!==true)throw unavailable();
+    const storage=await client.query<{ready:boolean}>(`SELECT has_function_privilege('care_api.lock_storage_upload(text)','EXECUTE') AND EXISTS(
+      SELECT 1 FROM pg_trigger WHERE tgrelid='app.session_items'::regclass AND tgname='storage_reference_guard'
+      AND tgenabled='O' AND tgtype=23 AND tgqual IS NULL
+      AND tgfoid=(SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+        WHERE n.nspname='care_private' AND p.proname='guard_storage_reference' AND p.pronargs=0)
+      AND tgattr::text=(SELECT attnum::text FROM pg_attribute WHERE attrelid='app.session_items'::regclass AND attname='audio_storage_key')
+    ) AS ready`);
+    if(storage.rows[0]?.ready!==true)throw unavailable();
+    const legacyMail=await client.query<{unsafe:boolean}>("SELECT has_function_privilege('care_api.issue_verification(text)','EXECUTE') OR has_function_privilege('care_api.create_invitation(uuid,text,text)','EXECUTE') AS unsafe");
+    if(legacyMail.rows[0]?.unsafe!==false)throw unavailable();
+    const analytics = await client.query<{ready:boolean}>("SELECT to_regprocedure('care_api.audit_analytics(uuid,boolean)') IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure('care_api.audit_analytics(uuid,boolean)'),'EXECUTE'),false) AS ready");
+    if(analytics.rows[0]?.ready!==true)throw unavailable();
+    const reports=await client.query<{ready:boolean}>("SELECT to_regprocedure('care_api.audit_report(uuid)') IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure('care_api.audit_report(uuid)'),'EXECUTE'),false) AS ready");
+    if(reports.rows[0]?.ready!==true)throw unavailable();
+    const tools=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
+      FROM unnest(ARRAY['care_api.tool_event(text,uuid)','care_api.lock_tool_assignment(uuid)','care_api.lock_tool_session(uuid)']) AS signature`);
+    if(tools.rows[0]?.ready!==true)throw unavailable();
+    const pushDevices=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['auth_api.register_push_device(uuid,uuid,text,text,text,jsonb,text)','auth_api.revoke_push_device(uuid)']) AS signature`);
+    if(pushDevices.rows[0]?.ready!==true)throw unavailable();
+    const pushTrigger=await client.query<{ready:boolean}>(`SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='app.sessions'::regclass AND tgname='revoke_push_after_session_revoke' AND tgenabled='O' AND tgfoid=(SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth_private' AND p.proname='revoke_push_on_session_change' AND p.pronargs=0)) AS ready`);
+    if(pushTrigger.rows[0]?.ready!==true)throw unavailable();
+  } finally { client.release(); }
+}

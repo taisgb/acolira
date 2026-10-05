@@ -1,0 +1,1062 @@
+[
+  {
+    "schemaname": "app",
+    "tablename": "audit_logs",
+    "policyname": "audit_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "billing_events",
+    "policyname": "billing_event_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((psychologist_id = app.current_user_id()) AND app.is_active_actor('PSYCHOLOGIST'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "billing_events",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "consents",
+    "policyname": "consents_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "consents",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "emotion_variants",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "emotion_variants",
+    "policyname": "variant_catalog_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(app.is_active_actor('PATIENT'::text) OR app.is_active_actor('PSYCHOLOGIST'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "emotional_records",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "emotional_records",
+    "policyname": "record_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text) AND (deleted_at IS NULL))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "emotional_records",
+    "policyname": "record_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(app.can_read_record(patient_id, created_at) AND app.can_read_record(patient_id, occurred_at) AND ((deleted_at IS NULL) OR (patient_id = app.current_user_id())))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "emotional_records",
+    "policyname": "record_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "UPDATE",
+    "qual": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))",
+    "with_check": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "emotions",
+    "policyname": "catalog_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(app.is_active_actor('PATIENT'::text) OR app.is_active_actor('PSYCHOLOGIST'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "emotions",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "invitations",
+    "policyname": "invitations_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((psychologist_id = app.current_user_id()) AND app.is_active_actor('PSYCHOLOGIST'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "invitations",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "patient_profiles",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "patient_profiles",
+    "policyname": "patient_profile_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(((user_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text)) OR app.can_access_patient(user_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "patient_tool_assignments",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "patient_tool_assignments",
+    "policyname": "tool_assignment_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((psychologist_id = app.current_user_id()) AND app.is_active_actor('PSYCHOLOGIST'::text) AND app.tool_professional_access(psychologist_id) AND app.can_access_patient(patient_id))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "patient_tool_assignments",
+    "policyname": "tool_assignment_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((app.is_active_actor('PATIENT'::text) AND (patient_id = app.current_user_id()) AND app.tool_patient_feature(patient_id, 'THERAPEUTIC_LIBRARY'::text)) OR ((psychologist_id = app.current_user_id()) AND app.tool_professional_access(psychologist_id) AND app.can_access_patient(patient_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "patient_tool_assignments",
+    "policyname": "tool_assignment_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "UPDATE",
+    "qual": "((psychologist_id = app.current_user_id()) AND app.is_active_actor('PSYCHOLOGIST'::text) AND app.tool_professional_access(psychologist_id) AND app.can_access_patient(patient_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "payment_provider_customers",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "plan_features",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "plan_features",
+    "policyname": "plan_features_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.plans p\n  WHERE (p.id = plan_features.plan_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "plan_prices",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "plan_prices",
+    "policyname": "plan_price_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(active AND (EXISTS ( SELECT 1\n   FROM app.plans p\n  WHERE ((p.id = plan_prices.plan_id) AND p.active AND p.public AND p.checkout_enabled AND (p.kind = 'PAID'::text)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "plans",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "plans",
+    "policyname": "plan_catalog",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(app.is_active_actor('PSYCHOLOGIST'::text) AND ((active AND public) OR (EXISTS ( SELECT 1\n   FROM app.subscriptions s\n  WHERE ((s.psychologist_id = app.current_user_id()) AND (s.plan_id = plans.id))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "professional_slugs",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "professional_slugs",
+    "policyname": "slug_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((psychologist_id = app.current_user_id()) AND app.is_active_actor('PSYCHOLOGIST'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "psychologist_patient_relationships",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "psychologist_patient_relationships",
+    "policyname": "relationship_participant",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text)) OR ((psychologist_id = app.current_user_id()) AND app.is_active_actor('PSYCHOLOGIST'::text)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "psychologist_profiles",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "psychologist_profiles",
+    "policyname": "psychologist_profile_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((user_id = app.current_user_id()) AND app.is_active_actor('PSYCHOLOGIST'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "session_items",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "session_items",
+    "policyname": "session_items_create",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text) AND (deleted_at IS NULL) AND ((type = 'TEXT'::text) OR (EXISTS ( SELECT 1\n   FROM app.psychologist_patient_relationships r\n  WHERE ((r.patient_id = session_items.patient_id) AND (r.status = 'ACTIVE'::text) AND billing_api.has_feature(r.psychologist_id, 'AUDIO_SESSION_ITEMS'::text))))))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "session_items",
+    "policyname": "session_items_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(app.can_read_record(patient_id, created_at) AND app.can_read_record(patient_id, authored_at) AND ((deleted_at IS NULL) OR (patient_id = app.current_user_id())))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "session_items",
+    "policyname": "session_items_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "UPDATE",
+    "qual": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))",
+    "with_check": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "sessions",
+    "policyname": "session_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "sessions",
+    "policyname": "sessions_read_self",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((user_id = app.current_user_id()) AND (app.is_active_actor('PATIENT'::text) OR app.is_active_actor('PSYCHOLOGIST'::text) OR app.admin_authorized()))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "subscriptions",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "subscriptions",
+    "policyname": "subscription_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((psychologist_id = app.current_user_id()) AND app.is_active_actor('PSYCHOLOGIST'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "sync_operations",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "sync_operations",
+    "policyname": "sync_owner_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "sync_operations",
+    "policyname": "sync_owner_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "therapeutic_approaches",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "therapeutic_approaches",
+    "policyname": "tool_approach_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.tool_approaches a\n  WHERE (a.approach_id = therapeutic_approaches.id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "therapeutic_goals",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "therapeutic_goals",
+    "policyname": "tool_goal_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.tool_goals a\n  WHERE (a.goal_id = therapeutic_goals.id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "therapeutic_topics",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "therapeutic_topics",
+    "policyname": "tool_topic_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.tool_topics a\n  WHERE (a.topic_id = therapeutic_topics.id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_answers",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_answers",
+    "policyname": "tool_answer_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "app.tool_session_write(session_id)"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_answers",
+    "policyname": "tool_answer_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "app.tool_session_read(session_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_answers",
+    "policyname": "tool_answer_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "UPDATE",
+    "qual": "app.tool_session_write(session_id)",
+    "with_check": "app.tool_session_write(session_id)"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_approaches",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_approaches",
+    "policyname": "tool_approach_link_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.tools t\n  WHERE (t.id = tool_approaches.tool_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_artifact_versions",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_artifact_versions",
+    "policyname": "tool_artifact_version_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(app.is_active_actor('PATIENT'::text) AND (patient_id = app.current_user_id()) AND app.tool_session_read(session_id))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_artifact_versions",
+    "policyname": "tool_artifact_version_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "app.tool_session_read(session_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_artifacts",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_artifacts",
+    "policyname": "tool_artifact_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(app.is_active_actor('PATIENT'::text) AND (patient_id = app.current_user_id()) AND app.tool_patient_feature(patient_id, 'THERAPEUTIC_LIBRARY'::text))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_artifacts",
+    "policyname": "tool_artifact_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((app.is_active_actor('PATIENT'::text) AND (patient_id = app.current_user_id())) OR (app.tool_professional_access(app.current_user_id()) AND app.can_read_record(patient_id, created_at)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_artifacts",
+    "policyname": "tool_artifact_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "UPDATE",
+    "qual": "(app.is_active_actor('PATIENT'::text) AND (patient_id = app.current_user_id()))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_beta_access",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_feedback",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_feedback",
+    "policyname": "tool_feedback_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((actor_user_id = app.current_user_id()) AND (role = app.current_app_role()) AND app.tool_session_read(session_id))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_feedback",
+    "policyname": "tool_feedback_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((actor_user_id = app.current_user_id()) AND app.tool_session_read(session_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_feedback",
+    "policyname": "tool_feedback_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "UPDATE",
+    "qual": "((actor_user_id = app.current_user_id()) AND app.tool_session_read(session_id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_goals",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_goals",
+    "policyname": "tool_goal_link_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.tools t\n  WHERE (t.id = tool_goals.tool_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_session_mutations",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_session_mutations",
+    "policyname": "tool_mutation_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM app.tool_sessions s\n  WHERE ((s.id = tool_session_mutations.session_id) AND (s.patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_session_mutations",
+    "policyname": "tool_mutation_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.tool_sessions s\n  WHERE ((s.id = tool_session_mutations.session_id) AND (s.patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_sessions",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_sessions",
+    "policyname": "tool_session_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_sessions",
+    "policyname": "tool_session_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((app.is_active_actor('PATIENT'::text) AND (patient_id = app.current_user_id())) OR app.tool_session_read(id))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_sessions",
+    "policyname": "tool_session_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "UPDATE",
+    "qual": "app.tool_session_write(id)",
+    "with_check": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_steps",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_steps",
+    "policyname": "tool_step_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "app.tool_version_read(tool_version_id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_topics",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_topics",
+    "policyname": "tool_topic_link_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.tools t\n  WHERE (t.id = tool_topics.tool_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_versions",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tool_versions",
+    "policyname": "tool_version_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "app.tool_version_read(id)",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tools",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "tools",
+    "policyname": "tool_catalog_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM app.tool_versions v\n  WHERE ((v.tool_id = tools.id) AND app.tool_version_read(v.id))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "users",
+    "policyname": "identity_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "users",
+    "policyname": "users_read_self",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "SELECT",
+    "qual": "((id = app.current_user_id()) AND (status = 'ACTIVE'::text) AND (role = app.current_app_role()))",
+    "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "users",
+    "policyname": "users_update_self",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_app}",
+    "cmd": "UPDATE",
+    "qual": "((id = app.current_user_id()) AND (status = 'ACTIVE'::text) AND (role = app.current_app_role()))",
+    "with_check": "((id = app.current_user_id()) AND (status = 'ACTIVE'::text) AND (role = app.current_app_role()))"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "account_closures",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "account_outbox",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "admin_mfa",
+    "policyname": "admin_mfa_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "credentials",
+    "policyname": "credentials_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "email_changes",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "email_verification_tokens",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "password_reset_tokens",
+    "policyname": "password_reset_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "push_devices",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "recovery_outbox",
+    "policyname": "recovery_outbox_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "recovery_requests",
+    "policyname": "recovery_requests_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "refresh_tokens",
+    "policyname": "refresh_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "billing_private",
+    "tablename": "checkouts",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "billing_private",
+    "tablename": "recovery_jobs",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "billing_private",
+    "tablename": "webhook_events",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "care_private",
+    "tablename": "mail_outbox",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "care_private",
+    "tablename": "storage_cleanup",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "care_private",
+    "tablename": "worker_heartbeats",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  }
+]

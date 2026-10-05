@@ -1,0 +1,327 @@
+import { test, expect, type Page } from "@playwright/test";
+const patientId = "0199ac11-1000-7000-8000-000000000001";
+const emotions = [
+  ["Alegria", "JOY"],
+  ["Tranquilidade", "TRANQUILITY"],
+  ["Ansiedade", "ANXIETY"],
+  ["Tristeza", "SADNESS"],
+  ["Raiva", "ANGER"],
+  ["Medo", "FEAR"],
+  ["Culpa", "GUILT"],
+  ["Frustração", "FRUSTRATION"],
+  ["Vergonha", "SHAME"],
+  ["Solidão", "LONELINESS"],
+  ["Esperança", "HOPE"],
+  ["Alívio", "RELIEF"],
+].map(([name, code], i) => ({
+  id: `0199ac11-1000-7000-8000-${String(i + 10).padStart(12, "0")}`,
+  name,
+  code,
+  variants: [],
+}));
+async function mock(page: Page, role = "PATIENT", authenticated = true) {
+  const records: unknown[] = [];
+  let signedIn = authenticated;
+  await page.route("**/api/session", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === "login" || body.action === "admin-login")
+      signedIn = true;
+    if (body.action === "logout") signedIn = false;
+    await route.fulfill({
+      status: body.action === "refresh" && !signedIn ? 401 : 200,
+      json: signedIn ? { ok: true } : { code: "AUTHENTICATION_REQUIRED" },
+    });
+  });
+  await page.route("**/api/backend/**", async (route) => {
+    const request = route.request(),
+      path = new URL(request.url()).pathname.replace("/api/backend", "");
+    let value: unknown = [];
+    if (path === "/me") {
+      if (!signedIn)
+        return route.fulfill({
+          status: 401,
+          json: { code: "AUTHENTICATION_REQUIRED" },
+        });
+      value = {
+        id: patientId,
+        displayName: "Marina Teste",
+        email: "fixture@example.test",
+        role,
+        emailVerified: true,
+      };
+    } else if (path === "/emotions") value = emotions;
+    else if (path === "/emotional-records") {
+      if (request.method() === "POST") {
+        const body = request.postDataJSON();
+        records.unshift({ ...body, id: crypto.randomUUID(), version: 1 });
+        value = records[0];
+      } else value = records;
+    } else if (path === "/psychologist/patients")
+      value = [
+        {
+          id: patientId,
+          displayName: "Pessoa de teste",
+          relationshipId: patientId,
+        },
+      ];
+    else if (path.startsWith("/psychologist/patients/"))
+      return route.fulfill({ status: 403, json: { code: "ACCESS_DENIED" } });
+    else if (path === "/subscriptions/me")
+      value = {
+        plan_code: "PROFESSIONAL",
+        plan_name: "Profissional",
+        status: "ACTIVE",
+        current_period_end: "2026-11-01T00:00:00Z",
+        current_checkout_id: null,
+      };
+    else if (path === "/admin/overview")
+      value = {
+        patients: 12,
+        psychologists: 3,
+        activeRelationships: 10,
+        currentTrials: 1,
+        betaSubscriptions: 1,
+        guestSubscriptions: 0,
+        activePaidSubscriptions: 2,
+        contractedMrrCents: 17980,
+      };
+    else if (path === "/auth/register") value = { status: "accepted" };
+    await route.fulfill({ status: 200, json: value });
+  });
+}
+test("public registration remains accessible and login opens the patient workspace", async ({
+  page,
+}) => {
+  await mock(page, "PATIENT", false);
+  await page.goto("/entrar");
+  await expect(
+    page.getByRole("heading", { name: "Que bom ter você aqui." }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/acolira-login-desktop.png",
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: "Comece por aqui" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Vamos começar?" }),
+  ).toBeVisible();
+  await page.getByLabel("Como podemos chamar você?").fill("Pessoa Teste");
+  await page.getByLabel("E-mail", { exact: true }).fill("fixture@example.test");
+  await page.getByLabel("Senha", { exact: true }).fill("password-example");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL(/\/entrar\?cadastro=recebido$/);
+  await expect(page.getByRole("status")).toContainText(
+    "Entre com seu e-mail e senha para continuar",
+  );
+  await expect(page.getByRole("button", { name: "Criar conta" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
+  await expect(
+    page.getByRole("heading", { name: "Que bom ter você aqui." }),
+  ).toBeVisible();
+  await page.getByLabel("E-mail", { exact: true }).fill("fixture@example.test");
+  await page.getByLabel("Senha", { exact: true }).fill("password-example");
+  await page.getByRole("button", { name: "Entrar no meu espaço" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Olá, Marina." }),
+  ).toBeVisible();
+});
+test("psychologist registration opens login only after acceptance", async ({
+  page,
+}) => {
+  await mock(page, "PSYCHOLOGIST", false);
+  let status = 503;
+  await page.route("**/api/backend/auth/register", async (route) => {
+    expect(route.request().postDataJSON().role).toBe("PSYCHOLOGIST");
+    await route.fulfill({
+      status,
+      json:
+        status === 202
+          ? { status: "accepted" }
+          : { code: "SERVICE_UNAVAILABLE" },
+    });
+  });
+  await page.goto("/cadastro");
+  await page.getByLabel("Como podemos chamar você?").fill("Profissional Teste");
+  await page
+    .getByLabel("Quero usar o Acolira como")
+    .selectOption("PSYCHOLOGIST");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("professional@example.test");
+  await page.getByLabel("Senha", { exact: true }).fill("password-example");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.locator("form").getByRole("alert")).toBeVisible();
+  await expect(page).toHaveURL(/\/cadastro$/);
+  status = 202;
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL(/\/entrar\?cadastro=recebido$/);
+  await expect(
+    page.getByRole("button", { name: "Entrar no meu espaço" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
+});
+
+test("patient creates a record with the official emotion ID and chosen intensity", async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto("/app");
+  await expect(page.getByRole("button", { name: "Alegria" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Registrar emoção" }).click();
+  await page.getByRole("button", { name: "Alegria", exact: false }).click();
+  await expect(page.getByLabel("Quer contar um pouco mais?")).toHaveCount(0);
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Intensidade 4 de 5" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page
+    .getByLabel("Quer contar um pouco mais?")
+    .fill("Relato sintético para teste.");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  const posted = page.waitForRequest(
+    (r) =>
+      r.url().includes("/api/backend/emotional-records") &&
+      r.method() === "POST",
+  );
+  await page.getByRole("button", { name: "Salvar registro" }).click();
+  const body = (await posted).postDataJSON();
+  expect(body.emotionId).toBe(emotions[0].id);
+  expect(body.intensity).toBe(4);
+  expect(body.clientGeneratedId).toMatch(/-7[0-9a-f]{3}-/);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Registro salvo" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/acolira-patient-desktop.png",
+    fullPage: true,
+  });
+});
+test("session text clearly states visibility and does not offer optional sharing", async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto("/app/sessao");
+  await expect(
+    page.getByRole("status").filter({ hasText: "profissional com vínculo ativo" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Compartilhar com a psicóloga", { exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByLabel("O que você quer levar para a próxima sessão?")
+    .fill("Assunto sintético.");
+  const posted = page.waitForRequest(
+    (r) =>
+      r.url().includes("/api/backend/session-items") && r.method() === "POST",
+  );
+  await page.getByRole("button", { name: "Salvar assunto" }).click();
+  expect((await posted).postDataJSON().content).toBe("Assunto sintético.");
+});
+test("professional sees patients and an authorization error never renders clinical content", async ({
+  page,
+}) => {
+  await mock(page, "PSYCHOLOGIST");
+  await page.goto("/app");
+  await expect(page.getByText("Pessoa de teste")).toBeVisible();
+  await page.screenshot({
+    path: "test-results/acolira-professional-desktop.png",
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: /Pessoa de teste/ }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Você não possui acesso" }),
+  ).toBeVisible();
+  await expect(page.getByText("Relato sintético para teste.")).toHaveCount(0);
+});
+test("admin home shows operational metrics and blocks patient screens", async ({
+  page,
+}) => {
+  await mock(page, "ADMIN");
+  await page.goto("/admin");
+  await expect(page.getByText("MRR contratado")).toBeVisible();
+  await expect(page.getByText("Participantes Beta")).toBeVisible();
+  await expect(
+    page.getByRole("navigation").getByText("Meu histórico"),
+  ).toHaveCount(0);
+  await page.goto("/app/historico");
+  await expect(
+    page.getByRole("heading", { name: "Página indisponível" }),
+  ).toBeVisible();
+});
+test("mobile navigation opens and the workspace has no horizontal overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mock(page);
+  await page.goto("/app");
+  await expect(
+    page.getByRole("heading", { name: "Olá, Marina." }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "test-results/acolira-patient-mobile.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("link", { name: "Meu histórico", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Meu histórico" }),
+  ).toBeVisible();
+});
+test("an uncertain checkout survives reload and recovers without another creation", async ({
+  page,
+}) => {
+  await mock(page, "PSYCHOLOGIST");
+  let creates = 0;
+  const priceId = "0199ac11-1000-7000-8000-000000000111";
+  await page.route("**/api/backend/plans", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: priceId,
+          code: "ESSENTIAL",
+          name: "Essencial",
+          patient_limit: 10,
+          features: {},
+          prices: [{ id: priceId, amount: 4990, billingCycle: "MONTHLY" }],
+        },
+      ],
+    }),
+  );
+  await page.route("**/api/backend/billing/checkouts", (r) => {
+    creates++;
+    return r.fulfill({
+      status: 503,
+      json: { code: "CHECKOUT_RECONCILIATION_REQUIRED" },
+    });
+  });
+  await page.route("**/api/backend/billing/checkouts/by-key/*", (r) =>
+    r.fulfill({ json: { id: priceId, url: null } }),
+  );
+  await page.route("**/api/backend/billing/checkouts/*/reconcile", (r) =>
+    r.fulfill({
+      json: {
+        id: priceId,
+        url: "https://www.mercadopago.com.br/subscriptions/checkout?fixture=1",
+      },
+    }),
+  );
+  await page.goto("/app/assinatura");
+  await page.getByRole("button", { name: "Preparar contratação" }).click();
+  await expect(
+    page.getByRole("button", { name: "Consultar checkout existente" }),
+  ).toBeVisible();
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Consultar checkout existente" })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Ir para pagamento" }),
+  ).toBeVisible();
+  expect(creates).toBe(1);
+});
