@@ -15,6 +15,15 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function supportsMobile(user: User) {
+  return user.role === "PATIENT" || user.role === "PSYCHOLOGIST";
+}
+
+async function rejectUnsupportedMobileAccount() {
+  await clearSession();
+  throw new Error("Esta conta não pode ser usada neste aplicativo.");
+}
+
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,6 +32,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const reloadUser = useCallback(async () => {
     const me = await api<User>("/me");
+    if (!supportsMobile(me)) {
+      setUser(null);
+      await rejectUnsupportedMobileAccount();
+    }
     setUser(me);
     void syncPushRegistrationIfGranted().catch(() => undefined);
   }, []);
@@ -34,6 +47,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
       try {
         if (await restoreSession()) {
           const me = await api<User>("/me");
+          if (!supportsMobile(me)) {
+            await clearSession();
+            if (active) setUser(null);
+            return;
+          }
           if (active) setUser(me);
           void syncPushRegistrationIfGranted().catch(() => undefined);
         }
@@ -55,6 +73,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     });
     await saveLoginTokens(tokens);
     const me = await api<User>("/me");
+    if (!supportsMobile(me)) {
+      setUser(null);
+      await rejectUnsupportedMobileAccount();
+    }
     setUser(me);
     void syncPushRegistrationIfGranted().catch(() => undefined);
   }, []);

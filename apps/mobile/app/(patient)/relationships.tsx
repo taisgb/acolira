@@ -47,7 +47,7 @@ export default function RelationshipsScreen() {
     finally { setBusy(""); }
   }
   function confirmEnd(relationship: Relationship) {
-    Alert.alert("Encerrar vínculo", "A psicóloga perderá o acesso aos seus dados na próxima consulta. Sua conta, registros e atividades serão preservados.", [
+    Alert.alert("Encerrar vínculo", "Quem acompanha você perderá o acesso aos seus dados na próxima consulta. Sua conta, seus registros e suas atividades serão preservados.", [
       { text: "Cancelar", style: "cancel" },
       { text: "Encerrar vínculo", style: "destructive", onPress: () => void endRelationship(relationship.id) },
     ]);
@@ -64,7 +64,7 @@ export default function RelationshipsScreen() {
     <Title>Meu acompanhamento</Title>
     <Subtitle>Você controla o acesso ao histórico anterior. Um novo vínculo nunca herda automaticamente o consentimento de outro.</Subtitle>
     {error ? <ErrorText message={error} /> : null}
-    {relationships.length === 0 ? <Empty title="Sem vínculo" description="Você pode continuar usando o Acolira e registrar emoções sem uma psicóloga vinculada." /> : relationships.map(r => {
+    {relationships.length === 0 ? <Empty title="Sem vínculo" description="Você pode continuar usando o Acolira e registrar emoções mesmo sem vínculo profissional ativo." /> : relationships.map(r => {
       const current = consentByRelationship.get(r.id)?.scope ?? "NONE";
       return <Card key={r.id}>
         <Text style={uiStyles.cardTitle}>{r.status === "ACTIVE" ? "Vínculo ativo" : "Vínculo encerrado"}</Text>

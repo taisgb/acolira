@@ -1,9 +1,25 @@
 import type { PropsWithChildren, ReactNode } from "react";
-import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
 import { colors, radius, spacing } from "@/theme/tokens";
 
 export function Screen({ children, scroll = true }: PropsWithChildren<{ scroll?: boolean }>) {
-  const content = scroll ? <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView> : <View style={styles.content}>{children}</View>;
+  const content = scroll ? (
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={styles.content}>{children}</View>
+  );
   return <SafeAreaView style={styles.safe}>{content}</SafeAreaView>;
 }
 
@@ -19,8 +35,21 @@ export function Subtitle({ children }: PropsWithChildren) {
   return <Text style={styles.subtitle}>{children}</Text>;
 }
 
-export function Card({ children }: PropsWithChildren) {
-  return <View style={styles.card}>{children}</View>;
+export function Card({ children, muted = false }: PropsWithChildren<{ muted?: boolean }>) {
+  return <View style={[styles.card, muted && styles.cardMuted]}>{children}</View>;
+}
+
+export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {action && onAction ? (
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={onAction}>
+          <Text style={styles.sectionAction}>{action}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
 }
 
 export function Field(props: TextInputProps & { label: string }) {
@@ -32,10 +61,42 @@ export function Field(props: TextInputProps & { label: string }) {
   );
 }
 
-export function Button({ children, onPress, disabled, variant = "primary" }: { children: ReactNode; onPress(): void; disabled?: boolean; variant?: "primary" | "secondary" | "danger" }) {
+export function Button({
+  children,
+  onPress,
+  disabled,
+  variant = "primary",
+  compact = false,
+}: {
+  children: ReactNode;
+  onPress(): void;
+  disabled?: boolean;
+  variant?: "primary" | "secondary" | "danger";
+  compact?: boolean;
+}) {
   return (
-    <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, variant === "secondary" && styles.secondaryButton, variant === "danger" && styles.dangerButton, pressed && styles.pressed, disabled && styles.disabled]}>
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        compact && styles.buttonCompact,
+        variant === "secondary" && styles.secondaryButton,
+        variant === "danger" && styles.dangerButton,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
+    >
       <Text style={[styles.buttonText, variant === "secondary" && styles.secondaryButtonText]}>{children}</Text>
+    </Pressable>
+  );
+}
+
+export function TextButton({ children, onPress, disabled, danger = false }: { children: ReactNode; onPress(): void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.textButton, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Text style={[styles.textButtonText, danger && styles.textButtonDanger]}>{children}</Text>
     </Pressable>
   );
 }
@@ -45,33 +106,52 @@ export function Loading() {
 }
 
 export function Empty({ title, description }: { title: string; description: string }) {
-  return <Card><Text style={styles.cardTitle}>{title}</Text><Text style={styles.muted}>{description}</Text></Card>;
+  return <Card muted><Text style={styles.cardTitle}>{title}</Text><Text style={styles.muted}>{description}</Text></Card>;
 }
 
 export function ErrorText({ message }: { message: string }) {
   return <Text accessibilityRole="alert" style={styles.error}>{message}</Text>;
 }
 
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { flexGrow: 1, padding: spacing.lg, gap: spacing.md },
-  brand: { fontSize: 25, fontWeight: "700", color: colors.primary, letterSpacing: -0.8 },
+  content: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl + 12, gap: spacing.md },
+  brand: { fontSize: 24, fontWeight: "700", color: colors.primary, letterSpacing: -0.8 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700", color: colors.text, letterSpacing: -0.7 },
-  subtitle: { fontSize: 16, lineHeight: 23, color: colors.textMuted },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
-  cardTitle: { fontSize: 17, fontWeight: "600", color: colors.text },
+  subtitle: { fontSize: 15, lineHeight: 22, color: colors.textMuted },
+  card: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: spacing.sm,
+    shadowColor: "#15352E",
+    shadowOpacity: 0.035,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
+  },
+  cardMuted: { backgroundColor: colors.surfaceMuted, borderColor: "transparent", shadowOpacity: 0, elevation: 0 },
+  cardTitle: { fontSize: 16, lineHeight: 21, fontWeight: "600", color: colors.text },
   muted: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, marginTop: spacing.xs },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "700", letterSpacing: -0.25 },
+  sectionAction: { color: colors.primary, fontSize: 13, fontWeight: "700" },
   fieldWrap: { gap: spacing.xs },
-  label: { fontSize: 14, fontWeight: "600", color: colors.text },
-  input: { minHeight: 50, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.surface, color: colors.text, fontSize: 16 },
-  button: { minHeight: 50, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md, backgroundColor: colors.primary },
-  secondaryButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
+  label: { fontSize: 13, fontWeight: "600", color: colors.text },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: colors.surface, color: colors.text, fontSize: 16 },
+  button: { minHeight: 48, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md, backgroundColor: colors.primary },
+  buttonCompact: { alignSelf: "flex-start", minHeight: 42, paddingHorizontal: spacing.lg },
+  secondaryButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   dangerButton: { backgroundColor: colors.danger },
   buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
   secondaryButtonText: { color: colors.primary },
-  pressed: { opacity: 0.82 },
-  disabled: { opacity: 0.45 },
+  textButton: { minHeight: 36, justifyContent: "center", alignSelf: "flex-start" },
+  textButtonText: { color: colors.primary, fontWeight: "700", fontSize: 14 },
+  textButtonDanger: { color: colors.danger },
+  pressed: { opacity: 0.78 },
+  disabled: { opacity: 0.42 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.lg },
   error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
 });

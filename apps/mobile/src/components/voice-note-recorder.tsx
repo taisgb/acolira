@@ -102,7 +102,7 @@ export function VoiceNoteRecorder({ disabled, onReady }: Props) {
 
   return <Card>
     <Text style={uiStyles.cardTitle}>Áudio</Text>
-    <Text style={uiStyles.muted}>Grave até 60 segundos. O conteúdo é compartilhado somente conforme o vínculo e as permissões do acompanhamento.</Text>
+    <Text style={uiStyles.muted}>Grave até 60 segundos. Quando houver vínculo ativo, o áudio é compartilhado com quem acompanha você.</Text>
     {recording ? <Text style={uiStyles.cardTitle}>{seconds}s / 60s</Text> : null}
     {error ? <ErrorText message={error} /> : null}
     <Button disabled={sending || disabled} variant={recording ? "danger" : "secondary"} onPress={() => void (recording ? finish() : start())}>

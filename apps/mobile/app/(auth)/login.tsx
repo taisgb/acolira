@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, router } from "expo-router";
-import { Text } from "react-native";
 import { Brand, Button, ErrorText, Field, Screen, Subtitle, Title, uiStyles } from "@/components/ui";
 import { useAuth } from "@/providers/auth-provider";
 import { readPendingInvitation } from "@/lib/pending-actions";
@@ -25,7 +24,7 @@ export default function LoginScreen() {
 
   return <Screen>
     <Brand />
-    <Title>Bem-vinda</Title>
+    <Title>Boas-vindas</Title>
     <Subtitle>Acesse seu espaço no Acolira.</Subtitle>
     <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
     <Field label="Senha" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
@@ -33,6 +32,5 @@ export default function LoginScreen() {
     <Button onPress={submit} disabled={busy || !email || !password}>{busy ? "Entrando…" : "Entrar"}</Button>
     <Link href="/(auth)/recover" style={uiStyles.muted}>Esqueci minha senha</Link>
     <Link href="/(auth)/register" style={uiStyles.muted}>Criar conta</Link>
-    <Text style={uiStyles.muted}>Contas administrativas usam o painel web protegido por MFA.</Text>
   </Screen>;
 }

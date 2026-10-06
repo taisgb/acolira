@@ -74,12 +74,12 @@ export default function SessionItemsScreen() {
   if (loading) return <Loading />;
   return <Screen>
     <Title>Para falar na próxima sessão</Title>
-    <Subtitle>Os itens ficam disponíveis para a psicóloga vinculada enquanto houver vínculo ativo, conforme as regras de acesso do Acolira.</Subtitle>
+    <Subtitle>Os itens desta área são compartilhados com quem acompanha você enquanto o vínculo estiver ativo.</Subtitle>
     <Field label="Novo item" value={content} onChangeText={(value)=>{setContent(value);if(textCreateRef.current?.content!==value.trim())textCreateRef.current=null;}} multiline maxLength={10000} style={{ minHeight: 110, textAlignVertical: "top" }} />
     {error ? <ErrorText message={error} /> : null}
     <Button onPress={() => void add()} disabled={saving || !content.trim()}>{saving ? "Salvando…" : "Salvar texto"}</Button>
     <VoiceNoteRecorder onReady={async (wav) => uploadAudio(wav)} />
-    {items.length === 0 ? <Empty title="Nenhum item salvo" description="Use este espaço para guardar assuntos que você quer retomar na terapia." /> : items.map((item) => <Card key={item.id}>
+    {items.length === 0 ? <Empty title="Nenhum item salvo" description="Use este espaço para registrar assuntos que você quer retomar na próxima sessão. Quando houver vínculo ativo, o conteúdo é compartilhado com quem acompanha você." /> : items.map((item) => <Card key={item.id}>
       <Text style={uiStyles.cardTitle}>{item.type === "TEXT" ? "Anotação" : `Áudio · ${Math.ceil(item.durationSeconds ?? 0)}s`}</Text>
       {item.type === "TEXT" && editingId === item.id ? <>
         <Field label="Editar item" value={editingText} onChangeText={setEditingText} multiline maxLength={10000} style={{ minHeight: 100, textAlignVertical: "top" }} />

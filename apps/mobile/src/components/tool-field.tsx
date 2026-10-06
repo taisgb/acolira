@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import type { Emotion, ToolField } from "@/lib/types";
 import { colors, radius, spacing } from "@/theme/tokens";
 
@@ -131,15 +131,53 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
   return <Text style={styles.hint}>Este campo não possui um editor disponível nesta versão.</Text>;
 }
 
-export function ToolTimer({ seconds, disabled = false }: { seconds: number[]; disabled?: boolean }) {
+export function ToolTimer({ seconds, disabled = false, guidance = "" }: { seconds: number[]; disabled?: boolean; guidance?: string }) {
   const choices = useMemo(() => seconds.filter((item) => item > 0), [seconds]);
   const [duration, setDuration] = useState(choices[0] ?? 60);
   const [remaining, setRemaining] = useState(duration);
   const [running, setRunning] = useState(false);
+  const breathScale = useMemo(() => new Animated.Value(0.76), []);
+  const isBreathing = /respir|inspir|expir/i.test(guidance);
+
   useEffect(() => { setRemaining(duration); setRunning(false); }, [duration]);
-  useEffect(() => { if (!running) return; const handle = setInterval(() => setRemaining((old) => { if (old <= 1) { setRunning(false); return 0; } return old - 1; }), 1000); return () => clearInterval(handle); }, [running]);
-  const mm = String(Math.floor(remaining / 60)).padStart(2, "0"); const ss = String(remaining % 60).padStart(2, "0");
-  return <View style={styles.timer}><Text style={styles.timerValue}>{mm}:{ss}</Text>{choices.length > 1 ? <View style={styles.pills}>{choices.map((choice) => <Pressable key={choice} disabled={running || disabled} onPress={() => { setDuration(choice); setRemaining(choice); }} style={[styles.pill, duration === choice && styles.pillSelected]}><Text style={[styles.pillText, duration === choice && styles.pillTextSelected]}>{choice < 60 ? `${choice}s` : `${choice / 60} min`}</Text></Pressable>)}</View> : null}<Pressable disabled={disabled} onPress={() => remaining === 0 ? setRemaining(duration) : setRunning((old) => !old)} style={[styles.addButton, disabled && styles.disabled]}><Text style={styles.addButtonText}>{remaining === 0 ? "Reiniciar" : running ? "Pausar" : "Iniciar"}</Text></Pressable></View>;
+  useEffect(() => {
+    if (!running) return;
+    const handle = setInterval(() => setRemaining((old) => {
+      if (old <= 1) { setRunning(false); return 0; }
+      return old - 1;
+    }), 1000);
+    return () => clearInterval(handle);
+  }, [running]);
+
+  useEffect(() => {
+    breathScale.stopAnimation();
+    if (!running || !isBreathing) {
+      Animated.timing(breathScale, { toValue: 0.76, duration: 220, useNativeDriver: true }).start();
+      return;
+    }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(breathScale, { toValue: 1, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(breathScale, { toValue: 0.76, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [breathScale, isBreathing, running]);
+
+  const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
+  const ss = String(remaining % 60).padStart(2, "0");
+
+  return <View style={styles.timer}>
+    {isBreathing ? <View style={styles.breathingArea}>
+      <View style={styles.breathingHalo} />
+      <Animated.View style={[styles.breathingOrb, { transform: [{ scale: breathScale }] }]}>
+        <Text style={styles.breathingGlyph}>∿</Text>
+      </Animated.View>
+      <Text style={styles.breathingLabel}>{running ? "Acompanhe o movimento" : "Respire no seu ritmo"}</Text>
+    </View> : null}
+    <Text style={styles.timerValue}>{mm}:{ss}</Text>
+    {choices.length > 1 ? <View style={styles.pills}>{choices.map((choice) => <Pressable key={choice} disabled={running || disabled} onPress={() => { setDuration(choice); setRemaining(choice); }} style={[styles.pill, duration === choice && styles.pillSelected]}><Text style={[styles.pillText, duration === choice && styles.pillTextSelected]}>{choice < 60 ? `${choice}s` : `${choice / 60} min`}</Text></Pressable>)}</View> : null}
+    <Pressable disabled={disabled} onPress={() => remaining === 0 ? setRemaining(duration) : setRunning((old) => !old)} style={({ pressed }) => [styles.timerControl, pressed && styles.timerControlPressed, disabled && styles.disabled]}><Text style={styles.timerControlText}>{remaining === 0 ? "Reiniciar" : running ? "Pausar" : "Iniciar"}</Text></Pressable>
+  </View>;
 }
 
 const styles = StyleSheet.create({
@@ -160,6 +198,14 @@ const styles = StyleSheet.create({
   linkDanger: { color: colors.danger, fontWeight: "600", paddingVertical: spacing.xs },
   addButton: { minHeight: 42, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.primary, borderRadius: radius.sm, paddingHorizontal: spacing.md, backgroundColor: colors.surface },
   addButtonText: { color: colors.primary, fontWeight: "700" },
-  timer: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
-  timerValue: { fontSize: 34, fontWeight: "700", color: colors.primary, fontVariant: ["tabular-nums"] },
+  timer: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
+  timerValue: { fontSize: 32, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"], letterSpacing: -0.6 },
+  breathingArea: { width: 190, height: 190, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
+  breathingHalo: { position: "absolute", width: 166, height: 166, borderRadius: 999, backgroundColor: colors.primaryFaint },
+  breathingOrb: { width: 136, height: 136, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.border },
+  breathingGlyph: { color: colors.primary, fontSize: 38, fontWeight: "500" },
+  breathingLabel: { position: "absolute", bottom: 1, color: colors.textMuted, fontSize: 12, fontWeight: "600" },
+  timerControl: { minHeight: 42, minWidth: 132, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.primary },
+  timerControlPressed: { opacity: 0.8 },
+  timerControlText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
 });
