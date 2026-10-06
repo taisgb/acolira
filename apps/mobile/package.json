@@ -12,6 +12,8 @@
     "tools:validate": "node scripts/validate-tool-renderer.mjs"
   },
   "dependencies": {
+    "@expo/metro-runtime": "~57.0.16",
+    "@expo/vector-icons": "^15.1.1",
     "expo": "~57.0.0",
     "expo-build-properties": "~57.0.22",
     "expo-constants": "~57.0.20",
@@ -29,6 +31,7 @@
     "react-native-reanimated": "4.5.1",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
+    "react-native-web": "^0.21.3",
     "react-native-worklets": "0.10.1"
   },
   "devDependencies": {
