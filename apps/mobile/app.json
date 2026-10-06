@@ -6,7 +6,6 @@
     "version": "0.28.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "plugins": [
       [
         "expo-build-properties",
@@ -46,8 +45,12 @@
       "supportsTablet": false,
       "bundleIdentifier": "br.com.acolira.app",
       "associatedDomains": [
+        "applinks:app.acolira.com.br",
         "applinks:app.acolira.com.br"
-      ]
+      ],
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "android": {
       "package": "br.com.acolira.app",
@@ -66,8 +69,27 @@
             "BROWSABLE",
             "DEFAULT"
           ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.acolira.com.br",
+              "pathPrefix": "/accept-invitation"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
-      ]
+      ],
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "runtimeVersion": "1.0.0"
     },
     "experiments": {
       "typedRoutes": true
@@ -78,6 +100,9 @@
         "projectId": "39644d26-205e-44ac-bbb5-7a673b236147"
       }
     },
-    "owner": "taisgb"
+    "owner": "taisgb",
+    "updates": {
+      "url": "https://u.expo.dev/39644d26-205e-44ac-bbb5-7a673b236147"
+    }
   }
 }
