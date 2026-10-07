@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { v7 as uuid } from "uuid";
 import { api, ApiError, request } from "@/lib/api";
+import { patientProfessionalSpaceContext } from "@/lib/professional-space";
 import { dateTime } from "@/lib/utils";
 import type {
   User,
@@ -35,6 +36,7 @@ import type {
   RecordItem,
   SessionItem,
   Relationship,
+  PatientProfessionalSpace,
 } from "@/lib/types";
 import { Button } from "./ui/button";
 import {
@@ -116,8 +118,32 @@ export function EmotionalRecordPage() {
   return <><Header eyebrow="UM MOMENTO PARA VOCÊ" title="Registrar emoção" description="Um passo de cada vez." /><Card>{saved ? <><Message>Registro salvo.</Message><Button asChild><Link href="/app">Voltar ao meu espaço</Link></Button></> : <EmotionForm onSaved={() => setSaved(true)} />}</Card></>;
 }
 export function PatientHome({ user }: { user: User }) {
+  const professionalSpaceContext = patientProfessionalSpaceContext(typeof window === "undefined" ? null : window.location.hostname, process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br");
+  const professionalSpace = useResource<PatientProfessionalSpace | null>(professionalSpaceContext.dataPath);
   return (
     <>
+      {professionalSpace.data && (
+        <section className="professional-welcome">
+          <div className="professional-welcome-main">
+            <span className="professional-welcome-mark">
+              {professionalSpace.data.logoAvailable ? <span className="space-image" style={{ backgroundImage: `url('/api/backend${professionalSpaceContext.logoPath}')` }} aria-hidden /> : professionalSpace.data.spaceName.slice(0, 2).toUpperCase()}
+            </span>
+            <div>
+              <div className="eyebrow">SEU ESPAÇO DE ACOMPANHAMENTO</div>
+              <h2>{professionalSpace.data.spaceName}</h2>
+              <small>com {professionalSpace.data.professionalName}</small>
+            </div>
+          </div>
+          <p>{professionalSpace.data.welcomeMessage || "Um espaço para acompanhar seu cuidado e perceber o que acontece entre as sessões."}</p>
+          {professionalSpace.data.guidance && (
+            <div className="professional-guidance">
+              <strong>Orientação para você</strong>
+              <p>{professionalSpace.data.guidance}</p>
+            </div>
+          )}
+          <div className="professional-welcome-platform"><span />acolira · acompanhamento entre sessões</div>
+        </section>
+      )}
       <Header
         eyebrow="MEU ESPAÇO"
         title={`Olá, ${user.displayName.split(" ")[0]}.`}
@@ -311,7 +337,7 @@ export function History() {
     </>
   );
 }
-export function SessionItems({ patientId }: { patientId?: string }) {
+export function SessionItems() {
   const [offset, setOffset] = useState(0),
     [revision, setRevision] = useState(0),
     [error, setError] = useState(""),
@@ -371,14 +397,10 @@ export function SessionItems({ patientId }: { patientId?: string }) {
   }
   return (
     <div className="stack">
-      {!patientId && (
-        <>
-          <Message>
-            O que você registra aqui é acessível ao profissional com vínculo ativo,
-            respeitando as regras de histórico. Não há notas privadas nesta
-            área.
-          </Message>
-          <Card>
+      <Message>
+        O que você registra aqui é privado. Só você pode visualizar, editar ou excluir estes assuntos.
+      </Message>
+      <Card>
             <form onSubmit={create} className="stack">
               <label>
                 O que você quer levar para a próxima sessão?
@@ -427,14 +449,11 @@ export function SessionItems({ patientId }: { patientId?: string }) {
                 </Button>
               </form>
             </details>
-          </Card>
-        </>
-      )}
+      </Card>
       {error && <Message error>{error}</Message>}
       <Card>
         <ItemList
-          key={`${offset}-${revision}-${patientId}`}
-          patientId={patientId}
+          key={`${offset}-${revision}`}
           offset={offset}
           setOffset={setOffset}
         />
@@ -443,18 +462,13 @@ export function SessionItems({ patientId }: { patientId?: string }) {
   );
 }
 function ItemList({
-  patientId,
   offset,
   setOffset,
 }: {
-  patientId?: string;
   offset: number;
   setOffset: (n: number) => void;
 }) {
-  const data = useResource<SessionItem[]>(
-    (patientId ? `/psychologist/patients/${patientId}` : "") +
-      `/session-items?limit=20&offset=${offset}`,
-  );
+  const data = useResource<SessionItem[]>(`/session-items?limit=20&offset=${offset}`);
   return (
     <Resource {...data}>
       {data.data?.length ? (
@@ -462,7 +476,7 @@ function ItemList({
           <Item
             key={item.id}
             item={item}
-            own={!patientId}
+            own
             onChange={data.reload}
           />
         ))

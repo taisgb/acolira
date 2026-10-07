@@ -366,7 +366,7 @@
     "permissive": "PERMISSIVE",
     "roles": "{acolira_app}",
     "cmd": "SELECT",
-    "qual": "(app.can_read_record(patient_id, created_at) AND app.can_read_record(patient_id, authored_at) AND ((deleted_at IS NULL) OR (patient_id = app.current_user_id())))",
+    "qual": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))",
     "with_check": null
   },
   {

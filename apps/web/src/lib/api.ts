@@ -20,6 +20,8 @@ const messages: Record<string, string> = {
   SUBSCRIPTION_INACTIVE:
     "Sua assinatura ou período de teste não está ativo. Consulte Assinatura para regularizar o acesso.",
   INVALID_CREDENTIALS: "Não foi possível confirmar suas credenciais.",
+  INVALID_IMAGE: "Use uma imagem PNG, JPG ou WebP de até 512 KB.",
+  SLUG_UNAVAILABLE: "Esse endereço já está em uso. Escolha outro identificador.",
 };
 export class ApiError extends Error {
   constructor(

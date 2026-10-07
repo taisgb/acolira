@@ -7,7 +7,9 @@ import { colors, radius, spacing } from "@/theme/tokens";
 
 export default function RecoverScreen() {
   const [email, setEmail] = useState(""); const [sent, setSent] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
-  async function submit() { setBusy(true); setError(""); try { await publicApi<void>("/auth/password-recovery/request", { method: "POST", body: JSON.stringify({ email: email.trim().toLowerCase() }) }); setSent(true); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível enviar a solicitação."); } finally { setBusy(false); } }
+  async function submit() { setBusy(true); setError(""); try { await publicApi<void>("/auth/password-recovery/request",
+    { method: "POST", body: JSON.stringify({ email: email.trim().toLowerCase() }) }); setSent(true); } catch (e)
+    { setError(e instanceof Error ? e.message : "Não foi possível enviar a solicitação."); } finally { setBusy(false); } }
   return <Screen>
     <TextButton onPress={() => router.replace("/(auth)/login")}>← Voltar ao login</TextButton>
     <Title>Recuperar acesso</Title>

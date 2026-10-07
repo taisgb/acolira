@@ -1,17 +1,15 @@
-import * as SecureStore from "expo-secure-store";
+import { deleteDeviceSecret, readDeviceSecret, writeDeviceSecret } from "./device-storage";
 
 const INVITE_KEY = "acolira.pending.invitation";
 
 export async function savePendingInvitation(token: string) {
-  await SecureStore.setItemAsync(INVITE_KEY, token, {
-    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  });
+  await writeDeviceSecret(INVITE_KEY, token);
 }
 
 export async function readPendingInvitation() {
-  return SecureStore.getItemAsync(INVITE_KEY);
+  return readDeviceSecret(INVITE_KEY);
 }
 
 export async function clearPendingInvitation() {
-  await SecureStore.deleteItemAsync(INVITE_KEY);
+  await deleteDeviceSecret(INVITE_KEY);
 }

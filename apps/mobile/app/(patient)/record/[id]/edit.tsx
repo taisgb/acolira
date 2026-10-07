@@ -5,9 +5,12 @@ import { api } from "@/lib/api";
 import { uuidV7 } from "@/lib/id";
 import type { Emotion, EmotionalRecord } from "@/lib/types";
 import { Button, ErrorText, Field, Loading, Screen, Subtitle, Title } from "@/components/ui";
+import { PatientSpaceBar } from "@/components/professional-space-brand";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { useProfessionalSpace } from "@/providers/professional-space-provider";
 
 export default function EditRecordScreen() {
+  const { palette } = useProfessionalSpace();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [record, setRecord] = useState<EmotionalRecord | null>(null);
   const [emotions, setEmotions] = useState<Emotion[]>([]);
@@ -36,18 +39,20 @@ export default function EditRecordScreen() {
   }
   if (loading) return <Loading />;
   return <Screen>
+    <PatientSpaceBar />
     <Title>Editar registro</Title><Subtitle>A data e o horário originais são preservados.</Subtitle>
     {error ? <ErrorText message={error} /> : null}
     <Text style={{ fontWeight: "700", color: colors.text }}>Emoção</Text>
     <View style={{ gap: spacing.sm }}>{emotions.map(item => <Choice key={item.id} label={item.name} selected={emotionId === item.id} onPress={() => { setEmotionId(item.id); setVariantId(null); }} />)}</View>
     {emotion ? <><Text style={{ fontWeight: "700", color: colors.text }}>Palavra que descreve melhor</Text><View style={{ gap: spacing.sm }}>{emotion.variants.map(v => <Choice key={v.id} label={v.name} selected={variantId === v.id} onPress={() => setVariantId(v.id)} />)}</View></> : null}
     <Text style={{ fontWeight: "700", color: colors.text }}>Intensidade</Text>
-    <View style={{ flexDirection: "row", gap: spacing.sm }}>{[1,2,3,4,5].map(n => <Pressable key={n} onPress={() => setIntensity(n)} style={{ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", borderRadius: radius.sm, borderWidth: 1, borderColor: intensity === n ? colors.primary : colors.border, backgroundColor: intensity === n ? colors.primarySoft : colors.surface }}><Text style={{ color: colors.text, fontWeight: "700" }}>{n}</Text></Pressable>)}</View>
+    <View style={{ flexDirection: "row", gap: spacing.sm }}>{[1,2,3,4,5].map(n => <Pressable key={n} onPress={() => setIntensity(n)} style={{ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", borderRadius: radius.sm, borderWidth: 1, borderColor: intensity === n ? palette.strong : colors.border, backgroundColor: intensity === n ? palette.soft : colors.surface }}><Text style={{ color: colors.text, fontWeight: "700" }}>{n}</Text></Pressable>)}</View>
     <Field label="Contexto" value={context} onChangeText={setContext} multiline maxLength={4000} style={{ minHeight: 120, textAlignVertical: "top" }} />
-    <Button disabled={saving} onPress={() => void save()}>{saving ? "Salvando…" : "Salvar alterações"}</Button>
+    <Button accentColor={palette.strong} disabled={saving} onPress={() => void save()}>{saving ? "Salvando…" : "Salvar alterações"}</Button>
     <Button variant="secondary" onPress={() => router.back()}>Cancelar</Button>
   </Screen>;
 }
 function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
-  return <Pressable onPress={onPress} style={{ borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface, borderRadius: radius.md, padding: spacing.md }}><Text style={{ color: colors.text, fontSize: 16, fontWeight: selected ? "700" : "500" }}>{label}</Text></Pressable>;
+  const { palette } = useProfessionalSpace();
+  return <Pressable onPress={onPress} style={{ borderWidth: 1, borderColor: selected ? palette.strong : colors.border, backgroundColor: selected ? palette.soft : colors.surface, borderRadius: radius.md, padding: spacing.md }}><Text style={{ color: colors.text, fontSize: 16, fontWeight: selected ? "700" : "500" }}>{label}</Text></Pressable>;
 }

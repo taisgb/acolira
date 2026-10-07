@@ -14,6 +14,13 @@ const columns='client_generated_id,version,authored_at,deleted_at,id,patient_id,
 export class SessionItemService {
  constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly storage:PrivateStorage|null) {}
  private binding(patientId:string,id:string) {return {resource:'session-item' as const,patientId,id};}
+ async capabilities(actor:Identity) {
+  authorize('session-items.write',actor);
+  return withIdentity(this.pool,actor,async c=>{
+   const row=(await c.query<{can_create_audio:boolean}>("SELECT EXISTS(SELECT 1 FROM app.psychologist_patient_relationships WHERE patient_id=$1 AND status='ACTIVE' AND billing_api.has_feature(psychologist_id,'AUDIO_SESSION_ITEMS')) AS can_create_audio",[actor.userId])).rows[0];
+   return {canCreateAudio:row?.can_create_audio===true};
+  });
+ }
  private async current(c:pg.PoolClient,actor:Identity,id:string,deleted=false) {
   const row=(await c.query<Item>(`SELECT ${columns} FROM app.session_items WHERE id=$1 AND patient_id=$2 FOR UPDATE`,[id,actor.userId])).rows[0];
   if(!row)throw new AppError('RESOURCE_NOT_FOUND',404);
@@ -54,11 +61,7 @@ export class SessionItemService {
  private async view(item:Item) {return {clientGeneratedId:item.client_generated_id,version:item.version,authoredAt:item.authored_at.toISOString(),id:item.id,patientId:item.patient_id,type:item.type,content:item.text_content_encrypted?await this.crypto.decrypt(item.text_content_encrypted,this.binding(item.patient_id,item.id)):null,durationSeconds:item.audio_duration_seconds,createdAt:item.created_at.toISOString(),updatedAt:item.updated_at.toISOString()};}
  async list(actor:Identity,patientId:string,limit:number,offset:number) {
   authorize('session-items.read',actor);
-  if(actor.role==='PATIENT' && patientId!==actor.userId)throw new AppError('RESOURCE_NOT_FOUND',404);
-  if(actor.role==='PSYCHOLOGIST') {
-   const allowed=await withIdentity(this.pool,actor,async c=>(await c.query<{allowed:boolean}>('SELECT app.can_access_patient($1) AS allowed',[patientId])).rows[0]?.allowed);
-   if(!allowed)throw new AppError('RESOURCE_NOT_FOUND',404);
-  }
+  if(patientId!==actor.userId)throw new AppError('RESOURCE_NOT_FOUND',404);
   const result=[];for(const row of await this.rows(actor,patientId,null,limit,offset))result.push(await this.view(row));return result;
  }
  async get(actor:Identity,id:string) {const row=(await this.rows(actor,null,id,1,0))[0];if(!row)throw new AppError('RESOURCE_NOT_FOUND',404);return this.view(row);}

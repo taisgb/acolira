@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { ArrowRight, Leaf, ShieldCheck } from "lucide-react";
 import { api, session } from "@/lib/api";
+import type { PublicProfessionalSpace } from "@/lib/types";
+import { accentForTheme, professionalSlugFromHostname } from "@/lib/professional-space";
 import { Button } from "./ui/button";
 import { ErrorText, Message } from "./common";
 export function Auth({
@@ -17,10 +19,29 @@ export function Auth({
   const searchParams = useSearchParams();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [professionalSpace, setProfessionalSpace] = useState<PublicProfessionalSpace | null>(null),
+    [spaceSlug, setSpaceSlug] = useState<string | null>(null),
+    [spaceResolved, setSpaceResolved] = useState(false);
   const register = mode === "cadastro",
     recovery = mode === "recuperar",
     admin = mode === "admin";
+  useEffect(() => {
+    if (admin) return;
+    const slug = professionalSlugFromHostname(
+      window.location.hostname,
+      process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br",
+    );
+    if (!slug) { setSpaceResolved(true); return; }
+    let active = true;
+    setSpaceSlug(slug);
+    setSpaceResolved(false);
+    void api<PublicProfessionalSpace | null>(`/public/professional-spaces/${slug}`)
+      .then((value) => { if (active) { setProfessionalSpace(value); setSpaceResolved(true); } })
+      .catch(() => { if (active) { setProfessionalSpace(null); setSpaceResolved(true); } });
+    return () => { active = false; };
+  }, [admin]);
+  const authStyle = professionalSpace ? ({ "--primary": accentForTheme(professionalSpace.accentTheme) } as CSSProperties) : undefined;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -52,7 +73,7 @@ export function Auth({
     }
   }
   return (
-    <div className="auth-layout">
+    <div className="auth-layout" style={authStyle}>
       <aside className="auth-story">
         <Link href="/" className="brand">
           <Leaf />
@@ -82,6 +103,41 @@ export function Auth({
       </aside>
       <main className="auth-main">
         <div className="auth-form">
+          {spaceSlug && spaceResolved && !professionalSpace && (
+            <Message error>Este Espaço Profissional não está disponível. Confira o endereço informado ou acesse o Acolira pelo endereço principal.</Message>
+          )}
+          {professionalSpace && spaceSlug && (
+            <section className="auth-professional-space public-space-card" aria-label="Espaço profissional">
+              <div className="public-space-identity">
+                <span className="auth-professional-mark">
+                  {professionalSpace.logoAvailable ? (
+                    <span className="space-image" style={{ backgroundImage: `url('/api/backend/public/professional-spaces/${spaceSlug}/logo')` }} aria-hidden />
+                  ) : professionalSpace.spaceName.slice(0, 2).toUpperCase()}
+                </span>
+                <div>
+                  <span>ESPAÇO PROFISSIONAL</span>
+                  <strong>{professionalSpace.spaceName}</strong>
+                  <small>Acompanhamento com {professionalSpace.professionalName}</small>
+                  {professionalSpace.registration && <small>{professionalSpace.registration}</small>}
+                </div>
+              </div>
+              {professionalSpace.welcomeMessage && <p>{professionalSpace.welcomeMessage}</p>}
+              {professionalSpace.publicBio && <p className="hint">{professionalSpace.publicBio}</p>}
+              {(professionalSpace.siteUrl || professionalSpace.schedulingUrl || professionalSpace.whatsappUrl || professionalSpace.instagramUrl) && (
+                <div className="public-space-links" aria-label="Links profissionais">
+                  {professionalSpace.siteUrl && <a href={professionalSpace.siteUrl} rel="noreferrer">Site</a>}
+                  {professionalSpace.schedulingUrl && <a href={professionalSpace.schedulingUrl} rel="noreferrer">Agendamento</a>}
+                  {professionalSpace.whatsappUrl && <a href={professionalSpace.whatsappUrl} rel="noreferrer">WhatsApp</a>}
+                  {professionalSpace.instagramUrl && <a href={professionalSpace.instagramUrl} rel="noreferrer">Instagram</a>}
+                </div>
+              )}
+              <div className="public-space-actions">
+                <a className="text-link" href="#acesso">Entrar no meu espaço <ArrowRight size={15} /></a>
+                <Link className="text-link" href="/accept-invitation">Recebi um convite</Link>
+              </div>
+              <small className="public-space-powered">Tecnologia Acolira</small>
+            </section>
+          )}
           <span className="badge">
             {admin ? "ACESSO ADMINISTRATIVO" : "SEU ESPAÇO DE CUIDADO"}
           </span>
@@ -112,7 +168,7 @@ export function Auth({
                 para continuar.
               </Message>
             )}
-          <form onSubmit={submit} className="stack">
+          <form id="acesso" onSubmit={submit} className="stack">
             {register && (
               <>
                 <label>

@@ -56,7 +56,7 @@ export default function ProfessionalSessionScreen() {
               style={({ pressed }) => [styles.card, pressed && styles.pressed]}
             >
               <View style={styles.avatar}><Text style={styles.avatarText}>{patient.displayName.slice(0, 1).toUpperCase()}</Text></View>
-              <View style={styles.copy}><Text style={styles.name}>{patient.displayName}</Text><Text style={styles.meta}>Registros, assuntos para sessão, indicadores e ferramentas</Text></View>
+              <View style={styles.copy}><Text style={styles.name}>{patient.displayName}</Text><Text style={styles.meta}>Registros, indicadores e ferramentas</Text></View>
               <View style={styles.play}><Ionicons name="arrow-forward" size={18} color={colors.primary} /></View>
             </Pressable>
           ))}

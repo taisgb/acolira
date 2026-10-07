@@ -4,7 +4,9 @@ import { router } from "expo-router";
 import { api } from "@/lib/api";
 import type { HistoryConsent, HistoryScope, Relationship } from "@/lib/types";
 import { Button, Card, Empty, ErrorText, Loading, Screen, Subtitle, Title, uiStyles } from "@/components/ui";
+import { PatientSpaceBar } from "@/components/professional-space-brand";
 import { spacing } from "@/theme/tokens";
+import { useProfessionalSpace } from "@/providers/professional-space-provider";
 
 const scopes: { value: HistoryScope; label: string; description: string }[] = [
   { value: "NONE", label: "Somente a partir do vínculo", description: "Não compartilhar registros anteriores ao início deste vínculo." },
@@ -14,6 +16,7 @@ const scopes: { value: HistoryScope; label: string; description: string }[] = [
 ];
 
 export default function RelationshipsScreen() {
+  const { palette } = useProfessionalSpace();
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [consents, setConsents] = useState<HistoryConsent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,6 +64,7 @@ export default function RelationshipsScreen() {
 
   if (loading) return <Loading />;
   return <Screen>
+    <PatientSpaceBar />
     <Title>Meu acompanhamento</Title>
     <Subtitle>Você controla o acesso ao histórico anterior. Um novo vínculo nunca herda automaticamente o consentimento de outro.</Subtitle>
     {error ? <ErrorText message={error} /> : null}
@@ -72,7 +76,9 @@ export default function RelationshipsScreen() {
         <Text style={uiStyles.muted}>Histórico atualmente acessível desde {new Date(r.historyAccessFrom).toLocaleDateString("pt-BR")}.</Text>
         {r.status === "ACTIVE" ? <>
           <Text style={uiStyles.cardTitle}>Histórico anterior</Text>
-          <View style={{ gap: spacing.sm }}>{scopes.map(scope => <Button key={scope.value} variant={current === scope.value ? "primary" : "secondary"} disabled={busy === r.id} onPress={() => confirmScope(r, scope.value)}>{current === scope.value ? `✓ ${scope.label}` : scope.label}</Button>)}</View>
+          <View style={{ gap: spacing.sm }}>{scopes.map(scope => <Button key={scope.value}
+          variant={current === scope.value ? "primary" : "secondary"} accentColor={palette.strong} disabled={busy === r.id} onPress={() =>
+          confirmScope(r, scope.value)}>{current === scope.value ? `✓ ${scope.label}` : scope.label}</Button>)}</View>
           <Button variant="danger" disabled={busy === r.id} onPress={() => confirmEnd(r)}>Encerrar vínculo</Button>
         </> : r.endedAt ? <Text style={uiStyles.muted}>Encerrado em {new Date(r.endedAt).toLocaleDateString("pt-BR")}.</Text> : null}
       </Card>;

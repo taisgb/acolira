@@ -49,7 +49,9 @@ async function mock(page: Page, role = "PATIENT", authenticated = true) {
         role,
         emailVerified: true,
       };
-    } else if (path === "/emotions") value = emotions;
+    } else if (path === "/patient/professional-space") value = null;
+    else if (path === "/me/professional-space") value = { spaceName: null, welcomeMessage: null, accentTheme: "SAGE", logoAvailable: false, slug: null, hostname: null, enabled: role === "PSYCHOLOGIST", active: false, publicBio: null, guidance: null, registration: null, showCrp: false, showBio: false, siteUrl: null, schedulingUrl: null, whatsappUrl: null, instagramUrl: null };
+    else if (path === "/emotions") value = emotions;
     else if (path === "/emotional-records") {
       if (request.method() === "POST") {
         const body = request.postDataJSON();

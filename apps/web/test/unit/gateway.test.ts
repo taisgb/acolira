@@ -20,6 +20,15 @@ describe("browser gateway boundaries", () => {
       ),
     ).toBe(true);
   });
+  it("accepts same-origin writes on a valid professional subdomain without trusting a foreign or nested host", () => {
+    vi.stubEnv("WEB_ORIGIN", "https://acolira.com.br");
+    vi.stubEnv("NEXT_PUBLIC_SPACE_DOMAIN", "acolira.com.br");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(sameOrigin(new Request("https://marina.acolira.com.br/api/session", { headers: { origin: "https://marina.acolira.com.br", "sec-fetch-site": "same-origin" } }))).toBe(true);
+    expect(sameOrigin(new Request("https://acolira.com.br/api/session", { headers: { origin: "https://marina.acolira.com.br", "sec-fetch-site": "same-site" } }))).toBe(false);
+    expect(sameOrigin(new Request("https://a.b.acolira.com.br/api/session", { headers: { origin: "https://a.b.acolira.com.br", "sec-fetch-site": "same-origin" } }))).toBe(false);
+    expect(sameOrigin(new Request("https://marina.example.com/api/session", { headers: { origin: "https://marina.example.com", "sec-fetch-site": "same-origin" } }))).toBe(false);
+  });
   it("fails closed in production without a configured origin", () => {
     vi.stubEnv("WEB_ORIGIN", "");
     vi.stubEnv("NODE_ENV", "production");
@@ -61,9 +70,15 @@ describe("browser gateway boundaries", () => {
     ])
       expect(permittedPath(path), path).toBe(true);
   });
-  it("only exposes registration and password recovery without a session", () => {
+  it("only exposes explicit onboarding/recovery routes and bounded professional branding without a session", () => {
     expect(publicPath("/auth/register")).toBe(true);
     expect(publicPath("/auth/password-recovery/confirm")).toBe(true);
+    expect(permittedPath("/public/professional-spaces/marina")).toBe(true);
+    expect(permittedPath("/patient/professional-spaces/marina")).toBe(true);
+    expect(permittedPath("/patient/professional-spaces/a/b")).toBe(false);
+    expect(publicPath("/public/professional-spaces/marina")).toBe(true);
+    expect(publicPath("/public/professional-spaces/marina/logo")).toBe(true);
+    expect(publicPath("/public/professional-spaces/a/b")).toBe(false);
     for (const path of [
       "/me",
       "/admin/users",

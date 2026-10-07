@@ -28,7 +28,7 @@ const permissions = {
   'consent.manage': ['PATIENT'],
   'billing.manage': ['PSYCHOLOGIST'],
   'session-items.write': ['PATIENT'],
-  'session-items.read': ['PATIENT','PSYCHOLOGIST'],
+  'session-items.read': ['PATIENT'],
 } as const satisfies Record<string, readonly Identity['role'][]>;
 export type Action = keyof typeof permissions;
 export function permits(action: Action, identity: Identity): boolean {

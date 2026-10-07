@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SerialMutations, afterConfirmedSave } from "@/lib/serial-mutations";
 import { api, ApiError } from "@/lib/api";
@@ -7,8 +7,11 @@ import { idempotencyKey } from "@/lib/id";
 import { applicableSteps, displayValue, mutationAnswerPayload, type ToolValues } from "@/lib/tool-engine";
 import type { Emotion, ToolSession, ToolStep } from "@/lib/types";
 import { Button, Card, ErrorText, Loading, Screen, TextButton, uiStyles } from "@/components/ui";
+import { PatientSpaceBar } from "@/components/professional-space-brand";
 import { ToolFieldEditor, ToolTimer } from "@/components/tool-field";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { hapticSelection, hapticSuccess } from "@/lib/haptics";
+import { useProfessionalSpace } from "@/providers/professional-space-provider";
 
 function phaseLabel(phase: string) {
   if (phase === "MAIN") return "Atividade";
@@ -33,6 +36,7 @@ function ReadOnlyPreview({ step, values, artifact }: { step: ToolStep; values: T
 export default function ToolSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { palette } = useProfessionalSpace();
   const [session, setSession] = useState<ToolSession | null>(null);
   const [emotions, setEmotions] = useState<Emotion[]>([]);
   const [values, setValues] = useState<ToolValues>({});
@@ -44,6 +48,7 @@ export default function ToolSessionScreen() {
   const sessionRef = useRef<ToolSession | null>(null);
   const actionRef = useRef(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const stepMotion = useRef(new Animated.Value(1)).current;
   const dirtyRef = useRef(false);
   const autosaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -111,7 +116,7 @@ export default function ToolSessionScreen() {
         method: "PATCH", headers: { "idempotency-key": idempotencyKey() },
         body: JSON.stringify({ revision: revisionRef.current, answers: mutationAnswerPayload(saved.definition, valuesRef.current, saved.configuration, next, saved.answers, saved.sourceEmotionalRecordId), phase: next }),
       });
-      sessionRef.current = changed; revisionRef.current = changed.revision; phaseRef.current = changed.phase; setSession(changed); setStepIndex(0); setLastSaved(changed.lastSavedAt);
+      sessionRef.current = changed; revisionRef.current = changed.revision; phaseRef.current = changed.phase; setSession(changed); setStepIndex(0); stepMotion.setValue(1); setLastSaved(changed.lastSavedAt);
       });
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível mudar de etapa."); }
     finally { actionRef.current = false; setBusy(false); setFinalizing(false); }
@@ -129,7 +134,7 @@ export default function ToolSessionScreen() {
       const completed = await api<ToolSession>(`/tool-sessions/${session.id}/complete`, {
         method: "POST", headers: { "idempotency-key": idempotencyKey() }, body: JSON.stringify({ revision: revisionRef.current }),
       });
-      sessionRef.current = completed; revisionRef.current = completed.revision; setSession(completed); setValues(valuesFromSession(completed)); valuesRef.current = valuesFromSession(completed); setMessage("Atividade concluída.");
+      sessionRef.current = completed; revisionRef.current = completed.revision; setSession(completed); setValues(valuesFromSession(completed)); valuesRef.current = valuesFromSession(completed); hapticSuccess(); setMessage("Atividade concluída.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível concluir a atividade."); }
     finally { actionRef.current = false; setBusy(false); setFinalizing(false); }
   }
@@ -155,6 +160,17 @@ export default function ToolSessionScreen() {
     ]);
   }
 
+
+  function moveStep(next: number) {
+    if (busy || saving) return;
+    hapticSelection();
+    Animated.timing(stepMotion, { toValue: 0, duration: 110, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
+      setStepIndex(next);
+      stepMotion.setValue(0);
+      Animated.timing(stepMotion, { toValue: 1, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    });
+  }
+
   async function sendFeedback() {
     if (!session || !feedback || busy) return;
     setBusy(true); setError("");
@@ -166,7 +182,7 @@ export default function ToolSessionScreen() {
   }
 
   if (loading) return <Loading />;
-  if (!session) return <Screen><Button variant="secondary" onPress={() => router.back()}>Voltar</Button>{error ? <ErrorText message={error} /> : null}</Screen>;
+  if (!session) return <Screen><PatientSpaceBar /><Button variant="secondary" onPress={() => router.back()}>Voltar</Button>{error ? <ErrorText message={error} /> : null}</Screen>;
 
   const context = { ...session.configuration, ...(session.artifactContent ?? {}), ...values };
   const editable = session.status === "IN_PROGRESS";
@@ -178,22 +194,23 @@ export default function ToolSessionScreen() {
   const progress = visibleSteps.length ? ((currentIndex + 1) / visibleSteps.length) * 100 : 0;
 
   return <Screen>
+    <PatientSpaceBar />
     <View style={styles.headerRow}>
-      <TextButton onPress={() => router.back()}>← Voltar</TextButton>
+      <TextButton accentColor={palette.strong} onPress={() => router.back()}>← Voltar</TextButton>
       {editable ? <TextButton danger disabled={busy || saving} onPress={abandon}>Encerrar</TextButton> : null}
     </View>
 
     <View style={styles.hero}>
-      <Text style={styles.eyebrow}>{session.definition.code}</Text>
+      <Text style={[styles.eyebrow, { color: palette.strong }]}>{session.definition.code}</Text>
       <Text style={styles.title}>{session.definition.name}</Text>
       <Text style={styles.subtitle}>{session.definition.estimatedDuration}</Text>
     </View>
 
-    {phaseChoices.length > 1 ? <View style={styles.phases}>{phaseChoices.map((phase) => <Pressable key={phase} disabled={!editable || busy} onPress={() => void changePhase(phase)} style={[styles.phase, phaseRef.current === phase && styles.phaseActive]}><Text style={[styles.phaseText, phaseRef.current === phase && styles.phaseTextActive]}>{phaseLabel(phase)}</Text></Pressable>)}</View> : null}
+    {phaseChoices.length > 1 ? <View style={[styles.phases, { backgroundColor: palette.faint }]}>{phaseChoices.map((phase) => <Pressable key={phase} disabled={!editable || busy} onPress={() => { hapticSelection(); void changePhase(phase); }} style={[styles.phase, phaseRef.current === phase && styles.phaseActive]}><Text style={[styles.phaseText, phaseRef.current === phase && styles.phaseTextActive, phaseRef.current === phase ? { color: palette.strong } : null]}>{phaseLabel(phase)}</Text></Pressable>)}</View> : null}
 
     <View style={styles.progressBlock}>
       <View style={styles.progressTop}><Text style={styles.progressLabel}>Etapa {currentIndex + 1} de {visibleSteps.length}</Text>{editable ? <Text style={styles.saveStatus}>{saving ? "Salvando…" : lastSaved ? "Salvo" : "Salvamento automático"}</Text> : null}</View>
-      <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` as `${number}%` }]} /></View>
+      <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` as `${number}%`, backgroundColor: palette.strong }]} /></View>
     </View>
 
     {session.customInstruction ? <Card muted><Text style={uiStyles.cardTitle}>Orientação do profissional</Text><Text style={styles.supportingText}>{session.customInstruction}</Text></Card> : null}
@@ -201,8 +218,8 @@ export default function ToolSessionScreen() {
     {message ? <Text style={styles.success}>{message}</Text> : null}
     {error ? <ErrorText message={error} /> : null}
 
-    {currentStep ? <View style={styles.stepCard} key={currentStep.id}>
-      <Text style={styles.stepEyebrow}>ETAPA {currentStep.order + 1}</Text>
+    {currentStep ? <Animated.View style={[styles.stepCard, { opacity: stepMotion, transform: [{ translateY: stepMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]} key={currentStep.id}>
+      <Text style={[styles.stepEyebrow, { color: palette.strong }]}>ETAPA {currentStep.order + 1}</Text>
       <Text style={styles.stepTitle}>{currentStep.title}{currentStep.required && currentStep.config.answer ? " *" : ""}</Text>
       {currentStep.description ? <Text style={styles.stepDescription}>{currentStep.description}</Text> : null}
       {currentStep.type === "source_context" ? <Text style={styles.readOnly}>Esta etapa usa somente o contexto autorizado do registro emocional.</Text> : null}
@@ -215,21 +232,21 @@ export default function ToolSessionScreen() {
         const mapped = values[currentStep.key] && typeof values[currentStep.key] === "object" && !Array.isArray(values[currentStep.key]) ? values[currentStep.key] as Record<string, unknown> : {};
         return <View key={markerId} style={styles.stack}><Text style={styles.fieldLabel}>{markerLabel}</Text><ToolFieldEditor field={currentStep.config.answer!} value={mapped[markerId]} emotions={emotions} context={context} disabled={!editable || finalizing} onChange={(value) => changeValue(currentStep.key, { ...mapped, [markerId]: value })} /></View>;
       })}</View> : <ToolFieldEditor field={currentStep.config.answer} value={values[currentStep.key]} emotions={emotions} context={context} disabled={!editable || finalizing} onChange={(value) => changeValue(currentStep.key, value)} /> : null}
-    </View> : null}
+    </Animated.View> : null}
 
     {editable ? <View style={styles.navigationRow}>
-      {currentIndex > 0 ? <TextButton disabled={busy || saving} onPress={() => setStepIndex(currentIndex - 1)}>← Anterior</TextButton> : <View />}
+      {currentIndex > 0 ? <TextButton accentColor={palette.strong} disabled={busy || saving} onPress={() => moveStep(currentIndex - 1)}>← Anterior</TextButton> : <View />}
       <View style={styles.primaryAction}>
-        {isLastStep ? <Button disabled={busy || saving} onPress={() => void complete()}>{busy ? "Processando…" : "Concluir atividade"}</Button> : <Button disabled={busy || saving} onPress={() => setStepIndex(currentIndex + 1)}>Continuar →</Button>}
+        {isLastStep ? <Button accentColor={palette.strong} disabled={busy || saving} onPress={() => void complete()}>{busy ? "Processando…" : "Concluir atividade"}</Button> : <Button accentColor={palette.strong} disabled={busy || saving} onPress={() => moveStep(currentIndex + 1)}>Continuar →</Button>}
       </View>
     </View> : null}
 
     {session.status === "COMPLETED" ? <Card>
       <Text style={uiStyles.cardTitle}>Como foi realizar esta atividade?</Text>
       <Text style={uiStyles.muted}>Esse feedback descreve sua experiência de uso e não é um score clínico.</Text>
-      <View style={styles.feedback}>{(["EASY", "NEUTRAL", "DIFFICULT"] as const).map((rating) => <Pressable key={rating} onPress={() => setFeedback(rating)} style={[styles.feedbackOption, feedback === rating && styles.feedbackActive]}><Text style={[styles.feedbackText, feedback === rating && styles.feedbackTextActive]}>{rating === "EASY" ? "Fácil" : rating === "NEUTRAL" ? "Neutra" : "Difícil"}</Text></Pressable>)}</View>
+      <View style={styles.feedback}>{(["EASY", "NEUTRAL", "DIFFICULT"] as const).map((rating) => <Pressable key={rating} onPress={() => { hapticSelection(); setFeedback(rating); }} style={[styles.feedbackOption, feedback === rating && styles.feedbackActive, feedback === rating ? { borderColor: palette.strong, backgroundColor: palette.soft } : null]}><Text style={[styles.feedbackText, feedback === rating && styles.feedbackTextActive, feedback === rating ? { color: palette.strong } : null]}>{rating === "EASY" ? "Fácil" : rating === "NEUTRAL" ? "Neutra" : "Difícil"}</Text></Pressable>)}</View>
       {session.definition.category === "THERAPEUTIC" ? <TextInput multiline value={feedbackComment} maxLength={500} onChangeText={setFeedbackComment} placeholder="Comentário opcional" placeholderTextColor={colors.textMuted} style={styles.comment} /> : null}
-      <Button disabled={!feedback || busy} onPress={() => void sendFeedback()}>{busy ? "Enviando…" : "Enviar feedback"}</Button>
+      <Button accentColor={palette.strong} disabled={!feedback || busy} onPress={() => void sendFeedback()}>{busy ? "Enviando…" : "Enviar feedback"}</Button>
     </Card> : null}
   </Screen>;
 }

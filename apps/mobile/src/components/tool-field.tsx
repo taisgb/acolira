@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import type { Emotion, ToolField } from "@/lib/types";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { hapticImpact, hapticSelection, hapticSuccess } from "@/lib/haptics";
+import { useImmersiveNavigation } from "@/hooks/use-immersive-navigation";
 
 const labels: Record<string, string> = {
   focus: "Foco da atividade",
@@ -37,7 +39,7 @@ function referenceOptions(value: unknown) {
 function ChoicePills({ options, value, onChange, disabled }: { options: { id: string; label: string }[]; value: unknown; onChange(value: unknown): void; disabled?: boolean }) {
   return <View style={styles.pills}>{options.map((option) => {
     const selected = value === option.id;
-    return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} key={option.id} onPress={() => onChange(option.id)} style={[styles.pill, selected && styles.pillSelected, disabled && styles.disabled]}>
+    return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} key={option.id} onPress={() => { hapticSelection(); onChange(option.id); }} style={[styles.pill, selected && styles.pillSelected, disabled && styles.disabled]}>
       <Text style={[styles.pillText, selected && styles.pillTextSelected]}>{option.label}</Text>
     </Pressable>;
   })}</View>;
@@ -136,47 +138,89 @@ export function ToolTimer({ seconds, disabled = false, guidance = "" }: { second
   const [duration, setDuration] = useState(choices[0] ?? 60);
   const [remaining, setRemaining] = useState(duration);
   const [running, setRunning] = useState(false);
-  const breathScale = useMemo(() => new Animated.Value(0.76), []);
+  const [breathPhase, setBreathPhase] = useState<"INHALE" | "EXHALE">("INHALE");
+  const breathScale = useRef(new Animated.Value(0.72)).current;
+  const haloOpacity = useRef(new Animated.Value(0.2)).current;
   const isBreathing = /respir|inspir|expir/i.test(guidance);
+  useImmersiveNavigation(isBreathing && running);
 
-  useEffect(() => { setRemaining(duration); setRunning(false); }, [duration]);
+  useEffect(() => {
+    setRemaining(duration);
+    setRunning(false);
+    setBreathPhase("INHALE");
+  }, [duration]);
+
   useEffect(() => {
     if (!running) return;
     const handle = setInterval(() => setRemaining((old) => {
-      if (old <= 1) { setRunning(false); return 0; }
+      if (old <= 1) {
+        hapticSuccess();
+        setRunning(false);
+        return 0;
+      }
       return old - 1;
     }), 1000);
     return () => clearInterval(handle);
   }, [running]);
 
   useEffect(() => {
+    if (!running || !isBreathing) return;
+    const handle = setInterval(() => {
+      setBreathPhase((old) => old === "INHALE" ? "EXHALE" : "INHALE");
+      hapticImpact("light");
+    }, 4000);
+    return () => clearInterval(handle);
+  }, [isBreathing, running]);
+
+  useEffect(() => {
     breathScale.stopAnimation();
+    haloOpacity.stopAnimation();
     if (!running || !isBreathing) {
-      Animated.timing(breathScale, { toValue: 0.76, duration: 220, useNativeDriver: true }).start();
+      Animated.parallel([
+        Animated.timing(breathScale, { toValue: 0.72, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(haloOpacity, { toValue: 0.2, duration: 260, useNativeDriver: true }),
+      ]).start();
       return;
     }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(breathScale, { toValue: 1, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(breathScale, { toValue: 0.76, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [breathScale, isBreathing, running]);
+    const inhale = breathPhase === "INHALE";
+    Animated.parallel([
+      Animated.timing(breathScale, { toValue: inhale ? 1 : 0.72, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(haloOpacity, { toValue: inhale ? 0.68 : 0.2, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]).start();
+  }, [breathPhase, breathScale, haloOpacity, isBreathing, running]);
 
   const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
   const ss = String(remaining % 60).padStart(2, "0");
+  const elapsed = duration > 0 ? Math.min(1, Math.max(0, (duration - remaining) / duration)) : 0;
 
-  return <View style={styles.timer}>
+  function toggleTimer() {
+    if (disabled) return;
+    hapticSelection();
+    if (remaining === 0) {
+      setRemaining(duration);
+      setBreathPhase("INHALE");
+      return;
+    }
+    setRunning((old) => !old);
+  }
+
+  return <View style={[styles.timer, isBreathing && styles.timerImmersive]}>
     {isBreathing ? <View style={styles.breathingArea}>
-      <View style={styles.breathingHalo} />
+      <Animated.View style={[styles.breathingHalo, { opacity: haloOpacity, transform: [{ scale: breathScale }] }]} />
       <Animated.View style={[styles.breathingOrb, { transform: [{ scale: breathScale }] }]}>
-        <Text style={styles.breathingGlyph}>∿</Text>
+        <Text style={styles.breathingPhase}>{running ? breathPhase === "INHALE" ? "Inspire" : "Expire" : "Respire"}</Text>
+        <Text style={styles.breathingPhaseHint}>{running ? "acompanhe o ritmo" : "no seu tempo"}</Text>
       </Animated.View>
-      <Text style={styles.breathingLabel}>{running ? "Acompanhe o movimento" : "Respire no seu ritmo"}</Text>
     </View> : null}
-    <Text style={styles.timerValue}>{mm}:{ss}</Text>
-    {choices.length > 1 ? <View style={styles.pills}>{choices.map((choice) => <Pressable key={choice} disabled={running || disabled} onPress={() => { setDuration(choice); setRemaining(choice); }} style={[styles.pill, duration === choice && styles.pillSelected]}><Text style={[styles.pillText, duration === choice && styles.pillTextSelected]}>{choice < 60 ? `${choice}s` : `${choice / 60} min`}</Text></Pressable>)}</View> : null}
-    <Pressable disabled={disabled} onPress={() => remaining === 0 ? setRemaining(duration) : setRunning((old) => !old)} style={({ pressed }) => [styles.timerControl, pressed && styles.timerControlPressed, disabled && styles.disabled]}><Text style={styles.timerControlText}>{remaining === 0 ? "Reiniciar" : running ? "Pausar" : "Iniciar"}</Text></Pressable>
+
+    <Text accessibilityLiveRegion="polite" style={styles.timerValue}>{mm}:{ss}</Text>
+    <View style={styles.timerProgressTrack}><View style={[styles.timerProgressFill, { width: `${elapsed * 100}%` as `${number}%` }]} /></View>
+
+    {choices.length > 1 ? <View style={styles.pills}>{choices.map((choice) => <Pressable key={choice} disabled={running || disabled} onPress={() => { hapticSelection(); setDuration(choice); setRemaining(choice); }} style={({ pressed }) => [styles.pill, duration === choice && styles.pillSelected, pressed && styles.pressed, (running || disabled) && styles.disabled]}><Text style={[styles.pillText, duration === choice && styles.pillTextSelected]}>{choice < 60 ? `${choice}s` : `${choice / 60} min`}</Text></Pressable>)}</View> : null}
+
+    <Pressable disabled={disabled} onPress={toggleTimer} style={({ pressed }) => [styles.timerControl, pressed && styles.timerControlPressed, disabled && styles.disabled]}>
+      <Text style={styles.timerControlText}>{remaining === 0 ? "Recomeçar" : running ? "Pausar" : "Começar"}</Text>
+    </Pressable>
   </View>;
 }
 
@@ -199,13 +243,17 @@ const styles = StyleSheet.create({
   addButton: { minHeight: 42, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.primary, borderRadius: radius.sm, paddingHorizontal: spacing.md, backgroundColor: colors.surface },
   addButtonText: { color: colors.primary, fontWeight: "700" },
   timer: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
+  timerImmersive: { paddingVertical: spacing.lg, paddingHorizontal: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.primaryFaint },
   timerValue: { fontSize: 32, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"], letterSpacing: -0.6 },
-  breathingArea: { width: 190, height: 190, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
-  breathingHalo: { position: "absolute", width: 166, height: 166, borderRadius: 999, backgroundColor: colors.primaryFaint },
-  breathingOrb: { width: 136, height: 136, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.border },
-  breathingGlyph: { color: colors.primary, fontSize: 38, fontWeight: "500" },
-  breathingLabel: { position: "absolute", bottom: 1, color: colors.textMuted, fontSize: 12, fontWeight: "600" },
+  breathingArea: { width: 220, height: 220, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
+  breathingHalo: { position: "absolute", width: 176, height: 176, borderRadius: 999, backgroundColor: colors.primarySoft },
+  breathingOrb: { width: 150, height: 150, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  breathingPhase: { color: colors.primary, fontSize: 22, lineHeight: 28, fontWeight: "800", letterSpacing: -0.35 },
+  breathingPhaseHint: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
+  timerProgressTrack: { width: "78%", height: 4, overflow: "hidden", borderRadius: radius.pill, backgroundColor: colors.border },
+  timerProgressFill: { height: "100%", borderRadius: radius.pill, backgroundColor: colors.primary },
   timerControl: { minHeight: 42, minWidth: 132, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.primary },
-  timerControlPressed: { opacity: 0.8 },
+  timerControlPressed: { opacity: 0.8, transform: [{ scale: 0.985 }] },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.985 }] },
   timerControlText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
 });

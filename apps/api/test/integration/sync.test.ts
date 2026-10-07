@@ -86,20 +86,20 @@ describe.sequential('offline ingestion with transactional receipts and real RLS'
    await withIdentity(db.runtime,denied.identity,async c=>{expect((await c.query('SELECT * FROM app.sync_operations WHERE patient_id=$1',[a.id])).rowCount).toBe(0);expect((await c.query('SELECT * FROM app.emotional_records WHERE id=$1',[id])).rowCount).toBe(0);});
   }
  });
- it('does not grant access using future device time and revokes historical text/records immediately',async()=>{
+ it('does not grant record access using future device time and keeps next-session notes patient-private',async()=>{
   const a=await user(),psych=await user('PSYCHOLOGIST'),other=await user('PSYCHOLOGIST');
   const future=new Date(Date.now()+120000).toISOString();const r=await req(a,'POST','/api/v1/emotional-records',{...recordInput(),occurredAt:future}),note=await req(a,'POST','/api/v1/session-items',{...textInput(),authoredAt:future});
   const relationship=await link(psych,a);
   const url=`/api/v1/psychologist/patients/${a.id}/emotional-records/${r.json().id}`,noteUrl='/api/v1/session-items/'+note.json().id;
-  expect((await req(psych,'GET',url)).statusCode).toBe(404);expect((await req(psych,'GET',noteUrl)).statusCode).toBe(404);
-  await care.relationships.setConsent(a.identity,relationship,'ALL_HISTORY');expect((await req(psych,'GET',url)).statusCode).toBe(200);expect((await req(psych,'GET',noteUrl)).statusCode).toBe(200);expect((await req(other,'GET',noteUrl)).statusCode).toBe(404);
-  await care.relationships.setConsent(a.identity,relationship,'NONE');expect((await req(psych,'GET',url)).statusCode).toBe(404);expect((await req(psych,'GET',noteUrl)).statusCode).toBe(404);
-  const fresh=await req(a,'POST','/api/v1/session-items',{...textInput(),authoredAt:new Date().toISOString()});expect((await req(psych,'GET','/api/v1/session-items/'+fresh.json().id)).statusCode).toBe(200);
-  await care.relationships.end(a.identity,relationship);expect((await req(psych,'GET','/api/v1/session-items/'+fresh.json().id)).statusCode).toBe(404);expect((await req(a,'GET','/api/v1/session-items/'+fresh.json().id)).statusCode).toBe(200);
+  expect((await req(psych,'GET',url)).statusCode).toBe(404);expect((await req(psych,'GET',noteUrl)).statusCode).toBe(403);
+  await care.relationships.setConsent(a.identity,relationship,'ALL_HISTORY');expect((await req(psych,'GET',url)).statusCode).toBe(200);expect((await req(psych,'GET',noteUrl)).statusCode).toBe(403);expect((await req(other,'GET',noteUrl)).statusCode).toBe(403);
+  await care.relationships.setConsent(a.identity,relationship,'NONE');expect((await req(psych,'GET',url)).statusCode).toBe(404);expect((await req(psych,'GET',noteUrl)).statusCode).toBe(403);
+  const fresh=await req(a,'POST','/api/v1/session-items',{...textInput(),authoredAt:new Date().toISOString()});expect((await req(psych,'GET','/api/v1/session-items/'+fresh.json().id)).statusCode).toBe(403);
+  await care.relationships.end(a.identity,relationship);expect((await req(psych,'GET','/api/v1/session-items/'+fresh.json().id)).statusCode).toBe(403);expect((await req(a,'GET','/api/v1/session-items/'+fresh.json().id)).statusCode).toBe(200);
  });
- it('excludes an old offline note until explicit history consent even when received after linking',async()=>{
+ it('keeps an old offline next-session note private even when history consent changes',async()=>{
   const a=await user(),psych=await user('PSYCHOLOGIST'),relationship=await link(psych,a);const r=await req(a,'POST','/api/v1/session-items',textInput()),url='/api/v1/session-items/'+r.json().id;
-  expect((await req(psych,'GET',url)).statusCode).toBe(404);await care.relationships.setConsent(a.identity,relationship,'ALL_HISTORY');expect((await req(psych,'GET',url)).statusCode).toBe(200);
+  expect((await req(psych,'GET',url)).statusCode).toBe(403);await care.relationships.setConsent(a.identity,relationship,'ALL_HISTORY');expect((await req(psych,'GET',url)).statusCode).toBe(403);
  });
  it('replays accepted records after emotion deactivation and rejects new stale-catalog creations',async()=>{
   const a=await user(),input=recordInput(),first=await req(a,'POST','/api/v1/emotional-records',input);expect(first.statusCode).toBe(201);
@@ -121,7 +121,7 @@ describe.sequential('offline ingestion with transactional receipts and real RLS'
  it.each(['PROFESSIONAL','ADVANCED','GUEST'])('finalizes private audio idempotently for %s and validates actual duration',async code=>{
   const a=await user(),psych=await user('PSYCHOLOGIST'),other=await user('PSYCHOLOGIST');await plan(psych,code);await link(psych,a);const input={...textInput(),authoredAt:new Date(Date.now()+1000).toISOString()},calls=storage.calls;
   const first=await audio(a,input,wav(60));expect(first.statusCode,first.body).toBe(201);const retry=await audio(a,input,wav(60));expect(retry.json()).toEqual(first.json());expect(storage.calls-calls).toBe(1);
-  const id=first.json().id;expect((await req(psych,'POST',`/api/v1/session-items/${id}/audio-url`)).statusCode).toBe(200);expect((await req(other,'POST',`/api/v1/session-items/${id}/audio-url`)).statusCode).toBe(404);
+  const id=first.json().id;expect((await req(psych,'POST',`/api/v1/session-items/${id}/audio-url`)).statusCode).toBe(403);expect((await req(other,'POST',`/api/v1/session-items/${id}/audio-url`)).statusCode).toBe(403);expect((await req(a,'POST',`/api/v1/session-items/${id}/audio-url`)).statusCode).toBe(200);
   expect((await audio(a,{...input,clientGeneratedId:v7(),operationId:v7()},wav(61))).json().code).toBe('AUDIO_TOO_LONG');
   expect((await audio(a,input,wav(1))).json().code).toBe('IDEMPOTENCY_CONFLICT');
   await plan(psych,'ESSENTIAL');expect((await audio(a,input,wav(60))).statusCode).toBe(201);await expect(items.audio(a.identity,wav(1),{...input,clientGeneratedId:v7(),operationId:v7()})).rejects.toMatchObject({code:'FEATURE_NOT_AVAILABLE'});

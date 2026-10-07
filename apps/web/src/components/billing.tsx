@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { ArrowUpRight, Check, Globe2, History } from "lucide-react";
+import { ArrowUpRight, Check, History } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { dateTime, money } from "@/lib/utils";
 import type { Plan, Subscription } from "@/lib/types";
@@ -257,6 +257,11 @@ export function Billing({ userId }: { userId: string }) {
                       <Check size={13} className="inline" /> Relatórios em PDF
                     </div>
                   )}
+                  {plan.features.PROFESSIONAL_SPACE && (
+                    <div>
+                      <Check size={13} className="inline" /> Espaço profissional
+                    </div>
+                  )}
                 </div>
                 {(() => {
                   const isCurrent = sub.data?.plan_code === plan.code;
@@ -276,8 +281,7 @@ export function Billing({ userId }: { userId: string }) {
           })}
         </div>
       </Resource>
-      <div className="grid-two" style={{ marginTop: 24 }}>
-        <ProfessionalSlug />
+      <div style={{ marginTop: 24 }}>
         <BillingEvents />
       </div>
       <p className="hint" style={{ marginTop: 22 }}>
@@ -302,35 +306,6 @@ function BillingEvents() {
             <small>{dateTime(event.created_at)} · período {dateTime(event.period_start)} a {dateTime(event.period_end)}</small>
           </div>
         ))}
-      </Resource>
-    </Card>
-  );
-}
-function ProfessionalSlug() {
-  const data = useResource<{ slug: string; status: "ACTIVE" | "SUSPENDED"; hostname: string; enabled: boolean } | null>("/me/professional-slug");
-  const [slug, setSlug] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  async function save() {
-    setError(""); setMessage("");
-    try {
-      const result = await api<{ slug: string; hostname: string; enabled: boolean } | null>("/me/professional-slug", "PUT", { slug: (slug || data.data?.slug || "").toLowerCase() });
-      setMessage(result?.enabled ? `Endereço ativo: ${result.hostname}` : "Endereço salvo. A disponibilidade depende do seu plano.");
-      data.reload();
-    } catch (e) { setError(ErrorText(e)); }
-  }
-  return (
-    <Card>
-      <div className="card-title"><h2>Endereço profissional</h2><Globe2 size={18} /></div>
-      <Resource {...data}>
-        <>
-          <p className="hint">Disponível conforme os entitlements do seu plano. Use apenas letras minúsculas, números e hífen.</p>
-          {data.data?.hostname && <p><strong>{data.data.hostname}</strong></p>}
-          {message && <Message>{message}</Message>}
-          {error && <Message error>{error}</Message>}
-          <label style={{ marginTop: 12 }}>Seu identificador<input value={slug || data.data?.slug || ""} onChange={(e) => setSlug(e.target.value)} placeholder="marina" pattern="[a-z][a-z0-9-]{2,39}" /></label>
-          <Button variant="outline" onClick={save} style={{ marginTop: 12 }}>Salvar endereço</Button>
-        </>
       </Resource>
     </Card>
   );

@@ -215,13 +215,13 @@ describe.sequential('care domain isolation with real PostgreSQL',()=>{
     expect((await request(patient,'GET',`/api/v1/relationships/${rel}`)).json().status).toBe(actor==='patient'?'REVOKED':'ENDED');
     await withIdentity(db.runtime,psych.identity,async c=>{expect((await c.query('SELECT id FROM app.emotional_records WHERE id=$1',[r.id])).rowCount).toBe(0);});
   });
-  it('shares session text automatically with the active psychologist and denies unrelated readers',async()=>{
+  it('keeps next-session text exclusive to the patient and denies professionals and administrators',async()=>{
     const psych=await user('PSYCHOLOGIST'),otherPsych=await user('PSYCHOLOGIST'),a=await user(),b=await user(),admin=await user();const rel=await link(psych,a);
     expect((await request(a,'PUT',`/api/v1/relationships/${rel}/history-consent`,{scope:'ALL_HISTORY'})).statusCode).toBe(200);
     await db.admin.query("UPDATE app.users SET role='ADMIN' WHERE id=$1",[admin.id]);admin.identity={userId:admin.id,role:'ADMIN'};admin.accessToken=await new TokenService(authConfig).issue(admin.identity,v7());
     const created=await request(a,'POST','/api/v1/session-items',{content:'SESSION-TEXT-CONTENT'});expect(created.statusCode,created.body).toBe(201);const id=created.json().id;
     expect((await request(a,'GET',`/api/v1/session-items/${id}`)).json().content).toBe('SESSION-TEXT-CONTENT');
-    expect((await request(psych,'GET',`/api/v1/session-items/${id}`)).json().content).toBe('SESSION-TEXT-CONTENT');
+    expect((await request(psych,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(403);
     for(const denied of [b,otherPsych,admin]) {
       for(const method of ['GET','PATCH','DELETE'] as const) {
         const response=await request(denied,method,`/api/v1/session-items/${id}`,method==='PATCH'?{content:'forged'}:undefined);

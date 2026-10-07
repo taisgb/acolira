@@ -258,4 +258,34 @@ export type Subscription = {
   currency: "BRL";
 };
 
+export type AccentTheme = "SAGE" | "TEAL" | "BLUE" | "PLUM" | "TERRACOTTA" | "NEUTRAL";
+export type ProfessionalSpace = {
+  spaceName: string | null;
+  welcomeMessage: string | null;
+  accentTheme: AccentTheme;
+  logoAvailable: boolean;
+  slug: string | null;
+  hostname: string | null;
+  enabled: boolean;
+  active: boolean;
+  publicBio: string | null;
+  guidance: string | null;
+  registration: string | null;
+  showCrp: boolean;
+  showBio: boolean;
+  siteUrl: string | null;
+  schedulingUrl: string | null;
+  whatsappUrl: string | null;
+  instagramUrl: string | null;
+};
+export type PatientProfessionalSpace = {
+  professionalName: string;
+  spaceName: string;
+  welcomeMessage: string | null;
+  guidance: string | null;
+  accentTheme: AccentTheme;
+  logoAvailable: boolean;
+  hostname: string | null;
+};
+
 export type Entitlements = Record<string, boolean | number>;

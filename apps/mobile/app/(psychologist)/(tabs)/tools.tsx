@@ -36,13 +36,13 @@ export default function ProfessionalToolsScreen() {
   }, []);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
-  const preview = useMemo(() => catalog.slice(0, 4), [catalog]);
+  const visibleCatalog = useMemo(() => catalog, [catalog]);
   if (loading) return <Loading />;
 
   return (
     <Screen>
       <Title>Ferramentas</Title>
-      <Subtitle>Consulte a biblioteca e acompanhe indicações e atividades sem depender do computador.</Subtitle>
+      <Subtitle>Consulte a biblioteca e acompanhe indicações, atividades e materiais de cada paciente.</Subtitle>
       {error ? <ErrorText message={error} /> : null}
 
       <View style={styles.summary}>
@@ -51,9 +51,9 @@ export default function ProfessionalToolsScreen() {
       </View>
 
       <SectionHeader title="Biblioteca" />
-      {preview.length === 0 ? <Empty title="Biblioteca indisponível" description="As ferramentas disponíveis aparecerão aqui." /> : (
+      {visibleCatalog.length === 0 ? <Empty title="Biblioteca indisponível" description="As ferramentas disponíveis aparecerão aqui." /> : (
         <View style={styles.catalogGrid}>
-          {preview.map((tool) => (
+          {visibleCatalog.map((tool) => (
             <View key={tool.toolVersionId} style={styles.toolCard}>
               <View style={styles.toolIcon}><Ionicons name={toolIcon(tool.definition.name)} size={20} color={colors.primary} /></View>
               <Text style={styles.toolName}>{tool.definition.name}</Text>

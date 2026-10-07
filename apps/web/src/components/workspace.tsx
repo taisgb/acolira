@@ -4,7 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import type { User } from "@/lib/types";
+import type { PatientProfessionalSpace, PublicProfessionalSpace, User } from "@/lib/types";
+import { professionalSlugFromHostname } from "@/lib/professional-space";
 import { Auth } from "./auth";
 import { Shell } from "./shell";
 import { PatientHome, EmotionalRecordPage, History, SessionItems, Relationships } from "./patient";
@@ -16,6 +17,7 @@ import {
 } from "./professional";
 import { Account } from "./account";
 import { Billing } from "./billing";
+import { ProfessionalSpaceSettings } from "./professional-space";
 import { AdminHome, AdminList, Operations, Finance } from "./admin";
 import { Library } from "./library";
 import { PatientTools, ToolSessionView } from "./tools";
@@ -28,7 +30,8 @@ export function Workspace() {
     router = useRouter();
   const [user, setUser] = useState<User | null>(null),
     [loading, setLoading] = useState(true),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [hostSpace, setHostSpace] = useState<{ slug: string; access: "loading" | "allowed" | "denied"; publicSpace: PublicProfessionalSpace | null } | null>(null);
   const load = useCallback(async () => {
     try {
       setUser(await api<User>("/me"));
@@ -70,6 +73,20 @@ export function Workspace() {
     window.addEventListener("acolira:signed-out", logout);
     return () => window.removeEventListener("acolira:signed-out", logout);
   }, [user, logout]);
+  useEffect(() => {
+    if (!user || user.role !== "PATIENT") { setHostSpace(null); return; }
+    const slug = professionalSlugFromHostname(window.location.hostname, process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br");
+    if (!slug) { setHostSpace(null); return; }
+    let active = true;
+    setHostSpace({ slug, access: "loading", publicSpace: null });
+    void Promise.all([
+      api<PatientProfessionalSpace | null>(`/patient/professional-spaces/${slug}`),
+      api<PublicProfessionalSpace | null>(`/public/professional-spaces/${slug}`).catch(() => null),
+    ]).then(([patientSpace, publicSpace]) => {
+      if (active) setHostSpace({ slug, access: patientSpace ? "allowed" : "denied", publicSpace });
+    }).catch(() => { if (active) setHostSpace({ slug, access: "denied", publicSpace: null }); });
+    return () => { active = false; };
+  }, [user]);
   const action = [
     "verify-email",
     "accept-invitation",
@@ -86,6 +103,22 @@ export function Workspace() {
         onChanged={load}
       />
     );
+  if (user?.role === "PATIENT" && hostSpace?.access === "loading") return <Loading />;
+  if (user?.role === "PATIENT" && hostSpace?.access === "denied") {
+    const name = hostSpace.publicSpace?.professionalName || "esta pessoa profissional";
+    return (
+      <main id="conteudo" className="content narrow">
+        <Header eyebrow="ESPAÇO PROFISSIONAL" title="Este espaço não está disponível para sua conta" description={`Este espaço é destinado às pessoas acompanhadas por ${name}.`} />
+        <Card>
+          <p>Se você recebeu um convite, utilize o link enviado para o seu e-mail. O endereço deste espaço não concede acesso a vínculos ou dados.</p>
+          <div className="row">
+            <Button asChild><Link href="/accept-invitation">Usar convite</Link></Button>
+            <Button asChild variant="outline"><a href={`${window.location.protocol}//${process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br"}${window.location.port ? `:${window.location.port}` : ""}/app`}>Voltar ao Acolira</a></Button>
+          </div>
+        </Card>
+      </main>
+    );
+  }
   if (!user) {
     if (error && path.startsWith("/app"))
       return (
@@ -188,6 +221,7 @@ export function Workspace() {
       content = <PatientDetail id={path.split("/")[3]} />;
     else if (path === "/app/convites") content = <Invitations />;
     else if (path === "/app/assinatura") content = <Billing userId={user.id} />;
+    else if (path === "/app/espaco") content = <ProfessionalSpaceSettings />;
     else if (path === "/app/biblioteca") content = <Library />;
     else if (/^\/app\/ferramentas\/sessoes\/[a-f0-9-]{36}$/.test(path))
       content = <ToolSessionView id={path.split("/")[4]} readOnly />;

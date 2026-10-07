@@ -20,6 +20,8 @@ async function fixture(page: Page, role: string, failing = false) {
     if (failing) return route.fulfill({ status: 503, json: { code: "API_UNAVAILABLE" } });
     let json: unknown = [];
     if (path === "/subscriptions/me") json = { id, plan_code: "BETA", plan_name: "Beta", status: "BETA", current_checkout_id: null, current_period_end: null };
+    else if (path === "/patient/professional-space") json = null;
+    else if (path === "/me/professional-space") json = { spaceName: null, welcomeMessage: null, accentTheme: "SAGE", logoAvailable: false, slug: null, hostname: null, enabled: true, active: false, publicBio: null, guidance: null, registration: null, showCrp: false, showBio: false, siteUrl: null, schedulingUrl: null, whatsappUrl: null, instagramUrl: null };
     else if (path === "/me/entitlements") json = { ADVANCED_ANALYTICS: false, PDF_REPORTS: false, AUDIO_SESSION_ITEMS: false, PATIENT_LIMIT: 4 };
     else if (path === "/admin/overview") json = { patients: 0, psychologists: 0, activeRelationships: 0, currentTrials: 0, betaSubscriptions: 0, activePaidSubscriptions: 0, contractedMrrCents: 0 };
     else if (path === "/admin/background-jobs/workers") json = { total: 0, needsAttention: 0, sampledAt: new Date().toISOString(), items: [] };
@@ -35,7 +37,7 @@ async function fixture(page: Page, role: string, failing = false) {
 
 const screens: [string, string][] = [
   ...["/app", "/app/historico", "/app/sessao", "/app/vinculos", "/app/ferramentas", "/app/conta", `/app/ferramentas/sessoes/${id}`].map(path => ["PATIENT", path] as [string, string]),
-  ...["/app", "/app/pacientes", `/app/pacientes/${id}`, "/app/convites", "/app/biblioteca", "/app/assinatura", "/app/conta"].map(path => ["PSYCHOLOGIST", path] as [string, string]),
+  ...["/app", "/app/pacientes", `/app/pacientes/${id}`, "/app/convites", "/app/biblioteca", "/app/espaco", "/app/assinatura", "/app/conta"].map(path => ["PSYCHOLOGIST", path] as [string, string]),
   ...["/admin", "/admin/users", "/admin/subscriptions", "/admin/plans", "/admin/relationships", "/admin/invitations", "/admin/audit", "/admin/operacao", "/admin/financeiro", "/app/conta"].map(path => ["ADMIN", path] as [string, string]),
 ];
 for (const width of [1440, 375]) for (const [role, path] of screens) {

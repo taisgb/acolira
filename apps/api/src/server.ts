@@ -58,7 +58,7 @@ async function main() {
     const sessionItems=new SessionItemService(pool,crypto,storage);
     const pushDevices=new PushDeviceService(pool,crypto);
     const paymentProvider=billingConfig.BILLING_PROVIDER==='mercadopago'?new MercadoPagoPaymentProvider(billingConfig):null;
-    const billing=new BillingService(new BillingRepository(pool),care.entitlements,paymentProvider);
+    const billing=new BillingService(new BillingRepository(pool),care.entitlements,paymentProvider,config.PUBLIC_ROOT_DOMAIN);
     const app = await buildApp(config, { auth, account, recovery, admin, analytics, reports, tools, care, billing,sessionItems,pushDevices, checkDatabase: async () => {await assertDatabaseSecurity(pool);await storage?.assertPrivate();} });
     const billingWorker=new BillingRecoveryWorker(pool,billing);
     const storageWorker=storage?new StorageCleanupWorker(pool,storage):null;

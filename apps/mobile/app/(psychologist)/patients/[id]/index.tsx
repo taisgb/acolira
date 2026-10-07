@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/lib/api";
 import { analyticsRange, dateTime } from "@/lib/psychologist";
-import type { Analytics, EmotionalRecord, Emotion, PatientSummary, SessionItem, ToolAssignment, ToolSessionSummary } from "@/lib/types";
+import type { Analytics, EmotionalRecord, Emotion, PatientSummary, ToolAssignment, ToolSessionSummary } from "@/lib/types";
 import { Button, Empty, ErrorText, Loading, Screen, Subtitle, Title } from "@/components/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
 
@@ -13,7 +13,6 @@ export default function PatientOverview() {
   const router = useRouter();
   const [patient, setPatient] = useState<PatientSummary | null>(null);
   const [records, setRecords] = useState<EmotionalRecord[]>([]);
-  const [items, setItems] = useState<SessionItem[]>([]);
   const [assignments, setAssignments] = useState<ToolAssignment[]>([]);
   const [sessions, setSessions] = useState<ToolSessionSummary[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
@@ -27,17 +26,16 @@ export default function PatientOverview() {
     setLoading(true); setError("");
     try {
       const range = analyticsRange(30);
-      const [patients, recordRows, itemRows, assignmentRows, sessionRows, analyticRows, emotionRows] = await Promise.all([
+      const [patients, recordRows, assignmentRows, sessionRows, analyticRows, emotionRows] = await Promise.all([
         api<PatientSummary[]>("/psychologist/patients?limit=100&offset=0"),
         api<EmotionalRecord[]>(`/psychologist/patients/${id}/emotional-records?limit=5&offset=0`),
-        api<SessionItem[]>(`/psychologist/patients/${id}/session-items?limit=5&offset=0`),
         api<ToolAssignment[]>(`/psychologist/patients/${id}/tool-assignments?limit=20&offset=0`).catch(() => []),
         api<ToolSessionSummary[]>(`/psychologist/patients/${id}/tool-sessions?limit=20&offset=0`).catch(() => []),
         api<Analytics>(`/psychologist/patients/${id}/analytics/summary?from=${range.from}&to=${range.to}`).catch(() => null),
         api<Emotion[]>("/emotions"),
       ]);
       setPatient(patients.find((row) => row.id === id) ?? null);
-      setRecords(recordRows); setItems(itemRows); setAssignments(assignmentRows); setSessions(sessionRows); setAnalytics(analyticRows); setEmotions(emotionRows);
+      setRecords(recordRows); setAssignments(assignmentRows); setSessions(sessionRows); setAnalytics(analyticRows); setEmotions(emotionRows);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar o acompanhamento."); }
     finally { setLoading(false); }
   }, [id]);
@@ -77,7 +75,7 @@ export default function PatientOverview() {
         <View style={styles.patientCopy}>
           <Text style={styles.eyebrow}>{sessionMode ? "MODO SESSÃO" : "ACOMPANHAMENTO"}</Text>
           <Title>{patient.displayName}</Title>
-          <Subtitle>{sessionMode ? "Consulte registros, assuntos compartilhados e atividades em uma única visão." : "Acompanhe registros, histórico, indicadores e ferramentas pelo celular."}</Subtitle>
+          <Subtitle>{sessionMode ? "Consulte registros, indicadores e atividades em uma única visão." : "Acompanhe registros, histórico, indicadores e ferramentas pelo celular."}</Subtitle>
         </View>
       </View>
 
@@ -94,7 +92,6 @@ export default function PatientOverview() {
       <View style={styles.metrics}>
         <View style={styles.metric}><Text style={styles.metricValue}>{analytics?.summary.recordCount ?? "—"}</Text><Text style={styles.metricLabel}>registros · 30 dias</Text></View>
         <View style={styles.metric}><Text style={styles.metricValue}>{analytics?.summary.meanIntensity?.toFixed(1) ?? "—"}</Text><Text style={styles.metricLabel}>intensidade média</Text></View>
-        <View style={styles.metric}><Text style={styles.metricValue}>{items.length}</Text><Text style={styles.metricLabel}>itens para sessão</Text></View>
       </View>
 
       {analytics && (!analytics.window.historyComplete || !analytics.window.periodComplete) ? <View style={styles.info}><Ionicons name="information-circle-outline" size={18} color={colors.textMuted} /><Text style={styles.infoText}>O período possui histórico parcial ou dias em andamento. Considere apenas os registros disponíveis.</Text></View> : null}
@@ -110,15 +107,6 @@ export default function PatientOverview() {
           ))}
           <Pressable onPress={() => router.push({ pathname: "/patients/[id]/history", params: { id } })} style={styles.inlineAction}><Text style={styles.inlineActionText}>Ver histórico completo</Text><Ionicons name="arrow-forward" size={16} color={colors.primary} /></Pressable>
         </View>
-      )}
-
-      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Para falar na sessão</Text><Text style={styles.count}>{items.length}</Text></View>
-      {items.length === 0 ? <Empty title="Nenhum item compartilhado" description="Textos e áudios adicionados pelo paciente aparecerão aqui enquanto o vínculo estiver ativo." /> : (
-        <Pressable onPress={() => router.push({ pathname: "/patients/[id]/session-items", params: { id } })} style={({ pressed }) => [styles.focusCard, pressed && styles.pressed]}>
-          <View style={styles.focusIcon}><Ionicons name={items[0]?.type === "AUDIO" ? "mic-outline" : "document-text-outline"} size={20} color={colors.primary} /></View>
-          <View style={styles.focusCopy}><Text style={styles.focusTitle}>{items.length === 1 ? "1 item compartilhado" : `${items.length} itens compartilhados`}</Text><Text style={styles.focusMeta}>Texto ou áudio para retomar durante o atendimento</Text></View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
-        </Pressable>
       )}
 
       <Text style={styles.sectionTitle}>Ferramentas</Text>

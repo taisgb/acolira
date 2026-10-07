@@ -9,6 +9,8 @@ const friendly: Record<string, string> = {
   ACCESS_DENIED: "Você não possui acesso a este recurso.",
   RESOURCE_NOT_FOUND: "Este conteúdo não está disponível.",
   FEATURE_NOT_AVAILABLE: "Este recurso não está disponível para sua conta.",
+  INVALID_IMAGE: "Use uma imagem PNG, JPG ou WebP de até 512 KB.",
+  SLUG_UNAVAILABLE: "Esse endereço já está em uso. Escolha outro identificador.",
   RATE_LIMITED: "Muitas tentativas. Aguarde um pouco e tente novamente.",
   VERSION_CONFLICT: "Este conteúdo mudou. Atualize antes de tentar novamente.",
   NETWORK_UNAVAILABLE: "Sem conexão com o Acolira. Verifique sua internet e tente novamente.",
@@ -21,6 +23,10 @@ export class ApiError extends Error {
 let accessToken: string | null = null;
 let refreshPromise: Promise<boolean> | null = null;
 export function setAccessToken(token: string | null) { accessToken = token; }
+export function authenticatedAssetSource(path: string) {
+  const headers = accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
+  return { uri: `${API_BASE}${path}`, ...(headers ? { headers } : {}) };
+}
 async function parseError(response: Response) {
   const body = await response.json().catch(() => ({ code: "API_UNAVAILABLE" }));
   return new ApiError(typeof body.code === "string" ? body.code : "API_UNAVAILABLE", response.status);

@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TabBarIcon } from "@/components/navigation";
 import { colors } from "@/theme/tokens";
+import { hapticSelection } from "@/lib/haptics";
 
 export default function PsychologistTabs() {
   const insets = useSafeAreaInsets();
@@ -9,6 +10,7 @@ export default function PsychologistTabs() {
 
   return (
     <Tabs
+      screenListeners={{ tabPress: () => hapticSelection() }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,

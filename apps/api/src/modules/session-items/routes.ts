@@ -3,9 +3,8 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {clientId,mutationFields,deleteQuery} from '../../shared/sync.js';
 import { AppError } from '../../shared/errors.js';
-import { authorize } from '../../security/policies.js';
 import { errorResponses } from '../auth/contracts.js';
-import { idParams,pageQuery,patientParams } from '../care/contracts.js';
+import { idParams,pageQuery } from '../care/contracts.js';
 import type { SessionItemService } from './service.js';
 const actor=(r:FastifyRequest)=>{if(!r.identity)throw new AppError('AUTHENTICATION_REQUIRED',401);return r.identity;};
 const creationFields={clientGeneratedId:clientId.optional(),operationId:clientId.optional(),authoredAt:z.iso.datetime({offset:true}).optional()};
@@ -16,12 +15,12 @@ const view=z.strictObject({clientGeneratedId:z.uuid().nullable(),version:z.numbe
 export function sessionItemRoutes(instance:FastifyInstance,items:SessionItemService|undefined) {
  const app=instance.withTypeProvider<ZodTypeProvider>();const service=()=>{if(!items)throw new AppError('SESSION_ITEMS_UNAVAILABLE',503);return items;};
  app.addContentTypeParser('audio/wav',{parseAs:'buffer',bodyLimit:12582912},(_request,body,done)=>done(null,body));
- app.post('/api/v1/session-items',{schema:{tags:['Session items'],summary:'Create text visible to the active psychologist under relationship history rules',body:textBody,response:{201:view,...errorResponses}}},async(r,reply)=>reply.code(201).send(await service().text(actor(r),r.body.content,r.body)));
+ app.post('/api/v1/session-items',{schema:{tags:['Session items'],summary:'Create a private next-session note visible only to the patient',body:textBody,response:{201:view,...errorResponses}}},async(r,reply)=>reply.code(201).send(await service().text(actor(r),r.body.content,r.body)));
  app.post('/api/v1/session-items/audio',{bodyLimit:12582912,config:{rateLimit:{max:5,timeWindow:'1 minute'}},schema:{tags:['Session items'],summary:'PCM 16-bit WAV, maximum 60 seconds; active professional audio entitlement required',headers:z.object({'content-type':z.literal('audio/wav')}),querystring:audioQuery,response:{201:z.strictObject({id:z.uuid(),durationSeconds:z.number().max(60),clientGeneratedId:z.uuid().nullable(),version:z.number().int(),authoredAt:z.iso.datetime(),createdAt:z.iso.datetime()}),...errorResponses}}},async(r,reply)=>{
   if(!Buffer.isBuffer(r.body))throw new AppError('INVALID_AUDIO',400);return reply.code(201).send(await service().audio(actor(r),r.body,r.query));
  });
+ app.get('/api/v1/session-items/capabilities',{schema:{tags:['Session items'],summary:'Patient capabilities derived from active professional entitlements; no billing metadata is exposed',response:{200:z.strictObject({canCreateAudio:z.boolean()}),...errorResponses}}},async(r,reply)=>{reply.header('cache-control','private, no-store');return service().capabilities(actor(r));});
  app.get('/api/v1/session-items',{schema:{tags:['Session items'],querystring:pageQuery,response:{200:z.array(view),...errorResponses}}},r=>service().list(actor(r),actor(r).userId,r.query.limit,r.query.offset));
- app.get('/api/v1/psychologist/patients/:patientId/session-items',{schema:{tags:['Session items'],params:patientParams,querystring:pageQuery,response:{200:z.array(view),...errorResponses}}},r=>{authorize('clinical.read',actor(r));return service().list(actor(r),r.params.patientId,r.query.limit,r.query.offset);});
  app.get('/api/v1/session-items/:id',{schema:{tags:['Session items'],params:idParams,response:{200:view,...errorResponses}}},r=>service().get(actor(r),r.params.id));
  app.patch('/api/v1/session-items/:id',{schema:{tags:['Session items'],params:idParams,body:textUpdate,response:{200:view,...errorResponses}}},r=>service().update(actor(r),r.params.id,r.body.content,r.body));
  app.post('/api/v1/session-items/:id/audio-url',{schema:{tags:['Session items'],params:idParams,response:{200:z.strictObject({url:z.url(),expiresIn:z.literal(60)}),...errorResponses}}},r=>service().download(actor(r),r.params.id));

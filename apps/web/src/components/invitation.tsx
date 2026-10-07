@@ -189,7 +189,7 @@ export function Invitation({
           invite.state === "VALID"
             ? beta
               ? "Você recebeu um convite para participar do programa beta do Acolira."
-              : `${invite.senderName || "Um profissional"} convidou você para se conectar no Acolira.`
+              : `${invite.senderName || "Um profissional"} convidou você para utilizar um espaço de acompanhamento emocional no Acolira.`
             : state[1]
         }
       />

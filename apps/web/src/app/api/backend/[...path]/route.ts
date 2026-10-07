@@ -31,7 +31,7 @@ async function handler(
       const value = request.headers.get(key);
       if (value) headers.set(key, value);
     }
-    const limit = path === "/session-items/audio" ? 12582912 : 65536;
+    const limit = path === "/session-items/audio" ? 12582912 : path === "/me/professional-space/logo" ? 524288 : 65536;
     if (Number(request.headers.get("content-length") || 0) > limit)
       return fail("REQUEST_TOO_LARGE", 413);
     const body = request.method === "GET" ? undefined : await readBoundedBody(request, limit);

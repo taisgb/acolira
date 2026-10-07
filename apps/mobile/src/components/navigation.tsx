@@ -10,14 +10,16 @@ export function TabBarIcon({
   filled,
   color,
   focused,
+  activeBackground,
 }: {
   outline: IoniconName;
   filled: IoniconName;
   color: ColorValue;
   focused: boolean;
+  activeBackground?: ColorValue;
 }) {
   return (
-    <View style={[styles.shell, focused && styles.shellActive]}>
+    <View style={[styles.shell, focused && styles.shellActive, focused && activeBackground ? { backgroundColor: activeBackground } : null]}>
       <Ionicons name={focused ? filled : outline} size={21} color={color} />
     </View>
   );

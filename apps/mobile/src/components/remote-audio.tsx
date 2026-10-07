@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { AudioContext, AudioManager, type AudioBufferSourceNode } from "react-native-audio-api";
 import { Button, ErrorText } from "@/components/ui";
+import { hapticError, hapticSelection } from "@/lib/haptics";
 
 export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
   const contextRef = useRef<AudioContext | null>(null);
@@ -8,8 +10,17 @@ export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active" && sourceRef.current) void stop();
+    });
+    return () => subscription.remove();
+  }, []);
+
   useEffect(() => () => {
     try { sourceRef.current?.stop(); } catch { /* already ended */ }
+    sourceRef.current = null;
     void AudioManager.setAudioSessionActivity(false).catch(() => undefined);
   }, []);
 
@@ -21,8 +32,10 @@ export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
   }
 
   async function toggle() {
+    hapticSelection();
     if (playing) { await stop(); return; }
-    setBusy(true); setError("");
+    setBusy(true);
+    setError("");
     try {
       const url = await getUrl();
       const parsed = new URL(url);
@@ -36,14 +49,21 @@ export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(context.destination);
-      source.onEnded = () => { sourceRef.current = null; setPlaying(false); void AudioManager.setAudioSessionActivity(false).catch(() => undefined); };
+      source.onEnded = () => {
+        sourceRef.current = null;
+        setPlaying(false);
+        void AudioManager.setAudioSessionActivity(false).catch(() => undefined);
+      };
       sourceRef.current = source;
       source.start();
       setPlaying(true);
     } catch {
       await AudioManager.setAudioSessionActivity(false).catch(() => undefined);
+      hapticError();
       setError("Áudio indisponível no momento.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <>

@@ -71,6 +71,34 @@ describe.sequential('SaaS billing and sessionItems content',()=>{
   const ent=await care.entitlements.get(psych.identity);expect(ent.SELF_GUIDED_TOOLS).toBe(true);expect(ent.AUDIO_SESSION_ITEMS).toBe(false);expect(ent.ADVANCED_ANALYTICS).toBe(false);expect(ent.PDF_REPORTS).toBe(false);expect(ent.THERAPEUTIC_LIBRARY).toBe(false);
   const catalog=await req(psych,'GET','/api/v1/plans');expect(catalog.statusCode,catalog.body).toBe(200);expect(catalog.json().map((x:{code:string})=>x.code).sort()).toEqual(['ADVANCED','ESSENTIAL','PROFESSIONAL']);expect(catalog.body).not.toContain('BETA');
  });
+ it('reports patient audio capability from active professional entitlements without exposing billing data',async()=>{
+  const psych=await user(),patient=await user('PATIENT');
+  let response=await req(patient,'GET','/api/v1/session-items/capabilities');
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false});expect(response.headers['cache-control']).toBe('private, no-store');
+  expect(response.body).not.toMatch(/plan|price|subscription|billing/i);
+
+  await link(psych,patient);
+  response=await req(patient,'GET','/api/v1/session-items/capabilities');
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false});
+
+  await activate(psych,'PROFESSIONAL');
+  response=await req(patient,'GET','/api/v1/session-items/capabilities');
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true});
+
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ESSENTIAL') WHERE psychologist_id=$1",[psych.id]);
+  response=await req(patient,'GET','/api/v1/session-items/capabilities');
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false});
+
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='GUEST'),status='GUEST',amount=0,billing_cycle=NULL,current_period_start=NULL,current_period_end=NULL WHERE psychologist_id=$1",[psych.id]);
+  response=await req(patient,'GET','/api/v1/session-items/capabilities');
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true});
+
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='BETA'),status='BETA',amount=0,billing_cycle=NULL,current_period_start=NULL,current_period_end=NULL WHERE psychologist_id=$1",[psych.id]);
+  response=await req(patient,'GET','/api/v1/session-items/capabilities');
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true});
+
+  expect((await req(psych,'GET','/api/v1/session-items/capabilities')).statusCode).toBe(403);
+ });
  it('denies patient checkout before any provider call and rejects mass assignment',async()=>{
   const patient=await user('PATIENT');const calls=provider.calls;expect((await req(patient,'POST','/api/v1/billing/checkouts',{priceId:await price('ESSENTIAL')},{'idempotency-key':v7()})).statusCode).toBe(403);expect(provider.calls).toBe(calls);
   expect((await req(patient,'GET','/api/v1/subscriptions/me')).statusCode).toBe(403);
@@ -117,12 +145,46 @@ describe.sequential('SaaS billing and sessionItems content',()=>{
   const p:ProviderPayment={id:v7(),reference:c.id,status:'APPROVED',amount:4990,currency:'BRL',periodStart:new Date().toISOString(),updatedAt:new Date().toISOString()};provider.payments.set(p.id,p);
   expect((await notify('payment',p.id)).response.statusCode).toBe(204);expect((await care.entitlements.get(psych.identity)).AUDIO_SESSION_ITEMS).toBe(false);expect((await care.entitlements.get(psych.identity)).PATIENT_LIMIT).toBe(10);
  });
- it('reserves professional subdomains only through entitlement and blocks reserved names and duplicates',async()=>{
+ it('keeps professional slugs plan-gated, unique, reserved and protected against takeover',async()=>{
   const a=await user(),b=await user(),essential=await user();await activate(a,'ADVANCED');await activate(b,'ADVANCED');await activate(essential,'ESSENTIAL');
-  const slug=`professional-${v7().slice(-10)}`;
-  expect((await req(a,'PUT','/api/v1/me/professional-slug',{slug:'admin'})).statusCode).toBe(400);
-  const accepted=await req(a,'PUT','/api/v1/me/professional-slug',{slug});expect(accepted.statusCode,accepted.body).toBe(200);expect(accepted.json().hostname).toBe(`${slug}.acolira.com.br`);
-  expect((await req(b,'PUT','/api/v1/me/professional-slug',{slug})).statusCode).toBe(409);expect((await req(essential,'PUT','/api/v1/me/professional-slug',{slug:'another-slug'})).statusCode).toBe(403);
+  const first=`professional-${v7().slice(-10)}`,second=`space-${v7().slice(-10)}`;
+  expect((await req(a,'GET','/api/v1/me/professional-space/slug-availability?slug=admin')).json()).toEqual({available:false});
+  expect((await req(a,'PUT','/api/v1/me/professional-slug',{slug:'admin'})).statusCode).toBe(409);
+  expect((await req(a,'PUT','/api/v1/me/professional-slug',{slug:'taís'})).statusCode).toBe(400);
+  expect((await req(a,'PUT','/api/v1/me/professional-slug',{slug:'ana--clinica'})).statusCode).toBe(400);
+  const available=await req(a,'GET',`/api/v1/me/professional-space/slug-availability?slug=${first}`);expect(available.statusCode,available.body).toBe(200);expect(available.json()).toEqual({available:true});
+  const accepted=await req(a,'PUT','/api/v1/me/professional-slug',{slug:first});expect(accepted.statusCode,accepted.body).toBe(200);expect(accepted.json().hostname).toBe(`${first}.acolira.com.br`);
+  expect((await req(b,'PUT','/api/v1/me/professional-slug',{slug:first})).statusCode).toBe(409);
+  expect((await req(essential,'PUT','/api/v1/me/professional-slug',{slug:'another-slug'})).statusCode).toBe(403);
+  expect((await req(a,'PUT','/api/v1/me/professional-slug',{slug:second})).statusCode).toBe(200);
+  expect((await req(b,'PUT','/api/v1/me/professional-slug',{slug:first})).statusCode).toBe(409);
+ });
+ it('publishes only opted-in professional-space fields and authorizes patients by relationship, not hostname',async()=>{
+  const psych=await user(),other=await user(),patient=await user('PATIENT');await activate(psych,'ADVANCED');await activate(other,'ADVANCED');await link(psych,patient);
+  const slug=`care-${v7().slice(-10)}`,otherSlug=`other-${v7().slice(-10)}`;
+  expect((await req(psych,'PUT','/api/v1/me/professional-slug',{slug})).statusCode).toBe(200);
+  expect((await req(other,'PUT','/api/v1/me/professional-slug',{slug:otherSlug})).statusCode).toBe(200);
+  const configured=await req(psych,'PUT','/api/v1/me/professional-space',{
+    spaceName:'Espaço de Pessoa',welcomeMessage:'Bem-vinda ao seu acompanhamento.',accentTheme:'PLUM',active:true,
+    publicBio:'Atendimento clínico para pessoas adultas.',guidance:'Registre mudanças mais intensas de humor nesta semana.',registration:'CRP 03/12345',showCrp:true,showBio:true,
+    siteUrl:'https://example.com',schedulingUrl:'https://example.com/agenda',whatsappUrl:null,instagramUrl:null
+  });
+  expect(configured.statusCode,configured.body).toBe(200);expect(configured.json()).toMatchObject({active:true,spaceName:'Espaço de Pessoa',guidance:'Registre mudanças mais intensas de humor nesta semana.'});
+  const publicView=await app.inject({method:'GET',url:`/api/v1/public/professional-spaces/${slug}`});
+  expect(publicView.statusCode,publicView.body).toBe(200);expect(publicView.json()).toMatchObject({spaceName:'Espaço de Pessoa',publicBio:'Atendimento clínico para pessoas adultas.',registration:'CRP 03/12345',siteUrl:'https://example.com'});expect(publicView.body).not.toContain('Registre mudanças mais intensas');
+  const linked=await req(patient,'GET',`/api/v1/patient/professional-spaces/${slug}`);expect(linked.statusCode,linked.body).toBe(200);expect(linked.json()).toMatchObject({spaceName:'Espaço de Pessoa',guidance:'Registre mudanças mais intensas de humor nesta semana.'});
+  const wrongSpace=await req(patient,'GET',`/api/v1/patient/professional-spaces/${otherSlug}`);expect(wrongSpace.statusCode,wrongSpace.body).toBe(200);expect(wrongSpace.json()).toBeNull();
+  const unsafe=await req(psych,'PUT','/api/v1/me/professional-space',{
+    spaceName:'Espaço de Pessoa',welcomeMessage:null,accentTheme:'SAGE',active:true,publicBio:null,guidance:null,registration:null,showCrp:false,showBio:false,
+    siteUrl:'javascript:alert(1)',schedulingUrl:null,whatsappUrl:null,instagramUrl:null
+  });expect(unsafe.statusCode).toBe(400);
+  const disabled=await req(psych,'PUT','/api/v1/me/professional-space',{
+    spaceName:'Espaço de Pessoa',welcomeMessage:'Bem-vinda ao seu acompanhamento.',accentTheme:'PLUM',active:false,
+    publicBio:'Atendimento clínico para pessoas adultas.',guidance:'Registre mudanças mais intensas de humor nesta semana.',registration:'CRP 03/12345',showCrp:true,showBio:true,
+    siteUrl:'https://example.com',schedulingUrl:'https://example.com/agenda',whatsappUrl:null,instagramUrl:null
+  });expect(disabled.statusCode,disabled.body).toBe(200);expect(disabled.json()).toMatchObject({active:false,spaceName:'Espaço de Pessoa',registration:'CRP 03/12345'});
+  expect((await app.inject({method:'GET',url:`/api/v1/public/professional-spaces/${slug}`})).json()).toBeNull();
+  expect((await req(patient,'GET',`/api/v1/patient/professional-spaces/${slug}`)).json()).toBeNull();
  });
  it('makes GUEST private, free, nonexpiring and assignable only by trusted administration',async()=>{
   const psych=await user(),admin=await user('PATIENT');await db.admin.query("UPDATE app.users SET role='ADMIN' WHERE id=$1",[admin.id]);
@@ -140,19 +202,19 @@ describe.sequential('SaaS billing and sessionItems content',()=>{
   const rel=(await db.admin.query('SELECT id FROM app.psychologist_patient_relationships WHERE psychologist_id=$1 LIMIT 1',[psych.id])).rows[0].id;
   await care.relationships.end(psych.identity,rel);expect((await req(psych,'POST','/api/v1/invitations',{email:`${v7()}@example.com`})).statusCode).toBe(201);
  });
- it('derives text access from active links and preserves patient ownership after ending a link',async()=>{
+ it('keeps next-session text private to the patient regardless of relationship state',async()=>{
   const a=await user(),b=await user(),patient=await user('PATIENT');const rel=await link(a,patient);
   const item=await sessionItems.text(patient.identity,'SESSION CONTENT');
-  expect((await sessionItems.get(a.identity,item.id)).content).toBe('SESSION CONTENT');await expect(sessionItems.get(b.identity,item.id)).rejects.toMatchObject({statusCode:404});
-  await care.relationships.end(patient.identity,rel);await expect(sessionItems.get(a.identity,item.id)).rejects.toMatchObject({statusCode:404});expect((await sessionItems.get(patient.identity,item.id)).content).toBe('SESSION CONTENT');
+  await expect(sessionItems.get(a.identity,item.id)).rejects.toMatchObject({statusCode:403});await expect(sessionItems.get(b.identity,item.id)).rejects.toMatchObject({statusCode:403});
+  await care.relationships.end(patient.identity,rel);await expect(sessionItems.get(a.identity,item.id)).rejects.toMatchObject({statusCode:403});expect((await sessionItems.get(patient.identity,item.id)).content).toBe('SESSION CONTENT');
  });
  it.each(['PROFESSIONAL','ADVANCED'])('allows valid audio for %s and retains it after downgrade',async code=>{
   const psych=await user(),patient=await user('PATIENT');await activate(psych,code);const rel=await link(psych,patient);
   const response=await app.inject({method:'POST',url:`/api/v1/session-items/audio`,headers:{authorization:`Bearer ${patient.token}`,'content-type':'audio/wav'},payload:wav(60)});
-  expect(response.statusCode,response.body).toBe(201);const id=response.json().id;expect(response.json().durationSeconds).toBe(60);expect((await sessionItems.download(psych.identity,id)).expiresIn).toBe(60);
+  expect(response.statusCode,response.body).toBe(201);const id=response.json().id;expect(response.json().durationSeconds).toBe(60);await expect(sessionItems.download(psych.identity,id)).rejects.toMatchObject({statusCode:403});expect((await sessionItems.download(patient.identity,id)).expiresIn).toBe(60);
   const keyCount=storage.objects.size;await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ESSENTIAL') WHERE psychologist_id=$1",[psych.id]);
-  await expect(sessionItems.audio(patient.identity,wav(1))).rejects.toMatchObject({code:'FEATURE_NOT_AVAILABLE'});expect(storage.objects.size).toBe(keyCount);expect((await sessionItems.download(psych.identity,id)).expiresIn).toBe(60);
-  await care.relationships.end(patient.identity,rel);await expect(sessionItems.download(psych.identity,id)).rejects.toMatchObject({statusCode:404});
+  await expect(sessionItems.audio(patient.identity,wav(1))).rejects.toMatchObject({code:'FEATURE_NOT_AVAILABLE'});expect(storage.objects.size).toBe(keyCount);await expect(sessionItems.download(psych.identity,id)).rejects.toMatchObject({statusCode:403});expect((await sessionItems.download(patient.identity,id)).expiresIn).toBe(60);
+  await care.relationships.end(patient.identity,rel);await expect(sessionItems.download(psych.identity,id)).rejects.toMatchObject({statusCode:403});expect((await sessionItems.download(patient.identity,id)).expiresIn).toBe(60);
  });
  it('rejects audio over 60s from actual bytes and blocks Essencial audio but permits text',async()=>{
   const psych=await user(),patient=await user('PATIENT');await link(psych,patient);
@@ -175,26 +237,25 @@ describe.sequential('SaaS billing and sessionItems content',()=>{
   expect((await req(other,'DELETE',`/api/v1/session-items/${item.id}`)).statusCode).toBe(404);expect((await req(psych,'DELETE',`/api/v1/session-items/${item.id}`)).statusCode).toBe(403);
  });
 
- it('keeps pre-link text and audio behind explicit history consent, including a future psychologist',async()=>{
+ it('keeps next-session text and audio patient-private regardless of history consent or future professionals',async()=>{
   const patient=await user('PATIENT'),first=await user(),next=await user();
   const text=await sessionItems.text(patient.identity,'BEFORE LINK');
   await expect(sessionItems.audio(patient.identity,wav(1))).rejects.toMatchObject({code:'FEATURE_NOT_AVAILABLE'});
   await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='PROFESSIONAL'),status='ACTIVE',amount=8990,billing_cycle='MONTHLY',current_period_start=now(),current_period_end=now()+interval '30 days' WHERE psychologist_id=$1",[first.id]);const firstLink=await link(first,patient),audio=await sessionItems.audio(patient.identity,wav(1));
-  await expect(sessionItems.get(first.identity,text.id)).rejects.toMatchObject({statusCode:404});
-  await care.relationships.setConsent(patient.identity,firstLink,'ALL_HISTORY');expect((await sessionItems.get(first.identity,text.id)).content).toBe('BEFORE LINK');
+  await expect(sessionItems.get(first.identity,text.id)).rejects.toMatchObject({statusCode:403});
+  await care.relationships.setConsent(patient.identity,firstLink,'ALL_HISTORY');await expect(sessionItems.get(first.identity,text.id)).rejects.toMatchObject({statusCode:403});
   await care.relationships.setConsent(patient.identity,firstLink,'NONE');
-  await expect(sessionItems.get(first.identity,text.id)).rejects.toMatchObject({statusCode:404});expect((await sessionItems.download(first.identity,audio.id)).expiresIn).toBe(60);
+  await expect(sessionItems.download(first.identity,audio.id)).rejects.toMatchObject({statusCode:403});
   await care.relationships.end(first.identity,firstLink);const nextLink=await link(next,patient);
-  for(const id of [text.id,audio.id])await expect(sessionItems.get(next.identity,id)).rejects.toMatchObject({statusCode:404});
-  await care.relationships.setConsent(patient.identity,nextLink,'ALL_HISTORY');expect((await sessionItems.download(next.identity,audio.id)).expiresIn).toBe(60);
-  await care.relationships.setConsent(patient.identity,nextLink,'NONE');await expect(sessionItems.download(next.identity,audio.id)).rejects.toMatchObject({statusCode:404});
+  for(const id of [text.id,audio.id])await expect(sessionItems.get(next.identity,id)).rejects.toMatchObject({statusCode:403});
+  await care.relationships.setConsent(patient.identity,nextLink,'ALL_HISTORY');await expect(sessionItems.download(next.identity,audio.id)).rejects.toMatchObject({statusCode:403});
   expect((await sessionItems.get(patient.identity,text.id)).content).toBe('BEFORE LINK');expect((await sessionItems.download(patient.identity,audio.id)).expiresIn).toBe(60);
  });
  it('uses canonical HTTP routes without recipient, share flags, or legacy endpoints',async()=>{
   const patient=await user('PATIENT'),psych=await user(),other=await user(),outsider=await user('PATIENT');await link(psych,patient);
-  const created=await req(patient,'POST','/api/v1/session-items',{content:'AUTOMATIC VISIBILITY'});expect(created.statusCode,created.body).toBe(201);const id=created.json().id;
-  const listing=await req(psych,'GET',`/api/v1/psychologist/patients/${patient.id}/session-items`);expect(listing.statusCode,listing.body).toBe(200);expect(listing.json().map((x:{id:string})=>x.id)).toContain(id);
-  for(const actor of [other,outsider])expect((await req(actor,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(404);
+  const created=await req(patient,'POST','/api/v1/session-items',{content:'PRIVATE NEXT SESSION'});expect(created.statusCode,created.body).toBe(201);const id=created.json().id;
+  const listing=await req(psych,'GET',`/api/v1/psychologist/patients/${patient.id}/session-items`);expect(listing.statusCode).toBe(404);expect((await req(psych,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(403);
+  expect((await req(other,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(403);expect((await req(outsider,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(404);
   for(const extra of [{is_shared:false},{shared_at:new Date().toISOString()},{share_with_psychologist:false},{psychologistId:psych.id},{relationshipId:v7()},{createdAt:'2000-01-01T00:00:00Z'}])expect((await req(patient,'POST','/api/v1/session-items',{content:'text',...extra})).statusCode).toBe(400);
   for(const url of ['/api/v1/session-notes','/api/v1/shared-session-items/'+id,'/api/v1/relationships/'+v7()+'/shared-session-items/text'])expect((await req(patient,'GET',url)).statusCode).toBe(404);
   expect((await db.admin.query("SELECT to_regclass('app.private_session_notes') AS notes,to_regclass('app.shared_session_items') AS shared")).rows[0]).toEqual({notes:null,shared:null});

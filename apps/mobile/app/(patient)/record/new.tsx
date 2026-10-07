@@ -1,32 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { uuidV7 } from "@/lib/id";
 import type { Emotion } from "@/lib/types";
 import { Button, ErrorText, Field, Loading, Screen, TextButton } from "@/components/ui";
+import { PatientSpaceBar } from "@/components/professional-space-brand";
 import { colors, radius, spacing } from "@/theme/tokens";
-
-const emotionLooks = [
-  { glyph: "✦", background: "#EEF4E8", foreground: "#4C6944" },
-  { glyph: "∿", background: "#E7F1EF", foreground: "#3F6B64" },
-  { glyph: "≈", background: "#EEF0F5", foreground: "#566173" },
-  { glyph: "⌒", background: "#EFF0F2", foreground: "#5F6670" },
-  { glyph: "×", background: "#F4E9E7", foreground: "#84544D" },
-  { glyph: "△", background: "#F2EDE7", foreground: "#745F4B" },
-  { glyph: "◌", background: "#F0ECEF", foreground: "#705D6B" },
-  { glyph: "↯", background: "#F5EEE2", foreground: "#7A633C" },
-  { glyph: "◒", background: "#EEEAF1", foreground: "#675B72" },
-  { glyph: "○", background: "#EAEFF2", foreground: "#536875" },
-  { glyph: "↗", background: "#E8F1EA", foreground: "#4E6D55" },
-  { glyph: "⌁", background: "#E8F2EF", foreground: "#477066" },
-] as const;
+import { hapticSelection, hapticSuccess } from "@/lib/haptics";
+import { useProfessionalSpace } from "@/providers/professional-space-provider";
+import { emotionLook } from "@/lib/emotion-presentation";
 
 function progressLabel(step: number) {
   return ["Emoção", "Palavra", "Intensidade", "Contexto"][step] ?? "Registro";
 }
 
 export default function NewRecordScreen() {
+  const { palette } = useProfessionalSpace();
   const [emotions, setEmotions] = useState<Emotion[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,6 +48,7 @@ export default function NewRecordScreen() {
       }
       const { clientGeneratedId, operationId, occurredAt } = submissionRef.current;
       await api("/emotional-records", { method: "POST", body: JSON.stringify({ clientGeneratedId, operationId, ...base, occurredAt }) });
+      hapticSuccess();
       router.replace("/(patient)/(tabs)");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível salvar.");
@@ -71,15 +63,16 @@ export default function NewRecordScreen() {
 
   return (
     <Screen>
+      <PatientSpaceBar />
       <View style={styles.header}>
-        <TextButton onPress={() => step > 0 ? setStep((old) => Math.max(0, old - 1)) : router.back()}>← Voltar</TextButton>
+        <TextButton accentColor={palette.strong} onPress={() => step > 0 ? setStep((old) => Math.max(0, old - 1)) : router.back()}>← Voltar</TextButton>
         <Text style={styles.headerTitle}>Novo registro</Text>
-        <TextButton onPress={() => router.back()}>Fechar</TextButton>
+        <TextButton accentColor={palette.strong} onPress={() => router.back()}>Fechar</TextButton>
       </View>
 
       <View style={styles.progressWrap}>
         <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${((step + 1) / 4) * 100}%` as `${number}%` }]} />
+          <View style={[styles.progressFill, { width: `${((step + 1) / 4) * 100}%` as `${number}%`, backgroundColor: palette.strong }]} />
         </View>
         <Text style={styles.progressText}>{progressLabel(step)} · {step + 1} de 4</Text>
       </View>
@@ -112,8 +105,12 @@ export default function NewRecordScreen() {
       {step === 1 && emotion ? (
         <View style={styles.section}>
           <View style={styles.selectedEmotionHeader}>
-            <View style={[styles.selectedEmotionGlyph, { backgroundColor: emotionLooks[emotion.displayOrder % emotionLooks.length]?.background ?? colors.primarySoft }]}>
-              <Text style={[styles.selectedEmotionGlyphText, { color: emotionLooks[emotion.displayOrder % emotionLooks.length]?.foreground ?? colors.primary }]}>{emotionLooks[emotion.displayOrder % emotionLooks.length]?.glyph ?? "○"}</Text>
+            <View style={[styles.selectedEmotionGlyph, { backgroundColor: emotionLook(emotion.name, emotion.displayOrder).background }]}>
+              <Ionicons
+                name={emotionLook(emotion.name, emotion.displayOrder).icon}
+                size={27}
+                color={emotionLook(emotion.name, emotion.displayOrder).foreground}
+              />
             </View>
             <View style={styles.selectedEmotionCopy}>
               <Text style={styles.kicker}>{emotion.name}</Text>
@@ -130,14 +127,14 @@ export default function NewRecordScreen() {
                   accessibilityState={{ selected }}
                   key={variant.id}
                   onPress={() => setVariantId(selected ? null : variant.id)}
-                  style={({ pressed }) => [styles.variantChip, selected && styles.variantChipSelected, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.variantChip, selected && styles.variantChipSelected, selected ? { borderColor: palette.strong, backgroundColor: palette.soft } : null, pressed && styles.pressed]}
                 >
-                  <Text style={[styles.variantText, selected && styles.variantTextSelected]}>{variant.name}</Text>
+                  <Text style={[styles.variantText, selected && styles.variantTextSelected, selected ? { color: palette.strong } : null]}>{variant.name}</Text>
                 </Pressable>
               );
             })}
           </View>
-          <Button onPress={() => setStep(2)}>Continuar</Button>
+          <Button accentColor={palette.strong} onPress={() => setStep(2)}>Continuar</Button>
         </View>
       ) : null}
 
@@ -156,8 +153,8 @@ export default function NewRecordScreen() {
                   accessibilityLabel={`Intensidade ${value} de 5`}
                   accessibilityState={{ selected }}
                   key={value}
-                  onPress={() => setIntensity(value)}
-                  style={({ pressed }) => [styles.intensityOption, selected && styles.intensityOptionSelected, pressed && styles.pressed]}
+                  onPress={() => { hapticSelection(); setIntensity(value); }}
+                  style={({ pressed }) => [styles.intensityOption, selected && styles.intensityOptionSelected, selected ? { backgroundColor: palette.strong, borderColor: palette.strong } : null, pressed && styles.pressed]}
                 >
                   <Text style={[styles.intensityNumber, selected && styles.intensityNumberSelected]}>{value}</Text>
                 </Pressable>
@@ -165,8 +162,8 @@ export default function NewRecordScreen() {
             })}
           </View>
           <View style={styles.intensityLabels}><Text style={styles.scaleLabel}>Leve</Text><Text style={styles.scaleLabel}>Muito intensa</Text></View>
-          {intensity ? <Text style={styles.selectionSummary}>Intensidade selecionada: {intensity}/5</Text> : null}
-          <Button onPress={() => setStep(3)} disabled={!intensity}>Continuar</Button>
+          {intensity ? <Text style={[styles.selectionSummary, { color: palette.strong }]}>Intensidade selecionada: {intensity}/5</Text> : null}
+          <Button accentColor={palette.strong} onPress={() => setStep(3)} disabled={!intensity}>Continuar</Button>
         </View>
       ) : null}
 
@@ -176,13 +173,13 @@ export default function NewRecordScreen() {
             <Text style={styles.title}>Quer registrar um pouco do contexto?</Text>
             <Text style={styles.subtitle}>Opcional. Uma frase curta já pode ajudar a lembrar o que estava acontecendo.</Text>
           </View>
-          <View style={styles.summaryCard}>
+          <View style={[styles.summaryCard, { backgroundColor: palette.faint }]}>
             <View><Text style={styles.summaryLabel}>Emoção</Text><Text style={styles.summaryValue}>{emotion?.name}{selectedVariant ? ` · ${selectedVariant}` : ""}</Text></View>
             <View><Text style={styles.summaryLabel}>Intensidade</Text><Text style={styles.summaryValue}>{intensity}/5</Text></View>
           </View>
           <Field label="Contexto" value={context} onChangeText={setContext} multiline maxLength={4000} placeholder="O que estava acontecendo?" style={styles.contextInput} />
           {error ? <ErrorText message={error} /> : null}
-          <Button onPress={save} disabled={saving}>{saving ? "Salvando…" : "Salvar registro"}</Button>
+          <Button accentColor={palette.strong} onPress={save} disabled={saving}>{saving ? "Salvando…" : "Salvar registro"}</Button>
           <Text style={styles.helper}>Você poderá editar o contexto depois pelo histórico.</Text>
         </View>
       ) : null}
@@ -191,10 +188,22 @@ export default function NewRecordScreen() {
 }
 
 function EmotionOption({ emotion, selected, index, onPress }: { emotion: Emotion; selected: boolean; index: number; onPress(): void }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const look = emotionLooks[index % emotionLooks.length] ?? emotionLooks[0];
+  const { palette } = useProfessionalSpace();
+  const scale = useRef(new Animated.Value(0.94)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(10)).current;
+  const look = emotionLook(emotion.name, index);
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 240, delay: Math.min(index * 28, 250), easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: 260, delay: Math.min(index * 28, 250), easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, delay: Math.min(index * 28, 250), speed: 20, bounciness: 4, useNativeDriver: true }),
+    ]).start();
+  }, [index, opacity, scale, translateY]);
 
   function press() {
+    hapticSelection();
     Animated.sequence([
       Animated.timing(scale, { toValue: 0.96, duration: 70, useNativeDriver: true }),
       Animated.spring(scale, { toValue: 1, speed: 24, bounciness: 5, useNativeDriver: true }),
@@ -203,16 +212,19 @@ function EmotionOption({ emotion, selected, index, onPress }: { emotion: Emotion
   }
 
   return (
-    <Animated.View style={[styles.emotionCell, { transform: [{ scale }] }]}>
+    <Animated.View style={[styles.emotionCell, { opacity, transform: [{ translateY }, { scale }] }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ selected }}
         accessibilityLabel={emotion.name}
         onPress={press}
-        style={({ pressed }) => [styles.emotionCard, selected && styles.emotionCardSelected, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.emotionCard, selected && styles.emotionCardSelected, selected ? { borderColor: palette.strong, backgroundColor: palette.faint } : null, pressed && styles.pressed]}
       >
-        <View style={[styles.emotionGlyph, { backgroundColor: look.background }]}><Text style={[styles.emotionGlyphText, { color: look.foreground }]}>{look.glyph}</Text></View>
-        <Text numberOfLines={2} style={[styles.emotionName, selected && styles.emotionNameSelected]}>{emotion.name}</Text>
+        <View style={[styles.emotionGlyph, { backgroundColor: look.background }]}>
+          <Ionicons name={look.icon} size={24} color={look.foreground} />
+        </View>
+        <Text numberOfLines={2} style={[styles.emotionName, selected && styles.emotionNameSelected, selected ? { color: palette.strong } : null]}>{emotion.name}</Text>
+        {selected ? <View style={[styles.selectedBadge, { backgroundColor: palette.strong }]}><Ionicons name="checkmark" size={12} color="#FFFFFF" /></View> : null}
       </Pressable>
     </Animated.View>
   );
@@ -231,12 +243,12 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textMuted, fontSize: 15, lineHeight: 22 },
   emotionGrid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
   emotionCell: { width: "33.333%", padding: 4 },
-  emotionCard: { minHeight: 116, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: 14, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  emotionCard: { minHeight: 116, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: 14, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", gap: spacing.sm, position: "relative" },
   emotionCardSelected: { borderColor: colors.primary, backgroundColor: colors.primaryFaint },
   emotionGlyph: { width: 48, height: 48, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  emotionGlyphText: { fontSize: 25, fontWeight: "500" },
   emotionName: { color: colors.text, fontSize: 13, lineHeight: 17, fontWeight: "600", textAlign: "center" },
   emotionNameSelected: { color: colors.primary },
+  selectedBadge: { position: "absolute", top: 8, right: 8, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
   selectedEmotionHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   selectedEmotionGlyph: { width: 54, height: 54, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   selectedEmotionGlyphText: { fontSize: 28, fontWeight: "500" },

@@ -1,19 +1,30 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { professionalSlugFromHostname } from "./professional-space";
 // The browser cannot select a host, inject Authorization or read authentication tokens.
 export function sameOrigin(request: Request): boolean {
   const expected =
     process.env.WEB_ORIGIN ||
     (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173");
-  return Boolean(
-    expected &&
-    request.headers.get("origin") === expected &&
-    request.headers.get("sec-fetch-site") !== "cross-site",
-  );
+  const origin = request.headers.get("origin");
+  if (!origin || request.headers.get("sec-fetch-site") === "cross-site") return false;
+  if (expected && origin === expected) return true;
+  try {
+    const supplied = new URL(origin);
+    const observed = new URL(request.url);
+    const base = process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br";
+    return (
+      supplied.origin === observed.origin &&
+      Boolean(professionalSlugFromHostname(supplied.hostname, base)) &&
+      (process.env.NODE_ENV !== "production" || supplied.protocol === "https:")
+    );
+  } catch {
+    return false;
+  }
 }
 export function permittedPath(path: string): boolean {
   return (
-    /^\/(?:me(?:\/|$)|emotions$|emotional-records(?:\/|$)|session-items(?:\/|$)|relationships(?:\/|$)|consents$|invitations(?:\/|$)|psychologist\/patients(?:\/|$)|plans$|subscriptions\/me(?:\/|$)|billing\/(?:checkouts|events)(?:\/|$)|tools\/self-guided(?:\/|$)|therapeutic-tools(?:\/|$)|tool-(?:sessions|assignments|artifacts)(?:\/|$)|admin\/(?:overview|users|relationships|invitations|subscriptions|plans|audit|background-jobs|beta)(?:\/|$)|auth\/(?:register|password-recovery\/(?:request|confirm)|email-verification\/(?:request|confirm)|sessions(?:\/[^/]+)?|password|logout-all)$)/.test(
+    /^\/(?:me(?:\/|$)|emotions$|emotional-records(?:\/|$)|session-items(?:\/|$)|relationships(?:\/|$)|consents$|invitations(?:\/|$)|psychologist\/patients(?:\/|$)|patient\/professional-space(?:\/|$)|patient\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$|public\/professional-spaces(?:\/|$)|plans$|subscriptions\/me(?:\/|$)|billing\/(?:checkouts|events)(?:\/|$)|tools\/self-guided(?:\/|$)|therapeutic-tools(?:\/|$)|tool-(?:sessions|assignments|artifacts)(?:\/|$)|admin\/(?:overview|users|relationships|invitations|subscriptions|plans|audit|background-jobs|beta)(?:\/|$)|auth\/(?:register|password-recovery\/(?:request|confirm)|email-verification\/(?:request|confirm)|sessions(?:\/[^/]+)?|password|logout-all)$)/.test(
       path,
     ) &&
     !/[\\%?#]/.test(path) &&
@@ -21,12 +32,15 @@ export function permittedPath(path: string): boolean {
   );
 }
 export function publicPath(path: string) {
-  return [
-    "/invitations/resolve",
-    "/auth/register",
-    "/auth/password-recovery/request",
-    "/auth/password-recovery/confirm",
-  ].includes(path);
+  return (
+    [
+      "/invitations/resolve",
+      "/auth/register",
+      "/auth/password-recovery/request",
+      "/auth/password-recovery/confirm",
+    ].includes(path) ||
+    /^\/public\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9](?:\/logo)?$/.test(path)
+  );
 }
 export async function upstream(path: string, init: RequestInit = {}, request?: Request) {
   const base =

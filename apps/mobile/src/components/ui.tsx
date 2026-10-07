@@ -1,26 +1,42 @@
-import type { PropsWithChildren, ReactNode } from "react";
+import { useEffect, useRef, type PropsWithChildren, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type DimensionValue,
+  type StyleProp,
   type TextInputProps,
+  type ViewStyle,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radius, spacing } from "@/theme/tokens";
 
 export function Screen({ children, scroll = true }: PropsWithChildren<{ scroll?: boolean }>) {
   const content = scroll ? (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+    >
       {children}
     </ScrollView>
   ) : (
     <View style={styles.content}>{children}</View>
   );
-  return <SafeAreaView style={styles.safe}>{content}</SafeAreaView>;
+  return (
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {content}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
 }
 
 export function Brand() {
@@ -39,13 +55,13 @@ export function Card({ children, muted = false }: PropsWithChildren<{ muted?: bo
   return <View style={[styles.card, muted && styles.cardMuted]}>{children}</View>;
 }
 
-export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionHeader({ title, action, onAction, accentColor }: { title: string; action?: string; onAction?: () => void; accentColor?: string }) {
   return (
     <View style={styles.sectionHeader}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {action && onAction ? (
         <Pressable accessibilityRole="button" hitSlop={8} onPress={onAction}>
-          <Text style={styles.sectionAction}>{action}</Text>
+          <Text style={[styles.sectionAction, accentColor ? { color: accentColor } : null]}>{action}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -67,12 +83,14 @@ export function Button({
   disabled,
   variant = "primary",
   compact = false,
+  accentColor,
 }: {
   children: ReactNode;
   onPress(): void;
   disabled?: boolean;
   variant?: "primary" | "secondary" | "danger";
   compact?: boolean;
+  accentColor?: string;
 }) {
   return (
     <Pressable
@@ -84,6 +102,7 @@ export function Button({
         compact && styles.buttonCompact,
         variant === "secondary" && styles.secondaryButton,
         variant === "danger" && styles.dangerButton,
+        variant === "primary" && accentColor ? { backgroundColor: accentColor } : null,
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
@@ -93,12 +112,38 @@ export function Button({
   );
 }
 
-export function TextButton({ children, onPress, disabled, danger = false }: { children: ReactNode; onPress(): void; disabled?: boolean; danger?: boolean }) {
+export function TextButton({ children, onPress, disabled, danger = false, accentColor }: { children: ReactNode; onPress(): void; disabled?: boolean; danger?: boolean; accentColor?: string }) {
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.textButton, pressed && styles.pressed, disabled && styles.disabled]}>
-      <Text style={[styles.textButtonText, danger && styles.textButtonDanger]}>{children}</Text>
+      <Text style={[styles.textButtonText, !danger && accentColor ? { color: accentColor } : null, danger && styles.textButtonDanger]}>{children}</Text>
     </Pressable>
   );
+}
+
+
+export function Skeleton({
+  height = 16,
+  width = "100%",
+  style,
+}: {
+  height?: number;
+  width?: DimensionValue;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const opacity = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.9, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [opacity]);
+
+  return <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.skeleton, { height, width, opacity }, style]} />;
 }
 
 export function Loading() {
@@ -115,6 +160,7 @@ export function ErrorText({ message }: { message: string }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl + 12, gap: spacing.md },
   brand: { fontSize: 24, fontWeight: "700", color: colors.primary, letterSpacing: -0.8 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700", color: colors.text, letterSpacing: -0.7 },
@@ -150,9 +196,10 @@ const styles = StyleSheet.create({
   textButton: { minHeight: 36, justifyContent: "center", alignSelf: "flex-start" },
   textButtonText: { color: colors.primary, fontWeight: "700", fontSize: 14 },
   textButtonDanger: { color: colors.danger },
-  pressed: { opacity: 0.78 },
+  pressed: { opacity: 0.84, transform: [{ scale: 0.985 }] },
   disabled: { opacity: 0.42 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.lg },
+  skeleton: { borderRadius: radius.sm, backgroundColor: colors.surfaceMuted },
   error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
 });
 

@@ -10,6 +10,7 @@ async function fixture(page:Page,options:{code?:string;status?:string;fail?:bool
  await page.route("**/api/backend/**",async route=>{
   const path=new URL(route.request().url()).pathname.replace("/api/backend","");
   if(path==="/me")return route.fulfill({json:{id,role:"PATIENT",displayName:"Pessoa",email:"test@example.test",emailVerified:true}});
+  if(path==="/patient/professional-space")return route.fulfill({json:null});
   if(path===`/tool-sessions/${id}`&&route.request().method()==="PATCH"){
    const body=route.request().postDataJSON();calls.push(body);
    if(options.delay)await new Promise<void>(r=>{release=r;});

@@ -31,7 +31,7 @@ import {
   Status,
   useResource,
 } from "./common";
-import { Records, SessionItems } from "./patient";
+import { Records } from "./patient";
 import { ProfessionalPatientTools } from "./tools";
 export function ProfessionalHome({ user }: { user: User }) {
   const sub = useResource<Subscription>("/subscriptions/me");
@@ -364,7 +364,6 @@ export function PatientDetail({ id }: { id: string }) {
       <div className="tabs">
         {[
           ["registros", "Registros emocionais"],
-          ["sessao", "Próxima sessão"],
           ["analytics", "Indicadores"],
           ["ferramentas", "Ferramentas"],
         ].map(([v, label]) => (
@@ -382,8 +381,6 @@ export function PatientDetail({ id }: { id: string }) {
         <Card>
           <Records patientId={id} />
         </Card>
-      ) : tab === "sessao" ? (
-        <SessionItems patientId={id} />
       ) : tab === "analytics" ? (
         <PatientAnalytics id={id} />
       ) : (

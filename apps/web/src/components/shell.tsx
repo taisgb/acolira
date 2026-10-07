@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Leaf,
   LayoutDashboard,
@@ -18,10 +18,12 @@ import {
   Activity,
   Mail,
   ScrollText,
+  Palette,
 } from "lucide-react";
-import type { User } from "@/lib/types";
+import type { PatientProfessionalSpace, User } from "@/lib/types";
 import { Button } from "./ui/button";
-import { session } from "@/lib/api";
+import { api, session } from "@/lib/api";
+import { accentForTheme, patientProfessionalSpaceContext } from "@/lib/professional-space";
 import { ErrorText } from "./common";
 export function Shell({
   user,
@@ -33,8 +35,18 @@ export function Shell({
   children: ReactNode;
 }) {
   const path = usePathname();
+  const patientSpaceContext = patientProfessionalSpaceContext(typeof window === "undefined" ? null : window.location.hostname, process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br");
   const [open, setOpen] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [patientSpace, setPatientSpace] = useState<PatientProfessionalSpace | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (user.role !== "PATIENT") { setPatientSpace(null); return; }
+    void api<PatientProfessionalSpace | null>(patientSpaceContext.dataPath)
+      .then((value) => { if (active) setPatientSpace(value); })
+      .catch(() => { if (active) setPatientSpace(null); });
+    return () => { active = false; };
+  }, [user.id, user.role, patientSpaceContext.dataPath]);
   const admin = user.role === "ADMIN",
     psych = user.role === "PSYCHOLOGIST";
   const nav = admin
@@ -55,6 +67,7 @@ export function Shell({
           ["/app/pacientes", "Pacientes", Users],
           ["/app/convites", "Convites", Mail],
           ["/app/biblioteca", "Biblioteca", BookOpen],
+          ["/app/espaco", "Espaço profissional", Palette],
           ["/app/assinatura", "Assinatura", CreditCard],
         ] as const)
       : ([
@@ -64,6 +77,7 @@ export function Shell({
           ["/app/vinculos", "Meu acompanhamento", HeartHandshake],
           ["/app/ferramentas", "Ferramentas", BookOpen],
         ] as const);
+  const layoutStyle = patientSpace ? ({ "--primary": accentForTheme(patientSpace.accentTheme) } as CSSProperties) : undefined;
   async function logout() {
     try {
       await session({ action: "logout" });
@@ -73,11 +87,25 @@ export function Shell({
     }
   }
   return (
-    <div className="app-layout">
+    <div className="app-layout" style={layoutStyle}>
       <div className="mobile-bar">
-        <Link href="/app" className="brand">
-          <Leaf />
-          acolira<span>•</span>
+        <Link href="/app" className={patientSpace ? "brand patient-mobile-brand" : "brand"}>
+          {patientSpace ? (
+            <>
+              <span className="mobile-space-mark">
+                {patientSpace.logoAvailable ? <span className="space-image" style={{ backgroundImage: `url('/api/backend${patientSpaceContext.logoPath}')` }} aria-hidden /> : patientSpace.spaceName.slice(0, 2).toUpperCase()}
+              </span>
+              <span className="mobile-space-copy">
+                <strong>{patientSpace.spaceName}</strong>
+                <small>acolira · com {patientSpace.professionalName}</small>
+              </span>
+            </>
+          ) : (
+            <>
+              <Leaf />
+              acolira<span>•</span>
+            </>
+          )}
         </Link>
         <Button
           variant="ghost"
@@ -108,6 +136,14 @@ export function Shell({
               ? "ESPAÇO PROFISSIONAL"
               : "MEU ESPAÇO DE CUIDADO"}
         </div>
+        {patientSpace && (
+          <div className="patient-space-identity">
+            <span className="patient-space-mark">
+              {patientSpace.logoAvailable ? <span className="space-image" style={{ backgroundImage: `url('/api/backend${patientSpaceContext.logoPath}')` }} aria-hidden /> : patientSpace.spaceName.slice(0, 2).toUpperCase()}
+            </span>
+            <div><strong>{patientSpace.spaceName}</strong><small>com {patientSpace.professionalName}</small></div>
+          </div>
+        )}
         <nav aria-label="Navegação principal">
           {nav.map(([href, label, Icon]) => (
             <Link
@@ -159,7 +195,7 @@ export function Shell({
       </aside>
       <div className="workspace">
         <div className="topbar">
-          <span>Seu cuidado, com continuidade.</span>
+          <span>{patientSpace ? `${patientSpace.spaceName} · acompanhamento com ${patientSpace.professionalName}` : "Seu cuidado, com continuidade."}</span>
           <span>
             <span className="status-dot" /> Ambiente pessoal e protegido
           </span>
