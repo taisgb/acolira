@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2, ShieldCheck, X } from "lucide-react";
 import webPackage from "../../package.json";
 import { api } from "@/lib/api";
@@ -37,21 +37,21 @@ export function ProductFeedback({
   const eligible = user.role === "PATIENT" || user.role === "PSYCHOLOGIST";
 
   useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
+    if (!open || !eligible) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const timer = window.setTimeout(() => textareaRef.current?.focus(), 0);
     return () => {
       window.clearTimeout(timer);
       previous?.focus();
     };
-  }, [open]);
+  }, [open, eligible]);
 
-  function close() {
+  const close = useCallback(() => {
     if (busy) return;
     onOpenChange(false);
     setError("");
     setSent(null);
-  }
+  }, [busy, onOpenChange]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,29 +84,45 @@ export function ProductFeedback({
     }
   }
 
-  function trapFocus(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      close();
-      return;
+  // Gerencia o teclado enquanto o modal está aberto, sem atribuir eventos
+  // ao elemento semântico role="dialog" (jsx-a11y).
+  useEffect(() => {
+    if (!open || !eligible) return;
+
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((item) => !item.hasAttribute("disabled"));
+      if (!focusable.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      // Se o foco estiver fora do modal, traga-o de volta para o diálogo.
+      if (!dialogRef.current.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
-    if (event.key !== "Tab" || !dialogRef.current) return;
-    const focusable = Array.from(
-      dialogRef.current.querySelectorAll<HTMLElement>(
-        'button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])',
-      ),
-    ).filter((item) => !item.hasAttribute("disabled"));
-    if (!focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, eligible, close]);
 
   if (!eligible || !open) return null;
 
@@ -124,8 +140,7 @@ export function ProductFeedback({
         role="dialog"
         aria-modal="true"
         aria-labelledby="feedback-dialog-title"
-        aria-describedby="feedback-dialog-description"
-        onKeyDown={trapFocus}
+        aria-describedby={sent ? undefined : "feedback-dialog-description"}
       >
         <div className="feedback-dialog-heading">
           <div>

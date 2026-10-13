@@ -14,7 +14,6 @@ export function ErrorText(e: unknown) {
   if (e instanceof ApiError) return e.message;
   return "Não foi possível concluir esta ação. Tente novamente.";
 }
-
 export function useResource<T>(path: string | null) {
   const [state, setState] = useState<{
     path: string | null;
@@ -53,7 +52,6 @@ export function useResource<T>(path: string | null) {
     : state.path === path ? state : { data: null, error: "", loading: true };
   return { ...visible, reload, replace: (data: T) => setState({ path, data, error: "", loading: false }) };
 }
-
 export function Message({
   children,
   error = false,
@@ -71,7 +69,6 @@ export function Message({
     </div>
   );
 }
-
 export type LoadingVariant = "content" | "list" | "stats" | "form";
 export function Loading({ variant = "content" }: { variant?: LoadingVariant }) {
   return (
@@ -124,7 +121,6 @@ export function Loading({ variant = "content" }: { variant?: LoadingVariant }) {
     </div>
   );
 }
-
 export function Empty({
   title,
   children,
@@ -149,7 +145,6 @@ export function Empty({
     </div>
   );
 }
-
 export function ErrorState({
   title = "Não foi possível carregar os dados",
   description = "Houve um problema ao carregar este conteúdo. Tente novamente.",
@@ -175,7 +170,6 @@ export function ErrorState({
     </div>
   );
 }
-
 export function Resource({
   loading,
   error,
@@ -202,7 +196,6 @@ export function Resource({
     );
   return children;
 }
-
 export function Header({
   eyebrow,
   title,
@@ -325,12 +318,11 @@ export type ConfirmDialogOptions = {
   cancelLabel?: string;
   destructive?: boolean;
 };
-
 export function useConfirmDialog() {
   const [options, setOptions] = useState<ConfirmDialogOptions | null>(null);
   const resolver = useRef<((value: boolean) => void) | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
-
+  const dialogRef = useRef<HTMLElement | null>(null);
   const confirm = useCallback((next: ConfirmDialogOptions) => {
     return new Promise<boolean>((resolve) => {
       resolver.current?.(false);
@@ -339,53 +331,53 @@ export function useConfirmDialog() {
       setOptions(next);
     });
   }, []);
-
   const close = useCallback((value: boolean) => {
     resolver.current?.(value);
     resolver.current = null;
     setOptions(null);
     requestAnimationFrame(() => previousFocus.current?.focus());
   }, []);
-
   useEffect(() => {
     if (!options) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previousOverflow; };
   }, [options]);
-
   useEffect(() => () => {
     resolver.current?.(false);
     resolver.current = null;
   }, []);
-
+  useEffect(() => {
+    if (!options) return;
+    dialogRef.current?.querySelector<HTMLButtonElement>(".confirm-dialog-actions button")?.focus();
+  }, [options]);
   const dialog = options ? (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target) close(false);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") close(false);
-      }}
-    >
+    <div className="dialog-backdrop" role="presentation" onKeyDown={(event) => {
+      if (event.key === "Escape") { event.preventDefault(); close(false); return; }
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? []).filter((item) => !item.hasAttribute("disabled"));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }}>
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        aria-label="Fechar diálogo"
+        onClick={() => close(false)}
+        style={{ position: "absolute", inset: 0, zIndex: 0, border: 0, padding: 0, background: "transparent", cursor: "default" }}
+      />
       <section
+        ref={dialogRef}
+        style={{ position: "relative", zIndex: 1 }}
         className="confirm-dialog"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-description"
-        onKeyDown={(event) => {
-          if (event.key === "Escape") { event.preventDefault(); close(false); return; }
-          if (event.key !== "Tab") return;
-          const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter((item) => !item.hasAttribute("disabled"));
-          if (!focusable.length) return;
-          const first = focusable[0];
-          const last = focusable[focusable.length - 1];
-          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-        }}
       >
         <div className={`confirm-dialog-heading ${options.destructive ? "is-destructive" : ""}`}>
           <span className="confirm-dialog-icon" aria-hidden="true">
@@ -397,7 +389,7 @@ export function useConfirmDialog() {
           </div>
         </div>
         <div className="confirm-dialog-actions">
-          <Button type="button" variant="outline" autoFocus onClick={() => close(false)}>
+          <Button type="button" variant="outline" onClick={() => close(false)}>
             {options.cancelLabel || "Cancelar"}
           </Button>
           <Button
@@ -411,10 +403,8 @@ export function useConfirmDialog() {
       </section>
     </div>
   ) : null;
-
   return { confirm, dialog };
 }
-
 export type InputDialogOptions = {
   title: string;
   description?: string;
@@ -423,12 +413,12 @@ export type InputDialogOptions = {
   type?: "text" | "date";
   defaultValue?: string;
 };
-
 export function useInputDialog() {
   const [state, setState] = useState<{ options: InputDialogOptions; value: string } | null>(null);
   const resolver = useRef<((value: string | null) => void) | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
-
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
   const prompt = useCallback((options: InputDialogOptions) => {
     return new Promise<string | null>((resolve) => {
       resolver.current?.(null);
@@ -437,50 +427,54 @@ export function useInputDialog() {
       setState({ options, value: options.defaultValue || "" });
     });
   }, []);
-
   const close = useCallback((value: string | null) => {
     resolver.current?.(value);
     resolver.current = null;
     setState(null);
     requestAnimationFrame(() => previousFocus.current?.focus());
   }, []);
-
   useEffect(() => {
     if (!state) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previousOverflow; };
   }, [state]);
-
   useEffect(() => () => {
     resolver.current?.(null);
     resolver.current = null;
   }, []);
-
+  const activeInputOptions = state?.options;
+  useEffect(() => {
+    if (activeInputOptions) inputRef.current?.focus();
+  }, [activeInputOptions]);
   const dialog = state ? (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target) close(null);
-      }}
-    >
+    <div className="dialog-backdrop" role="presentation" onKeyDown={(event) => {
+      if (event.key === "Escape") { event.preventDefault(); close(null); return; }
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(formRef.current?.querySelectorAll<HTMLElement>('button, input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? []).filter((item) => !item.hasAttribute("disabled"));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }}>
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        aria-label="Fechar diálogo"
+        onClick={() => close(null)}
+        style={{ position: "absolute", inset: 0, zIndex: 0, border: 0, padding: 0, background: "transparent", cursor: "default" }}
+      />
       <form
+        ref={formRef}
+        style={{ position: "relative", zIndex: 1 }}
         className="confirm-dialog input-dialog"
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="input-dialog-title"
         aria-describedby={state.options.description ? "input-dialog-description" : undefined}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") { event.preventDefault(); close(null); return; }
-          if (event.key !== "Tab") return;
-          const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter((item) => !item.hasAttribute("disabled"));
-          if (!focusable.length) return;
-          const first = focusable[0];
-          const last = focusable[focusable.length - 1];
-          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-        }}
         onSubmit={(event) => {
           event.preventDefault();
           if (state.value.trim()) close(state.value.trim());
@@ -491,7 +485,7 @@ export function useInputDialog() {
         <label>
           {state.options.label}
           <input
-            autoFocus
+            ref={inputRef}
             type={state.options.type || "text"}
             value={state.value}
             required
@@ -505,7 +499,5 @@ export function useInputDialog() {
       </form>
     </div>
   ) : null;
-
   return { prompt, dialog };
 }
-

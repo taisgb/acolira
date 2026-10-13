@@ -34,7 +34,6 @@ import {
 } from "./common";
 import { Records } from "./patient";
 import { ProfessionalPatientTools } from "./tools";
-
 const dateOnly = (value: string) =>
   new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(value));
 const historyAccessLabel = (value?: string | null) => {
@@ -42,7 +41,6 @@ const historyAccessLabel = (value?: string | null) => {
   const date = new Date(value);
   return date.getUTCFullYear() <= 1 ? "Todo o histórico" : `Desde ${dateOnly(value)}`;
 };
-
 export function ProfessionalHome({ user }: { user: User }) {
   const sub = useResource<Subscription>("/subscriptions/me");
   return (
@@ -60,7 +58,6 @@ export function ProfessionalHome({ user }: { user: User }) {
           </Button>
         }
       />
-
       <div className="professional-dashboard-layout">
         <section className="professional-dashboard-main" aria-labelledby="dashboard-patients-title">
           <div className="professional-dashboard-section-heading">
@@ -77,7 +74,6 @@ export function ProfessionalHome({ user }: { user: User }) {
             <Patients compact />
           </div>
         </section>
-
         <aside className="professional-dashboard-side" aria-label="Atalhos e informações da conta">
           <section className="professional-dashboard-quick" aria-labelledby="dashboard-quick-title">
             <div className="professional-dashboard-section-heading compact">
@@ -104,7 +100,6 @@ export function ProfessionalHome({ user }: { user: User }) {
               </Link>
             </div>
           </section>
-
           <section className="professional-plan-strip" aria-labelledby="dashboard-plan-title">
             <div className="professional-plan-strip-heading">
               <div>
@@ -138,7 +133,6 @@ export function ProfessionalHome({ user }: { user: User }) {
           </section>
         </aside>
       </div>
-
       <p className="hint dashboard-disclaimer">
         O acompanhamento apresenta informações descritivas. Não gera diagnósticos ou recomendações clínicas automáticas.
       </p>
@@ -388,19 +382,16 @@ export function PatientDetail({ id }: { id: string }) {
   const patient = patients.data?.find((item) => item.id === id) ?? null;
   const relationship = useResource<Relationship>(patient ? `/relationships/${patient.relationshipId}` : null);
   const initials = patient?.displayName.slice(0, 2).toUpperCase() || "PA";
-
   return (
     <div className="patient-detail-page">
       <Link href="/app/pacientes" className="text-link patient-detail-back">
         <ArrowRight className="back-icon" size={14} aria-hidden="true" /> Voltar aos pacientes
       </Link>
-
       <Header
         eyebrow="PACIENTE"
         title={patient?.displayName || "Acompanhamento"}
         description="Consulte registros, indicadores e recursos disponíveis neste vínculo."
       />
-
       <section className="patient-detail-context" aria-label="Contexto do vínculo">
         <div className="patient-detail-identity">
           <span className="avatar patient-detail-avatar" aria-hidden="true">{initials}</span>
@@ -423,30 +414,12 @@ export function PatientDetail({ id }: { id: string }) {
           </div>
         </div>
       </section>
-
       {patients.error && <Message error>{patients.error}</Message>}
       {relationship.error && patient && <Message error>{relationship.error}</Message>}
-
-      <nav
+      <div
         className="tabs patient-detail-tabs"
         role="tablist"
         aria-label="Seções do acompanhamento"
-        onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
-          const currentIndex = tabs.findIndex((item) => item === document.activeElement);
-          if (currentIndex < 0 || !tabs.length) return;
-          event.preventDefault();
-          const nextIndex = event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? tabs.length - 1
-              : event.key === "ArrowRight"
-                ? (currentIndex + 1) % tabs.length
-                : (currentIndex - 1 + tabs.length) % tabs.length;
-          tabs[nextIndex]?.focus();
-          tabs[nextIndex]?.click();
-        }}
       >
         {[
           ["registros", "Histórico"],
@@ -459,6 +432,24 @@ export function PatientDetail({ id }: { id: string }) {
             variant="ghost"
             className={tab === v ? "tab-active" : ""}
             onClick={() => setTab(v)}
+            onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              const tabs = Array.from(
+                event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button[role="tab"]') ?? [],
+              );
+              const currentIndex = tabs.findIndex((item) => item === event.currentTarget);
+              if (currentIndex < 0 || !tabs.length) return;
+              event.preventDefault();
+              const nextIndex = event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? tabs.length - 1
+                  : event.key === "ArrowRight"
+                    ? (currentIndex + 1) % tabs.length
+                    : (currentIndex - 1 + tabs.length) % tabs.length;
+              tabs[nextIndex]?.focus();
+              tabs[nextIndex]?.click();
+            }}
             role="tab"
             aria-selected={tab === v}
             aria-controls={`patient-panel-${v}`}
@@ -467,8 +458,7 @@ export function PatientDetail({ id }: { id: string }) {
             {label}
           </Button>
         ))}
-      </nav>
-
+      </div>
       <section
         className="patient-detail-content"
         id={`patient-panel-${tab}`}
