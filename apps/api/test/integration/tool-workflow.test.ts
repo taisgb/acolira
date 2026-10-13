@@ -64,7 +64,11 @@ it('seeds idempotently and denies runtime publication',async()=>{
  const before=(await db.migrator.query('SELECT id,content_hash,published_at FROM app.tool_versions ORDER BY id')).rows;
  await db.migrator.query('SELECT care_private.seed_tools()');await db.migrator.query('SELECT care_private.seed_tools()');
  expect((await db.migrator.query('SELECT id,content_hash,published_at FROM app.tool_versions ORDER BY id')).rows).toEqual(before);
- expect(before).toHaveLength(20);
+ // Twenty catalog tools have two immutable published versions each (1.0 and 1.1).
+ expect((await db.migrator.query('SELECT id FROM app.tools')).rowCount).toBe(20);
+ expect((await db.migrator.query("SELECT id FROM app.tool_versions WHERE version='1.0'")).rowCount).toBe(20);
+ expect((await db.migrator.query("SELECT id FROM app.tool_versions WHERE version='1.1'")).rowCount).toBe(20);
+ expect(before).toHaveLength(40);
  await expect(db.runtime.query('SELECT care_private.seed_tools()')).rejects.toMatchObject({code:'42501'});
 });
 it('requires standalone TCC context and prevents forged source, scale, step and duplicate start',async()=>{

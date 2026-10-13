@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { v7 } from 'uuid';
 import { fileURLToPath } from 'node:url';
+import { readdir } from 'node:fs/promises';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from '../../src/infrastructure/database/migrate.js';
@@ -48,75 +49,63 @@ afterAll(async () => {
   } finally { await Promise.all([admin.end(), migrator?.end(), runtime?.end()]); }
 });
 
+// Roll back by name rather than by a hard-coded count: new migrations change
+// the distance to historical boundaries. The fixture is an isolated test DB.
+async function rollbackThrough(version: string) {
+  if (!/^\d{4}$/.test(version)) throw new Error('Invalid migration version');
+  for (;;) {
+    const last = (await migrator.query<{ name: string }>(
+      'SELECT name FROM migrations.applied ORDER BY name DESC LIMIT 1',
+    )).rows[0]?.name;
+    if (!last) throw new Error(`Migration ${version} not found`);
+    await migrate(migrator, directory, 'down');
+    if (last.startsWith(`${version}_`)) return;
+  }
+}
+
 describe.sequential('real PostgreSQL foundation', () => {
   it('applies migrations idempotently, rolls back and reapplies', async () => {
     await migrate(migrator, directory, 'up');
-    expect((await migrator.query('SELECT * FROM migrations.applied')).rowCount).toBe(32);
-    await migrate(migrator,directory,'down'); // 0032 product feedback
-    await migrate(migrator,directory,'down'); // 0031 professional space refinement
-    await migrate(migrator,directory,'down'); // 0030 professional space
-    await migrate(migrator,directory,'down'); // 0029 invitation onboarding
-    await migrate(migrator,directory,'down'); // 0028 push devices
-    await migrate(migrator,directory,'down'); // 0027 canonical catalog
-    await migrate(migrator,directory,'down'); // 0026 Beta/Trial alignment
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
+    const expected = (await readdir(directory)).filter(name => /^\d{4}_[a-z0-9_]+\.up\.sql$/.test(name)).sort();
+    const applied = (await migrator.query<{ name: string }>('SELECT name FROM migrations.applied ORDER BY name')).rows.map(row => row.name);
+    expect(applied).toEqual(expected);
+
+    // Complete the rollback through the tool domain before republishing 1.1.
+    // 0034 keeps archived versions; intermediate rollback/reapply is intentionally
+    // NOT supported by its immutable publication guard.
+    await rollbackThrough('0013');
     expect((await migrator.query("SELECT to_regclass('app.tools') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0012');
     expect((await migrator.query("SELECT to_regprocedure('care_api.audit_report(uuid)') AS fn")).rows[0].fn).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0011');
     expect((await migrator.query("SELECT to_regclass('app.emotion_variants') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0010');
     expect((await migrator.query("SELECT to_regclass('app.session_items') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0009');
     expect((await migrator.query("SELECT to_regclass('auth_private.password_reset_tokens') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0008');
     expect((await migrator.query("SELECT to_regprocedure('care_api.audit_analytics(uuid,boolean)') AS fn")).rows[0].fn).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0007');
     expect((await migrator.query("SELECT to_regclass('auth_private.admin_mfa') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0006');
     expect((await migrator.query("SELECT to_regclass('app.shared_session_items') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0005');
     expect((await migrator.query("SELECT to_regclass('app.subscriptions') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0004');
     expect((await migrator.query("SELECT to_regclass('app.private_session_notes') AS tbl")).rows[0].tbl).not.toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0003');
     expect((await migrator.query("SELECT to_regclass('app.private_session_notes') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0002');
     expect((await migrator.query("SELECT to_regclass('app.users') AS tbl")).rows[0].tbl).toBeNull();
-    await migrate(migrator, directory, 'down');
+    await rollbackThrough('0001');
     expect((await migrator.query("SELECT to_regnamespace('app') AS ns")).rows[0].ns).toBeNull();
     await migrate(migrator, directory, 'up');
-  },60000); // Full up/down/reapply covers the complete migration chain; allow cold-disk DDL time.
+  },90000);
   it('refuses to discard or automatically disclose existing legacy notes during consolidation',async()=>{
-    await migrate(migrator,directory,'down'); // 0032 product feedback
-    await migrate(migrator,directory,'down'); // 0031 professional space refinement
-    await migrate(migrator,directory,'down'); // 0030 professional space
-    await migrate(migrator,directory,'down'); // 0029 invitation onboarding
-    await migrate(migrator,directory,'down'); // 0028 push devices
-    await migrate(migrator,directory,'down'); // 0027 canonical catalog
-    await migrate(migrator,directory,'down'); // 0026 Beta/Trial alignment
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');
-    await migrate(migrator,directory,'down');await migrate(migrator,directory,'down');await migrate(migrator,directory,'down');await migrate(migrator,directory,'down');await migrate(migrator,directory,'down');await migrate(migrator,directory,'down');await migrate(migrator,directory,'down');const owner=v7(),note=v7();
+    // The pre-0010 fixture must contain the legacy notes table, but not the
+    // consolidated session_items table. Roll back by identity, not 23 calls.
+    await rollbackThrough('0010');
+    const owner=v7(),note=v7();
     try {
       await admin.query("INSERT INTO app.users(id,email,role,display_name) VALUES($1,$2,'PATIENT','Migration fixture')",[owner,`${owner}@example.com`]);
       await admin.query("INSERT INTO app.private_session_notes(id,patient_id,content_encrypted) VALUES($1,$2,'{}')",[note,owner]);
@@ -125,7 +114,7 @@ describe.sequential('real PostgreSQL foundation', () => {
       expect((await admin.query("SELECT to_regclass('app.session_items') AS tbl")).rows[0].tbl).toBeNull();
     } finally {
       await admin.query('DELETE FROM app.private_session_notes WHERE id=$1',[note]);
-      // Rebuild this isolated fixture: historical catalog rollbacks intentionally retain newer IDs.
+      // The full schema reset removes archived 1.1 versions before republishing.
       while ((await migrator.query('SELECT name FROM migrations.applied')).rowCount) await migrate(migrator,directory,'down');
       await migrate(migrator,directory,'up');
     }

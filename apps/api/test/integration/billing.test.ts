@@ -8,8 +8,7 @@ import { loadAuthConfig } from '../../src/modules/auth/config.js';
 import { AuthService } from '../../src/modules/auth/service.js';
 import { createCareServices } from '../../src/modules/care/services.js';
 import { BillingRecoveryWorker } from '../../src/modules/billing/worker.js';
-import { migrate } from '../../src/infrastructure/database/migrate.js';
-import { migrationDirectory } from './helpers/database.js';
+import { probeBlockedRollback } from './helpers/rollback.js';
 import { BillingService } from '../../src/modules/billing/service.js';
 import { BillingRepository } from '../../src/modules/billing/repository.js';
 import { SessionItemService } from '../../src/modules/session-items/service.js';
@@ -398,14 +397,9 @@ describe.sequential('SaaS billing and sessionItems content',()=>{
   expect(await failing.runOne()).toBe('RETRY');const j=await job(c.id);expect(j.last_code).toBe('INTERNAL_RETRY');expect(JSON.stringify(j)).not.toContain('SECRET');
  });
  it('refuses rollback while jobs need recovery or review',async()=>{
-  await migrate(db.migrator,migrationDirectory,'down'); // Invitation onboarding.
- await migrate(db.migrator,migrationDirectory,'down'); // Push devices.
- await migrate(db.migrator,migrationDirectory,'down'); // Canonical catalog.
- await migrate(db.migrator,migrationDirectory,'down'); // Beta/Trial alignment.
-  await migrate(db.migrator,migrationDirectory,'down'); // Worker heartbeat.
-  await migrate(db.migrator,migrationDirectory,'down'); // Queue overview.
-  await migrate(db.migrator,migrationDirectory,'down'); // Storage cleanup, no fixtures here.
-  const who=await user(),c=await uncertain(who);await migrate(db.migrator,migrationDirectory,'down');
-  try{await expect(migrate(db.migrator,migrationDirectory,'down')).rejects.toThrow('Unresolved billing recovery jobs');}finally{await migrate(db.migrator,migrationDirectory,'up');}expect((await job(c.id)).status).toBe('PENDING');
+  const who=await user(),c=await uncertain(who);
+  await expect(probeBlockedRollback(db.migrator,'0021_billing_worker'))
+    .rejects.toThrow('Unresolved billing recovery jobs');
+  expect((await job(c.id)).status).toBe('PENDING');
  });
 });

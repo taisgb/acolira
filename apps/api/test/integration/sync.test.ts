@@ -11,8 +11,8 @@ import {SessionItemService} from '../../src/modules/session-items/service.js';
 import {CryptoService} from '../../src/infrastructure/crypto/service.js';
 import {LocalKeyProvider} from '../../src/infrastructure/crypto/providers.js';
 import {withIdentity} from '../../src/infrastructure/database/transaction.js';
-import {migrate} from '../../src/infrastructure/database/migrate.js';
-import {migrationDirectory} from './helpers/database.js';
+import { probeBlockedRollback } from './helpers/rollback.js';
+
 import type {PrivateStorage} from '../../src/infrastructure/storage/service.js';
 import type {Identity} from '../../src/security/authentication.js';
 import {wav} from '../helpers/audio.js';
@@ -163,20 +163,9 @@ describe.sequential('offline ingestion with transactional receipts and real RLS'
   expect((await req(a,'PATCH',url,{content:'explicit',expectedVersion:1})).json().version).toBe(2);
  });
  it('refuses rollback that would forget successful sync receipts',async()=>{
-  // Remove only synthetic internal-plan assignments to pass independent commercial rollback guards.
-  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='TRIAL'),status='EXPIRED' WHERE plan_id IN (SELECT id FROM app.plans WHERE code IN ('GUEST','BETA'))");
-  await migrate(db.migrator,migrationDirectory,'down'); // Invitation onboarding.
- await migrate(db.migrator,migrationDirectory,'down'); // Push devices.
- await migrate(db.migrator,migrationDirectory,'down'); // Canonical catalog.
- await migrate(db.migrator,migrationDirectory,'down'); // Beta/Trial alignment.
-  await migrate(db.migrator,migrationDirectory,'down'); // Worker heartbeat.
-  await migrate(db.migrator,migrationDirectory,'down'); // Queue overview.
-  await migrate(db.migrator,migrationDirectory,'down'); // Storage cleanup.
-  await migrate(db.migrator,migrationDirectory,'down'); // Care mail.
-  await migrate(db.migrator,migrationDirectory,'down'); // Billing worker.
-  await migrate(db.migrator,migrationDirectory,'down'); // Checkout recovery.
-  await migrate(db.migrator,migrationDirectory,'down'); // Account/privacy, no fixtures in this suite.
-  await migrate(db.migrator,migrationDirectory,'down');
-  try{await expect(migrate(db.migrator,migrationDirectory,'down')).rejects.toThrow('Offline sync data exists');}finally{await migrate(db.migrator,migrationDirectory,'up');}
+  // The real historical DOWN guard is tested without undoing later migrations
+  // or attempting to republish immutable therapeutic tool versions.
+  await expect(probeBlockedRollback(db.migrator,'0017_offline_sync'))
+    .rejects.toThrow('Offline sync data exists');
  });
 });

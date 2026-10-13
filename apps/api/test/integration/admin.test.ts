@@ -17,7 +17,8 @@ import { TokenService } from '../../src/modules/auth/tokens.js';
 import { assertDatabaseSecurity } from '../../src/infrastructure/database/security.js';
 import { buildApp } from '../../src/app.js';
 import type { Identity } from '../../src/security/authentication.js';
-import {migrate} from '../../src/infrastructure/database/migrate.js';
+import { readFile } from 'node:fs/promises';
+import { probeBlockedRollback } from './helpers/rollback.js';
 import {migrationDirectory} from './helpers/database.js';
 import {queueOverview,workerStatus} from '../../src/modules/admin/queue-contracts.js';
 const config=loadConfig({NODE_ENV:'test',LOG_LEVEL:'silent',DATABASE_URL:'postgresql://localhost/acolira_test'});
@@ -226,15 +227,16 @@ it('refuses patient filters, audits no failed read and rate limits overview call
  let limited=false;for(let i=0;i<11;i++){const r=await app.inject({url:queueUrl,headers:bearer(a.pair.accessToken)});if(r.statusCode===429)limited=true;else expect(r.statusCode,r.body).toBe(200);}expect(limited).toBe(true);
 });
 it('fails readiness when the overview function is missing and preserves queue data on rollback',async()=>{
- await migrate(db.migrator,migrationDirectory,'down'); // Invitation onboarding.
- await migrate(db.migrator,migrationDirectory,'down'); // Push devices.
- await migrate(db.migrator,migrationDirectory,'down'); // Canonical catalog.
- await migrate(db.migrator,migrationDirectory,'down'); // Beta/Trial alignment.
- await migrate(db.migrator,migrationDirectory,'down'); // Worker heartbeat.
  const before=(await db.admin.query('SELECT count(*) FROM care_private.storage_cleanup')).rows[0].count;
- await migrate(db.migrator,migrationDirectory,'down');
- try {await expect(assertDatabaseSecurity(db.runtime)).rejects.toThrow();expect((await db.admin.query('SELECT count(*) FROM care_private.storage_cleanup')).rows[0].count).toBe(before);}
- finally {await migrate(db.migrator,migrationDirectory,'up');}
+ // Apply just the original 0024 DOWN in the dedicated integration database.
+ // 0034 cannot be rolled back and republished without violating immutability.
+ const down=await readFile(`${migrationDirectory}/0024_queue_overview.down.sql`,'utf8');
+ const up=await readFile(`${migrationDirectory}/0024_queue_overview.up.sql`,'utf8');
+ await db.migrator.query(down);
+ try {
+  await expect(assertDatabaseSecurity(db.runtime)).rejects.toThrow('Unsafe database security configuration');
+  expect((await db.admin.query('SELECT count(*) FROM care_private.storage_cleanup')).rows[0].count).toBe(before);
+ } finally { await db.migrator.query(up); }
  await assertDatabaseSecurity(db.runtime);
 });
 
@@ -285,12 +287,9 @@ it('denies unauthorized heartbeat reads and raw table access, validates paginati
  await db.admin.query('UPDATE app.sessions SET revoked_at=now() WHERE id=$1',[a.identity.sessionId]);expect((await app.inject({url:workersUrl,headers:bearer(a.pair.accessToken)})).statusCode).toBe(401);
 });
 it('guards heartbeat history on rollback and detects loss of the registration grant',async()=>{
- await registerWorker();await migrate(db.migrator,migrationDirectory,'down'); // Invitation onboarding.
- await migrate(db.migrator,migrationDirectory,'down'); // Push devices.
- await migrate(db.migrator,migrationDirectory,'down'); // Canonical catalog.
- await migrate(db.migrator,migrationDirectory,'down'); // Beta/Trial alignment.
- try {await expect(migrate(db.migrator,migrationDirectory,'down')).rejects.toThrow('Worker heartbeat history exists');}
- finally {await migrate(db.migrator,migrationDirectory,'up');}
+ await registerWorker();
+ await expect(probeBlockedRollback(db.migrator,'0025_worker_heartbeat'))
+   .rejects.toThrow('Worker heartbeat history exists');
  await db.admin.query('REVOKE EXECUTE ON FUNCTION care_api.register_worker(uuid,text,boolean,integer) FROM acolira_app');
  try{await expect(assertDatabaseSecurity(db.runtime)).rejects.toThrow();}finally{await db.admin.query('GRANT EXECUTE ON FUNCTION care_api.register_worker(uuid,text,boolean,integer) TO acolira_app');}
  await assertDatabaseSecurity(db.runtime);

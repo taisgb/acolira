@@ -48,7 +48,7 @@ async function record(patient:User,occurredAt=new Date(Date.now()+1000).toISOStr
 
 describe.sequential('care domain isolation with real PostgreSQL',()=>{
   it('rejects unauthenticated calls to every declared private route before parsing input',async()=>{
-    const publicPaths=new Set(['/api/v1/auth/register-invitation','/api/v1/invitations/resolve','/api/v1/health/live','/api/v1/health/ready','/api/v1/auth/register','/api/v1/auth/login','/api/v1/auth/refresh','/api/v1/auth/password-recovery/request','/api/v1/auth/password-recovery/confirm','/api/v1/admin/auth/login','/api/v1/billing/webhooks/mercadopago']);
+    const publicPaths=new Set(['/api/v1/auth/register-invitation','/api/v1/invitations/resolve','/api/v1/health/live','/api/v1/health/ready','/api/v1/auth/register','/api/v1/auth/login','/api/v1/auth/refresh','/api/v1/auth/password-recovery/request','/api/v1/auth/password-recovery/confirm','/api/v1/admin/auth/login','/api/v1/billing/webhooks/mercadopago','/api/v1/public/professional-spaces/{slug}','/api/v1/public/professional-spaces/{slug}/logo']);
     await app.ready();
     const paths=app.swagger().paths!;
     for(const [path,operations] of Object.entries(paths)) {

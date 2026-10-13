@@ -1,8 +1,8 @@
 import {randomBytes} from 'node:crypto';
 import {v7} from 'uuid';
 import {beforeAll,beforeEach,afterEach,afterAll,it,expect} from 'vitest';
-import {createTestDatabase,migrationDirectory} from './helpers/database.js';
-import {migrate} from '../../src/infrastructure/database/migrate.js';
+import {createTestDatabase} from './helpers/database.js';
+import { probeBlockedRollback } from './helpers/rollback.js';
 import {StorageCleanupWorker} from '../../src/infrastructure/storage/cleanup.js';
 import {SessionItemService} from '../../src/modules/session-items/service.js';
 import {CryptoService} from '../../src/infrastructure/crypto/service.js';
@@ -95,14 +95,10 @@ it('resurveys a late object after completed deletion without ever removing its k
 it('denies direct runtime ledger access and refuses rollback that discards deletion fences',async()=>{
  await stage(key());await expect(db.runtime.query('SELECT * FROM care_private.storage_cleanup')).rejects.toMatchObject({code:'42501'});
  await expect(db.runtime.query('DELETE FROM care_private.storage_cleanup')).rejects.toMatchObject({code:'42501'});
- await migrate(db.migrator,migrationDirectory,'down'); // Invitation onboarding.
- await migrate(db.migrator,migrationDirectory,'down'); // Push devices.
- await migrate(db.migrator,migrationDirectory,'down'); // Canonical catalog.
- await migrate(db.migrator,migrationDirectory,'down'); // Beta/Trial alignment.
- await migrate(db.migrator,migrationDirectory,'down'); // Worker heartbeat.
- await migrate(db.migrator,migrationDirectory,'down'); // Queue overview.
- try {await expect(migrate(db.migrator,migrationDirectory,'down')).rejects.toThrow('Storage cleanup history exists');}finally{await migrate(db.migrator,migrationDirectory,'up');}
+ await expect(probeBlockedRollback(db.migrator,'0023_storage_cleanup'))
+   .rejects.toThrow('Storage cleanup history exists');
 });
+
 it('fails readiness if the key protection trigger is disabled',async()=>{
  await assertDatabaseSecurity(db.runtime);await db.admin.query('ALTER TABLE app.session_items DISABLE TRIGGER storage_reference_guard');
  try {await expect(assertDatabaseSecurity(db.runtime)).rejects.toThrow('Unsafe database security configuration');}
