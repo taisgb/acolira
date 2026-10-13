@@ -5,9 +5,11 @@ import { useProfessionalSpace } from "@/providers/professional-space-provider";
 
 function initials(value: string) {
   const parts = value.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "AC";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
+  const first = parts[0];
+  if (!first) return "AC";
+  if (parts.length === 1) return first.slice(0, 2).toUpperCase();
+  const last = parts.at(-1) ?? first;
+  return `${first[0] ?? ""}${last[0] ?? ""}`.toUpperCase();
 }
 
 export function ProfessionalSpaceMark({ size = 44 }: { size?: number }) {
@@ -17,7 +19,7 @@ export function ProfessionalSpaceMark({ size = 44 }: { size?: number }) {
   return (
     <View style={[styles.mark, { width: size, height: size, borderRadius: size / 2, borderColor: palette.border, backgroundColor: palette.faint }]}> 
       {logoSource ? (
-        <Image source={logoSource} resizeMode="cover" style={{ width: "100%", height: "100%", borderRadius: size / 2 }} accessibilityLabel={`Identidade visual de ${space.spaceName}`} />
+        <Image source={logoSource} resizeMode="contain" style={{ width: "100%", height: "100%", borderRadius: size / 2 }} accessibilityLabel={`Identidade visual de ${space.spaceName}`} />
       ) : (
         <Text style={[styles.initials, { color: palette.strong, fontSize: Math.max(11, Math.round(size * 0.29)) }]}>{initials(space.spaceName)}</Text>
       )}
@@ -49,8 +51,8 @@ export function PatientSpaceHero() {
         <ProfessionalSpaceMark size={58} />
         <View style={styles.heroIdentity}>
           <Text style={[styles.eyebrow, { color: palette.strong }]}>SEU ESPAÇO DE ACOMPANHAMENTO</Text>
-          <Text style={styles.heroName}>{space.spaceName}</Text>
-          <Text style={styles.professional}>com {space.professionalName}</Text>
+          <Text style={styles.heroName}>{space.professionalName}</Text>
+          <Text style={styles.professional}>{space.spaceName}</Text>
         </View>
       </View>
       <Text style={styles.welcome}>{space.welcomeMessage || "Um espaço para acompanhar seu cuidado e perceber o que acontece entre as sessões."}</Text>

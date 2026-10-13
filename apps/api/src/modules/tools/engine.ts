@@ -47,6 +47,9 @@ export function applicable(step:Step,context:EngineContext):boolean{
  });
 }
 export function validateAnswers(definition:Definition,context:EngineContext,complete=false){
+ if(definition.code==='TE-001'&&definition.version!=='1.0'){
+  const value=context.answers['02'];if(object(value)&&Array.isArray(value.secondary)&&value.secondary.includes(value.primary))invalid();
+ }
  for(const key of Object.keys(context.answers))if(!definition.steps.some(s=>s.key===key))invalid();
  for(const step of definition.steps){
   const value=own(context.answers,step.key),enabled=applicable(step,context);
@@ -66,5 +69,33 @@ export function validateAssignment(definition:Definition,value:Values,emotionIds
  const result={...definition.defaults,...value};
  validateValue({kind:'object',fields:definition.assignmentFields,minFilled:0},result,{answers:{},config:result,session:{},artifact:{},emotionIds});
  return result;
+}
+/** Drafts keep incomplete input, but obey the same keys, types and size limits. */
+export function validateDrafts(definition:Definition,drafts:Values,context:EngineContext){
+ const draftContext={...context,answers:{...context.answers,...drafts}};
+ function partial(field:Field,value:unknown):void{
+  if(value===null||value==='')return;
+  if(field.kind==='object'){
+   if(!object(value)||Object.keys(value).some(k=>!field.fields.some(f=>f.key===k)))invalid();
+   for(const [key,v] of Object.entries(value as Values))partial(field.fields.find(f=>f.key===key)!.field,v);
+  }else if(field.kind==='list'){
+   if(!Array.isArray(value)||value.length>field.max)invalid();for(const v of value as unknown[])partial(field.item,v);
+  }else if(field.kind==='text'){
+   if(typeof value!=='string'||value.length>field.max)invalid();
+  }else if(field.kind==='number'){
+   if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>1000000)invalid();
+  }else if(field.kind==='date_time'){
+   if(typeof value!=='string'||value.length>64)invalid();
+  }else validateValue(field,value,draftContext);
+ }
+ for(const [key,value] of Object.entries(drafts)){
+  const step=definition.steps.find(s=>s.key===key);
+  if(!step?.config.answer||!applicable(step,draftContext)||Object.hasOwn(context.answers,key))invalid();
+  if(step!.config.repeatBy){
+   if(!object(value))invalid();const markers=draftContext.answers[step!.config.repeatBy];
+   const ids=Array.isArray(markers)?markers.filter(object).map(v=>v.id):[];
+   for(const [id,v] of Object.entries(value as Values)){if(!ids.includes(id))invalid();partial(step!.config.answer!,v);}
+  }else partial(step!.config.answer!,value);
+ }
 }
 

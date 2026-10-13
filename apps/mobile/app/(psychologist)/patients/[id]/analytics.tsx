@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { exportReport } from "@/lib/report-export";
+import { AnalyticsDetails } from "@/components/analytics-details";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -45,16 +47,20 @@ function AnalyticsSkeleton() {
 export default function PatientAnalytics() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const loadGeneration=useRef(0);
   const [days, setDays] = useState<Days>(30);
   const [advanced, setAdvanced] = useState(false);
   const [data, setData] = useState<Analytics | null>(null);
   const [entitlements, setEntitlements] = useState<Entitlements>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting,setExporting]=useState(false);
 
   const load = useCallback(async () => {
+    const generation=++loadGeneration.current;
     if (!id) return;
     setLoading(true);
+    setData(null);
     setError("");
     try {
       const range = analyticsRange(days);
@@ -62,21 +68,29 @@ export default function PatientAnalytics() {
         api<Analytics>(`/psychologist/patients/${id}/analytics/${advanced ? "advanced" : "summary"}?from=${range.from}&to=${range.to}`),
         api<Entitlements>("/subscriptions/me/entitlements"),
       ]);
+      if(generation!==loadGeneration.current)return;
       setData(rows);
       setEntitlements(ents);
     } catch (e) {
+      if(generation!==loadGeneration.current)return;
       setError(e instanceof Error ? e.message : "Não foi possível carregar os indicadores.");
     } finally {
-      setLoading(false);
+      if(generation===loadGeneration.current)setLoading(false);
     }
   }, [id, days, advanced]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); return ()=>{loadGeneration.current++;}; }, [load]);
 
-  const topEmotion = data?.summary.frequencies[0] ?? null;
+  async function pdf(mode:"FULL"|"SESSION") {
+    if(exporting)return;
+    setExporting(true);setError("");
+    try {const range=analyticsRange(days);await exportReport(`/psychologist/patients/${id}/reports.pdf?from=${range.from}&to=${range.to}&mode=${mode}`);}
+    catch(e){setError(e instanceof Error?e.message:"Não foi possível exportar o PDF.");}finally{setExporting(false);}
+  }
+  const topEmotion = [...(data?.summary.frequencies??[])].sort((a,b)=>b.count-a.count||a.emotionId.localeCompare(b.emotionId))[0]??null;
   const coverage = useMemo(() => {
     if (!data || data.window.days <= 0) return 0;
-    return Math.max(0, Math.min(100, (data.summary.daysWithRecords / data.window.days) * 100));
+    return data.quality.coveragePercentage??0;
   }, [data]);
   const lastRecorded = data?.summary.lastRecordedAt
     ? new Date(data.summary.lastRecordedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
@@ -119,6 +133,9 @@ export default function PatientAnalytics() {
         </Pressable>
       ) : null}
 
+      {entitlements.PDF_REPORTS===true?<TextButton disabled={exporting} onPress={()=>void pdf("FULL")}>{exporting?"Gerando PDF…":"Exportar PDF"}</TextButton>:null}
+      {entitlements.ADVANCED_REPORTS===true&&entitlements.PDF_REPORTS===true&&entitlements.ADVANCED_ANALYTICS===true?<TextButton disabled={exporting} onPress={()=>void pdf("SESSION")}>PDF para sessão</TextButton>:null}
+
       {error ? (
         <View style={styles.errorWrap}>
           <ErrorText message={error} />
@@ -137,6 +154,7 @@ export default function PatientAnalytics() {
             </View>
           ) : null}
 
+          <AnalyticsDetails key={`${id}-${days}-${advanced}`} data={data} patientId={id}/>
           <View style={styles.metrics}>
             <View style={styles.metric}>
               <Text style={styles.metricValue}>{data.summary.recordCount}</Text>
@@ -156,7 +174,7 @@ export default function PatientAnalytics() {
             <View style={styles.rhythmHeader}>
               <View>
                 <Text style={styles.cardEyebrow}>RITMO DE REGISTRO</Text>
-                <Text style={styles.cardTitle}>{data.summary.daysWithRecords} de {data.window.days} dias com registro</Text>
+                <Text style={styles.cardTitle}>{data.quality.daysWithRecords} de {data.quality.completeAccessibleDays} dias completos com registro</Text>
               </View>
               <Text style={styles.rhythmPercent}>{Math.round(coverage)}%</Text>
             </View>
@@ -180,7 +198,7 @@ export default function PatientAnalytics() {
                   <Text style={styles.cardMeta}>{topEmotion ? `${topEmotion.name ?? "Emoção"} foi a mais registrada no período.` : "Distribuição dos registros no período."}</Text>
                 </View>
               </View>
-              {data.summary.frequencies.map((row, index) => (
+              {[...data.summary.frequencies].sort((a,b)=>b.count-a.count||a.emotionId.localeCompare(b.emotionId)).map((row, index) => (
                 <View key={row.emotionId} style={styles.frequency}>
                   <View style={styles.frequencyRow}>
                     <View style={styles.frequencyLabelWrap}>

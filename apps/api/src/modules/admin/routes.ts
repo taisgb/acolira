@@ -5,6 +5,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { errorResponses,loginSchema,tokensSchema } from '../auth/contracts.js';
 import { AppError } from '../../shared/errors.js';
 import type { AdminService } from './service.js';
+import { feedbackCategorySchema,feedbackRoleSchema,feedbackStatusSchema,feedbackViewSchema } from '../feedback/contracts.js';
 const page=z.strictObject({limit:z.coerce.number().int().min(1).max(100).default(25),offset:z.coerce.number().int().min(0).max(100000).default(0)});
 const date=z.iso.datetime({offset:true});const id=z.uuid();const params=z.strictObject({id});
 const actor=(r:FastifyRequest)=>{if(!r.identity)throw new AppError('AUTHENTICATION_REQUIRED',401);return r.identity;};
@@ -27,6 +28,9 @@ export function adminRoutes(instance:FastifyInstance,admin:AdminService|undefine
  const count=z.number().int().nonnegative();
  const overview=z.strictObject({patients:count,psychologists:count,activeRelationships:count,currentTrials:count,betaSubscriptions:count,guestSubscriptions:count,activePaidSubscriptions:count,contractedMrrCents:count,currency:z.literal('BRL')});
  app.get('/api/v1/admin/overview',{schema:{tags:['Administration'],response:{200:overview,...errorResponses}}},async r=>overview.parse(await service().overview(actor(r))));
+ const feedbackQuery=page.extend({status:feedbackStatusSchema.optional(),category:feedbackCategorySchema.optional(),role:feedbackRoleSchema.optional()});
+ app.get('/api/v1/admin/feedback',{schema:{tags:['Administration'],summary:'List encrypted-at-rest product/beta feedback',querystring:feedbackQuery,response:{200:z.array(feedbackViewSchema),...errorResponses}}},async r=>z.array(feedbackViewSchema).parse(await service().listFeedback(actor(r),{status:r.query.status,category:r.query.category,role:r.query.role,limit:r.query.limit,offset:r.query.offset})));
+ app.patch('/api/v1/admin/feedback/:id',{schema:{tags:['Administration'],params,body:z.strictObject({status:feedbackStatusSchema}),response:{204:z.null(),...errorResponses}}},async(r,reply)=>{await service().setFeedbackStatus(actor(r),r.params.id,r.body.status);return reply.code(204).send(null);});
  app.patch('/api/v1/admin/users/:id/status',{schema:{tags:['Administration'],params,body:z.strictObject({status:z.enum(['ACTIVE','BLOCKED'])}),response:{204:z.null(),...errorResponses}}},async(r,reply)=>{await service().setStatus(actor(r),r.params.id,r.body.status);return reply.code(204).send(null);});
  app.put('/api/v1/admin/subscriptions/:id/guest',{schema:{tags:['Administration'],params,body:z.strictObject({enabled:z.boolean()}),response:{204:z.null(),...errorResponses}}},async(r,reply)=>{await service().setGuest(actor(r),r.params.id,r.body.enabled);return reply.code(204).send(null);});
  app.put('/api/v1/admin/subscriptions/:id/beta',{schema:{tags:['Administration'],summary:'Assign or individually end the internal BETA plan; ending migrates BETA to a fresh 30-day Trial',params,body:z.strictObject({enabled:z.boolean()}),response:{204:z.null(),...errorResponses}}},async(r,reply)=>{await service().setBeta(actor(r),r.params.id,r.body.enabled);return reply.code(204).send(null);});

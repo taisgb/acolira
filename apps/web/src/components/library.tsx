@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { BookOpen, Clock } from "lucide-react";
+import { ArrowLeft, BookOpen, Clock } from "lucide-react";
 import type { ToolCatalogItem } from "@/lib/types";
 import { Card, Empty, Header, Message, Resource, useResource } from "./common";
 import { Button } from "./ui/button";
+import { fieldLabel } from "@/lib/tool-runtime";
 import { ToolAssignmentForm } from "./tools";
 
 export function Library() {
@@ -21,7 +22,7 @@ export function Library() {
         description="Conheça e indique atividades disponíveis para apoiar o acompanhamento."
       />
       {assigned && <Message>Ferramenta indicada ao paciente.</Message>}
-      <Resource {...data}>
+      <Resource {...data} loadingVariant="list">
         {selected ? (
           <div className="stack">
             {assigning ? (
@@ -34,45 +35,54 @@ export function Library() {
               />
             ) : (
               <Card>
-                <Button variant="ghost" onClick={() => setSelected(null)}>
-                  ← Voltar à biblioteca
+                <Button variant="ghost" className="library-back" onClick={() => setSelected(null)}>
+                  <ArrowLeft size={16} aria-hidden="true" /> Voltar à biblioteca
                 </Button>
-                <div className="row spread" style={{ marginTop: 20 }}>
+                <div className="library-detail-header">
                   <div>
                     <div className="eyebrow">{selected.definition.code} · {selected.definition.approaches.join(" · ")}</div>
                     <h2>{selected.definition.name}</h2>
                   </div>
                   <Button onClick={() => setAssigning(true)}>Indicar a paciente</Button>
                 </div>
-                <p style={{ marginTop: 12 }}>{selected.definition.description}</p>
-                <div className="row" style={{ marginTop: 18 }}>
+                <p className="library-detail-description">{selected.definition.description}</p>
+                <div className="library-meta">
                   <Clock size={16} />
                   {selected.definition.estimatedDuration}
                 </div>
-                {selected.definition.goals.length > 0 && <p className="hint" style={{ marginTop: 12 }}>Objetivos: {selected.definition.goals.join(" · ")}</p>}
+                {selected.definition.goals.length > 0 && <p className="hint library-goals">Objetivos: {selected.definition.goals.join(" · ")}</p>}
                 <div className="divider" />
                 <h3>Estrutura da atividade</h3>
-                {selected.definition.steps.map((step, i) => (
-                  <article key={step.id} className="entry">
-                    <h3>{i + 1}. {step.title}</h3>
-                    <p>{step.description}</p>
+                {selected.definition.rules.requiresGuidance && <Message>Orientação prévia necessária antes de indicar.</Message>}
+                {selected.definition.rules.requiresContentReview && <Message>Revise esta adaptação e combine as condições de uso antes da indicação.</Message>}
+                {selected.definition.rules.phases.map(phase => <section key={phase}>
+                  <h3>{({ MAIN:"Atividade", PLAN:"Planejamento", REVIEW:"Revisão", CREATE:"Criação do cartão", USE:"Uso do cartão" } as Record<string,string>)[phase] || phase}</h3>
+                  {selected.definition.steps.filter(step => !step.config.phase || step.config.phase === phase).map((step, i) => <article key={step.id} className="entry">
+                    <h3>{i + 1}. {step.title}</h3><p>{step.description}</p>
+                    {step.condition && <p className="hint">Apresentada quando: {step.condition.all.map((condition, j) => {
+                      const sourceStep = selected.definition.steps.find(s => s.key === condition.key);
+                      const field = condition.source === "answer" ? sourceStep?.config.answer : selected.definition.assignmentFields.find(f => f.key === condition.key)?.field;
+                      const names = (Array.isArray(condition.value) ? condition.value : [condition.value]).map(value => field?.kind === "choice" ? field.options.find(o => o.id === value)?.label || String(value) : typeof value === "boolean" ? (value ? "sim" : "não") : fieldLabel(String(value ?? "")));
+                      const name = condition.key === "sourceAvailable" ? "Registro de origem disponível" : condition.key === "sourceEmotionalRecordId" ? "Registro de origem" : condition.key === "phase" ? "Fase" : sourceStep?.title || fieldLabel(condition.key);
+                      return <span key={j}>{j ? "; " : ""}{name}: {condition.op === "exists" ? "preenchido" : condition.op === "missing" ? "ausente" : names.join(" ou ")}</span>;
+                    })}</p>}
                     {step.required && <small>Etapa obrigatória quando aplicável</small>}
-                  </article>
-                ))}
+                  </article>)}
+                </section>)}
               </Card>
             )}
           </div>
         ) : (
           <>
-            <label className="search" style={{ marginBottom: 22 }}>
+            <label className="search library-search">
               Buscar ferramenta
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome, abordagem ou objetivo" />
             </label>
-            <div className="grid-equal">
+            <div className="library-grid">
               {matches.map((tool) => (
                   <Card className="library-card" key={tool.id}>
-                    <BookOpen size={22} color="#8a9e76" />
-                    <div className="eyebrow" style={{ marginTop: 12 }}>{tool.definition.code}</div>
+                    <BookOpen size={22} aria-hidden="true" />
+                    <div className="eyebrow library-card-code">{tool.definition.code}</div>
                     <h3>{tool.definition.name}</h3>
                     <p>{tool.definition.description}</p>
                     <div className="row spread">

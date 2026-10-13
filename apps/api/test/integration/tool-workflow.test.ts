@@ -223,3 +223,50 @@ it('preserves a v1 source-linked execution after v2 is published and v1 archived
 });
 
 
+
+it('executes all twenty revision 1.1 contracts without changing version 1.0',async()=>{
+ const f=await fixture(),before=(await db.migrator.query("SELECT id,definition,content_hash FROM app.tool_versions WHERE version='1.0' ORDER BY id")).rows;
+ const versions=(await db.migrator.query("SELECT v.id,v.definition FROM app.tool_versions v JOIN app.tools t ON t.id=v.tool_id WHERE v.version='1.1' ORDER BY t.code")).rows;
+ expect(versions).toHaveLength(20);
+ for(const row of versions){
+  const d=definitionSchema.parse(row.definition),config:Record<string,unknown>={};
+  if(d.rules.requiresGuidance)config.priorGuidanceConfirmed=true;
+  if(d.rules.requiresContentReview)config.contentReviewConfirmed=true;
+  if(d.code==='TE-001')config.modes=[{id:'mode',label:'Configured state'}];
+  const c=validateAssignment(d,config,new Set()),a=d.category==='SELF_GUIDED'?null:await req(f.psych,'POST',`/api/v1/psychologist/patients/${f.patient.id}/tool-assignments`,{toolVersionId:row.id,configuration:config,customInstruction:'Reviewed instruction'});
+  if(a)expect(a.statusCode,d.code+a.body).toBe(201);
+  const start=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:row.id,...(a?{assignmentId:a.json().id}:{})});expect(start.statusCode,d.code+start.body).toBe(201);
+  const input=minimumAnswers(d,c),id=start.json().id as string;
+  const saved=await req(f.patient,'PATCH',`/api/v1/tool-sessions/${id}`,{revision:0,phase:input.phase,draftAnswers:{},answers:Object.entries(input.answers).map(([key,value])=>({stepId:d.steps.find(s=>s.key===key)!.id,value}))});expect(saved.statusCode,d.code+saved.body).toBe(200);
+  const end=await req(f.patient,'POST',`/api/v1/tool-sessions/${id}/complete`,{revision:1});expect(end.statusCode,d.code+end.body).toBe(200);
+ }
+ expect((await db.migrator.query("SELECT id,definition,content_hash FROM app.tool_versions WHERE version='1.0' ORDER BY id")).rows).toEqual(before);
+},60000);
+
+it('recovers encrypted incomplete drafts, isolates them and refuses premature completion',async()=>{
+ const f=await fixture(),outsider=await user('PATIENT'),d=(await db.migrator.query("SELECT v.id,v.definition FROM app.tool_versions v JOIN app.tools t ON t.id=v.tool_id WHERE t.code='GES-002' AND v.version='1.1'")).rows[0],definition=definitionSchema.parse(d.definition);
+ const a=await req(f.psych,'POST',`/api/v1/psychologist/patients/${f.patient.id}/tool-assignments`,{toolVersionId:d.id});expect(a.statusCode,a.body).toBe(201);
+ const s=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:d.id,assignmentId:a.json().id}),id=s.json().id as string;
+ const draft={'01':[{id:'mark',view:'front'}]};
+ const saved=await req(f.patient,'PATCH',`/api/v1/tool-sessions/${id}`,{revision:0,answers:[],draftAnswers:draft});expect(saved.statusCode,saved.body).toBe(200);
+ expect((await req(f.patient,'GET',`/api/v1/tool-sessions/${id}`)).json().draftAnswers).toEqual(draft);
+ expect((await req(outsider,'GET',`/api/v1/tool-sessions/${id}`)).statusCode).toBe(404);
+ const stored=(await db.admin.query('SELECT draft_encrypted FROM app.tool_sessions WHERE id=$1',[id])).rows[0].draft_encrypted;
+ expect(JSON.stringify(stored)).not.toContain('mark');expect(JSON.parse(await crypto.decrypt(stored,{resource:'tool-session',patientId:f.patient.id,id:id+':draft'}))).toEqual(draft);
+ expect((await req(f.patient,'POST',`/api/v1/tool-sessions/${id}/complete`,{revision:1})).json().code).toBe('TOOL_DRAFT_INCOMPLETE');
+ const fixed=await req(f.patient,'PATCH',`/api/v1/tool-sessions/${id}`,{revision:1,draftAnswers:{},answers:[{stepId:definition.steps.find(s=>s.key==='01')!.id,value:[{id:'mark',view:'front',bodyRegionId:'cabeca'}]},{stepId:definition.steps.find(s=>s.key==='02')!.id,value:{mark:['calor']}}]});expect(fixed.statusCode,fixed.body).toBe(200);
+ expect((await req(f.patient,'POST',`/api/v1/tool-sessions/${id}/complete`,{revision:2})).statusCode).toBe(200);
+});
+
+it('exposes creator card content and locks the saved plan during revision',async()=>{
+ const f=await fixture(),d=(await db.migrator.query("SELECT v.id,v.definition FROM app.tool_versions v JOIN app.tools t ON t.id=v.tool_id WHERE t.code='TCC-002' AND v.version='1.1'")).rows[0],definition=definitionSchema.parse(d.definition);
+ const a=await req(f.psych,'POST',`/api/v1/psychologist/patients/${f.patient.id}/tool-assignments`,{toolVersionId:d.id});
+ const s=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:d.id,assignmentId:a.json().id}),id=s.json().id as string;
+ const plan={'01':'movimento-ambiente','02':'Caminhar cinco minutos','03':'ate-5-min'};
+ const saved=await req(f.patient,'PATCH',`/api/v1/tool-sessions/${id}`,{revision:0,answers:Object.entries(plan).map(([key,value])=>({stepId:definition.steps.find(s=>s.key===key)!.id,value})),phase:'REVIEW'});expect(saved.statusCode,saved.body).toBe(200);
+ expect((await req(f.patient,'PATCH',`/api/v1/tool-sessions/${id}`,{revision:1,answers:[{stepId:definition.steps.find(s=>s.key==='02')!.id,value:'Silent overwrite'}]})).json().code).toBe('TOOL_PLAN_READ_ONLY');
+ expect((await req(f.patient,'PATCH',`/api/v1/tool-sessions/${id}`,{revision:1,phase:'PLAN',answers:[{stepId:definition.steps.find(s=>s.key==='02')!.id,value:'Explicit adjustment'}]})).statusCode).toBe(200);
+ const card=await started(f,'TE-003');expect((await saveValues(f.patient,card,{C01:'Quando precisar',C04:'Mensagem preservada',C06:true})).statusCode).toBe(200);
+ expect((await req(f.patient,'POST',`/api/v1/tool-sessions/${card.id}/complete`,{revision:1})).statusCode).toBe(200);
+ expect((await req(f.patient,'GET','/api/v1/me/tool-artifacts')).json()[0].session.artifactContent).toMatchObject({C04:'Mensagem preservada'});
+});

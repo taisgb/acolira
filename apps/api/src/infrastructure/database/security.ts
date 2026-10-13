@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { withSecurityCheck } from './security-check.js';
 import { assertRuntimeRole } from './pool.js';
 import approvedPolicies from './security-policies.json' with { type: 'json' };
 
@@ -26,7 +27,7 @@ const tables: Record<string, Access> = {
   'app.tool_topics': {"select":true},
   'app.tool_beta_access': {},
   'app.patient_tool_assignments': {"select":true,"insert":["id","patient_id","psychologist_id","relationship_id","tool_version_id","custom_instruction_encrypted","config_encrypted","available_from","available_until","allow_reuse","idempotency_key","request_encrypted"],"update":["custom_instruction_encrypted","config_encrypted","available_from","available_until","allow_reuse","status","updated_at"]},
-  'app.tool_sessions': {"select":true,"insert":["id","patient_id","assignment_id","tool_version_id","source_emotional_record_id","artifact_version_id","config_snapshot_encrypted","phase","idempotency_key","request_encrypted"],"update":["status","phase","revision","last_saved_at","completed_at","updated_at"]},
+  'app.tool_sessions': {"select":true,"insert":["id","patient_id","assignment_id","tool_version_id","source_emotional_record_id","artifact_version_id","config_snapshot_encrypted","phase","idempotency_key","request_encrypted"],"update":["status","phase","revision","last_saved_at","completed_at","updated_at","draft_encrypted"]},
   'app.tool_answers': {"select":true,"insert":["id","session_id","tool_version_id","step_id","value_encrypted"],"update":["value_encrypted","updated_at"]},
   'app.tool_session_mutations': {"select":true,"insert":["session_id","idempotency_key","request_encrypted","result_revision"]},
   'app.tool_feedback': {"select":true,"insert":["id","session_id","actor_user_id","role","rating","comment_encrypted"],"update":["rating","comment_encrypted","updated_at"]},
@@ -43,8 +44,8 @@ const tables: Record<string, Access> = {
   'app.emotions': { select: true },
   'app.emotion_variants': { select: true },
   'app.emotional_records': { select: true,
-    insert: ['id', 'patient_id', 'emotion_id', 'emotion_variant_id', 'intensity', 'occurred_at', 'context_encrypted','client_generated_id'],
-    update: ['emotion_id', 'emotion_variant_id', 'intensity', 'context_encrypted', 'updated_at', 'deleted_at'] },
+    insert: ['id', 'patient_id', 'emotion_id', 'emotion_variant_id', 'intensity', 'occurred_at', 'context_encrypted','client_generated_id','context_tags','context_analysis_allowed'],
+    update: ['emotion_id', 'emotion_variant_id', 'intensity', 'context_encrypted','context_tags','context_analysis_allowed', 'updated_at', 'deleted_at'] },
   'auth_private.credentials': {},
   'auth_private.admin_mfa': {},
   'auth_private.password_reset_tokens': {},
@@ -62,15 +63,17 @@ const tables: Record<string, Access> = {
   'billing_private.webhook_events': {},
   'app.session_items': {select:true,insert:['id','patient_id','type','text_content_encrypted','audio_storage_key','audio_duration_seconds','audio_size_bytes','client_generated_id','authored_at'],update:['text_content_encrypted','updated_at','deleted_at']},
   'app.professional_slugs': {select:true},
+  'app.product_feedback': {},
+  'app.care_goals': {},
+  'app.care_goal_observations': {},
 };
 const schemas = ['app', 'auth_api', 'auth_private', 'care_api', 'care_private','billing_api','billing_private','admin_api'];
 const unavailable = () => new Error('Unsafe database security configuration');
 
 /** Read-only check. Never repairs grants or changes role/security settings at runtime. */
 export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
-  await assertRuntimeRole(pool);
-  const client = await pool.connect();
-  try {
+  await withSecurityCheck(pool, async (client) => {
+    await assertRuntimeRole(client);
     const base = await client.query<{ safe: boolean }>(`
       SELECT current_setting('row_security')='on'
         AND NOT has_database_privilege(current_database(),'CREATE')
@@ -139,6 +142,8 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     if(storage.rows[0]?.ready!==true)throw unavailable();
     const legacyMail=await client.query<{unsafe:boolean}>("SELECT has_function_privilege('care_api.issue_verification(text)','EXECUTE') OR has_function_privilege('care_api.create_invitation(uuid,text,text)','EXECUTE') AS unsafe");
     if(legacyMail.rows[0]?.unsafe!==false)throw unavailable();
+    const goals=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.list_care_goals(uuid)','care_api.export_care_goals()','care_api.create_care_goal(uuid,uuid,jsonb)','care_api.set_care_goal_status(uuid,integer,text)','care_api.observe_care_goal(uuid,uuid,jsonb)']) AS signature`);
+    if(goals.rows[0]?.ready!==true)throw unavailable();
     const analytics = await client.query<{ready:boolean}>("SELECT to_regprocedure('care_api.audit_analytics(uuid,boolean)') IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure('care_api.audit_analytics(uuid,boolean)'),'EXECUTE'),false) AS ready");
     if(analytics.rows[0]?.ready!==true)throw unavailable();
     const reports=await client.query<{ready:boolean}>("SELECT to_regprocedure('care_api.audit_report(uuid)') IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure('care_api.audit_report(uuid)'),'EXECUTE'),false) AS ready");
@@ -146,9 +151,11 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     const tools=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
       FROM unnest(ARRAY['care_api.tool_event(text,uuid)','care_api.lock_tool_assignment(uuid)','care_api.lock_tool_session(uuid)']) AS signature`);
     if(tools.rows[0]?.ready!==true)throw unavailable();
+    const feedback=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.create_product_feedback(uuid,text,jsonb,text,text,boolean)','admin_api.list_product_feedback(text,text,text,integer,integer)','admin_api.set_product_feedback_status(uuid,text)']) AS signature`);
+    if(feedback.rows[0]?.ready!==true)throw unavailable();
     const pushDevices=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['auth_api.register_push_device(uuid,uuid,text,text,text,jsonb,text)','auth_api.revoke_push_device(uuid)']) AS signature`);
     if(pushDevices.rows[0]?.ready!==true)throw unavailable();
     const pushTrigger=await client.query<{ready:boolean}>(`SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='app.sessions'::regclass AND tgname='revoke_push_after_session_revoke' AND tgenabled='O' AND tgfoid=(SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth_private' AND p.proname='revoke_push_on_session_change' AND p.pronargs=0)) AS ready`);
     if(pushTrigger.rows[0]?.ready!==true)throw unavailable();
-  } finally { client.release(); }
+  });
 }

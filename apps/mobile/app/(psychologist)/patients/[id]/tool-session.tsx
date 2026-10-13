@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/lib/api";
-import { displayValue } from "@/lib/tool-engine";
+import { formatAnswer, fieldLabel } from "@/lib/tool-runtime";
 import { dateTime, sessionStatus } from "@/lib/psychologist";
 import type { Emotion, ToolSession } from "@/lib/types";
 import { Button, Empty, ErrorText, Loading, Screen, Subtitle, Title } from "@/components/ui";
@@ -66,11 +66,11 @@ export default function ProfessionalToolSession() {
       <View style={styles.card}>
         <View style={styles.cardHeading}><Ionicons name="document-text-outline" size={19} color={colors.primary} /><Text style={styles.cardTitle}>Respostas autorizadas</Text></View>
         {session.answers.length === 0 ? <Empty title="Nenhuma resposta disponível" description="As respostas autorizadas aparecerão aqui durante ou após a atividade." /> : session.answers.map((answer) => (
-          <View key={answer.stepId} style={styles.answer}><Text style={styles.answerKey}>{session.definition.steps.find((step) => step.id === answer.stepId)?.title ?? answer.key}</Text><Text style={styles.answerValue}>{displayValue(answer.value) || "—"}</Text></View>
+          <View key={answer.stepId} style={styles.answer}><Text style={styles.answerKey}>{session.definition.steps.find((step) => step.id === answer.stepId)?.title ?? answer.key}</Text><Text style={styles.answerValue}>{formatAnswer(session.definition.steps.find(s => s.id === answer.stepId)?.config.answer || null, answer.value, { ...session.configuration, ...(session.artifactContent || {}), ...Object.fromEntries(session.answers.map(a => [a.key,a.value])) }, emotions) || "—"}</Text></View>
         ))}
       </View>
 
-      {session.artifactContent ? <View style={styles.card}><View style={styles.cardHeading}><Ionicons name="documents-outline" size={19} color={colors.primary} /><Text style={styles.cardTitle}>Material gerado</Text></View>{Object.entries(session.artifactContent).map(([key, value]) => <View key={key} style={styles.answer}><Text style={styles.answerKey}>{key}</Text><Text style={styles.answerValue}>{displayValue(value)}</Text></View>)}</View> : null}
+      {session.artifactContent ? <View style={styles.card}><View style={styles.cardHeading}><Ionicons name="documents-outline" size={19} color={colors.primary} /><Text style={styles.cardTitle}>Material gerado</Text></View>{Object.entries(session.artifactContent).map(([key, value]) => <View key={key} style={styles.answer}><Text style={styles.answerKey}>{fieldLabel(key)}</Text><Text style={styles.answerValue}>{formatAnswer(session.definition.steps.find(s => s.key === key)?.config.answer || null, value, { ...session.configuration, ...(session.artifactContent || {}) }, emotions)}</Text></View>)}</View> : null}
 
       {session.status === "COMPLETED" ? (
         <View style={styles.card}>

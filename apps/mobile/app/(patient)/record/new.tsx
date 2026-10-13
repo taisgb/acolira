@@ -1,3 +1,4 @@
+import { ContextCategories } from "@/components/context-categories";
 import { useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
@@ -27,6 +28,8 @@ export default function NewRecordScreen() {
   const [variantId, setVariantId] = useState<string | null>(null);
   const [intensity, setIntensity] = useState<number | null>(null);
   const [context, setContext] = useState("");
+  const [contextTags,setContextTags]=useState<string[]>([]);
+  const [contextAnalysisAllowed,setContextAnalysisAllowed]=useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -41,7 +44,7 @@ export default function NewRecordScreen() {
     setSaving(true);
     setError("");
     try {
-      const base = { emotionId: emotion.id, emotionVariantId: variantId, intensity, context: context.trim() || null };
+      const base = { emotionId: emotion.id, emotionVariantId: variantId, intensity, context: context.trim() || null, contextTags, contextAnalysisAllowed };
       const fingerprint = JSON.stringify(base);
       if (!submissionRef.current || submissionRef.current.fingerprint !== fingerprint) {
         submissionRef.current = { fingerprint, clientGeneratedId: uuidV7(), operationId: uuidV7(), occurredAt: new Date().toISOString() };
@@ -178,6 +181,7 @@ export default function NewRecordScreen() {
             <View><Text style={styles.summaryLabel}>Intensidade</Text><Text style={styles.summaryValue}>{intensity}/5</Text></View>
           </View>
           <Field label="Contexto" value={context} onChangeText={setContext} multiline maxLength={4000} placeholder="O que estava acontecendo?" style={styles.contextInput} />
+          <ContextCategories tags={contextTags} allowed={contextAnalysisAllowed} onTags={setContextTags} onAllowed={setContextAnalysisAllowed}/>
           {error ? <ErrorText message={error} /> : null}
           <Button accentColor={palette.strong} onPress={save} disabled={saving}>{saving ? "Salvando…" : "Salvar registro"}</Button>
           <Text style={styles.helper}>Você poderá editar o contexto depois pelo histórico.</Text>

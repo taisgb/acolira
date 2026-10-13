@@ -12,7 +12,7 @@ const label=(value:string|null)=>value===null?'Sem classificação':value.replac
 const status={COMPARABLE:'Comparável',PARTIAL_HISTORY:'Histórico parcialmente autorizado',INCOMPLETE_PERIOD:'Período ainda em andamento',INSUFFICIENT_DATA:'Dados insuficientes'} as const;
 const coverage={AVAILABLE:'Disponível',PARTIAL_HISTORY:'Histórico parcial',OUTSIDE_SHARED_HISTORY:'Fora do histórico autorizado',IN_PROGRESS:'Em andamento'} as const;
 
-export function renderReport(view:ReportView,generatedAt=new Date()):Promise<Buffer>{
+export function renderReport(view:ReportView,generatedAt=new Date(),options:{patientName?:string;professionalName?:string;mode:'FULL'|'SESSION';goals:{title:string;measurement:string;unit:string;status:string;baseline:number|null;target:number|null;observations:{value:number;createdAt:string}[]}[]}={mode:'FULL',goals:[]}):Promise<Buffer>{
  return new Promise((resolve,reject)=>{
   const doc=new PDFDocument({size:'A4',margin:48,bufferPages:true,compress:true,
    info:{Title:'Acolira - Acompanhamento emocional',Author:'Acolira',Subject:'Resumo descritivo de registros autorizados',CreationDate:generatedAt}});
@@ -42,9 +42,9 @@ export function renderReport(view:ReportView,generatedAt=new Date()):Promise<Buf
    draw(headers,true);for(const row of rows)draw(row);y+=12;
   }
   try {
-   text('ACOLIRA',12,'#52786b');text('Acompanhamento emocional',24,'#234f43');
+   text('ACOLIRA',12,'#52786b');text(options.mode==='SESSION'?'Preparação da sessão':'Acompanhamento emocional',24,'#234f43');
    text('Relatório descritivo de registros. Não constitui diagnóstico, laudo ou recomendação terapêutica.',10);
-   text(`Paciente: ${view.patientId}`,9);text(`Vínculo: ${view.relationshipId}`,9);
+   text(`Paciente: ${label(options.patientName??view.patientId)}`,10);if(options.professionalName)text(`Profissional: ${label(options.professionalName)}`,10);text(`Vínculo: ${view.relationshipId}`,9);
    text(`Período: ${day(view.window.from)} (inclusive) a ${day(view.window.to)} (exclusive). Fuso: UTC.`,10);
    text(`Gerado em ${generatedAt.toISOString()} | Intensidade informada: escala de 1 a 5.`,9);
    if(!view.window.historyComplete)text(`Histórico parcialmente autorizado. Início efetivo: ${view.window.effectiveFrom??'sem intervalo autorizado neste período'}.`,10);
@@ -52,6 +52,7 @@ export function renderReport(view:ReportView,generatedAt=new Date()):Promise<Buf
    heading('Resumo do período');
    if(view.summary.dataStatus==='INSUFFICIENT_DATA')text('Dados insuficientes: não há registros acessíveis neste período.');
    table(['Registros','Dias com registro','Intensidade média'],[[number(view.summary.recordCount),number(view.summary.daysWithRecords),number(view.summary.meanIntensity)]],[0.25,0.3,0.45]);
+   if(options.mode==='FULL'){
    heading('Distribuição das emoções');
    if(view.summary.frequencies.length)table(['Emoção','Registros','Frequência (%)','Intensidade média'],view.summary.frequencies.map(f=>[label(f.name),number(f.count),number(f.percentage),number(f.meanIntensity)]),[0.34,0.15,0.23,0.28]);
    else text('Dados insuficientes para distribuição.');
@@ -73,9 +74,45 @@ export function renderReport(view:ReportView,generatedAt=new Date()):Promise<Buf
     if(view.taxonomy.variantFrequencies.length)table(['Emoção / variação','Registros','% total','% na emoção','Média'],view.taxonomy.variantFrequencies.map(v=>[`${label(v.emotionName)} / ${label(v.name)}`,number(v.recordCount),number(v.percentageOfRecords),number(v.percentageWithinEmotion),number(v.meanIntensity)]),[0.4,0.13,0.14,0.16,0.17]);
     else text('Sem variações selecionadas entre os registros acessíveis.');
    }
+   }
+   heading('Qualidade dos dados');
+   text(`Amostra: ${view.quality.recordCount} registros. Cobertura de dias completos: ${number(view.quality.coveragePercentage)}% (${view.quality.daysWithRecords} de ${view.quality.completeAccessibleDays}). Dias parciais/em andamento: ${view.quality.partialDays}.`);
+   text(`Padrões: mínimo de ${view.quality.minimumRecords} registros em ${view.quality.minimumDays} dias completos; regra de produto, não validade clínica.`);
+   if('insights' in view){
+    heading('Observações descritivas auditáveis');
+    if(!view.insights.length)text('Amostra insuficiente para destacar observações.');
+    for(const insight of view.insights){text(insight.text);text(`Amostra ${insight.sampleSize}; dias ${insight.days}; regra ${insight.rule}.`,8);}
+    if(view.contexts){
+     heading('Contextos autorizados');
+     text('Categorias escolhidas pelo paciente. Um registro pode ter várias categorias. Associações são exploratórias e não estabelecem causalidade.');
+     const labels:Record<string,string>={WORK:'Trabalho',RELATIONSHIPS:'Relacionamentos',FAMILY:'Família',HEALTH:'Saúde',SLEEP:'Sono',STUDY:'Estudos',LEISURE:'Lazer',OTHER:'Outro'};
+     if(view.contexts.length)table(['Categoria','Registros / dias','Intensidade','Amostra'],view.contexts.map(c=>[labels[c.tag]??c.tag,`${c.recordCount} / ${c.daysWithRecords}`,number(c.meanIntensity),c.status==='AVAILABLE'?'Disponível':'Insuficiente']),[0.28,0.24,0.2,0.28]);
+     else text('Sem categorias autorizadas neste período.');
+     for(const context of view.contexts.filter(c=>c.status==='AVAILABLE')){
+      heading(`Emoções em ${labels[context.tag]??context.tag}`);
+      table(['Emoção','Registros','Participação (%)','Média'],context.frequencies.map(f=>[label(f.name),number(f.count),number(f.percentage),number(f.meanIntensity)]),[0.4,0.15,0.25,0.2]);
+     }
+    }
+    if(view.preparation){
+     heading('Preparação da sessão');
+     for(const question of view.preparation.questions)text(question);
+     for(const activity of view.preparation.activities)text(`Atividades ${activity.status==='COMPLETED'?'concluídas':activity.status==='IN_PROGRESS'?'em andamento':'encerradas sem conclusão'}: ${activity.count}.`);
+     for(const limit of view.preparation.limitations)text(limit,9);
+     heading('Metas compartilhadas');
+     text('Situação atual das metas, consultada na geração. Observações abaixo limitadas ao período selecionado; medidas autorrelatadas sem score global.');
+     for(const goal of options.goals){
+      heading(label(goal.title));text(label(goal.measurement));text(`Unidade: ${label(goal.unit)}; status: ${goal.status}; referência: ${number(goal.baseline)}; alvo combinado: ${number(goal.target)}.`);
+      const values=goal.observations.filter(o=>o.createdAt>=view.window.from&&o.createdAt<view.window.to);
+      if(values.length)table(['Data','Valor observado'],values.map(o=>[day(o.createdAt),number(o.value)]),[0.5,0.5]);else text('Sem valores compartilhados no período.');
+     }
+     if(!options.goals.length)text('Sem metas compartilhadas disponíveis.');
+    }
+   }
+   if(options.mode==='FULL'){
    heading('Evolução diária');
    text('Dias sem registro não representam intensidade zero. Cobertura informa os limites do histórico compartilhado.');
    table(['Dia (UTC)','Registros','Intensidade média','Cobertura'],view.daily.map(d=>[day(d.date),number(d.recordCount),number(d.meanIntensity),coverage[d.coverage]]),[0.2,0.14,0.3,0.36]);
+   }
    room('taxonomy' in view?240:160);heading('Como ler este relatório');
    text('Frequência = registros da emoção / total autorizado × 100. Intensidade média = soma das intensidades / número de registros. Médias e percentuais são arredondados em até quatro casas decimais.');
    if('taxonomy' in view)text('Variações: % total usa todos os registros; % na emoção usa todos os registros da emoção, inclusive sem variação. Variabilidade = raiz de [média dos quadrados - quadrado da média]. Mudanças de participação são diferenças em pontos percentuais, sem interpretação clínica. A comparação exige ao menos dois registros em cada período, histórico completo e período encerrado.');

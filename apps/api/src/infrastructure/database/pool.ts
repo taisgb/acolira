@@ -14,7 +14,7 @@ export function createPool(config: Config): pg.Pool {
   return pool;
 }
 
-export async function assertRuntimeRole(pool: pg.Pool): Promise<void> {
+export async function assertRuntimeRole(pool: pg.Pool | pg.PoolClient): Promise<void> {
   const result = await pool.query<{ unsafe: boolean }>(`
     SELECT r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication
       OR EXISTS (SELECT 1 FROM pg_roles granted WHERE granted.oid<>r.oid

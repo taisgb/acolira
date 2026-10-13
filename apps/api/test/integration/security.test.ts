@@ -1,3 +1,5 @@
+import pg from 'pg';
+import { withSecurityCheck, DatabaseSecurityTimeoutError } from '../../src/infrastructure/database/security-check.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase } from './helpers/database.js';
 import { assertDatabaseSecurity } from '../../src/infrastructure/database/security.js';
@@ -96,5 +98,36 @@ describe.sequential('database security deployment guard', () => {
       expect(response.statusCode).toBe(503);expect(response.json()).toEqual({status:'unavailable'});
       expect((await app.inject('/api/v1/health/live')).statusCode).toBe(200);
     } finally {await db.admin.query('ALTER TABLE app.emotional_records ENABLE ROW LEVEL SECURITY');await app.close();}
+  });
+});
+
+describe('security-check timeout isolation', () => {
+  it('allows a catalog check beyond 5s and restores runtime timeout on the same connection', async () => {
+    const pool = new pg.Pool({...db.runtime.options,max:1,statement_timeout:5000});
+    try {
+      const before = (await pool.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      await withSecurityCheck(pool, async client => {
+        expect((await client.query('SHOW statement_timeout')).rows[0].statement_timeout).toBe('30s');
+        expect((await client.query('SHOW transaction_timeout')).rows[0].transaction_timeout).toBe('1min');
+        expect((await client.query('SHOW transaction_read_only')).rows[0].transaction_read_only).toBe('on');
+        await client.query('SELECT pg_sleep(5.2)');
+      });
+      expect((await pool.query('SHOW statement_timeout')).rows[0].statement_timeout).toBe('5s');
+      expect((await pool.query('SHOW transaction_timeout')).rows[0].transaction_timeout).toBe('0');
+      expect((await pool.query('SELECT pg_backend_pid() AS pid')).rows[0].pid).toBe(before);
+      await expect(pool.query('SELECT pg_sleep(5.2)')).rejects.toMatchObject({code:'57014'});
+    } finally { await pool.end(); }
+  });
+  it('fails closed on cancellation and rolls back settings before reusing the connection', async () => {
+    const pool = new pg.Pool({...db.runtime.options,max:1,statement_timeout:5000});
+    try {
+      await expect(withSecurityCheck(pool, async client => {
+        await client.query("SET LOCAL statement_timeout = '50ms'");
+        await client.query('SELECT pg_sleep(1)');
+      })).rejects.toBeInstanceOf(DatabaseSecurityTimeoutError);
+      expect((await pool.query('SHOW statement_timeout')).rows[0].statement_timeout).toBe('5s');
+      await expect(assertDatabaseSecurity(pool)).resolves.toBeUndefined();
+      expect((await pool.query('SHOW statement_timeout')).rows[0].statement_timeout).toBe('5s');
+    } finally { await pool.end(); }
   });
 });

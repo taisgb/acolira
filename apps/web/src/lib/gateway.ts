@@ -11,20 +11,27 @@ export function sameOrigin(request: Request): boolean {
   if (expected && origin === expected) return true;
   try {
     const supplied = new URL(origin);
-    const observed = new URL(request.url);
     const base = process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br";
-    return (
-      supplied.origin === observed.origin &&
-      Boolean(professionalSlugFromHostname(supplied.hostname, base)) &&
-      (process.env.NODE_ENV !== "production" || supplied.protocol === "https:")
-    );
+    const expectedUrl = expected ? new URL(expected) : null;
+
+    // Next.js dev/proxy layers may normalize request.url/Host to the root host
+    // even when the browser is actually on `slug.localhost`. For CSRF defense,
+    // validate the browser-supplied Origin against the configured Acolira root
+    // domain instead of relying on the internally observed Host.
+    if (!professionalSlugFromHostname(supplied.hostname, base)) return false;
+    if (process.env.NODE_ENV === "production" && supplied.protocol !== "https:") return false;
+    if (expectedUrl) {
+      if (supplied.protocol !== expectedUrl.protocol) return false;
+      if (supplied.port !== expectedUrl.port) return false;
+    }
+    return true;
   } catch {
     return false;
   }
 }
 export function permittedPath(path: string): boolean {
   return (
-    /^\/(?:me(?:\/|$)|emotions$|emotional-records(?:\/|$)|session-items(?:\/|$)|relationships(?:\/|$)|consents$|invitations(?:\/|$)|psychologist\/patients(?:\/|$)|patient\/professional-space(?:\/|$)|patient\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$|public\/professional-spaces(?:\/|$)|plans$|subscriptions\/me(?:\/|$)|billing\/(?:checkouts|events)(?:\/|$)|tools\/self-guided(?:\/|$)|therapeutic-tools(?:\/|$)|tool-(?:sessions|assignments|artifacts)(?:\/|$)|admin\/(?:overview|users|relationships|invitations|subscriptions|plans|audit|background-jobs|beta)(?:\/|$)|auth\/(?:register|password-recovery\/(?:request|confirm)|email-verification\/(?:request|confirm)|sessions(?:\/[^/]+)?|password|logout-all)$)/.test(
+    /^\/(?:me(?:\/|$)|emotions$|emotional-records(?:\/|$)|session-items(?:\/|$)|relationships(?:\/|$)|consents$|invitations(?:\/|$)|psychologist\/patients(?:\/|$)|patient\/professional-space(?:\/|$)|feedback$|patient\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$|public\/professional-spaces(?:\/|$)|plans$|subscriptions\/me(?:\/|$)|billing\/(?:checkouts|events)(?:\/|$)|tools\/self-guided(?:\/|$)|therapeutic-tools(?:\/|$)|tool-(?:sessions|assignments|artifacts)(?:\/|$)|admin\/(?:overview|users|relationships|invitations|subscriptions|plans|audit|background-jobs|beta|feedback)(?:\/|$)|auth\/(?:register|password-recovery\/(?:request|confirm)|email-verification\/(?:request|confirm)|sessions(?:\/[^/]+)?|password|logout-all)$)/.test(
       path,
     ) &&
     !/[\\%?#]/.test(path) &&

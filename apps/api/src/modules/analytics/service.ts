@@ -10,7 +10,9 @@ export class AnalyticsService {
   authorize('analytics.read',identity);
   const now=Date.now(),range=period(analyticsQuery.parse(query),advanced,now);
   await this.entitlements.ensure(identity);
-  const result=await this.repository.aggregate(identity,patientId,new Date(advanced?range.previousFrom:range.from).toISOString(),new Date(range.to).toISOString(),advanced);
-  return calculate(patientId,result.relationshipId,result.historyFrom,result.groups,range,advanced,now);
+  const result=await this.repository.aggregate(identity,patientId,new Date(advanced?range.previousFrom:range.from).toISOString(),new Date(range.to).toISOString(),advanced,false,query.emotionId??null,new Date(range.from).toISOString());
+  const view=calculate(patientId,result.relationshipId,result.historyFrom,result.groups,range,advanced,now,result.premium);
+  if("preparation" in view && view.preparation)view.preparation.activities=result.activities;
+  return view;
  }
 }

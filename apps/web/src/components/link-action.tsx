@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
+import { ArrowRight, CheckCircle2, KeyRound, MailCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { Button } from "./ui/button";
-import { Card, ErrorText, Header, Message } from "./common";
+import { Card, ErrorText, Message } from "./common";
 export function LinkAction({
   kind,
   authenticated,
@@ -29,6 +30,13 @@ export function LinkAction({
     "confirm-email-change": "Confirmar novo e-mail",
     "reset-password": "Definir nova senha",
   };
+  const descriptions: Record<string, string> = {
+    "verify-email": "Confirme o endereço usado na sua conta para manter seu acesso atualizado.",
+    "accept-invitation": "Confira o convite antes de concluir o vínculo.",
+    "confirm-email-change": "Confirme o novo endereço de e-mail solicitado para sua conta.",
+    "reset-password": "Crie uma nova senha para voltar a acessar sua conta.",
+  };
+  const ActionIcon = reset ? KeyRound : MailCheck;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -50,9 +58,11 @@ export function LinkAction({
       window.history.replaceState(null, "", window.location.pathname);
       setToken("");
       setMessage(
-        reset || kind === "confirm-email-change"
-          ? "Alteração confirmada. Entre novamente com suas novas credenciais."
-          : "Confirmação concluída.",
+        reset
+          ? "Senha atualizada. Entre novamente usando a nova senha."
+          : kind === "confirm-email-change"
+            ? "Novo e-mail confirmado. Entre novamente com suas credenciais atualizadas."
+            : "E-mail confirmado com sucesso.",
       );
       if (!reset && kind !== "confirm-email-change") await onChanged();
     } catch (e) {
@@ -62,66 +72,78 @@ export function LinkAction({
     }
   }
   return (
-    <main id="conteudo" className="content narrow">
-      <Header
-        eyebrow="ACOLIRA"
-        title={titles[kind]}
-        description="Revise a ação antes de confirmar."
-      />
-      <Card>
-        {!authenticated && !reset ? (
-          <div className="stack">
-            <Message>
-              Entre na conta associada a esta solicitação. Para confirmar seu
-              e-mail, use o endereço que recebeu a mensagem.
-            </Message>
-            <Button asChild>
-              <Link href="/entrar">Entrar na conta</Link>
-            </Button>
+    <main id="conteudo" tabIndex={-1} className="content narrow link-action-page">
+      <section className="link-action-shell" aria-labelledby="link-action-title">
+        <div className="link-action-heading">
+          <span className="link-action-icon" aria-hidden="true"><ActionIcon size={22} /></span>
+          <div>
+            <div className="eyebrow">ACOLIRA</div>
+            <h1 id="link-action-title">{titles[kind]}</h1>
+            <p>{descriptions[kind] || "Confirme a ação para continuar."}</p>
           </div>
-        ) : (
-          <form className="stack" onSubmit={submit}>
-            {kind === "accept-invitation" && (
-              <p>
-                Ao aceitar, o profissional terá acesso aos registros a partir do
-                início do vínculo. O histórico anterior depende do seu
-                consentimento.
-              </p>
-            )}
-            {reset && (
-              <label>
-                Nova senha
-                <input
-                  name="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  maxLength={128}
-                  required
-                />
-              </label>
-            )}
-            {error && <Message error>{error}</Message>}
-            {message ? (
-              <Message>{message}</Message>
-            ) : (
-              <>
-                <Button disabled={busy || !token} type="submit">
-                  {busy ? "Confirmando…" : titles[kind]}
-                </Button>
-                {!token && (
-                  <Message error>
-                    Este link está incompleto. Abra o link recebido por e-mail.
-                  </Message>
-                )}
-              </>
-            )}
-            <Link className="text-link" href="/app">
-              Voltar ao meu espaço
-            </Link>
-          </form>
-        )}
-      </Card>
+        </div>
+
+        <Card className="link-action-card">
+          {!authenticated && !reset ? (
+            <div className="stack link-action-auth-required">
+              <Message>
+                Entre na conta associada a esta solicitação para continuar com segurança.
+              </Message>
+              <Button asChild>
+                <Link href="/entrar">Entrar na conta <ArrowRight aria-hidden="true" /></Link>
+              </Button>
+            </div>
+          ) : (
+            <form className="stack link-action-form" onSubmit={submit}>
+              {kind === "accept-invitation" && (
+                <p>
+                  Ao aceitar, o profissional terá acesso aos registros a partir do início do vínculo. O compartilhamento do histórico anterior depende do seu consentimento.
+                </p>
+              )}
+              {reset && (
+                <label>
+                  Nova senha
+                  <input
+                    name="newPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    maxLength={128}
+                    required
+                    placeholder="Pelo menos 12 caracteres"
+                    aria-describedby="reset-password-help"
+                  />
+                  <span id="reset-password-help" className="field-help">Use pelo menos 12 caracteres.</span>
+                </label>
+              )}
+              {error && <Message error>{error}</Message>}
+              {message ? (
+                <div className="link-action-success" role="status">
+                  <span aria-hidden="true"><CheckCircle2 size={22} /></span>
+                  <div>
+                    <strong>Concluído</strong>
+                    <p>{message}</p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Button disabled={busy || !token} type="submit">
+                    {busy ? "Confirmando…" : titles[kind]}
+                  </Button>
+                  {!token && (
+                    <Message error>
+                      Este link está incompleto ou não contém o código necessário. Abra novamente o link recebido por e-mail.
+                    </Message>
+                  )}
+                </>
+              )}
+              <Link className="text-link" href={message ? "/entrar" : "/app"}>
+                {message ? "Ir para o login" : "Voltar ao meu espaço"}
+              </Link>
+            </form>
+          )}
+        </Card>
+      </section>
     </main>
   );
 }

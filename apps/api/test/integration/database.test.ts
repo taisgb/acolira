@@ -51,7 +51,10 @@ afterAll(async () => {
 describe.sequential('real PostgreSQL foundation', () => {
   it('applies migrations idempotently, rolls back and reapplies', async () => {
     await migrate(migrator, directory, 'up');
-    expect((await migrator.query('SELECT * FROM migrations.applied')).rowCount).toBe(29);
+    expect((await migrator.query('SELECT * FROM migrations.applied')).rowCount).toBe(32);
+    await migrate(migrator,directory,'down'); // 0032 product feedback
+    await migrate(migrator,directory,'down'); // 0031 professional space refinement
+    await migrate(migrator,directory,'down'); // 0030 professional space
     await migrate(migrator,directory,'down'); // 0029 invitation onboarding
     await migrate(migrator,directory,'down'); // 0028 push devices
     await migrate(migrator,directory,'down'); // 0027 canonical catalog
@@ -95,8 +98,11 @@ describe.sequential('real PostgreSQL foundation', () => {
     await migrate(migrator, directory, 'down');
     expect((await migrator.query("SELECT to_regnamespace('app') AS ns")).rows[0].ns).toBeNull();
     await migrate(migrator, directory, 'up');
-  },60000); // Full up/down/reapply covers 26 SQL migrations; allow cold-disk DDL time.
+  },60000); // Full up/down/reapply covers the complete migration chain; allow cold-disk DDL time.
   it('refuses to discard or automatically disclose existing legacy notes during consolidation',async()=>{
+    await migrate(migrator,directory,'down'); // 0032 product feedback
+    await migrate(migrator,directory,'down'); // 0031 professional space refinement
+    await migrate(migrator,directory,'down'); // 0030 professional space
     await migrate(migrator,directory,'down'); // 0029 invitation onboarding
     await migrate(migrator,directory,'down'); // 0028 push devices
     await migrate(migrator,directory,'down'); // 0027 canonical catalog

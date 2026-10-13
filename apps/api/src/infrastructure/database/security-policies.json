@@ -31,6 +31,26 @@
   },
   {
     "schemaname": "app",
+    "tablename": "care_goal_observations",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
+    "tablename": "care_goals",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "app",
     "tablename": "consents",
     "policyname": "consents_owner",
     "permissive": "PERMISSIVE",
@@ -278,6 +298,16 @@
     "cmd": "SELECT",
     "qual": "(app.is_active_actor('PSYCHOLOGIST'::text) AND ((active AND public) OR (EXISTS ( SELECT 1\n   FROM app.subscriptions s\n  WHERE ((s.psychologist_id = app.current_user_id()) AND (s.plan_id = plans.id))))))",
     "with_check": null
+  },
+  {
+    "schemaname": "app",
+    "tablename": "product_feedback",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
   },
   {
     "schemaname": "app",

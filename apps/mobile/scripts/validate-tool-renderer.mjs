@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
-const catalog = JSON.parse(readFileSync(resolve(root, "apps/api/catalog/library-v03.json"), "utf8"));
+const catalog = ["library-v03.json", "library-v11.json"].flatMap(file => JSON.parse(readFileSync(resolve(root, `apps/api/catalog/${file}`), "utf8")));
 const supportedFields = new Set(["text", "number", "boolean", "choice", "emotion", "date_time", "reference", "list", "object"]);
 const usedFields = new Set();
 const usedComponents = new Set();

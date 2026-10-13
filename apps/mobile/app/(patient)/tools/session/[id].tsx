@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useNavigation } from "expo-router";
 import { SerialMutations, afterConfirmedSave } from "@/lib/serial-mutations";
 import { api, ApiError } from "@/lib/api";
 import { idempotencyKey } from "@/lib/id";
-import { applicableSteps, displayValue, mutationAnswerPayload, type ToolValues } from "@/lib/tool-engine";
-import type { Emotion, ToolSession, ToolStep } from "@/lib/types";
+import { initialValues, visibleSteps as applicableSteps, mutation, stepValid, reconcile, previewRows, configuredTitle, patientDescription, timerSettings, markerLabel, formatAnswer, canReview, type Values as ToolValues, type ToolStep } from "@/lib/tool-runtime";
+import { usePreventRemove } from "expo-router/react-navigation";
+import type { Emotion, ToolSession } from "@/lib/types";
 import { Button, Card, ErrorText, Loading, Screen, TextButton, uiStyles } from "@/components/ui";
 import { PatientSpaceBar } from "@/components/professional-space-brand";
-import { ToolFieldEditor, ToolTimer } from "@/components/tool-field";
+import { BodyMap, ToolFieldEditor, ToolTimer } from "@/components/tool-field";
 import { colors, radius, spacing } from "@/theme/tokens";
 import { hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
@@ -22,20 +23,18 @@ function phaseLabel(phase: string) {
   return phase;
 }
 
-function valuesFromSession(session: ToolSession): ToolValues {
-  return Object.fromEntries(session.answers.map((answer) => [answer.key, answer.value]));
-}
-
-function ReadOnlyPreview({ step, values, artifact }: { step: ToolStep; values: ToolValues; artifact: Record<string, unknown> | null }) {
-  const rows = (step.config.sourceKeys ?? []).map((key) => ({ key, value: values[key] ?? artifact?.[key] })).filter((row) => row.value !== undefined);
-  if (step.type === "versioned_card" && artifact) return <View style={styles.preview}>{Object.entries(artifact).map(([key, value]) => <View key={key}><Text style={styles.previewKey}>{key}</Text><Text style={styles.previewValue}>{displayValue(value)}</Text></View>)}</View>;
-  if (!rows.length) return null;
-  return <View style={styles.preview}>{rows.map((row) => <View key={row.key}><Text style={styles.previewKey}>{row.key}</Text><Text style={styles.previewValue}>{displayValue(row.value)}</Text></View>)}</View>;
+const valuesFromSession = initialValues;
+function ReadOnlyPreview({ step, session, values, emotions }: { step: ToolStep; session: ToolSession; values: ToolValues; emotions: Emotion[] }) {
+  const rows = previewRows(step, session.definition, values, session.artifactContent);
+  if (step.type === "transform_preview") return <View style={styles.preview}><Text style={styles.previewValue}>{String(step.config.prefix || "")}{rows.map(r => String(r.value)).join(" ")}</Text></View>;
+  return rows.length ? <View style={styles.preview}>{rows.map(row => <View key={row.key}><Text style={styles.previewKey}>{row.label}</Text><Text style={styles.previewValue}>{formatAnswer(session.definition.steps.find(s => s.key === row.key)?.config.answer || null, row.value, { ...session.configuration, ...(session.artifactContent || {}), ...values }, emotions)}</Text></View>)}</View> : null;
 }
 
 export default function ToolSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const navigation = useNavigation();
+  const allowLeave = useRef(false);
   const { palette } = useProfessionalSpace();
   const [session, setSession] = useState<ToolSession | null>(null);
   const [emotions, setEmotions] = useState<Emotion[]>([]);
@@ -75,7 +74,7 @@ export default function ToolSessionScreen() {
   useEffect(() => { void load(); return () => { if (autosaveRef.current) clearTimeout(autosaveRef.current); }; }, [load]);
   useEffect(() => { valuesRef.current = values; }, [values]);
 
-  const visibleSteps = useMemo(() => session ? applicableSteps(session.definition, values, session.configuration, phaseRef.current, session.sourceEmotionalRecordId) : [], [session, values]);
+  const visibleSteps = useMemo(() => session ? applicableSteps(session.definition, values, session.configuration, phaseRef.current, session.sourceEmotionalRecordId, session.sourceContext?.status === "AVAILABLE") : [], [session, values]);
   const emotionById = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion.name])), [emotions]);
 
   const persist = useCallback(async (snapshot: ToolValues = valuesRef.current) => queue.current.run(async () => {
@@ -85,7 +84,7 @@ export default function ToolSessionScreen() {
     try {
       const saved = await api<ToolSession>(`/tool-sessions/${current.id}`, {
         method: "PATCH", headers: { "idempotency-key": idempotencyKey() },
-        body: JSON.stringify({ revision: revisionRef.current, answers: mutationAnswerPayload(current.definition, snapshot, current.configuration, phaseRef.current, current.answers, current.sourceEmotionalRecordId) }),
+        body: JSON.stringify({ revision: revisionRef.current, ...mutation(current.definition, snapshot, current.configuration, phaseRef.current, current.answers, current.sourceEmotionalRecordId, current.sourceContext?.status === "AVAILABLE", current.artifactContent || {}) }),
       });
       sessionRef.current = saved; revisionRef.current = saved.revision; phaseRef.current = saved.phase;
       setSession(saved); setLastSaved(saved.lastSavedAt); dirtyRef.current = valuesRef.current !== snapshot;
@@ -98,7 +97,10 @@ export default function ToolSessionScreen() {
 
   function changeValue(key: string, value: unknown) {
     setError(""); setMessage(""); dirtyRef.current = true;
-    const next = { ...valuesRef.current, [key]: value };
+    const current = sessionRef.current;
+    const step = current?.definition.steps.find(s => s.key === key);
+    const changed = { ...valuesRef.current, [key]: step && !step.required && value === "" ? undefined : value };
+    const next = current ? reconcile(current.definition, changed, current.configuration, phaseRef.current, current.sourceEmotionalRecordId, current.sourceContext?.status === "AVAILABLE") : changed;
     valuesRef.current = next; setValues(next);
     if (autosaveRef.current) clearTimeout(autosaveRef.current);
     if (actionRef.current) return;
@@ -107,23 +109,24 @@ export default function ToolSessionScreen() {
 
   async function changePhase(next: string) {
     if (!session || next === phaseRef.current || actionRef.current) return;
-    actionRef.current = true;
+    if (next === "REVIEW" && (!canReview(session.definition, values, session.configuration) || !validatePending())) return;
+    actionRef.current = true; setFinalizing(true);
     if (autosaveRef.current) clearTimeout(autosaveRef.current);
     setBusy(true); setError(""); setMessage("");
     try {
       await afterConfirmedSave(() => persist(valuesRef.current), () => dirtyRef.current, async saved => {
       const changed = await api<ToolSession>(`/tool-sessions/${session.id}`, {
         method: "PATCH", headers: { "idempotency-key": idempotencyKey() },
-        body: JSON.stringify({ revision: revisionRef.current, answers: mutationAnswerPayload(saved.definition, valuesRef.current, saved.configuration, next, saved.answers, saved.sourceEmotionalRecordId), phase: next }),
+        body: JSON.stringify({ revision: revisionRef.current, ...mutation(saved.definition, valuesRef.current, saved.configuration, next, saved.answers, saved.sourceEmotionalRecordId, saved.sourceContext?.status === "AVAILABLE", saved.artifactContent || {}), phase: next }),
       });
-      sessionRef.current = changed; revisionRef.current = changed.revision; phaseRef.current = changed.phase; setSession(changed); setStepIndex(0); stepMotion.setValue(1); setLastSaved(changed.lastSavedAt);
+      sessionRef.current = changed; revisionRef.current = changed.revision; phaseRef.current = changed.phase; setSession(changed); valuesRef.current = initialValues(changed); setValues(valuesRef.current); setStepIndex(0); stepMotion.setValue(1); setLastSaved(changed.lastSavedAt);
       });
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível mudar de etapa."); }
     finally { actionRef.current = false; setBusy(false); setFinalizing(false); }
   }
 
   async function complete() {
-    if (!session || actionRef.current) return;
+    if (!session || actionRef.current || !validatePending()) return;
     actionRef.current = true;
     if (autosaveRef.current) clearTimeout(autosaveRef.current);
     setBusy(true); setError(""); setMessage("");
@@ -163,6 +166,7 @@ export default function ToolSessionScreen() {
 
   function moveStep(next: number) {
     if (busy || saving) return;
+    if (next > stepIndex && !validatePending(visibleSteps.slice(stepIndex, stepIndex + 1))) return;
     hapticSelection();
     Animated.timing(stepMotion, { toValue: 0, duration: 110, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => {
       setStepIndex(next);
@@ -170,6 +174,34 @@ export default function ToolSessionScreen() {
       Animated.timing(stepMotion, { toValue: 1, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     });
   }
+
+  function validatePending(steps = visibleSteps) {
+    if (!session) return false;
+    const pending = steps.find(s => s.config.answer && (s.required || values[s.key] !== undefined) && !stepValid(s, values[s.key], values, session.configuration, session.artifactContent || {}, new Set(emotions.map(e => e.id))));
+    if (!pending) return true;
+    const index = visibleSteps.findIndex(s => s.key === pending.key);
+    if (index >= 0) setStepIndex(index);
+    setError(`Revise a resposta de “${configuredTitle(session.definition, pending, session.configuration)}”. O rascunho pode ser salvo para continuar depois.`);
+    return false;
+  }
+  function requestPhase(next: string) {
+    if (next === "PLAN" && phaseRef.current === "REVIEW") Alert.alert("Ajustar plano?", "As respostas da revisão atual serão limpas ao salvar o ajuste.", [{ text:"Cancelar", style:"cancel" }, { text:"Ajustar plano", onPress:() => void changePhase(next) }]);
+    else void changePhase(next);
+  }
+  async function leave() {
+    if (actionRef.current) return;
+    if (session?.status === "IN_PROGRESS" && !await persist()) return;
+    if (dirtyRef.current) return;
+    allowLeave.current = true; router.back();
+  }
+  usePreventRemove(!allowLeave.current && Boolean(session?.status === "IN_PROGRESS" && dirtyRef.current), ({ data }) => {
+    if (!dirtyRef.current) { navigation.dispatch(data.action); return; }
+    Alert.alert("Há alterações pendentes", "Salve o rascunho para retomar depois.", [
+      { text:"Continuar", style:"cancel" },
+      { text:"Sair sem salvar", style:"destructive", onPress:() => { if (autosaveRef.current) clearTimeout(autosaveRef.current); dirtyRef.current=false; allowLeave.current=true; navigation.dispatch(data.action); } },
+      { text:"Salvar e sair", onPress:() => void (async () => { if (await persist() && !dirtyRef.current) { allowLeave.current=true; navigation.dispatch(data.action); } })() },
+    ]);
+  });
 
   async function sendFeedback() {
     if (!session || !feedback || busy) return;
@@ -196,7 +228,7 @@ export default function ToolSessionScreen() {
   return <Screen>
     <PatientSpaceBar />
     <View style={styles.headerRow}>
-      <TextButton accentColor={palette.strong} onPress={() => router.back()}>← Voltar</TextButton>
+      <TextButton accentColor={palette.strong} onPress={() => void leave()}>← Voltar</TextButton>
       {editable ? <TextButton danger disabled={busy || saving} onPress={abandon}>Encerrar</TextButton> : null}
     </View>
 
@@ -206,40 +238,46 @@ export default function ToolSessionScreen() {
       <Text style={styles.subtitle}>{session.definition.estimatedDuration}</Text>
     </View>
 
-    {phaseChoices.length > 1 ? <View style={[styles.phases, { backgroundColor: palette.faint }]}>{phaseChoices.map((phase) => <Pressable key={phase} disabled={!editable || busy} onPress={() => { hapticSelection(); void changePhase(phase); }} style={[styles.phase, phaseRef.current === phase && styles.phaseActive]}><Text style={[styles.phaseText, phaseRef.current === phase && styles.phaseTextActive, phaseRef.current === phase ? { color: palette.strong } : null]}>{phaseLabel(phase)}</Text></Pressable>)}</View> : null}
+    {phaseChoices.length > 1 ? <View style={[styles.phases, { backgroundColor: palette.faint }]}>{phaseChoices.map((phase) => <Pressable key={phase} disabled={!editable || busy || (phase === "REVIEW" && !canReview(session.definition, values, session.configuration))} onPress={() => { hapticSelection(); requestPhase(phase); }} style={[styles.phase, phaseRef.current === phase && styles.phaseActive]}><Text style={[styles.phaseText, phaseRef.current === phase && styles.phaseTextActive, phaseRef.current === phase ? { color: palette.strong } : null]}>{phase === "PLAN" && session.phase === "REVIEW" ? "Ajustar plano" : phase === "REVIEW" ? "Registrar tentativa" : phaseLabel(phase)}</Text></Pressable>)}</View> : null}
 
     <View style={styles.progressBlock}>
-      <View style={styles.progressTop}><Text style={styles.progressLabel}>Etapa {currentIndex + 1} de {visibleSteps.length}</Text>{editable ? <Text style={styles.saveStatus}>{saving ? "Salvando…" : lastSaved ? "Salvo" : "Salvamento automático"}</Text> : null}</View>
+      <View style={styles.progressTop}><Text style={styles.progressLabel}>Etapa {currentIndex + 1} de {visibleSteps.length}</Text>{editable ? <Text style={styles.saveStatus}>{saving ? "Salvando…" : dirtyRef.current ? "Rascunho pendente" : lastSaved ? "Salvo no servidor" : "Salvamento automático"}</Text> : null}</View>
       <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` as `${number}%`, backgroundColor: palette.strong }]} /></View>
     </View>
 
+    {session.definition.version === "1.0" && <Card muted><Text style={styles.supportingText}>Esta sessão usa a versão anterior da ferramenta. As respostas e escalas originais foram preservadas.</Text></Card>}
+    {session.phase === "REVIEW" && <Card muted><Text style={uiStyles.cardTitle}>Plano salvo</Text>{session.definition.steps.filter(s => s.config.phase === "PLAN" && values[s.key] !== undefined).map(s => <View key={s.id}><Text style={styles.fieldLabel}>{s.title}</Text><Text style={styles.supportingText}>{formatAnswer(s.config.answer, values[s.key], { ...session.configuration, ...values }, emotions)}</Text></View>)}</Card>}
+    {session.sourceContext?.status === "UNAVAILABLE" && <Card muted><Text style={styles.supportingText}>O registro de origem está indisponível. Na versão 1.1, preencha o contexto e a intensidade inicial desta prática separadamente.</Text></Card>}
+    {session.definition.code === "GES-003" && <Card muted><Text style={styles.supportingText}>Você pode interromper esta reflexão sem produzir uma síntese. Observe o ambiente e retome o apoio combinado no acompanhamento.</Text></Card>}
     {session.customInstruction ? <Card muted><Text style={uiStyles.cardTitle}>Orientação do profissional</Text><Text style={styles.supportingText}>{session.customInstruction}</Text></Card> : null}
     {session.sourceContext?.status === "AVAILABLE" ? <Card muted><Text style={uiStyles.cardTitle}>Contexto do registro emocional</Text><Text style={styles.supportingText}>{emotionById.get(session.sourceContext.emotionId) ?? "Emoção registrada"} · intensidade {session.sourceContext.intensity}/5</Text>{session.sourceContext.context ? <Text style={styles.supportingText}>{session.sourceContext.context}</Text> : null}</Card> : null}
     {message ? <Text style={styles.success}>{message}</Text> : null}
     {error ? <ErrorText message={error} /> : null}
 
     {currentStep ? <Animated.View style={[styles.stepCard, { opacity: stepMotion, transform: [{ translateY: stepMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]} key={currentStep.id}>
-      <Text style={[styles.stepEyebrow, { color: palette.strong }]}>ETAPA {currentStep.order + 1}</Text>
-      <Text style={styles.stepTitle}>{currentStep.title}{currentStep.required && currentStep.config.answer ? " *" : ""}</Text>
-      {currentStep.description ? <Text style={styles.stepDescription}>{currentStep.description}</Text> : null}
+      <Text style={[styles.stepEyebrow, { color: palette.strong }]}>ETAPA {currentIndex + 1}</Text>
+      <Text style={styles.stepTitle}>{configuredTitle(session.definition, currentStep, session.configuration)}{currentStep.required && currentStep.config.answer ? " *" : ""}</Text>
+      {patientDescription(currentStep) ? <Text style={styles.stepDescription}>{patientDescription(currentStep)}</Text> : null}
       {currentStep.type === "source_context" ? <Text style={styles.readOnly}>Esta etapa usa somente o contexto autorizado do registro emocional.</Text> : null}
-      {currentStep.config.timerSeconds?.length ? <ToolTimer seconds={currentStep.config.timerSeconds} guidance={`${currentStep.title} ${currentStep.description ?? ""}`} disabled={!editable || finalizing} /> : null}
-      <ReadOnlyPreview step={currentStep} values={values} artifact={session.artifactContent} />
+      {timerSettings(currentStep, values, session.configuration).seconds.length > 0 ? <ToolTimer key={`${currentStep.id}:${timerSettings(currentStep, values, session.configuration).seconds.join(",")}`} {...timerSettings(currentStep, values, session.configuration)} disabled={!editable || finalizing} /> : null}
+      <ReadOnlyPreview step={currentStep} session={session} values={values} emotions={emotions} />
       {currentStep.config.answer ? currentStep.config.repeatBy && Array.isArray(values[currentStep.config.repeatBy]) ? <View style={styles.stack}>{(values[currentStep.config.repeatBy] as unknown[]).map((marker, index) => {
         const row = marker && typeof marker === "object" ? marker as Record<string, unknown> : null;
         const markerId = typeof marker === "string" ? marker : String(row?.id ?? index);
-        const markerLabel = typeof marker === "string" ? marker : String(row?.label ?? row?.title ?? `Item ${index + 1}`);
+        const caption = markerLabel(marker, index);
         const mapped = values[currentStep.key] && typeof values[currentStep.key] === "object" && !Array.isArray(values[currentStep.key]) ? values[currentStep.key] as Record<string, unknown> : {};
-        return <View key={markerId} style={styles.stack}><Text style={styles.fieldLabel}>{markerLabel}</Text><ToolFieldEditor field={currentStep.config.answer!} value={mapped[markerId]} emotions={emotions} context={context} disabled={!editable || finalizing} onChange={(value) => changeValue(currentStep.key, { ...mapped, [markerId]: value })} /></View>;
-      })}</View> : <ToolFieldEditor field={currentStep.config.answer} value={values[currentStep.key]} emotions={emotions} context={context} disabled={!editable || finalizing} onChange={(value) => changeValue(currentStep.key, value)} /> : null}
+        return <View key={markerId} style={styles.stack}><Text style={styles.fieldLabel}>{caption}</Text><ToolFieldEditor field={currentStep.config.answer!} value={mapped[markerId]} emotions={emotions} context={context} disabled={!editable || finalizing} onChange={(value) => { const next = { ...mapped, [markerId]: value }; if (value === undefined || (!currentStep.required && value === "")) delete next[markerId]; changeValue(currentStep.key, next); }} /></View>;
+      })}</View> : currentStep.type === "body_map" ? <BodyMap value={values[currentStep.key]} config={session.configuration} disabled={!editable || finalizing} onChange={value => changeValue(currentStep.key, value)} /> : <ToolFieldEditor field={currentStep.config.answer} value={values[currentStep.key]} emotions={emotions} context={context} disabled={!editable || finalizing} onChange={(value) => changeValue(currentStep.key, value)} /> : null}
     </Animated.View> : null}
 
     {editable ? <View style={styles.navigationRow}>
       {currentIndex > 0 ? <TextButton accentColor={palette.strong} disabled={busy || saving} onPress={() => moveStep(currentIndex - 1)}>← Anterior</TextButton> : <View />}
       <View style={styles.primaryAction}>
-        {isLastStep ? <Button accentColor={palette.strong} disabled={busy || saving} onPress={() => void complete()}>{busy ? "Processando…" : "Concluir atividade"}</Button> : <Button accentColor={palette.strong} disabled={busy || saving} onPress={() => moveStep(currentIndex + 1)}>Continuar →</Button>}
+        {isLastStep ? session.phase === "PLAN" && canReview(session.definition, values, session.configuration) ? <View style={styles.stack}><Button accentColor={palette.strong} disabled={busy || saving} onPress={() => void leave()}>Salvar plano e sair</Button><Button accentColor={palette.strong} variant="secondary" disabled={busy || saving} onPress={() => requestPhase("REVIEW")}>Registrar tentativa</Button></View> : <Button accentColor={palette.strong} disabled={busy || saving} onPress={() => void complete()}>{busy ? "Processando…" : "Concluir atividade"}</Button> : <Button accentColor={palette.strong} disabled={busy || saving} onPress={() => moveStep(currentIndex + 1)}>Continuar →</Button>}
       </View>
     </View> : null}
+
+    {editable && <TextButton accentColor={palette.strong} disabled={busy || saving} onPress={() => void leave()}>Salvar rascunho e sair</TextButton>}
 
     {session.status === "COMPLETED" ? <Card>
       <Text style={uiStyles.cardTitle}>Como foi realizar esta atividade?</Text>

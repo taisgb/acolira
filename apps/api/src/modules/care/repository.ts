@@ -1,10 +1,21 @@
 import type { Envelope } from '../../infrastructure/crypto/service.js';
+import { z } from 'zod';
 import type pg from 'pg';
 import type { Identity } from '../../security/authentication.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
 import type { HistoryScope,Page } from './contracts.js';
 import { AppError } from '../../shared/errors.js';
 type Outcome={id?:string;code?:string};
+
+const invitationProfessionalSpaceSchema=z.object({
+  slug:z.string().regex(/^[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$/),
+  spaceName:z.string().min(1).max(80),
+  professionalName:z.string().min(1).max(100),
+  registration:z.string().nullable(),
+  accentTheme:z.enum(['SAGE','TEAL','BLUE','PLUM','TERRACOTTA','NEUTRAL']),
+  logoAvailable:z.boolean(),
+}).nullable();
+export type InvitationProfessionalSpace=z.infer<typeof invitationProfessionalSpaceSchema>;
 export function outcome(value:Outcome):string {
   if(value.code) throw new AppError(value.code,value.code==='RESOURCE_NOT_FOUND'?404:value.code==='RELATIONSHIP_ALREADY_ACTIVE'?409:403);
   if(!value.id) throw new Error('Missing domain result'); return value.id;
@@ -15,6 +26,14 @@ export class CareRepository {
   async redeemInvitation(identity:Identity,hash:string,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT care_api.redeem_invitation($1,$2) AS result',[hash,id])).rows[0]!.result);}
   async createBetaInvitation(identity:Identity,id:string,email:string,hash:string,job:string,payload:Envelope) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT admin_api.create_beta_invitation($1,$2,$3,$4,$5) AS result',[id,email,hash,job,payload])).rows[0]!.result);}
   async user(identity:Identity) {return withIdentity(this.pool,identity,async c=>(await c.query<{email:string;display_name:string;email_verified_at:Date|null}>('SELECT email,display_name,email_verified_at FROM app.users WHERE id=$1',[identity.userId])).rows[0]);}
+  async invitationProfessionalSpace(identity:Identity):Promise<InvitationProfessionalSpace> {
+    return withIdentity(this.pool,identity,async c=>{
+      const slug=(await c.query<{slug:string}>("SELECT slug FROM app.professional_slugs WHERE psychologist_id=$1 AND status='ACTIVE' LIMIT 1",[identity.userId])).rows[0]?.slug;
+      if(!slug)return null;
+      const value=(await c.query<{result:unknown}>('SELECT billing_api.public_professional_space($1) AS result',[slug])).rows[0]?.result??null;
+      return invitationProfessionalSpaceSchema.parse(value);
+    });
+  }
   async issueVerification(identity:Identity,hash:string,job:string,payload:Envelope,email:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{issued:boolean}>('SELECT care_api.issue_verification_mail($1,$2,$3,$4) AS issued',[hash,job,payload,email])).rows[0]!.issued);}
   async verifyEmail(identity:Identity,hash:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{verified:boolean}>('SELECT care_api.verify_email($1) AS verified',[hash])).rows[0]!.verified);}
   async createInvitation(identity:Identity,id:string,email:string,hash:string,job:string,payload:Envelope) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT care_api.create_invitation_mail($1,$2,$3,$4,$5) AS result',[id,email,hash,job,payload])).rows[0]!.result);}

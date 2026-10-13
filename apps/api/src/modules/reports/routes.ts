@@ -2,7 +2,7 @@ import type { FastifyInstance,FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
-import { analyticsQuery } from '../analytics/contracts.js';
+import { reportQuery } from './contracts.js';
 import { patientParams } from '../care/contracts.js';
 import { errorResponses } from '../auth/contracts.js';
 import type { ReportService } from './service.js';
@@ -11,7 +11,7 @@ export function reportRoutes(instance:FastifyInstance,reports:ReportService|unde
  const app=instance.withTypeProvider<ZodTypeProvider>();
  app.get('/api/v1/psychologist/patients/:patientId/reports.pdf',{
   config:{rateLimit:{max:10,timeWindow:'1 minute'}},
-  schema:{tags:['Reports'],summary:'Descriptive PDF; PDF_REPORTS required; authorized UTC records only',params:patientParams,querystring:analyticsQuery,
+  schema:{tags:['Reports'],summary:'Descriptive PDF; PDF_REPORTS required; authorized UTC records only',params:patientParams,querystring:reportQuery,
    response:{200:z.string().meta({format:'binary'}),...errorResponses}},
  },async(request,reply)=>{
   if(!request.identity)throw new AppError('AUTHENTICATION_REQUIRED',401);

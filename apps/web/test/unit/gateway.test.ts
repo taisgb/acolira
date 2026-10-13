@@ -20,14 +20,54 @@ describe("browser gateway boundaries", () => {
       ),
     ).toBe(true);
   });
-  it("accepts same-origin writes on a valid professional subdomain without trusting a foreign or nested host", () => {
+  it("accepts writes from a valid professional subdomain even when an internal proxy normalizes the request host", () => {
     vi.stubEnv("WEB_ORIGIN", "https://acolira.com.br");
     vi.stubEnv("NEXT_PUBLIC_SPACE_DOMAIN", "acolira.com.br");
     vi.stubEnv("NODE_ENV", "production");
     expect(sameOrigin(new Request("https://marina.acolira.com.br/api/session", { headers: { origin: "https://marina.acolira.com.br", "sec-fetch-site": "same-origin" } }))).toBe(true);
-    expect(sameOrigin(new Request("https://acolira.com.br/api/session", { headers: { origin: "https://marina.acolira.com.br", "sec-fetch-site": "same-site" } }))).toBe(false);
+    expect(sameOrigin(new Request("https://acolira.com.br/api/session", { headers: { origin: "https://marina.acolira.com.br", "sec-fetch-site": "same-site" } }))).toBe(true);
+    expect(sameOrigin(new Request("https://acolira.com.br/api/session", { headers: { origin: "http://marina.acolira.com.br", "sec-fetch-site": "same-site" } }))).toBe(false);
+    expect(sameOrigin(new Request("https://acolira.com.br/api/session", { headers: { origin: "https://marina.acolira.com.br:444", "sec-fetch-site": "same-site" } }))).toBe(false);
     expect(sameOrigin(new Request("https://a.b.acolira.com.br/api/session", { headers: { origin: "https://a.b.acolira.com.br", "sec-fetch-site": "same-origin" } }))).toBe(false);
     expect(sameOrigin(new Request("https://marina.example.com/api/session", { headers: { origin: "https://marina.example.com", "sec-fetch-site": "same-origin" } }))).toBe(false);
+  });
+  it("accepts a localhost professional subdomain when Next normalizes request.url and Host to the root host", () => {
+    vi.stubEnv("WEB_ORIGIN", "http://localhost:5173");
+    vi.stubEnv("NEXT_PUBLIC_SPACE_DOMAIN", "localhost");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(
+      sameOrigin(
+        new Request("http://localhost:5173/api/session", {
+          headers: {
+            origin: "http://taisgb.localhost:5173",
+            host: "localhost:5173",
+            "sec-fetch-site": "same-site",
+          },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      sameOrigin(
+        new Request("http://localhost:5173/api/session", {
+          headers: {
+            origin: "http://taisgb.localhost:3001",
+            host: "localhost:5173",
+            "sec-fetch-site": "same-site",
+          },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      sameOrigin(
+        new Request("http://localhost:5173/api/session", {
+          headers: {
+            origin: "http://a.b.localhost:5173",
+            host: "localhost:5173",
+            "sec-fetch-site": "same-site",
+          },
+        }),
+      ),
+    ).toBe(false);
   });
   it("fails closed in production without a configured origin", () => {
     vi.stubEnv("WEB_ORIGIN", "");
@@ -64,6 +104,9 @@ describe("browser gateway boundaries", () => {
       "/psychologist/patients/123/analytics/summary",
       "/admin/users",
       "/admin/beta/end",
+      "/feedback",
+      "/admin/feedback",
+      "/admin/feedback/0199ac11-1000-7000-8000-000000000099",
       "/auth/sessions",
       "/auth/password",
       "/auth/logout-all",
@@ -82,6 +125,8 @@ describe("browser gateway boundaries", () => {
     for (const path of [
       "/me",
       "/admin/users",
+      "/feedback",
+      "/admin/feedback",
       "/auth/email-verification/confirm",
       "/invitations/accept",
     ])

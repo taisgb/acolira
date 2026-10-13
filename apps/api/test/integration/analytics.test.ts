@@ -1,3 +1,4 @@
+import { GoalService } from '../../src/modules/goals/service.js';
 import { SessionItemService } from '../../src/modules/session-items/service.js';
 import taxonomy from '../fixtures/official-emotions.json' with { type:'json' };
 import { randomBytes } from 'node:crypto';
@@ -156,5 +157,48 @@ describe.sequential('analytics never bypasses individual authorization',()=>{
   const f=await fixture();await request(f.psych,f.patient.id);await request(f.psych,f.patient.id,true);
   const rows=(await db.admin.query("SELECT action,metadata_safe FROM app.audit_logs WHERE actor_user_id=$1 AND action IN ('ANALYTICS_SUMMARY_READ','ADVANCED_ANALYTICS_READ') ORDER BY action",[f.psych.id])).rows;expect(rows).toEqual([{action:'ADVANCED_ANALYTICS_READ',metadata_safe:{}},{action:'ANALYTICS_SUMMARY_READ',metadata_safe:{}}]);
   expect((await withIdentity(db.runtime,f.patient.identity,c=>c.query("SELECT current_setting('statement_timeout') AS timeout,app.current_app_role() AS role"))).rows[0]).toEqual({timeout:'0',role:'PATIENT'});
+ });
+});
+
+
+describe('expanded analytics and consensual goals',()=>{
+ it('gates structured contexts by premium plan and explicit revocable record authorization',async()=>{
+  const f=await fixture();
+  const record=await care.records.create(f.patient.identity,{emotionId:anxiety,intensity:4,occurredAt:'2020-01-13T15:00:00Z',context:'Do not infer anything from this text',contextTags:['WORK','SLEEP'],contextAnalysisAllowed:true});
+  expect((await analytics.get(f.psych.identity,f.patient.id,query,true))).toMatchObject({contexts:null,preparation:null});
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ADVANCED') WHERE psychologist_id=$1",[f.psych.id]);
+  const expanded=await analytics.get(f.psych.identity,f.patient.id,query,true);
+  expect(expanded).toMatchObject({contextCoverage:{recordsWithSharedTags:1}});
+  if(!('contexts' in expanded))throw new Error('Advanced result required');
+  expect(expanded.contexts?.map(c=>c.tag)).toEqual(['SLEEP','WORK']);
+  const updated=await care.records.update(f.patient.identity,record.id,{expectedVersion:record.version,contextAnalysisAllowed:false});
+  expect(updated.contextTags).toEqual(['WORK','SLEEP']);
+  const shared=await care.records.shared(f.psych.identity,f.patient.id,{limit:100,offset:0},record.id);
+  expect(shared[0]?.contextTags).toEqual([]);
+  const after=await analytics.get(f.psych.identity,f.patient.id,query,true);
+  expect(after).toMatchObject({contexts:[],contextCoverage:{recordsWithSharedTags:0}});
+ });
+ it('requires patient acceptance, encrypts goals, isolates people and retains patient ownership after withdrawal or plan expiry',async()=>{
+  const f=await fixture(),other=await user('PATIENT');
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ADVANCED') WHERE psychologist_id=$1",[f.psych.id]);
+  const goals=new GoalService(db.runtime,crypto);
+  const {id}=await goals.create(f.psych.identity,f.patient.id,{title:'Objetivo combinado',measurement:'Minutos percebidos na atividade escolhida',unit:'minutos',baseline:0,target:15});
+  await expect(goals.observe(f.patient.identity,id,{value:10})).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND'});
+  await expect(goals.status(other.identity,id,{status:'ACTIVE',expectedVersion:1})).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND'});
+  expect((await goals.list(other.identity))).toEqual([]);
+  await goals.status(f.patient.identity,id,{status:'ACTIVE',expectedVersion:1});
+  await expect(goals.status(f.patient.identity,id,{status:'WITHDRAWN',expectedVersion:1})).rejects.toMatchObject({code:'VERSION_CONFLICT'});
+  await goals.observe(f.patient.identity,id,{value:10});
+  expect((await goals.list(f.psych.identity,f.patient.id))[0]?.observations[0]?.value).toBe(10);
+  expect(JSON.stringify((await db.admin.query('SELECT definition_encrypted FROM app.care_goals WHERE id=$1',[id])).rows)).not.toContain('Objetivo combinado');
+  await expect(withIdentity(db.runtime,f.patient.identity,c=>c.query('SELECT * FROM app.care_goals'))).rejects.toMatchObject({code:'42501'});
+  await goals.status(f.patient.identity,id,{status:'WITHDRAWN',expectedVersion:2});
+  expect((await goals.list(f.psych.identity,f.patient.id))[0]?.observations).toEqual([]);
+  expect((await goals.list(f.patient.identity))[0]?.observations[0]?.value).toBe(10);
+  await db.admin.query("UPDATE app.subscriptions SET status='EXPIRED' WHERE psychologist_id=$1",[f.psych.id]);
+  await expect(goals.list(f.psych.identity,f.patient.id)).rejects.toMatchObject({code:'ACCESS_DENIED'});
+  expect((await goals.list(f.patient.identity))[0]?.observations[0]?.value).toBe(10);
+  expect((await goals.list(f.patient.identity,null,true))[0]?.observations[0]?.value).toBe(10);
+  await expect(goals.list({...f.psych.identity,role:'ADMIN'},f.patient.id)).rejects.toMatchObject({code:'ACCESS_DENIED'});
  });
 });

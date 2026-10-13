@@ -1,5 +1,16 @@
 "use client";
 const messages: Record<string, string> = {
+  PROFESSIONAL_CONTENT_REVIEW_REQUIRED: "Revise o conteúdo desta adaptação e confirme as condições de uso antes da indicação.",
+  PROFESSIONAL_GUIDANCE_REQUIRED: "Confirme que a orientação prévia foi realizada com o paciente.",
+  CUSTOM_INSTRUCTION_REQUIRED: "Inclua uma orientação breve para a primeira indicação desta ferramenta.",
+  TOOL_DRAFT_INCOMPLETE: "Há uma resposta incompleta. O rascunho está salvo; revise as perguntas antes de concluir.",
+  TOOL_PLAN_READ_ONLY: "O plano está em leitura durante a revisão. Use Ajustar plano para alterá-lo.",
+  TOOL_REVIEW_REQUIRED: "Salve o plano e use Registrar tentativa para concluir a revisão.",
+  TOOL_REQUIRED_ANSWER_MISSING: "Uma pergunta obrigatória está pendente. Revise as etapas ou salve como rascunho.",
+  INVALID_TOOL_ANSWER: "Uma resposta ou referência precisa ser revista. O rascunho não foi confirmado como salvo.",
+  TOOL_REVISION_CONFLICT: "Esta atividade mudou em outra sessão. Seu rascunho continua nesta tela; atualize antes de salvar novamente.",
+  TOOL_SESSION_CLOSED: "Esta atividade já foi encerrada e suas respostas foram preservadas.",
+
   GLOBAL_LOGOUT_FAILED: "Não foi possível encerrar as outras sessões. Tente novamente ou saia apenas deste dispositivo.",
   AUTHENTICATION_FAILED:
     "Confira seu e-mail, senha e, se necessário, código de autenticação.",
@@ -7,8 +18,11 @@ const messages: Record<string, string> = {
   API_UNAVAILABLE:
     "Não foi possível conectar ao Acolira. Tente novamente em instantes.",
   ACCESS_DENIED: "Você não possui acesso a este recurso.",
+  ORIGIN_DENIED: "Não foi possível validar a origem desta solicitação. Atualize a página e tente novamente.",
   RESOURCE_NOT_FOUND: "Este conteúdo não está disponível para sua conta.",
   FEATURE_NOT_AVAILABLE: "Este recurso não está disponível no plano atual.",
+  FEEDBACK_UNAVAILABLE: "O canal de feedback está temporariamente indisponível. Tente novamente mais tarde.",
+  FEEDBACK_NOT_CREATED: "Não foi possível registrar seu feedback. Tente novamente.",
   RATE_LIMITED:
     "Muitas tentativas. Aguarde um pouco antes de tentar novamente.",
   VERSION_CONFLICT:
@@ -31,7 +45,7 @@ export class ApiError extends Error {
     super(
       messages[code] ||
         (status === 403
-          ? "Seu acesso ou plano não permite esta ação."
+          ? "Não foi possível concluir esta ação com esta conta."
           : status === 429
             ? messages.RATE_LIMITED
             : "Não foi possível concluir. Confira os campos e tente novamente."),

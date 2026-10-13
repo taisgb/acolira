@@ -18,8 +18,11 @@ export class InvitationService {
     if(!(await this.repository.user(identity))?.email_verified_at) throw new AppError('EMAIL_NOT_VERIFIED',403);
     await this.entitlements.requireAccess(identity);
     const token=newRefreshToken(),job=v7();
-    const user=await this.repository.user(identity);
-    const payload=await this.mail.encrypt(identity,job,{to:email,kind:'invitation',token,invitationType:'PATIENT',senderName:user?.display_name,expiresAt:new Date(Date.now()+86400000).toISOString()});
+    const [user,professionalSpace]=await Promise.all([
+      this.repository.user(identity),
+      this.repository.invitationProfessionalSpace(identity),
+    ]);
+    const payload=await this.mail.encrypt(identity,job,{to:email,kind:'invitation',token,invitationType:'PATIENT',senderName:user?.display_name,professionalSpace:professionalSpace??undefined,expiresAt:new Date(Date.now()+86400000).toISOString()});
     const id=outcome(await this.repository.createInvitation(identity,v7(),email,hashRefreshToken(token),job,payload));
     return {id};
   }

@@ -59,6 +59,8 @@ export default function ProfessionalToolsScreen() {
               <Text style={styles.toolName}>{tool.definition.name}</Text>
               <Text numberOfLines={2} style={styles.toolDescription}>{tool.definition.description}</Text>
               <Text style={styles.toolDuration}>{tool.definition.estimatedDuration}</Text>
+              {tool.definition.rules.requiresGuidance && <Text style={styles.toolDescription}>Orientação prévia necessária</Text>}
+              {tool.definition.rules.requiresContentReview && <Text style={styles.toolDescription}>Revisão do conteúdo necessária antes da indicação</Text>}
             </View>
           ))}
         </View>

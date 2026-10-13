@@ -4,6 +4,17 @@ import { mobileEnvironment } from "./environment";
 
 const API_BASE = `${mobileEnvironment.apiOrigin}/api/v1`;
 const friendly: Record<string, string> = {
+  PROFESSIONAL_CONTENT_REVIEW_REQUIRED: "Revise o conteúdo desta adaptação e confirme as condições de uso antes da indicação.",
+  PROFESSIONAL_GUIDANCE_REQUIRED: "Confirme que a orientação prévia foi realizada com o paciente.",
+  CUSTOM_INSTRUCTION_REQUIRED: "Inclua uma orientação breve para a primeira indicação desta ferramenta.",
+  TOOL_DRAFT_INCOMPLETE: "Há uma resposta incompleta. O rascunho está salvo; revise as perguntas antes de concluir.",
+  TOOL_PLAN_READ_ONLY: "O plano está em leitura durante a revisão. Use Ajustar plano para alterá-lo.",
+  TOOL_REVIEW_REQUIRED: "Salve o plano e use Registrar tentativa para concluir a revisão.",
+  TOOL_REQUIRED_ANSWER_MISSING: "Uma pergunta obrigatória está pendente. Revise as etapas ou salve como rascunho.",
+  INVALID_TOOL_ANSWER: "Uma resposta ou referência precisa ser revista. O rascunho não foi confirmado como salvo.",
+  TOOL_REVISION_CONFLICT: "Esta atividade mudou em outra sessão. Seu rascunho continua nesta tela; atualize antes de salvar novamente.",
+  TOOL_SESSION_CLOSED: "Esta atividade já foi encerrada e suas respostas foram preservadas.",
+
   AUTHENTICATION_FAILED: "Confira seu e-mail e senha.",
   AUTHENTICATION_REQUIRED: "Sua sessão terminou. Entre novamente.",
   ACCESS_DENIED: "Você não possui acesso a este recurso.",
@@ -15,6 +26,8 @@ const friendly: Record<string, string> = {
   VERSION_CONFLICT: "Este conteúdo mudou. Atualize antes de tentar novamente.",
   NETWORK_UNAVAILABLE: "Sem conexão com o Acolira. Verifique sua internet e tente novamente.",
   EMAIL_NOT_VERIFIED: "Confirme seu e-mail para continuar.",
+  FEEDBACK_UNAVAILABLE: "O canal de feedback está temporariamente indisponível. Tente novamente mais tarde.",
+  FEEDBACK_NOT_CREATED: "Não foi possível registrar seu feedback. Tente novamente.",
 };
 
 export class ApiError extends Error {
@@ -67,3 +80,10 @@ async function authorizedResponse(path:string,init:RequestInit={},retry=true):Pr
 export async function api<T>(path:string,init:RequestInit={}):Promise<T>{const response=await authorizedResponse(path,init);if(response.status===204)return undefined as T;return response.json() as Promise<T>;}
 export async function apiBinary<T>(path:string,body:ArrayBuffer,contentType:string):Promise<T>{let response:Response;try{response=await authorizedResponse(path,{method:"POST",headers:{"Content-Type":contentType},body:body as unknown as BodyInit});}catch(e){if(!(e instanceof ApiError)||e.code!=="NETWORK_UNAVAILABLE")throw e;response=await authorizedResponse(path,{method:"POST",headers:{"Content-Type":contentType},body:body as unknown as BodyInit});}if(response.status===204)return undefined as T;return response.json() as Promise<T>;}
 export async function publicApi<T>(path:string,init:RequestInit={}):Promise<T>{const headers=new Headers(init.headers);if(init.body&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");const response=await fetchSafe(`${API_BASE}${path}`,{...init,headers});if(!response.ok)throw await parseError(response);if(response.status===204)return undefined as T;return response.json() as Promise<T>;}
+
+export async function apiPdfBytes(path:string):Promise<Uint8Array<ArrayBuffer>> {
+ const response=await authorizedResponse(path,{headers:{Accept:"application/pdf"}});
+ const bytes=new Uint8Array(await response.arrayBuffer());
+ if(!response.headers.get("content-type")?.includes("application/pdf")||bytes.length>2*1024*1024||String.fromCharCode(...bytes.slice(0,5))!=="%PDF-")throw new Error("O relatório recebido não é um PDF válido.");
+ return bytes;
+}

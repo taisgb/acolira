@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowUpRight, Check, History } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { dateTime, money } from "@/lib/utils";
-import type { Plan, Subscription } from "@/lib/types";
+import type { Patient, Plan, Subscription } from "@/lib/types";
 import {
   Card,
   ErrorText,
@@ -11,10 +11,38 @@ import {
   Message,
   Resource,
   Status,
+  useConfirmDialog,
   useResource,
 } from "./common";
 import { Button } from "./ui/button";
 type CheckoutAttempt = { key: string; priceId: string };
+
+const planCopy: Record<string, { description: string }> = {
+  ESSENTIAL: {
+    description: "Para organizar o acompanhamento emocional e os registros entre sessões.",
+  },
+  PROFESSIONAL: {
+    description: "Para uma rotina clínica com mais pacientes e recursos de acompanhamento.",
+  },
+  ADVANCED: {
+    description: "Para ampliar o atendimento e personalizar a experiência profissional.",
+  },
+};
+
+function planFeatureLabels(plan: Plan) {
+  const labels = [
+    "Registros emocionais e histórico",
+    "Assuntos para a próxima sessão",
+  ];
+  if (plan.features.SELF_GUIDED_TOOLS) labels.push("Práticas autoguiadas para pacientes");
+  if (plan.features.AUDIO_SESSION_ITEMS) labels.push("Áudios de até 1 minuto na área de Sessão");
+  if (plan.features.ADVANCED_ANALYTICS) labels.push("Indicadores de acompanhamento");
+  if (plan.features.PDF_REPORTS) labels.push("Relatórios em PDF");
+  if (plan.features.THERAPEUTIC_LIBRARY) labels.push("Biblioteca terapêutica para indicação");
+  if (plan.features.PROFESSIONAL_SPACE) labels.push("Espaço profissional personalizado");
+  if (plan.features.PROFESSIONAL_SUBDOMAIN) labels.push("Endereço personalizado para o seu espaço");
+  return labels;
+}
 function storedAttempt(userId: string): CheckoutAttempt | null {
   try {
     const value = JSON.parse(
@@ -31,9 +59,11 @@ function storedAttempt(userId: string): CheckoutAttempt | null {
 }
 export function Billing({ userId }: { userId: string }) {
   const plans = useResource<Plan[]>("/plans"),
-    sub = useResource<Subscription>("/subscriptions/me");
+    sub = useResource<Subscription>("/subscriptions/me"),
+    patients = useResource<Patient[]>("/psychologist/patients?limit=100&offset=0");
   const [annual, setAnnual] = useState(false),
     [busy, setBusy] = useState(false),
+    [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [checkout, setCheckout] = useState<{
       id: string;
@@ -42,6 +72,7 @@ export function Billing({ userId }: { userId: string }) {
     [pending, setPending] = useState<CheckoutAttempt | null>(() =>
       storedAttempt(userId),
     );
+  const confirmation = useConfirmDialog();
   const keys = useRef<Record<string, string>>({});
   async function buy(priceId: string) {
     setBusy(true);
@@ -107,7 +138,7 @@ export function Billing({ userId }: { userId: string }) {
         { "idempotency-key": crypto.randomUUID() },
       );
       setError("");
-      window.alert(`Alteração agendada para ${dateTime(result.effectiveAt)}.`);
+      setMessage(`Alteração agendada para ${dateTime(result.effectiveAt)}.`);
       sub.reload();
     } catch (e) {
       setError(ErrorText(e));
@@ -116,13 +147,13 @@ export function Billing({ userId }: { userId: string }) {
     }
   }
   async function cancel() {
-    if (
-      !sub.data?.current_checkout_id ||
-      !window.confirm(
-        "Solicitar cancelamento? O acesso permanece até o fim do período pago, conforme a assinatura.",
-      )
-    )
-      return;
+    if (!sub.data?.current_checkout_id) return;
+    if (!(await confirmation.confirm({
+      title: "Solicitar cancelamento?",
+      description: "O acesso permanece disponível até o fim do período pago, conforme as condições da assinatura.",
+      confirmLabel: "Solicitar cancelamento",
+      destructive: true,
+    }))) return;
     setBusy(true);
     try {
       await api(
@@ -136,16 +167,19 @@ export function Billing({ userId }: { userId: string }) {
       setBusy(false);
     }
   }
+  const currentPlan = plans.data?.find((plan) => plan.code === sub.data?.plan_code);
+  const activePatientCount = patients.data?.length;
+
   return (
     <>
       <Header
         eyebrow="SEU ESPAÇO PROFISSIONAL"
         title="Plano e assinatura"
-        description="Recursos para acompanhar seus pacientes, no seu ritmo."
+        description="Consulte seu plano atual e compare limites e recursos disponíveis."
       />
       <Resource {...sub}>
         {sub.data && (
-          <Card>
+          <Card className="billing-current-card">
             <div className="row spread">
               <div>
                 <div className="eyebrow">PLANO ATUAL</div>
@@ -153,15 +187,35 @@ export function Billing({ userId }: { userId: string }) {
               </div>
               <Status value={sub.data.status} />
             </div>
-            <p className="hint" style={{ marginTop: 14 }}>
+            <p className="hint billing-current-copy">
               {sub.data.status === "TRIALING"
                 ? `Período de teste até ${dateTime(sub.data.trial_ends_at)}`
                 : sub.data.status === "BETA"
-                  ? "Participação no programa Beta. Conta interna, gratuita e limitada a 4 pacientes."
+                  ? `Participação no programa Beta. Conta interna e gratuita${currentPlan ? `, com limite de ${currentPlan.patient_limit} pacientes ativos` : ""}.`
                 : sub.data.current_period_end
                   ? `Período atual até ${dateTime(sub.data.current_period_end)}`
                   : "Confira abaixo os recursos disponíveis."}
             </p>
+            <div className="billing-current-meta">
+              {currentPlan && activePatientCount !== undefined && (
+                <div>
+                  <span>Pacientes ativos</span>
+                  <strong>{activePatientCount} de {currentPlan.patient_limit}</strong>
+                </div>
+              )}
+              {sub.data.billing_cycle && (
+                <div>
+                  <span>Cobrança</span>
+                  <strong>{sub.data.billing_cycle === "ANNUAL" ? "Anual" : "Mensal"}</strong>
+                </div>
+              )}
+              {sub.data.current_period_end && (
+                <div>
+                  <span>Próxima referência</span>
+                  <strong>{dateTime(sub.data.current_period_end)}</strong>
+                </div>
+              )}
+            </div>
             {sub.data.current_checkout_id && (
               <Button disabled={busy} variant="ghost" onClick={cancel}>
                 Solicitar cancelamento
@@ -170,21 +224,17 @@ export function Billing({ userId }: { userId: string }) {
           </Card>
         )}
       </Resource>
-      <div className="row" style={{ margin: "26px 0" }}>
-        <Button
-          variant={annual ? "outline" : "default"}
-          onClick={() => setAnnual(false)}
-        >
-          Mensal
-        </Button>
-        <Button
-          variant={annual ? "default" : "outline"}
-          onClick={() => setAnnual(true)}
-        >
-          Anual
-        </Button>
-        <span className="hint">Pacientes utilizam gratuitamente.</span>
-      </div>
+      <section className="billing-options-header">
+        <div>
+          <h2>Planos disponíveis</h2>
+          <p className="hint">Escolha de acordo com o volume de pacientes e os recursos que fazem sentido para a sua rotina. O acesso dos pacientes é sempre gratuito.</p>
+        </div>
+        <div className="billing-cycle-control" role="group" aria-label="Ciclo de cobrança">
+          <button type="button" className={!annual ? "active" : ""} aria-pressed={!annual} onClick={() => setAnnual(false)}>Mensal</button>
+          <button type="button" className={annual ? "active" : ""} aria-pressed={annual} onClick={() => setAnnual(true)}>Anual</button>
+        </div>
+      </section>
+      {message && <Message>{message}</Message>}
       {error && <Message error>{error}</Message>}
       {pending && (
         <Message>
@@ -216,78 +266,74 @@ export function Billing({ userId }: { userId: string }) {
           </div>
         </Message>
       )}
-      <Resource {...plans}>
-        <div className="plans-grid" style={{ marginTop: 20 }}>
-          {plans.data?.map((plan) => {
-            const price = plan.prices.find(
-              (p) => p.billingCycle === (annual ? "ANNUAL" : "MONTHLY"),
-            );
-            return (
-              <Card key={plan.id}>
-                <span className="badge">{plan.name}</span>
-                <div className="price">
-                  {price ? money(price.amount) : "Indisponível"}
-                  <small> / {annual ? "ano" : "mês"}</small>
-                </div>
-                <p>Até {plan.patient_limit} pacientes ativos</p>
-                <div className="divider" />
-                <div className="plan-features">
-                  <div>
-                    <Check size={13} className="inline" /> Registros emocionais
-                    e histórico
-                  </div>
-                  <div>
-                    <Check size={13} className="inline" /> Assuntos em texto
-                    para a sessão
-                  </div>
-                  {plan.features.AUDIO_SESSION_ITEMS && (
-                    <div>
-                      <Check size={13} className="inline" /> Áudios de até 1
-                      minuto
+      <Resource {...plans} loadingVariant="stats">
+        {(() => {
+          const visiblePlans = (plans.data || [])
+            .map((plan) => ({
+              plan,
+              price: plan.prices.find((p) => p.billingCycle === (annual ? "ANNUAL" : "MONTHLY")),
+            }))
+            .filter((item): item is { plan: Plan; price: Plan["prices"][number] } => Boolean(item.price))
+            .sort((a, b) => a.price.amount - b.price.amount);
+
+          return (
+            <div className="plans-grid">
+              {visiblePlans.map(({ plan, price }) => {
+                const isCurrent = sub.data?.plan_code === plan.code;
+                const sameCycle = Boolean(sub.data?.billing_cycle && price.billingCycle === sub.data.billing_cycle);
+                const isDowngrade = Boolean(sub.data?.amount !== undefined && price.amount < sub.data.amount && sameCycle);
+                const features = planFeatureLabels(plan);
+                const copy = planCopy[plan.code];
+
+                return (
+                  <Card key={plan.id} className={`plan-option-card ${isCurrent ? "is-current" : ""}`}>
+                    <div className="plan-option-heading">
+                      <div>
+                        <div className="eyebrow">PLANO</div>
+                        <h3>{plan.name}</h3>
+                      </div>
+                      {isCurrent && <span className="badge">Plano atual</span>}
                     </div>
-                  )}
-                  {plan.features.ADVANCED_ANALYTICS && (
-                    <div>
-                      <Check size={13} className="inline" /> Indicadores
-                      avançados
+                    <p className="plan-description">
+                      {copy?.description || "Recursos para acompanhar pacientes entre as sessões."}
+                    </p>
+                    <div className="price">
+                      {money(price.amount)}
+                      <small> / {annual ? "ano" : "mês"}</small>
                     </div>
-                  )}
-                  {plan.features.PDF_REPORTS && (
-                    <div>
-                      <Check size={13} className="inline" /> Relatórios em PDF
+                    <p className="plan-patient-limit">Até <strong>{plan.patient_limit} pacientes ativos</strong></p>
+                    <div className="divider" />
+                    <div className="plan-features" aria-label={`Recursos do plano ${plan.name}`}>
+                      {features.map((feature) => (
+                        <div key={feature}>
+                          <Check size={14} className="inline" aria-hidden="true" />
+                          <span>{feature}</span>
+                        </div>
+                      ))}
                     </div>
-                  )}
-                  {plan.features.PROFESSIONAL_SPACE && (
-                    <div>
-                      <Check size={13} className="inline" /> Espaço profissional
-                    </div>
-                  )}
-                </div>
-                {(() => {
-                  const isCurrent = sub.data?.plan_code === plan.code;
-                  const sameCycle = Boolean(price && sub.data?.billing_cycle && price.billingCycle === sub.data.billing_cycle);
-                  const isDowngrade = Boolean(price && sub.data?.amount !== undefined && price.amount < sub.data.amount && sameCycle);
-                  return (
                     <Button
-                      disabled={busy || !price || Boolean(pending) || isCurrent}
-                      onClick={() => price && (isDowngrade ? schedule(price.id) : buy(price.id))}
+                      className="plan-option-action"
+                      variant={isCurrent ? "outline" : "default"}
+                      disabled={busy || Boolean(pending) || isCurrent}
+                      onClick={() => isDowngrade ? schedule(price.id) : buy(price.id)}
                     >
-                      {isCurrent ? "Seu plano atual" : isDowngrade ? "Agendar downgrade" : "Preparar contratação"}
+                      {isCurrent ? "Seu plano atual" : isDowngrade ? "Agendar para o próximo ciclo" : "Escolher este plano"}
                     </Button>
-                  );
-                })()}
-              </Card>
-            );
-          })}
-        </div>
+                  </Card>
+                );
+              })}
+            </div>
+          );
+        })()}
       </Resource>
-      <div style={{ marginTop: 24 }}>
+      <div className="billing-history-section">
         <BillingEvents />
       </div>
-      <p className="hint" style={{ marginTop: 22 }}>
+      <p className="hint billing-legal-note">
         O pagamento ocorre no provedor. A contratação não aplica pró-rata.
         Downgrades elegíveis são agendados para o fim do período pago e preservam o ciclo atual. Consulte as condições antes de confirmar. Não armazenamos dados do seu cartão.
       </p>
+      {confirmation.dialog}
     </>
   );
 }
@@ -299,7 +345,7 @@ function BillingEvents() {
   return (
     <Card>
       <div className="card-title"><h2>Histórico financeiro</h2><History size={18} /></div>
-      <Resource {...data}>
+      <Resource {...data} loadingVariant="list">
         {!data.data?.length ? <p className="hint">Nenhum evento financeiro registrado.</p> : data.data.map((event, i) => (
           <div className="entry" key={`${event.created_at}-${i}`}>
             <div className="row spread"><strong>{event.status === "APPROVED" ? "Pagamento aprovado" : event.status === "REJECTED" ? "Pagamento rejeitado" : "Pagamento revertido"}</strong><span>{money(event.amount)}</span></div>

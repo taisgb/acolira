@@ -1,13 +1,14 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { api } from "@/lib/api";
 import type { Subscription } from "@/lib/types";
-import { Card, ErrorText, Screen, SectionHeader, Subtitle, TextButton, Title, uiStyles } from "@/components/ui";
+import { Card, ErrorText, Screen, SectionHeader, Subtitle, Title, uiStyles } from "@/components/ui";
+import { ProductFeedbackSheet } from "@/components/product-feedback";
+import { SettingsList, SettingsRow } from "@/components/profile-settings";
+import { PushNotificationSetting } from "@/components/push-notification-card";
 import { useAuth } from "@/providers/auth-provider";
-import { PushNotificationCard } from "@/components/push-notification-card";
-import { colors, radius, spacing } from "@/theme/tokens";
+import { colors, spacing } from "@/theme/tokens";
 
 function statusLabel(status: string) {
   if (status === "TRIALING") return "Período de teste";
@@ -21,36 +22,12 @@ function statusLabel(status: string) {
   return status;
 }
 
-function AccountRow({
-  icon,
-  title,
-  description,
-  trailing,
-  onPress,
-}: {
-  icon: ComponentProps<typeof Ionicons>["name"];
-  title: string;
-  description: string;
-  trailing?: ReactNode;
-  onPress(): void;
-}) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-      <View style={styles.rowIcon}><Ionicons name={icon} size={20} color={colors.primary} /></View>
-      <View style={styles.rowCopy}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowDescription}>{description}</Text>
-      </View>
-      {trailing ?? <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />}
-    </Pressable>
-  );
-}
-
 export default function PsychologistProfile() {
   const router = useRouter();
   const { user, logout, logoutAll } = useAuth();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [error, setError] = useState("");
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   useEffect(() => {
     void api<Subscription>("/subscriptions/me")
@@ -64,8 +41,8 @@ export default function PsychologistProfile() {
 
   return (
     <Screen>
-      <Title>Conta</Title>
-      <Subtitle>Seu espaço profissional completo também está disponível pelo celular.</Subtitle>
+      <Title>Perfil</Title>
+      <Subtitle>Conta profissional, preferências e suporte.</Subtitle>
 
       <Card>
         <View style={styles.identity}>
@@ -81,37 +58,64 @@ export default function PsychologistProfile() {
       {error ? <ErrorText message={error} /> : null}
 
       <SectionHeader title="Conta profissional" />
-      <View style={styles.list}>
-        <AccountRow
+      <SettingsList>
+        <SettingsRow
           icon="card-outline"
           title="Plano e pagamentos"
           description={planDescription}
           onPress={() => router.push("/(psychologist)/account/billing" as never)}
         />
-        <AccountRow
+        <SettingsRow
           icon="globe-outline"
           title="Espaço profissional"
           description="Nome, identidade visual e endereço exclusivo no Acolira"
+          last
           onPress={() => router.push("/(psychologist)/account/professional-address" as never)}
         />
-      </View>
+      </SettingsList>
 
-      <SectionHeader title="Notificações" />
-      <PushNotificationCard />
+      <SectionHeader title="Preferências" />
+      <SettingsList>
+        <PushNotificationSetting last />
+      </SettingsList>
+
+      <SectionHeader title="Ajuda e suporte" />
+      <SettingsList>
+        <SettingsRow
+          icon="chatbubble-ellipses-outline"
+          title="Enviar feedback do beta"
+          description="Conte o que funcionou bem ou o que podemos melhorar"
+          last
+          onPress={() => setFeedbackOpen(true)}
+        />
+      </SettingsList>
 
       <SectionHeader title="Segurança" />
-      <View style={styles.security}>
-        <TextButton onPress={() => void logout()}>Sair deste dispositivo</TextButton>
-        <TextButton
+      <SettingsList>
+        <SettingsRow
+          icon="log-out-outline"
+          title="Sair deste dispositivo"
+          description="Encerra somente esta sessão"
+          onPress={() => void logout()}
+        />
+        <SettingsRow
+          icon="shield-outline"
+          title="Sair de todos os dispositivos"
+          description="Revoga todas as sessões ativas da sua conta"
           danger
+          last
           onPress={() => void logoutAll().catch(() => Alert.alert(
             "Outras sessões não encerradas",
             "Não foi possível confirmar a revogação. Tente novamente. Você também pode sair apenas deste dispositivo.",
           ))}
-        >
-          Sair de todos os dispositivos
-        </TextButton>
-      </View>
+        />
+      </SettingsList>
+
+      <ProductFeedbackSheet
+        visible={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        route="/(psychologist)/(tabs)/profile"
+      />
     </Screen>
   );
 }
@@ -119,14 +123,6 @@ export default function PsychologistProfile() {
 const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   identityCopy: { flex: 1 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryFaint, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: colors.primary, fontWeight: "800" },
-  list: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surface },
-  row: { minHeight: 74, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  rowPressed: { backgroundColor: colors.primaryFaint },
-  rowIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryFaint },
-  rowCopy: { flex: 1, gap: 2 },
-  rowTitle: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  rowDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
-  security: { gap: spacing.xs },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primaryFaint, alignItems: "center", justifyContent: "center" },
+  avatarText: { color: colors.primary, fontWeight: "800", fontSize: 17 },
 });

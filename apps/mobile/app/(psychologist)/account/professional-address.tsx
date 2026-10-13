@@ -85,7 +85,7 @@ export default function ProfessionalAddressScreen() {
 
   if (loading) return <Loading />;
   const enabled = data?.enabled === true;
-  const selected = themes.find((theme) => theme.id === accentTheme) ?? themes[0];
+  const selected = themes.find((theme) => theme.id === accentTheme) ?? themes[0]!;
   const logoSource = data?.logoAvailable ? authenticatedAssetSource("/me/professional-space/logo") : null;
 
   return <Screen>

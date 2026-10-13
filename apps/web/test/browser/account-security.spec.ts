@@ -47,7 +47,7 @@ async function setup(page: Page, failure = false) {
   });
   await page.goto("/app/conta");
   await expect(
-    page.getByRole("heading", { name: "Conta e privacidade" }),
+    page.getByRole("heading", { name: "Perfil e configurações" }),
   ).toBeVisible();
   return requests;
 }
@@ -86,7 +86,7 @@ test("account starts empty, profile excludes credentials, route navigation clear
     page.getByRole("heading", { name: "Seus pacientes", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("link", { name: "Conta e privacidade", exact: true })
+    .getByRole("link", { name: "Perfil e configurações", exact: true })
     .click();
   for (const input of await page.locator('input[type="password"]').all())
     await expect(input).toHaveValue("");

@@ -9,7 +9,7 @@ import type {EntitlementService} from '../entitlements/service.js';
 import type {Definition} from './definition.js';
 import {definitionSchema} from './definition.js';
 import {ToolRepository,type AssignmentRow,type SessionRow} from './repository.js';
-import {applicable,validateAnswers,validateAssignment,type Values,type EngineContext} from './engine.js';
+import {applicable,validateAnswers,validateAssignment,validateDrafts,type Values,type EngineContext} from './engine.js';
 import {assignmentCreate,assignmentPatch,sessionCreate,sessionPatch,sessionComplete,feedbackInput,assignmentView,sessionView,type AssignmentCreate,type AssignmentPatch,type SessionCreate,type SessionPatch} from './contracts.js';
 const json=z.record(z.string(),z.unknown());
 function canonical(value:unknown):string{if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value!==null&&typeof value==='object')return '{'+Object.entries(value).sort(([a],[b])=>a.localeCompare(b,'en')).map(([k,v])=>JSON.stringify(k)+':'+canonical(v)).join(',')+'}';return JSON.stringify(value);}
@@ -33,8 +33,9 @@ export class ToolService {
    if(id&&!rows.length)denied();return rows.map(r=>({id:r.id,toolVersionId:r.version_id,definition:definitionSchema.parse(r.definition)}));
   });
  }
- private async assignmentDto(row:AssignmentRow){
-  return assignmentView.parse({id:row.id,patientId:row.patient_id,psychologistId:row.psychologist_id,relationshipId:row.relationship_id,toolVersionId:row.tool_version_id,
+ private async assignmentDto(c:pg.PoolClient,row:AssignmentRow){
+  const def=(await this.repository.version(c,row.tool_version_id)).definition;
+  return assignmentView.parse({toolName:def.name,toolCode:def.code,toolVersion:def.version,id:row.id,patientId:row.patient_id,psychologistId:row.psychologist_id,relationshipId:row.relationship_id,toolVersionId:row.tool_version_id,
    customInstruction:row.custom_instruction_encrypted?await this.crypto.decrypt(row.custom_instruction_encrypted,this.binding('tool-assignment',row.patient_id,row.id)):null,
    configuration:await this.decrypt(row.config_encrypted,'tool-assignment',row.patient_id,row.id+':config'),availableFrom:row.available_from.toISOString(),availableUntil:row.available_until?.toISOString()??null,allowReuse:row.allow_reuse,
    status:row.status==='ACTIVE'&&row.available_until&&row.available_until.getTime()<=Date.now()?'EXPIRED':row.status,createdAt:row.created_at.toISOString(),updatedAt:row.updated_at.toISOString()});
@@ -44,18 +45,19 @@ export class ToolService {
   return this.repository.transaction(identity,async c=>{
    await this.eligibility(c,identity,true);await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[identity.userId+key]);
    const old=(await c.query<AssignmentRow>('SELECT * FROM app.patient_tool_assignments WHERE psychologist_id=$1 AND idempotency_key=$2',[identity.userId,key])).rows[0];
-   if(old){if(canonical(await this.decrypt(old.request_encrypted,'tool-assignment',old.patient_id,old.id+':request'))!==canonical({patientId,input}))throw new AppError('IDEMPOTENCY_CONFLICT',409);return this.assignmentDto(old);}
+   if(old){if(canonical(await this.decrypt(old.request_encrypted,'tool-assignment',old.patient_id,old.id+':request'))!==canonical({patientId,input}))throw new AppError('IDEMPOTENCY_CONFLICT',409);return this.assignmentDto(c,old);}
    const version=await this.repository.version(c,input.toolVersionId),def=version.definition;
    if(def.category!=='THERAPEUTIC'||version.status!=='PUBLISHED')throw new AppError('TOOL_NOT_ASSIGNABLE',400);
    const rel=(await c.query<{id:string}>('SELECT id FROM app.psychologist_patient_relationships WHERE psychologist_id=$1 AND patient_id=$2 AND status=\'ACTIVE\' AND app.can_access_patient($2)',[identity.userId,patientId])).rows[0];if(!rel)denied();
    const config=validateAssignment(def,input.configuration,await this.repository.emotions(c));
+   if(def.rules.requiresContentReview&&config.contentReviewConfirmed!==true)throw new AppError('PROFESSIONAL_CONTENT_REVIEW_REQUIRED',400);
    if(def.rules.requiresGuidance&&config.priorGuidanceConfirmed!==true)throw new AppError('PROFESSIONAL_GUIDANCE_REQUIRED',400);
    if(def.rules.firstAssignmentInstruction&&!input.customInstruction?.trim()&&!(await c.query('SELECT 1 FROM app.patient_tool_assignments a JOIN app.tool_versions v ON v.id=a.tool_version_id WHERE a.patient_id=$1 AND a.psychologist_id=$2 AND v.tool_id=$3',[patientId,identity.userId,version.tool_id])).rowCount)throw new AppError('CUSTOM_INSTRUCTION_REQUIRED',400);
    const id=v7(),instruction=input.customInstruction?await this.crypto.encrypt(input.customInstruction,this.binding('tool-assignment',patientId,id)):null;
    const from=input.availableFrom??new Date().toISOString();if(input.availableUntil&&Date.parse(input.availableUntil)<=Date.parse(from))throw new AppError('VALIDATION_ERROR',400);
    const row=(await c.query<AssignmentRow>(`INSERT INTO app.patient_tool_assignments(id,patient_id,psychologist_id,relationship_id,tool_version_id,custom_instruction_encrypted,config_encrypted,available_from,available_until,allow_reuse,idempotency_key,request_encrypted)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,[id,patientId,identity.userId,rel!.id,input.toolVersionId,instruction,await this.encrypt(config,'tool-assignment',patientId,id+':config'),from,input.availableUntil??null,input.allowReuse,key,await this.encrypt({patientId,input},'tool-assignment',patientId,id+':request')])).rows[0]!;
-   await this.event(c,'therapeutic_tool_assigned',id);return this.assignmentDto(row);
+   await this.event(c,'therapeutic_tool_assigned',id);return this.assignmentDto(c,row);
   });
  }
  async assignments(identity:Identity,patientId:string,limit=30,offset=0){
@@ -63,7 +65,7 @@ export class ToolService {
   return this.repository.transaction(identity,async c=>{await this.eligibility(c,identity,true);
    if(identity.role==='PSYCHOLOGIST'&&!(await c.query('SELECT 1 WHERE app.can_access_patient($1)',[patientId])).rowCount)denied();
    const rows=(await c.query<AssignmentRow>('SELECT * FROM app.patient_tool_assignments WHERE patient_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3',[patientId,limit,offset])).rows;
-   return Promise.all(rows.map(r=>this.assignmentDto(r)));
+   return Promise.all(rows.map(r=>this.assignmentDto(c,r)));
   });
  }
  async updateAssignment(identity:Identity,id:string,raw:AssignmentPatch){
@@ -72,12 +74,13 @@ export class ToolService {
    const def=(await this.repository.version(c,old.tool_version_id)).definition;
    if(def.rules.firstAssignmentInstruction&&input.customInstruction!==undefined&&!input.customInstruction?.trim())throw new AppError('CUSTOM_INSTRUCTION_REQUIRED',400);
    const config=input.configuration?validateAssignment(def,input.configuration,await this.repository.emotions(c)):null;
+   if(config&&def.rules.requiresContentReview&&config.contentReviewConfirmed!==true)throw new AppError('PROFESSIONAL_CONTENT_REVIEW_REQUIRED',400);
    if(config&&def.rules.requiresGuidance&&config.priorGuidanceConfirmed!==true)throw new AppError('PROFESSIONAL_GUIDANCE_REQUIRED',400);
    const from=input.availableFrom??old.available_from.toISOString(),until=input.availableUntil===undefined?old.available_until?.toISOString()??null:input.availableUntil;
    if(until&&Date.parse(until)<=Date.parse(from))throw new AppError('VALIDATION_ERROR',400);
    const instruction=input.customInstruction===undefined?old.custom_instruction_encrypted:input.customInstruction===null?null:await this.crypto.encrypt(input.customInstruction,this.binding('tool-assignment',old.patient_id,id));
    const row=(await c.query<AssignmentRow>('UPDATE app.patient_tool_assignments SET custom_instruction_encrypted=$2,config_encrypted=$3,available_from=$4,available_until=$5,allow_reuse=$6,status=$7,updated_at=now() WHERE id=$1 RETURNING *',[id,instruction,config?await this.encrypt(config,'tool-assignment',old.patient_id,id+':config'):old.config_encrypted,from,until,input.allowReuse??old.allow_reuse,input.status??old.status])).rows[0]!;
-   if(input.status==='CANCELLED')await this.event(c,'assignment_cancelled',id);return this.assignmentDto(row);
+   if(input.status==='CANCELLED')await this.event(c,'assignment_cancelled',id);return this.assignmentDto(c,row);
   });
  }
  private async snapshot(row:SessionRow){return z.strictObject({configuration:json,customInstruction:z.string().nullable()}).parse(await this.decrypt(row.config_snapshot_encrypted,'tool-session',row.patient_id,row.id+':config'));}
@@ -86,8 +89,10 @@ export class ToolService {
   for(const a of stored){const value=await this.decrypt(a.value_encrypted,'tool-answer',row.patient_id,a.id);if(value!==null)answers[a.key]=value;}
   const artifact:Values={};
   if(row.artifact_version_id){const source=(await c.query<{session_id:string}>('SELECT session_id FROM app.tool_artifact_versions WHERE id=$1',[row.artifact_version_id])).rows[0];if(source){const old=await this.repository.session(c,source.session_id);for(const a of await this.repository.answers(c,old.id)){const value=await this.decrypt(a.value_encrypted,'tool-answer',row.patient_id,a.id);if(value!==null)artifact[a.key]=value;}}}
-  const context:EngineContext={answers,config:snapshot.configuration,session:{sourceEmotionalRecordId:row.source_emotional_record_id,phase:row.phase},artifact,emotionIds:await this.repository.emotions(c)};
-  return {context,snapshot,stored};
+  const sourceAvailable=Boolean(row.source_emotional_record_id&&(await c.query('SELECT 1 FROM app.emotional_records WHERE id=$1 AND patient_id=$2 AND deleted_at IS NULL',[row.source_emotional_record_id,row.patient_id])).rowCount);
+  const drafts=row.draft_encrypted?json.parse(await this.decrypt(row.draft_encrypted,'tool-session',row.patient_id,row.id+':draft')):{};
+  const context:EngineContext={answers,config:snapshot.configuration,session:{sourceEmotionalRecordId:row.source_emotional_record_id,phase:row.phase,sourceAvailable},artifact,emotionIds:await this.repository.emotions(c)};
+  return {context,snapshot,stored,drafts};
  }
  private async sessionDto(c:pg.PoolClient,row:SessionRow){
   const version=await this.repository.version(c,row.tool_version_id),data=await this.context(c,row);
@@ -95,7 +100,7 @@ export class ToolService {
   if(row.source_emotional_record_id){const record=(await c.query<{id:string;patient_id:string;emotion_id:string;intensity:number;context_encrypted:Envelope|null}>('SELECT id,patient_id,emotion_id,intensity,context_encrypted FROM app.emotional_records WHERE id=$1 AND patient_id=$2 AND deleted_at IS NULL',[row.source_emotional_record_id,row.patient_id])).rows[0];
    sourceContext=record?{status:'AVAILABLE',emotionId:record.emotion_id,intensity:record.intensity,intensityScale:{min:1,max:5},context:record.context_encrypted?await this.crypto.decrypt(record.context_encrypted,this.binding('emotional-record',record.patient_id,record.id)):null}:{status:'UNAVAILABLE'};
   }
-  return sessionView.parse({id:row.id,patientId:row.patient_id,assignmentId:row.assignment_id,toolVersionId:row.tool_version_id,sourceEmotionalRecordId:row.source_emotional_record_id,artifactVersionId:row.artifact_version_id,status:row.status,phase:row.phase,revision:row.revision,startedAt:row.started_at.toISOString(),lastSavedAt:row.last_saved_at.toISOString(),completedAt:row.completed_at?.toISOString()??null,configuration:data.snapshot.configuration,customInstruction:data.snapshot.customInstruction,definition:version.definition,answers:data.stored.filter(a=>data.context.answers[a.key]!==undefined).map(a=>({stepId:a.step_id,key:a.key,value:data.context.answers[a.key]})),applicableStepKeys:version.definition.steps.filter(s=>applicable(s,data.context)).map(s=>s.key),artifactContent:row.artifact_version_id?data.context.artifact:null,sourceContext});
+  return sessionView.parse({id:row.id,patientId:row.patient_id,assignmentId:row.assignment_id,toolVersionId:row.tool_version_id,sourceEmotionalRecordId:row.source_emotional_record_id,artifactVersionId:row.artifact_version_id,status:row.status,phase:row.phase,revision:row.revision,startedAt:row.started_at.toISOString(),lastSavedAt:row.last_saved_at.toISOString(),completedAt:row.completed_at?.toISOString()??null,configuration:data.snapshot.configuration,customInstruction:data.snapshot.customInstruction,definition:version.definition,draftAnswers:data.drafts,answers:data.stored.filter(a=>data.context.answers[a.key]!==undefined).map(a=>({stepId:a.step_id,key:a.key,value:data.context.answers[a.key]})),applicableStepKeys:version.definition.steps.filter(s=>applicable(s,data.context)).map(s=>s.key),artifactContent:row.artifact_version_id?data.context.artifact:version.definition.rules.artifact&&row.status==='COMPLETED'&&row.phase==='CREATE'?Object.fromEntries(Object.entries(data.context.answers).filter(([key])=>['C01','C02','C03','C04','C05'].includes(key))):null,sourceContext});
  }
  async start(identity:Identity,raw:SessionCreate,key:string){
   authorize('tools.execute',identity);const input=sessionCreate.parse(raw);
@@ -111,7 +116,7 @@ export class ToolService {
     await c.query('SELECT care_api.lock_tool_assignment($1)',[input.assignmentId]);
     const assignment=await this.repository.assignment(c,input.assignmentId);
     if(assignment.patient_id!==identity.userId||assignment.tool_version_id!==input.toolVersionId)denied();
-    const dto=await this.assignmentDto(assignment);configuration=dto.configuration;customInstruction=dto.customInstruction;
+    const dto=await this.assignmentDto(c,assignment);configuration=dto.configuration;customInstruction=dto.customInstruction;
    }else if(input.assignmentId||input.sourceEmotionalRecordId||input.artifactVersionId||input.replaceArtifactId)throw new AppError('INVALID_TOOL_REFERENCE',400);
    if(input.replaceArtifactId){
     if(def.code!=='TE-003'||!(await c.query("SELECT 1 FROM app.tool_artifacts WHERE id=$1 AND patient_id=$2 AND tool_id=$3 AND status='ACTIVE'",[input.replaceArtifactId,identity.userId,version.tool_id])).rowCount)denied();
@@ -125,7 +130,7 @@ export class ToolService {
   });
  }
  async get(identity:Identity,id:string){authorize('tools.read',identity);return this.repository.transaction(identity,async c=>{const row=await this.repository.session(c,id);const result=await this.sessionDto(c,row);if(identity.role==='PATIENT'&&row.status==='IN_PROGRESS'&&result.definition.category==='THERAPEUTIC')await this.event(c,'therapeutic_tool_resumed',id);return result;});}
- async list(identity:Identity,patientId:string,limit=30,offset=0){authorize('tools.read',identity);if(identity.role==='PATIENT'&&identity.userId!==patientId)denied();return this.repository.transaction(identity,async c=>{if(identity.role==='PSYCHOLOGIST'&&!(await c.query('SELECT 1 WHERE app.can_access_patient($1) AND app.tool_professional_access($2)',[patientId,identity.userId])).rowCount)denied();return (await c.query<{id:string;tool_version_id:string;status:SessionRow['status'];started_at:Date}>('SELECT id,tool_version_id,status,started_at FROM app.tool_sessions WHERE patient_id=$1 ORDER BY started_at DESC,id DESC LIMIT $2 OFFSET $3',[patientId,limit,offset])).rows.map(r=>({id:r.id,toolVersionId:r.tool_version_id,status:r.status,startedAt:r.started_at.toISOString()}));});}
+ async list(identity:Identity,patientId:string,limit=30,offset=0){authorize('tools.read',identity);if(identity.role==='PATIENT'&&identity.userId!==patientId)denied();return this.repository.transaction(identity,async c=>{if(identity.role==='PSYCHOLOGIST'&&!(await c.query('SELECT 1 WHERE app.can_access_patient($1) AND app.tool_professional_access($2)',[patientId,identity.userId])).rowCount)denied();return (await c.query<{id:string;tool_version_id:string;status:SessionRow['status'];started_at:Date;tool_name:string;tool_code:string;tool_version:string}>(`SELECT s.id,s.tool_version_id,s.status,s.started_at,v.definition->>'name' AS tool_name,v.definition->>'code' AS tool_code,v.version AS tool_version FROM app.tool_sessions s JOIN app.tool_versions v ON v.id=s.tool_version_id WHERE s.patient_id=$1 ORDER BY s.started_at DESC,s.id DESC LIMIT $2 OFFSET $3`,[patientId,limit,offset])).rows.map(r=>({id:r.id,toolVersionId:r.tool_version_id,toolName:r.tool_name,toolCode:r.tool_code,toolVersion:r.tool_version,status:r.status,startedAt:r.started_at.toISOString()}));});}
  async save(identity:Identity,id:string,raw:SessionPatch|{revision:number},key:string,complete=false){
   authorize('tools.execute',identity);const input=complete?sessionComplete.parse(raw):sessionPatch.parse(raw);
   return this.repository.transaction(identity,async c=>{
@@ -138,12 +143,18 @@ export class ToolService {
    const def=(await this.repository.version(c,row.tool_version_id)).definition,data=await this.context(c,row);
    const patch=complete?null:input as SessionPatch;
    if(patch?.phase){if(!def.rules.phases.includes(patch.phase)||(['CREATE','USE'].includes(patch.phase)&&patch.phase!==row.phase))throw new AppError('INVALID_TOOL_PHASE',400);data.context.session.phase=patch.phase;}
-   const entries=patch?.answers??[];if(new Set(entries.map(a=>a.stepId)).size!==entries.length)throw new AppError('INVALID_TOOL_ANSWER',400);
+   const entries=patch?.answers??[];
+   if(def.version!=='1.0'&&row.phase==='REVIEW'&&patch?.phase!=='PLAN')for(const a of entries){const step=def.steps.find(s=>s.id===a.stepId);if(step?.config.phase==='PLAN'&&canonical(data.context.answers[step.key]??null)!==canonical(a.value))throw new AppError('TOOL_PLAN_READ_ONLY',400);}
+   if(new Set(entries.map(a=>a.stepId)).size!==entries.length)throw new AppError('INVALID_TOOL_ANSWER',400);
    for(const a of entries){const step=def.steps.find(s=>s.id===a.stepId);if(!step||step.config.answer===null)throw new AppError('INVALID_TOOL_STEP',400);if(a.value===null)delete data.context.answers[step.key];else data.context.answers[step.key]=a.value;}
+   const drafts=patch?.draftAnswers??data.drafts;
+   validateDrafts(def,drafts,data.context);
+   if(complete&&Object.keys(drafts).length)throw new AppError('TOOL_DRAFT_INCOMPLETE',400);
    validateAnswers(def,data.context,complete);
+   if(def.version!=='1.0'&&patch?.phase==='REVIEW'&&row.phase==='PLAN'){const plan={...def,steps:def.steps.filter(s=>s.config.phase==='PLAN')};validateAnswers(plan,{...data.context,answers:Object.fromEntries(Object.entries(data.context.answers).filter(([k])=>plan.steps.some(s=>s.key===k)))},true);if(Object.keys(drafts).some(k=>plan.steps.some(s=>s.key===k)))throw new AppError('TOOL_DRAFT_INCOMPLETE',400);}
    if(complete&&def.code==='TCC-002'&&row.phase!=='REVIEW')throw new AppError('TOOL_REVIEW_REQUIRED',400);
    for(const a of entries){const answerId=data.stored.find(old=>old.step_id===a.stepId)?.id??v7();await c.query('INSERT INTO app.tool_answers(id,session_id,tool_version_id,step_id,value_encrypted) VALUES($1,$2,$3,$4,$5) ON CONFLICT(session_id,step_id) DO UPDATE SET value_encrypted=EXCLUDED.value_encrypted,updated_at=now()',[answerId,id,row.tool_version_id,a.stepId,await this.encrypt(a.value,'tool-answer',row.patient_id,answerId)]);}
-   const updated=(await c.query<SessionRow>('UPDATE app.tool_sessions SET status=$2,phase=$3,revision=revision+1,last_saved_at=now(),updated_at=now(),completed_at=CASE WHEN $2=\'COMPLETED\' THEN now() ELSE NULL END WHERE id=$1 RETURNING *',[id,complete?'COMPLETED':patch?.status??row.status,patch?.phase??row.phase])).rows[0];if(!updated)denied();
+   const updated=(await c.query<SessionRow>('UPDATE app.tool_sessions SET status=$2,phase=$3,revision=revision+1,last_saved_at=now(),updated_at=now(),draft_encrypted=$4,completed_at=CASE WHEN $2=\'COMPLETED\' THEN now() ELSE NULL END WHERE id=$1 RETURNING *',[id,complete?'COMPLETED':patch?.status??row.status,patch?.phase??row.phase,await this.encrypt(drafts,'tool-session',row.patient_id,id+':draft')])).rows[0];if(!updated)denied();
    await c.query('INSERT INTO app.tool_session_mutations(session_id,idempotency_key,request_encrypted,result_revision) VALUES($1,$2,$3,$4)',[id,key,await this.encrypt(request,'tool-mutation',row.patient_id,id+':'+key),row.revision+1]);
    if(complete){await this.event(c,def.category==='SELF_GUIDED'?'self_guided_tool_completed':'therapeutic_tool_completed',id);if(def.rules.artifact&&row.phase==='CREATE')await this.activateArtifact(c,updated!,def);}
    return this.sessionDto(c,updated!);

@@ -5,6 +5,28 @@ export type User = {
   role: "PATIENT" | "PSYCHOLOGIST" | "ADMIN";
   emailVerified: boolean;
 };
+
+export type FeedbackCategory = "BUG" | "CONFUSING" | "SUGGESTION" | "POSITIVE" | "OTHER";
+export type FeedbackStatus = "NEW" | "REVIEWING" | "PLANNED" | "RESOLVED" | "REJECTED";
+export type FeedbackCreated = {
+  id: string;
+  status: "NEW";
+  createdAt: string;
+};
+export type ProductFeedbackItem = {
+  id: string;
+  userId: string;
+  userRole: "PATIENT" | "PSYCHOLOGIST";
+  category: FeedbackCategory;
+  message: string;
+  route: string | null;
+  clientVersion: string | null;
+  contactAllowed: boolean;
+  status: FeedbackStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type Emotion = {
   id: string;
   name: string;
@@ -12,6 +34,7 @@ export type Emotion = {
   variants: { id: string; name: string }[];
 };
 export type RecordItem = {
+  contextTags?:string[];contextAnalysisAllowed?:boolean;
   id: string;
   emotionId: string;
   emotionVariantId: string | null;
@@ -111,33 +134,26 @@ export type Subscription = {
   amount?: number;
   currency?: "BRL";
 };
+export type AnalyticsQuality = { recordCount:number; completeAccessibleDays:number; daysWithRecords:number; coveragePercentage:number|null; daysWithoutRecords:string[]; partialDays:number; minimumRecords:number; minimumDays:number; sufficientForPatterns:boolean };
+export type AnalyticsDaily = { date:string; coverage:string; recordCount:number; meanIntensity:number|null };
+export type AnalyticsFrequency = { emotionId:string; code:string|null; name:string|null; count:number; percentage:number; meanIntensity:number|null };
 export type Analytics = {
-  window: {
-    from: string;
-    to: string;
-    historyComplete: boolean;
-    periodComplete: boolean;
-  };
-  summary: {
-    dataStatus: string;
-    recordCount: number;
-    daysWithRecords: number;
-    meanIntensity: number | null;
-    frequencies: {
-      emotionId: string;
-      name: string;
-      count: number;
-      percentage: number;
-      meanIntensity: number | null;
-    }[];
-  };
-  variability?: { status: string; intensityStandardDeviation: number | null };
-  comparison?: {
-    status: string;
-    recordCountDelta: number | null;
-    meanIntensityDelta: number | null;
-  };
+ patientId:string; relationshipId:string; interpretation:"DESCRIPTIVE_ONLY";
+ window:{from:string;to:string;timezone:"UTC";days:number;effectiveFrom:string|null;historyComplete:boolean;periodComplete:boolean};
+ summary:{dataStatus:"HAS_RECORDS"|"INSUFFICIENT_DATA";recordCount:number;daysWithRecords:number;meanIntensity:number|null;lastRecordedAt:string|null;frequencies:AnalyticsFrequency[]};
+ daily:AnalyticsDaily[]; quality:AnalyticsQuality;
+ variability?:{status:string;intensityStandardDeviation:number|null};
+ previous?:{window:Analytics["window"];summary:Analytics["summary"]};
+ comparison?:{status:string;recordCountDelta:number|null;meanIntensityDelta:number|null;emotionShareChanges:{emotionId:string;percentagePointDelta:number}[]};
+ timeline?:(AnalyticsFrequency & {days:AnalyticsDaily[]})[];
+ patterns?:{status:string;timezone:"UTC";heatmap:{weekday:number;hour:number;recordCount:number;meanIntensity:number|null;accessibleOccurrences:number}[];recurrences:{emotionId:string;name:string|null;recordCount:number;daysWithRecords:number}[]};
+ insights?:{id:string;rule:string;text:string;sampleSize:number;days:number}[];
+ contexts?:{tag:string;recordCount:number;daysWithRecords:number;meanIntensity:number|null;status:string;frequencies:AnalyticsFrequency[]}[]|null;
+ contextCoverage?:{recordsWithSharedTags:number;totalRecords:number;minimumRecords:number}|null;
+ preparation?:{sampleSize:number;insights:string[];questions:string[];limitations:string[];activities?:{status:string;count:number}[]}|null;
 };
+export type CareGoal = {id:string;patientId:string;psychologistId:string;title:string;measurement:string;unit:string;baseline:number|null;target:number|null;status:"PROPOSED"|"ACTIVE"|"DECLINED"|"WITHDRAWN"|"COMPLETED";version:number;createdAt:string;acceptedAt:string|null;observations:{id:string;value:number;createdAt:string}[]};
+
 
 export type ToolField =
   | { kind: "text"; min: number; max: number }
@@ -180,13 +196,14 @@ export type ToolDefinition = {
   approaches: string[];
   goals: string[];
   topics: string[];
-  rules: { firstAssignmentInstruction: boolean; requiresGuidance: boolean; phases: string[]; artifact: boolean };
+  rules: { firstAssignmentInstruction: boolean; requiresGuidance: boolean; requiresContentReview?: boolean; phases: string[]; artifact: boolean };
   assignmentFields: { key: string; required: boolean; field: ToolField }[];
   defaults: Record<string, unknown>;
   steps: ToolStep[];
 };
 export type ToolCatalogItem = { id: string; toolVersionId: string; definition: ToolDefinition };
 export type ToolAssignment = {
+  toolName: string; toolCode: string; toolVersion: string;
   id: string;
   patientId: string;
   psychologistId: string;
@@ -202,6 +219,7 @@ export type ToolAssignment = {
   updatedAt: string;
 };
 export type ToolSessionSummary = {
+  toolName: string; toolCode: string; toolVersion: string;
   id: string;
   toolVersionId: string;
   status: "IN_PROGRESS" | "COMPLETED" | "ABANDONED";
@@ -223,6 +241,7 @@ export type ToolSession = {
   configuration: Record<string, unknown>;
   customInstruction: string | null;
   definition: ToolDefinition;
+  draftAnswers: Record<string, unknown>;
   answers: { stepId: string; key: string; value: unknown }[];
   applicableStepKeys: string[];
   artifactContent: Record<string, unknown> | null;

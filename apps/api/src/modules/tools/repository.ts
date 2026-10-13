@@ -5,7 +5,7 @@ import {AppError} from '../../shared/errors.js';
 import type {Envelope} from '../../infrastructure/crypto/service.js';
 import {definitionSchema} from './definition.js';
 export type AssignmentRow={id:string;patient_id:string;psychologist_id:string;relationship_id:string;tool_version_id:string;custom_instruction_encrypted:Envelope|null;config_encrypted:Envelope;available_from:Date;available_until:Date|null;allow_reuse:boolean;status:'ACTIVE'|'COMPLETED'|'CANCELLED'|'EXPIRED';created_at:Date;updated_at:Date;request_encrypted:Envelope};
-export type SessionRow={id:string;patient_id:string;assignment_id:string|null;tool_version_id:string;source_emotional_record_id:string|null;artifact_version_id:string|null;config_snapshot_encrypted:Envelope;status:'IN_PROGRESS'|'COMPLETED'|'ABANDONED';phase:string;revision:number;started_at:Date;last_saved_at:Date;completed_at:Date|null;request_encrypted:Envelope};
+export type SessionRow={id:string;patient_id:string;assignment_id:string|null;tool_version_id:string;source_emotional_record_id:string|null;artifact_version_id:string|null;config_snapshot_encrypted:Envelope;draft_encrypted:Envelope|null;status:'IN_PROGRESS'|'COMPLETED'|'ABANDONED';phase:string;revision:number;started_at:Date;last_saved_at:Date;completed_at:Date|null;request_encrypted:Envelope};
 export type AnswerRow={id:string;session_id:string;step_id:string;key:string;value_encrypted:Envelope};
 export class ToolRepository {
  constructor(private readonly pool:pg.Pool){}

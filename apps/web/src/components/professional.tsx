@@ -1,22 +1,22 @@
 "use client";
+import { PatientAnalytics } from "./analytics";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import {
   ArrowRight,
-  Users,
   Mail,
   Leaf,
+  Palette,
   Plus,
   Search,
-  Download,
 } from "lucide-react";
-import { api, download } from "@/lib/api";
+import { api } from "@/lib/api";
 import type {
   User,
   Patient,
   Invitation,
   Subscription,
-  Analytics,
+  Relationship,
 } from "@/lib/types";
 import { dateTime } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -29,18 +29,28 @@ import {
   Pager,
   Resource,
   Status,
+  useConfirmDialog,
   useResource,
 } from "./common";
 import { Records } from "./patient";
 import { ProfessionalPatientTools } from "./tools";
+
+const dateOnly = (value: string) =>
+  new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(value));
+const historyAccessLabel = (value?: string | null) => {
+  if (!value) return "Conforme consentimento";
+  const date = new Date(value);
+  return date.getUTCFullYear() <= 1 ? "Todo o histórico" : `Desde ${dateOnly(value)}`;
+};
+
 export function ProfessionalHome({ user }: { user: User }) {
   const sub = useResource<Subscription>("/subscriptions/me");
   return (
-    <>
+    <div className="professional-home-page">
       <Header
         eyebrow="ESPAÇO PROFISSIONAL"
         title={`Olá, ${user.displayName.split(" ")[0]}.`}
-        description="Um olhar atento para o que acontece entre as sessões."
+        description="Acesse rapidamente seus pacientes e os recursos mais usados no acompanhamento."
         action={
           <Button asChild>
             <Link href="/app/convites">
@@ -50,42 +60,64 @@ export function ProfessionalHome({ user }: { user: User }) {
           </Button>
         }
       />
-      <div className="grid-two">
-        <div className="stack">
-          <section className="welcome-card">
-            <Leaf />
-            <div className="eyebrow">CUIDADO COM CONTINUIDADE</div>
-            <h2>Cada registro abre espaço para uma nova conversa.</h2>
-            <p>
-              Acompanhe os relatos compartilhados pelos seus pacientes, no tempo
-              de cada pessoa.
-            </p>
-            <Button asChild variant="outline">
-              <Link href="/app/pacientes">
-                Acompanhar pacientes
-                <ArrowRight />
-              </Link>
-            </Button>
-          </section>
-          <Card>
-            <div className="card-title">
-              <h2>Seus pacientes</h2>
-              <Users size={18} />
+
+      <div className="professional-dashboard-layout">
+        <section className="professional-dashboard-main" aria-labelledby="dashboard-patients-title">
+          <div className="professional-dashboard-section-heading">
+            <div>
+              <div className="eyebrow">ACOMPANHAMENTO</div>
+              <h2 id="dashboard-patients-title">Seus pacientes</h2>
+              <p>Abra um acompanhamento para consultar registros, indicadores e ferramentas.</p>
             </div>
+            <Link className="text-link" href="/app/pacientes">
+              Ver todos <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="professional-patients-surface">
             <Patients compact />
-          </Card>
-        </div>
-        <div className="stack">
-          <Card>
-            <div className="card-title">
-              <h2>Seu plano</h2>
+          </div>
+        </section>
+
+        <aside className="professional-dashboard-side" aria-label="Atalhos e informações da conta">
+          <section className="professional-dashboard-quick" aria-labelledby="dashboard-quick-title">
+            <div className="professional-dashboard-section-heading compact">
+              <div>
+                <div className="eyebrow">ATALHOS</div>
+                <h2 id="dashboard-quick-title">Ações frequentes</h2>
+              </div>
+            </div>
+            <div className="quick-action-list">
+              <Link href="/app/convites">
+                <span><Mail size={18} aria-hidden="true" /></span>
+                <div><strong>Gerenciar convites</strong><small>Acompanhar convites enviados e pendentes.</small></div>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <Link href="/app/biblioteca">
+                <span><Leaf size={18} aria-hidden="true" /></span>
+                <div><strong>Biblioteca</strong><small>Consultar ferramentas disponíveis.</small></div>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <Link href="/app/espaco">
+                <span><Palette size={18} aria-hidden="true" /></span>
+                <div><strong>Espaço profissional</strong><small>Revisar a experiência apresentada aos seus pacientes.</small></div>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+
+          <section className="professional-plan-strip" aria-labelledby="dashboard-plan-title">
+            <div className="professional-plan-strip-heading">
+              <div>
+                <div className="eyebrow">CONTA</div>
+                <h2 id="dashboard-plan-title">Plano atual</h2>
+              </div>
               <span className="badge">ACOLIRA</span>
             </div>
-            <Resource {...sub}>
+            <Resource {...sub} loadingVariant="content">
               {sub.data && (
-                <>
-                  <h2>{sub.data.plan_name}</h2>
-                  <div style={{ margin: "12px 0" }}>
+                <div className="professional-plan-strip-body">
+                  <div className="professional-plan-strip-status">
+                    <strong>{sub.data.plan_name}</strong>
                     <Status value={sub.data.status} />
                   </div>
                   <p className="hint">
@@ -97,33 +129,20 @@ export function ProfessionalHome({ user }: { user: User }) {
                           ? `Período atual até ${dateTime(sub.data.current_period_end)}`
                           : "Consulte os recursos da sua assinatura."}
                   </p>
-                  <div className="divider" />
                   <Link className="text-link" href="/app/assinatura">
-                    Gerenciar assinatura →
+                    Ver plano e assinatura <ArrowRight size={14} />
                   </Link>
-                </>
+                </div>
               )}
             </Resource>
-          </Card>
-          <Card>
-            <Mail size={22} color="#8b9c78" />
-            <h3 style={{ margin: "14px 0 8px" }}>Comece com um convite</h3>
-            <p className="hint">
-              O vínculo começa quando o paciente aceita o convite. Registros
-              anteriores dependem de consentimento.
-            </p>
-            <div className="divider" />
-            <Link className="text-link" href="/app/convites">
-              Ver meus convites →
-            </Link>
-          </Card>
-          <p className="hint">
-            O acompanhamento apresenta informações descritivas. Não gera
-            diagnósticos ou recomendações clínicas automáticas.
-          </p>
-        </div>
+          </section>
+        </aside>
       </div>
-    </>
+
+      <p className="hint dashboard-disclaimer">
+        O acompanhamento apresenta informações descritivas. Não gera diagnósticos ou recomendações clínicas automáticas.
+      </p>
+    </div>
   );
 }
 export function Patients({ compact = false }: { compact?: boolean }) {
@@ -155,7 +174,7 @@ function PatientPage({
       <div className="stack">
         <Message error>{data.error}</Message>
         <Link className="text-link" href="/app/conta">
-          Conta e privacidade →
+          Conta e privacidade <ArrowRight size={14} aria-hidden="true" />
         </Link>
         <Button variant="outline" onClick={data.reload}>
           Tentar novamente
@@ -163,23 +182,28 @@ function PatientPage({
       </div>
     );
   return (
-    <Resource {...data}>
+    <Resource {...data} loadingVariant="list">
       {!compact && (
-        <label className="search">
-          <span className="row">
-            <Search size={15} />
-            Buscar nesta página
-          </span>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Nome do paciente"
-          />
-        </label>
+        <div className="patient-list-toolbar">
+          <label className="search patient-search">
+            <span className="row">
+              <Search size={15} aria-hidden="true" />
+              Buscar nesta página
+            </span>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar por nome"
+            />
+          </label>
+          <p className="hint patient-page-count">
+            {data.data?.length ?? 0} {(data.data?.length ?? 0) === 1 ? "paciente nesta página" : "pacientes nesta página"}
+          </p>
+        </div>
       )}
       {!data.data?.length ? (
         <Empty
-          title="O acompanhamento começa aqui"
+          title="Ainda não há pacientes vinculados"
           action={
             <Button asChild variant="outline">
               <Link href="/app/convites">
@@ -189,8 +213,7 @@ function PatientPage({
             </Button>
           }
         >
-          Convide seu primeiro paciente para começar a acompanhar seus
-          registros.
+          Envie um convite para criar o primeiro vínculo de acompanhamento.
         </Empty>
       ) : (
         <div className="patient-list">
@@ -205,16 +228,17 @@ function PatientPage({
               <Link
                 href={`/app/pacientes/${p.id}`}
                 key={p.id}
-                className="patient-row"
+                className={`patient-row ${compact ? "is-compact" : ""}`}
               >
                 <span className="avatar">
                   {p.displayName.slice(0, 2).toUpperCase()}
                 </span>
-                <div>
+                <div className="patient-row-copy">
                   <strong>{p.displayName}</strong>
-                  <small>Vínculo ativo · Ver acompanhamento</small>
+                  <small>{compact ? "Abrir acompanhamento" : "Vínculo ativo"}</small>
                 </div>
-                <ArrowRight size={18} />
+                {!compact && <span className="patient-row-action">Ver acompanhamento</span>}
+                <ArrowRight size={18} aria-hidden="true" />
               </Link>
             ))}
         </div>
@@ -270,7 +294,7 @@ export function Invitations() {
         </Card>
         <Card>
           <h2>Convidar paciente</h2>
-          <p className="hint" style={{ margin: "10px 0 20px" }}>
+          <p className="hint invite-form-hint">
             Use o e-mail da pessoa que você acompanha. O vínculo depende da
             aceitação do convite.
           </p>
@@ -307,8 +331,14 @@ function InviteList({
       `/invitations?limit=20&offset=${offset}`,
     ),
     [error, setError] = useState("");
+  const confirmation = useConfirmDialog();
   async function cancel(id: string) {
-    if (!window.confirm("Cancelar este convite?")) return;
+    if (!(await confirmation.confirm({
+      title: "Cancelar convite?",
+      description: "O link deste convite deixará de poder ser utilizado.",
+      confirmLabel: "Cancelar convite",
+      destructive: true,
+    }))) return;
     try {
       await api("/invitations/" + id, "DELETE");
       data.reload();
@@ -317,7 +347,8 @@ function InviteList({
     }
   }
   return (
-    <Resource {...data}>
+    <>
+    <Resource {...data} loadingVariant="list">
       {error && <Message error>{error}</Message>}
       {!data.data?.length ? (
         <Empty title="Nenhum convite nesta página">
@@ -347,199 +378,120 @@ function InviteList({
         onChange={setOffset}
       />
     </Resource>
+    {confirmation.dialog}
+    </>
   );
 }
 export function PatientDetail({ id }: { id: string }) {
   const [tab, setTab] = useState("registros");
+  const patients = useResource<Patient[]>("/psychologist/patients?limit=100&offset=0");
+  const patient = patients.data?.find((item) => item.id === id) ?? null;
+  const relationship = useResource<Relationship>(patient ? `/relationships/${patient.relationshipId}` : null);
+  const initials = patient?.displayName.slice(0, 2).toUpperCase() || "PA";
+
   return (
-    <>
-      <Link href="/app/pacientes" className="text-link">
-        ← Voltar aos pacientes
+    <div className="patient-detail-page">
+      <Link href="/app/pacientes" className="text-link patient-detail-back">
+        <ArrowRight className="back-icon" size={14} aria-hidden="true" /> Voltar aos pacientes
       </Link>
+
       <Header
-        eyebrow="ACOMPANHAMENTO"
-        title="Um olhar para esta jornada"
-        description="Somente conteúdos autorizados pelo vínculo e pelas regras de histórico."
+        eyebrow="PACIENTE"
+        title={patient?.displayName || "Acompanhamento"}
+        description="Consulte registros, indicadores e recursos disponíveis neste vínculo."
       />
-      <div className="tabs">
+
+      <section className="patient-detail-context" aria-label="Contexto do vínculo">
+        <div className="patient-detail-identity">
+          <span className="avatar patient-detail-avatar" aria-hidden="true">{initials}</span>
+          <div className="patient-detail-identity-copy">
+            <span className="patient-detail-identity-label">VÍNCULO</span>
+            <div className="patient-detail-identity-line">
+              <strong>{patient?.displayName || (patients.loading ? "Carregando paciente…" : "Paciente")}</strong>
+              {patient && <Status value={relationship.data?.status || "ACTIVE"} />}
+            </div>
+          </div>
+        </div>
+        <div className="patient-detail-meta">
+          <div>
+            <span>Acompanhamento</span>
+            <strong>{relationship.data?.startedAt ? `Desde ${dateOnly(relationship.data.startedAt)}` : "Vínculo ativo"}</strong>
+          </div>
+          <div>
+            <span>Histórico disponível</span>
+            <strong>{historyAccessLabel(relationship.data?.historyAccessFrom)}</strong>
+          </div>
+        </div>
+      </section>
+
+      {patients.error && <Message error>{patients.error}</Message>}
+      {relationship.error && patient && <Message error>{relationship.error}</Message>}
+
+      <nav
+        className="tabs patient-detail-tabs"
+        role="tablist"
+        aria-label="Seções do acompanhamento"
+        onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
+          const currentIndex = tabs.findIndex((item) => item === document.activeElement);
+          if (currentIndex < 0 || !tabs.length) return;
+          event.preventDefault();
+          const nextIndex = event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? tabs.length - 1
+              : event.key === "ArrowRight"
+                ? (currentIndex + 1) % tabs.length
+                : (currentIndex - 1 + tabs.length) % tabs.length;
+          tabs[nextIndex]?.focus();
+          tabs[nextIndex]?.click();
+        }}
+      >
         {[
-          ["registros", "Registros emocionais"],
+          ["registros", "Histórico"],
           ["analytics", "Indicadores"],
           ["ferramentas", "Ferramentas"],
         ].map(([v, label]) => (
           <Button
             key={v}
-            variant={tab === v ? "default" : "ghost"}
+            id={`patient-tab-${v}`}
+            variant="ghost"
+            className={tab === v ? "tab-active" : ""}
             onClick={() => setTab(v)}
-            aria-pressed={tab === v}
+            role="tab"
+            aria-selected={tab === v}
+            aria-controls={`patient-panel-${v}`}
+            tabIndex={tab === v ? 0 : -1}
           >
             {label}
           </Button>
         ))}
-      </div>
-      {tab === "registros" ? (
-        <Card>
-          <Records patientId={id} />
-        </Card>
-      ) : tab === "analytics" ? (
-        <PatientAnalytics id={id} />
-      ) : (
-        <ProfessionalPatientTools patientId={id} />
-      )}
-    </>
-  );
-}
-function PatientAnalytics({ id }: { id: string }) {
-  const [range, setRange] = useState(() => {
-      const end = new Date();
-      end.setUTCHours(0, 0, 0, 0);
-      const start = new Date(end);
-      start.setUTCDate(start.getUTCDate() - 30);
-      return {
-        from: start.toISOString().slice(0, 10),
-        to: end.toISOString().slice(0, 10),
-      };
-    }),
-    [advanced, setAdvanced] = useState(false),
-    [error, setError] = useState("");
-  const ent = useResource<Record<string, boolean | number>>(
-    "/subscriptions/me/entitlements",
-  );
-  const query = new URLSearchParams(range).toString();
-  async function pdf() {
-    try {
-      await download(
-        `/psychologist/patients/${id}/reports.pdf?${query}`,
-        "acolira-acompanhamento.pdf",
-      );
-    } catch (e) {
-      setError(ErrorText(e));
-    }
-  }
-  return (
-    <div className="stack">
-      <Card>
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            setRange({
-              from: String(data.get("from")),
-              to: String(data.get("to")),
-            });
-          }}
-        >
-          <label>
-            Início (UTC)
-            <input type="date" name="from" defaultValue={range.from} required />
-          </label>
-          <label>
-            Fim exclusivo (UTC)
-            <input type="date" name="to" defaultValue={range.to} required />
-          </label>
-          <Button type="submit">Aplicar período</Button>
-          {ent.data?.ADVANCED_ANALYTICS === true && (
-            <Button
-              variant="outline"
-              onClick={() => setAdvanced(!advanced)}
-              type="button"
-            >
-              {advanced ? "Indicadores básicos" : "Indicadores avançados"}
-            </Button>
-          )}
-          {ent.data?.PDF_REPORTS === true && (
-            <Button variant="outline" onClick={pdf} type="button">
-              <Download />
-              PDF
-            </Button>
-          )}
-        </form>
-        <p className="hint" style={{ marginTop: 12 }}>
-          Até 90 dias. Inclui a data inicial e exclui a final, em UTC. Dias sem
-          registro não têm intensidade zero.
-        </p>
-      </Card>
-      {error && <Message error>{error}</Message>}
-      <AnalyticsResult
-        key={query + advanced}
-        path={`/psychologist/patients/${id}/analytics/${advanced ? "advanced" : "summary"}?${query}`}
-      />
-    </div>
-  );
-}
-function AnalyticsResult({ path }: { path: string }) {
-  const data = useResource<Analytics>(path);
-  const v = data.data;
-  return (
-    <Resource {...data}>
-      {v && (
-        <>
-          {(!v.window.historyComplete || !v.window.periodComplete) && (
-            <Message>
-              O período contém histórico parcial ou dias ainda em andamento.
-              Interprete apenas os registros disponíveis.
-            </Message>
-          )}
-          <div className="stats">
-            <Card className="stat">
-              <span className="stat-label">Registros no período</span>
-              <strong>{v.summary.recordCount}</strong>
-            </Card>
-            <Card className="stat">
-              <span className="stat-label">Dias com registros</span>
-              <strong>{v.summary.daysWithRecords}</strong>
-            </Card>
-            <Card className="stat">
-              <span className="stat-label">Intensidade média</span>
-              <strong>{v.summary.meanIntensity?.toFixed(1) ?? "—"}</strong>
-              <small>Escala de 1 a 5</small>
-            </Card>
+      </nav>
+
+      <section
+        className="patient-detail-content"
+        id={`patient-panel-${tab}`}
+        role="tabpanel"
+        aria-labelledby={`patient-tab-${tab}`}
+      >
+        {tab === "registros" ? (
+          <div className="patient-detail-records">
+            <div className="patient-detail-section-heading">
+              <div>
+                <div className="eyebrow">HISTÓRICO EMOCIONAL</div>
+                <h2>Registros compartilhados</h2>
+                <p>Somente registros disponíveis pelas regras do vínculo e de histórico.</p>
+              </div>
+            </div>
+            <Records patientId={id} />
           </div>
-          <Card>
-            <h2>Distribuição das emoções</h2>
-            {v.summary.dataStatus === "INSUFFICIENT_DATA" ? (
-              <Empty title="Dados insuficientes">
-                Ainda não há registros suficientes neste período.
-              </Empty>
-            ) : (
-              v.summary.frequencies.map((f) => (
-                <div className="bar-row" key={f.emotionId}>
-                  <div className="row spread">
-                    <span>{f.name}</span>
-                    <small>
-                      {f.count} registros · {f.percentage.toFixed(1)}%
-                    </small>
-                  </div>
-                  <div className="bar-track">
-                    <div style={{ width: `${f.percentage}%` }} />
-                  </div>
-                </div>
-              ))
-            )}
-            {v.variability && (
-              <p style={{ marginTop: 20 }}>
-                Variabilidade da intensidade (desvio-padrão populacional):{" "}
-                {v.variability.intensityStandardDeviation?.toFixed(2) ??
-                  "Dados insuficientes"}
-              </p>
-            )}
-            {v.comparison && (
-              <p style={{ marginTop: 12 }}>
-                {v.comparison.status === "COMPARABLE"
-                  ? `Comparação com período anterior de mesma duração: ${v.comparison.recordCountDelta} registros; diferença da média de intensidade ${v.comparison.meanIntensityDelta?.toFixed(2)}.`
-                  : "Comparação indisponível: dados insuficientes ou período incompleto."}
-              </p>
-            )}
-            <div className="divider" />
-            <p className="hint">
-              Indicadores estritamente descritivos, calculados pela API sobre os
-              registros autorizados. Não representam diagnóstico, risco ou
-              avaliação clínica.
-            </p>
-          </Card>
-        </>
-      )}
-    </Resource>
+        ) : tab === "analytics" ? (
+          <PatientAnalytics id={id} />
+        ) : (
+          <ProfessionalPatientTools patientId={id} />
+        )}
+      </section>
+    </div>
   );
 }

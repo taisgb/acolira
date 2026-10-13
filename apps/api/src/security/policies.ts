@@ -10,6 +10,7 @@ const permissions = {
   'tools.execute': ['PATIENT'],
   'tools.read': ['PATIENT','PSYCHOLOGIST'],
   'tools.feedback': ['PATIENT','PSYCHOLOGIST'],
+  'feedback.submit': ['PATIENT','PSYCHOLOGIST'],
   'reports.export': ['PSYCHOLOGIST'],
   'analytics.read': ['PSYCHOLOGIST'],
   'admin.manage': ['ADMIN'],

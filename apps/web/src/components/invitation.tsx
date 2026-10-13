@@ -2,10 +2,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft, ArrowRight, CircleAlert } from "lucide-react";
 import { api, ApiError, session } from "@/lib/api";
-import type { User } from "@/lib/types";
+import type { PublicProfessionalSpace, User } from "@/lib/types";
+import { professionalSlugFromHostname } from "@/lib/professional-space";
 import { Button } from "./ui/button";
 import { Card, Header, Loading, Message } from "./common";
+import { ProfessionalSpacePublicFrame } from "./professional-space-public";
 
 type Invite = {
   state: string;
@@ -15,6 +18,7 @@ type Invite = {
   senderName?: string | null;
   expiresAt?: string;
 };
+
 const states: Record<string, [string, string]> = {
   INVALID: [
     "Não foi possível validar este convite.",
@@ -53,6 +57,18 @@ const states: Record<string, [string, string]> = {
     "Tente novamente em alguns instantes.",
   ],
 };
+
+function invitationExpiry(value?: string) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
 export function Invitation({
   user,
   onComplete,
@@ -66,16 +82,49 @@ export function Invitation({
     [actor, setActor] = useState(user),
     [mode, setMode] = useState<"intro" | "register" | "login">("intro"),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [spaceSlug, setSpaceSlug] = useState<string | null>(null),
+    [professionalSpace, setProfessionalSpace] = useState<PublicProfessionalSpace | null>(null),
+    [spaceResolved, setSpaceResolved] = useState(false);
+
   async function resolve(value: string) {
     try {
-      setInvite(
-        await api<Invite>("/invitations/resolve", "POST", { token: value }),
-      );
+      setInvite(await api<Invite>("/invitations/resolve", "POST", { token: value }));
     } catch {
       setInvite({ state: "TEMPORARY" });
     }
   }
+
+  useEffect(() => {
+    const slug = professionalSlugFromHostname(
+      window.location.hostname,
+      process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br",
+    );
+    if (!slug) {
+      setSpaceResolved(true);
+      return;
+    }
+    let active = true;
+    setSpaceSlug(slug);
+    setSpaceResolved(false);
+    void api<PublicProfessionalSpace | null>(`/public/professional-spaces/${slug}`)
+      .then((value) => {
+        if (active) {
+          setProfessionalSpace(value);
+          setSpaceResolved(true);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setProfessionalSpace(null);
+          setSpaceResolved(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     const url = new URL(window.location.href);
     const value =
@@ -94,13 +143,16 @@ export function Invitation({
       else setInvite({ state: "INVALID" });
     });
   }, []);
+
   const beta = invite?.type === "BETA";
   const expectedRole = beta ? "PSYCHOLOGIST" : "PATIENT";
   const mismatch = Boolean(
     actor &&
-    invite?.email &&
-    actor.email.toLowerCase() !== invite.email.toLowerCase(),
+      invite?.email &&
+      actor.email.toLowerCase() !== invite.email.toLowerCase(),
   );
+  const expiresLabel = invitationExpiry(invite?.expiresAt);
+
   async function accept() {
     await api("/invitations/redeem", "POST", { token });
     setToken("");
@@ -108,6 +160,7 @@ export function Invitation({
     await onComplete();
     router.replace("/app");
   }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -172,150 +225,242 @@ export function Invitation({
       setBusy(false);
     }
   }
-  if (!invite) return <Loading />;
+
+  if (!invite || !spaceResolved) return <Loading />;
   const state = states[invite.state] || states.INVALID!;
+
+  const validContent = (
+    <div className="stack professional-invitation-content">
+      <div className="invitation-intro-copy">
+        <p>
+          {beta
+            ? "Você recebeu um acesso Beta para conhecer o Acolira como profissional de psicologia. Durante o período, você poderá testar os principais recursos e contribuir com a evolução do produto."
+            : `Ao aceitar, você cria um vínculo de acompanhamento com ${invite.senderName || "o profissional que enviou o convite"}.`}
+        </p>
+        {!beta && (
+          <p className="hint">
+            Registros emocionais feitos a partir do início do vínculo ficam disponíveis para o profissional vinculado. O compartilhamento de registros anteriores é uma decisão separada e depende do seu consentimento.
+          </p>
+        )}
+        {beta && (
+          <p className="hint">Acesso Beta sem mensalidade, com limite de até 4 pacientes.</p>
+        )}
+      </div>
+
+      <dl className="invitation-summary" aria-label="Detalhes do convite">
+        {invite.email && (
+          <div>
+            <dt>Convite enviado para</dt>
+            <dd>{invite.email}</dd>
+          </div>
+        )}
+        {!beta && invite.senderName && (
+          <div>
+            <dt>Profissional</dt>
+            <dd>{invite.senderName}</dd>
+          </div>
+        )}
+        {expiresLabel && (
+          <div>
+            <dt>Validade</dt>
+            <dd>Até {expiresLabel}</dd>
+          </div>
+        )}
+      </dl>
+
+      {error && <Message error>{error}</Message>}
+      {mismatch || (actor && actor.role !== expectedRole) ? (
+        <div className="stack invitation-account-mismatch">
+          <Message>
+            {mismatch
+              ? "Você está conectado com outro e-mail. Este convite só pode ser aceito pela conta que o recebeu."
+              : "A conta conectada não possui o perfil compatível com este convite."}
+          </Message>
+          <Button
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await session({ action: "logout" });
+                setActor(null);
+                setMode("login");
+              } catch {
+                setError("Não foi possível trocar de conta. Tente novamente.");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Trocar de conta
+          </Button>
+        </div>
+      ) : mode === "intro" && !actor ? (
+        <div className="invitation-primary-actions">
+          {!invite.hasAccount && (
+            <Button onClick={() => setMode("register")}>
+              {beta ? "Criar conta profissional" : "Criar conta e continuar"}
+            </Button>
+          )}
+          <Button
+            variant={invite.hasAccount ? "default" : "outline"}
+            onClick={() => setMode("login")}
+          >
+            {invite.hasAccount ? "Entrar e aceitar convite" : "Já tenho uma conta"}
+          </Button>
+        </div>
+      ) : (
+        <form className="stack invitation-form" onSubmit={submit}>
+          {!actor && (
+            <>
+              <label>
+                E-mail do convite
+                <input
+                  type="email"
+                  value={invite.email || ""}
+                  readOnly
+                  autoComplete="username"
+                  aria-describedby="invitation-email-help"
+                />
+                <span id="invitation-email-help" className="field-help">Este endereço é definido pelo convite e não pode ser alterado aqui.</span>
+              </label>
+              {mode === "register" && (
+                <label>
+                  Como podemos chamar você?
+                  <input
+                    name="displayName"
+                    required
+                    maxLength={100}
+                    autoComplete="name"
+                    placeholder="Seu nome"
+                  />
+                </label>
+              )}
+              <label>
+                {mode === "register" ? "Crie uma senha" : "Senha"}
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  minLength={mode === "register" ? 12 : 1}
+                  maxLength={128}
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  placeholder={mode === "register" ? "Pelo menos 12 caracteres" : "Sua senha"}
+                />
+                {mode === "register" && <span className="field-help">Use pelo menos 12 caracteres.</span>}
+              </label>
+            </>
+          )}
+          <div className="invitation-form-actions">
+            <Button disabled={busy}>
+              {busy
+                ? "Aguarde…"
+                : mode === "register"
+                  ? "Criar conta e aceitar convite"
+                  : actor
+                    ? "Aceitar convite"
+                    : "Entrar e aceitar convite"}
+            </Button>
+            {!actor && mode !== "intro" && (
+              <Button type="button" variant="ghost" onClick={() => { setError(""); setMode("intro"); }}>
+                Voltar
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
+    </div>
+  );
+
+  const useProfessionalFrame = Boolean(
+    !beta &&
+      professionalSpace &&
+      spaceSlug &&
+      (invite.state !== "VALID" ||
+        !invite.senderName ||
+        invite.senderName === professionalSpace.professionalName),
+  );
+
+  if (useProfessionalFrame && professionalSpace && spaceSlug) {
+    return (
+      <ProfessionalSpacePublicFrame space={professionalSpace} slug={spaceSlug}>
+        <div className="professional-public-divider" />
+        {invite.state !== "VALID" ? (
+          <section className="professional-invitation-state" aria-labelledby="invitation-state-title">
+            <span className="professional-invitation-icon" aria-hidden="true">
+              <CircleAlert size={21} />
+            </span>
+            <h2 id="invitation-state-title">{state[0]}</h2>
+            <p>{state[1]}</p>
+            <div className="professional-public-actions">
+              {invite.state === "TEMPORARY" ? (
+                <Button
+                  className="professional-public-primary"
+                  onClick={() => void resolve(token)}
+                >
+                  Tentar novamente <ArrowRight aria-hidden="true" />
+                </Button>
+              ) : (
+                <Button asChild className="professional-public-primary">
+                  <Link href="/entrar">
+                    Entrar na conta <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+              )}
+              <Button asChild variant="outline" className="professional-public-secondary">
+                <Link href="/">
+                  <ArrowLeft size={17} aria-hidden="true" /> Voltar para o espaço
+                </Link>
+              </Button>
+            </div>
+          </section>
+        ) : (
+          <section className="professional-invitation-state professional-invitation-valid">
+            <div className="professional-public-access-label">SEU CONVITE</div>
+            <h2>Convite para seu espaço de acompanhamento</h2>
+            <p>
+              {invite.senderName || professionalSpace.professionalName} convidou você para se conectar a este espaço no Acolira.
+            </p>
+            {validContent}
+          </section>
+        )}
+      </ProfessionalSpacePublicFrame>
+    );
+  }
+
   return (
-    <main id="conteudo" className="content narrow">
+    <main id="conteudo" tabIndex={-1} className="content narrow invitation-page">
       <Header
         eyebrow={beta ? "PROGRAMA BETA" : "SEU CONVITE"}
         title={
           invite.state === "VALID"
             ? beta
-              ? "Seu convite para conhecer o Acolira"
-              : "Seu convite para o Acolira"
+              ? "Convite para participar do Beta"
+              : "Convite para seu acompanhamento"
             : state[0]
         }
         description={
           invite.state === "VALID"
             ? beta
-              ? "Você recebeu um convite para participar do programa beta do Acolira."
-              : `${invite.senderName || "Um profissional"} convidou você para utilizar um espaço de acompanhamento emocional no Acolira.`
+              ? "Confira os detalhes do acesso e continue com a conta profissional que recebeu o convite."
+              : `${invite.senderName || "Um profissional"} convidou você para criar ou confirmar um vínculo de acompanhamento no Acolira.`
             : state[1]
         }
       />
-      <Card>
+      <Card className="invitation-card">
         {invite.state !== "VALID" ? (
-          <div className="stack">
-            {invite.state === "TEMPORARY" && (
-              <Button onClick={() => void resolve(token)}>
-                Tentar novamente
+          <div className="stack invitation-state">
+            <span className="invitation-state-icon" aria-hidden="true"><CircleAlert size={22} /></span>
+            <div className="invitation-state-actions">
+              {invite.state === "TEMPORARY" && (
+                <Button onClick={() => void resolve(token)}>Tentar novamente</Button>
+              )}
+              <Button asChild variant={invite.state === "TEMPORARY" ? "outline" : "default"}>
+                <Link href="/entrar">Entrar na conta</Link>
               </Button>
-            )}
-            <Link href="/entrar">Entrar na conta</Link>
+            </div>
           </div>
         ) : (
-          <div className="stack">
-            <p>
-              {beta
-                ? "Durante este período, você poderá conhecer e testar os principais recursos da plataforma e contribuir com a evolução do produto. Acesso Beta sem mensalidade, para até 4 pacientes."
-                : "O Acolira é um espaço para registrar como você está se sentindo ao longo dos dias e organizar informações que podem apoiar suas conversas em terapia."}
-            </p>
-            {!beta && (
-              <p className="hint">
-                Ao aceitar, os registros a partir do início da conexão ficarão
-                disponíveis para {invite.senderName || "o profissional"}.
-                Registros anteriores só serão compartilhados com seu
-                consentimento, em uma decisão separada em Conexões.
-              </p>
-            )}
-            {error && <Message error>{error}</Message>}
-            {mismatch || (actor && actor.role !== expectedRole) ? (
-              <>
-                <Message>
-                  {mismatch
-                    ? "Este convite foi enviado para outro endereço de e-mail."
-                    : "Esta conta não é compatível com o convite."}{" "}
-                  Entre com a conta que recebeu o convite para continuar.
-                </Message>
-                <Button
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      await session({ action: "logout" });
-                      setActor(null);
-                      setMode("login");
-                    } catch {
-                      setError(
-                        "Não foi possível trocar de conta. Tente novamente.",
-                      );
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Trocar de conta
-                </Button>
-              </>
-            ) : mode === "intro" && !actor ? (
-              <>
-                {!invite.hasAccount && (
-                  <Button onClick={() => setMode("register")}>
-                    {beta ? "Criar conta profissional" : "Criar minha conta"}
-                  </Button>
-                )}
-                <Button
-                  variant={invite.hasAccount ? "default" : "outline"}
-                  onClick={() => setMode("login")}
-                >
-                  {invite.hasAccount
-                    ? "Entrar e aceitar convite"
-                    : "Já tenho uma conta"}
-                </Button>
-              </>
-            ) : (
-              <form className="stack" onSubmit={submit}>
-                {!actor && (
-                  <>
-                    <label>
-                      E-mail do convite
-                      <input
-                        type="email"
-                        value={invite.email || ""}
-                        readOnly
-                        autoComplete="username"
-                      />
-                    </label>
-                    {mode === "register" && (
-                      <label>
-                        Como podemos chamar você?
-                        <input
-                          name="displayName"
-                          required
-                          maxLength={100}
-                          autoComplete="name"
-                        />
-                      </label>
-                    )}
-                    <label>
-                      {mode === "register" ? "Crie uma senha" : "Senha"}
-                      <input
-                        name="password"
-                        type="password"
-                        required
-                        minLength={mode === "register" ? 12 : 1}
-                        maxLength={128}
-                        autoComplete={
-                          mode === "register"
-                            ? "new-password"
-                            : "current-password"
-                        }
-                      />
-                    </label>
-                  </>
-                )}
-                <Button disabled={busy}>
-                  {busy
-                    ? "Aguarde…"
-                    : mode === "register"
-                      ? "Criar conta e aceitar convite"
-                      : actor
-                        ? "Aceitar convite"
-                        : "Entrar e aceitar convite"}
-                </Button>
-              </form>
-            )}
-          </div>
+          validContent
         )}
       </Card>
     </main>

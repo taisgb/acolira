@@ -68,7 +68,7 @@ test("library cancellation does not claim success and list fields use controls",
 test("admin invitation refreshes the list after submission", async ({ page }) => {
   await fixture(page, "ADMIN");
   await page.goto("/admin/invitations");
-  await expect(page.getByText("Nenhum resultado nesta página")).toBeVisible();
+  await expect(page.getByText("Nenhum convite encontrado")).toBeVisible();
   await page.getByLabel("E-mail", { exact: true }).fill("beta@example.test");
   await page.getByRole("button", { name: "Enviar convite Beta" }).click();
   await expect(page.getByText("Convite preparado para envio por e-mail.")).toBeVisible();

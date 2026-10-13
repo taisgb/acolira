@@ -1,5 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   title: "Acolira · Seu espaço de cuidado",
   description:
@@ -15,7 +21,7 @@ export default function RootLayout({
     <html lang="pt-BR">
       <body>
         <a href="#conteudo" className="skip-link">
-          Ir para o conteúdo
+          Pular para o conteúdo principal
         </a>
         {children}
       </body>

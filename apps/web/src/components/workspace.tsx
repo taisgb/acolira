@@ -8,7 +8,7 @@ import type { PatientProfessionalSpace, PublicProfessionalSpace, User } from "@/
 import { professionalSlugFromHostname } from "@/lib/professional-space";
 import { Auth } from "./auth";
 import { Shell } from "./shell";
-import { PatientHome, EmotionalRecordPage, History, SessionItems, Relationships } from "./patient";
+import { PatientHome, EmotionalRecordPage, History, SessionItems } from "./patient";
 import {
   ProfessionalHome,
   Patients,
@@ -19,12 +19,13 @@ import { Account } from "./account";
 import { Billing } from "./billing";
 import { ProfessionalSpaceSettings } from "./professional-space";
 import { AdminHome, AdminList, Operations, Finance } from "./admin";
+import { AdminFeedback } from "./admin-feedback";
 import { Library } from "./library";
 import { PatientTools, ToolSessionView } from "./tools";
 import { LinkAction } from "./link-action";
 import { Invitation } from "./invitation";
 import { Button } from "./ui/button";
-import { Card, Empty, ErrorText, Header, Loading, Message } from "./common";
+import { Card, Empty, ErrorState, ErrorText, Header, Loading } from "./common";
 export function Workspace() {
   const path = usePathname(),
     router = useRouter();
@@ -93,7 +94,7 @@ export function Workspace() {
     "confirm-email-change",
     "reset-password",
   ].find((x) => path === "/" + x);
-  if (loading) return <Loading />;
+  if (loading) return <main className="workspace-bootstrap-state"><Loading variant="content" /></main>;
   if (action === "accept-invitation") return <Invitation user={user} onComplete={load} />;
   if (action)
     return (
@@ -103,17 +104,22 @@ export function Workspace() {
         onChanged={load}
       />
     );
-  if (user?.role === "PATIENT" && hostSpace?.access === "loading") return <Loading />;
+  if (user?.role === "PATIENT" && hostSpace?.access === "loading") return <main className="workspace-bootstrap-state"><Loading variant="content" /></main>;
   if (user?.role === "PATIENT" && hostSpace?.access === "denied") {
-    const name = hostSpace.publicSpace?.professionalName || "esta pessoa profissional";
+    const name = hostSpace.publicSpace?.professionalName;
     return (
-      <main id="conteudo" className="content narrow">
-        <Header eyebrow="ESPAÇO PROFISSIONAL" title="Este espaço não está disponível para sua conta" description={`Este espaço é destinado às pessoas acompanhadas por ${name}.`} />
+      <main id="conteudo" tabIndex={-1} className="content narrow">
+        <Header
+          eyebrow="ESPAÇO PROFISSIONAL"
+          title={name ? `Sua conta ainda não está vinculada a ${name}` : "Sua conta ainda não está vinculada a este espaço"}
+          description="Você entrou com uma conta que não possui vínculo ativo com este Espaço Profissional."
+        />
         <Card>
-          <p>Se você recebeu um convite, utilize o link enviado para o seu e-mail. O endereço deste espaço não concede acesso a vínculos ou dados.</p>
+          <p>{name ? `Se você recebeu um convite de ${name}, utilize o link enviado para o seu e-mail para criar ou confirmar o vínculo.` : "Se você recebeu um convite para este espaço, utilize o link enviado para o seu e-mail para criar ou confirmar o vínculo."}</p>
+          <p className="hint">O endereço do Espaço Profissional identifica o ambiente, mas não concede acesso sem um vínculo válido.</p>
           <div className="row">
             <Button asChild><Link href="/accept-invitation">Usar convite</Link></Button>
-            <Button asChild variant="outline"><a href={`${window.location.protocol}//${process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br"}${window.location.port ? `:${window.location.port}` : ""}/app`}>Voltar ao Acolira</a></Button>
+            <Button asChild variant="outline"><a href={`${window.location.protocol}//${process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br"}${window.location.port ? `:${window.location.port}` : ""}/app`}>Voltar ao meu espaço</a></Button>
           </div>
         </Card>
       </main>
@@ -123,15 +129,11 @@ export function Workspace() {
     if (error && path.startsWith("/app"))
       return (
         <main className="content narrow">
-          <Message error>{error}</Message>
-          <Button
-            onClick={() => {
-              void load();
-            }}
-            style={{ marginTop: 15 }}
-          >
-            Tentar novamente
-          </Button>
+          <ErrorState
+            title="Não foi possível abrir seu espaço"
+            description={error}
+            onRetry={() => { void load(); }}
+          />
         </main>
       );
     return (
@@ -169,6 +171,7 @@ export function Workspace() {
     if (home || path === "/admin") content = <AdminHome />;
     else if (path === "/admin/operacao") content = <Operations />;
     else if (path === "/admin/financeiro") content = <Finance />;
+    else if (path === "/admin/feedback") content = <AdminFeedback />;
     else if (
       /^\/admin\/(users|subscriptions|plans|relationships|invitations|audit)$/.test(
         path,
@@ -190,7 +193,7 @@ export function Workspace() {
           <SessionItems />
         </>
       );
-    else if (path === "/app/vinculos") content = <Relationships />;
+    else if (path === "/app/vinculos") content = <Account user={user} onChanged={load} onLogout={logout} initialPanel="relationships" />;
     else if (path === "/app/ferramentas") content = <PatientTools />;
     else if (/^\/app\/ferramentas\/sessoes\/[a-f0-9-]{36}$/.test(path))
       content = <ToolSessionView id={path.split("/")[4]} />;
@@ -212,16 +215,16 @@ export function Workspace() {
               </Button>
             }
           />
-          <Card>
+          <section className="professional-patient-list-surface" aria-label="Lista de pacientes">
             <Patients />
-          </Card>
+          </section>
         </>
       );
     else if (/^\/app\/pacientes\/[a-f0-9-]{36}$/.test(path))
       content = <PatientDetail id={path.split("/")[3]} />;
     else if (path === "/app/convites") content = <Invitations />;
     else if (path === "/app/assinatura") content = <Billing userId={user.id} />;
-    else if (path === "/app/espaco") content = <ProfessionalSpaceSettings />;
+    else if (path === "/app/espaco") content = <ProfessionalSpaceSettings professionalName={user.displayName} />;
     else if (path === "/app/biblioteca") content = <Library />;
     else if (/^\/app\/ferramentas\/sessoes\/[a-f0-9-]{36}$/.test(path))
       content = <ToolSessionView id={path.split("/")[4]} readOnly />;

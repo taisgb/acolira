@@ -1,3 +1,4 @@
+import { enrich, quality } from './enrichment.js';
 import { AppError } from '../../shared/errors.js';
 import type { AnalyticsQuery } from './contracts.js';
 import type { AggregateGroup } from './repository.js';
@@ -39,20 +40,21 @@ export function taxonomySummary(groups:AggregateGroup[]){
  };
 }
 function window(from:number,to:number,history:number,now:number){return {from:new Date(from).toISOString(),to:new Date(to).toISOString(),timezone:'UTC' as const,days:(to-from)/DAY,effectiveFrom:history>=to?null:new Date(Math.max(from,history)).toISOString(),historyComplete:history<=from,periodComplete:to<=now};}
-export function calculate(patientId:string,relationshipId:string,historyFrom:string,groups:AggregateGroup[],range:ReturnType<typeof period>,advanced:boolean,now=Date.now()){
- const history=Date.parse(historyFrom),current=groups.filter(g=>Date.parse(g.day+'T00:00:00.000Z')>=range.from);
+export function calculate(patientId:string,relationshipId:string,historyFrom:string,groups:AggregateGroup[],range:ReturnType<typeof period>,advanced:boolean,now=Date.now(),premium=false){
+ const history=Date.parse(historyFrom),current=groups.filter(g=>Date.parse(g.day+'T00:00:00.000Z')>=range.from&&Date.parse(g.day+'T00:00:00.000Z')<range.to);
  const currentSummary=summarize(current),currentWindow=window(range.from,range.to,history,now);
  const basic={patientId,relationshipId,interpretation:'DESCRIPTIVE_ONLY' as const,window:currentWindow,summary:currentSummary,
   daily:Array.from({length:range.days},(_,i)=>{const start=range.from+i*DAY,end=start+DAY,date=new Date(start).toISOString().slice(0,10),m=moments(current.filter(g=>g.day===date));
    const coverage=end<=history?'OUTSIDE_SHARED_HISTORY' as const:start<history?'PARTIAL_HISTORY' as const:end>now?'IN_PROGRESS' as const:'AVAILABLE' as const;
    return {date,coverage,recordCount:m.count,meanIntensity:m.count?round(m.sum/m.count):null};})};
- if(!advanced)return basic;
- const previous=groups.filter(g=>Date.parse(g.day+'T00:00:00.000Z')<range.from),previousSummary=summarize(previous),previousWindow=window(range.previousFrom,range.from,history,now);
+ const base={...basic,quality:quality(basic.daily,currentSummary.recordCount)};
+ if(!advanced)return base;
+ const previous=groups.filter(g=>Date.parse(g.day+'T00:00:00.000Z')>=range.previousFrom&&Date.parse(g.day+'T00:00:00.000Z')<range.from),previousSummary=summarize(previous),previousWindow=window(range.previousFrom,range.from,history,now);
  const status=!currentWindow.historyComplete||!previousWindow.historyComplete?'PARTIAL_HISTORY' as const:!currentWindow.periodComplete?'INCOMPLETE_PERIOD' as const:currentSummary.recordCount<2||previousSummary.recordCount<2?'INSUFFICIENT_DATA' as const:'COMPARABLE' as const;
  const currentMoments=moments(current),previousMoments=moments(previous);
  const frequencies=new Set([...currentSummary.frequencies,...previousSummary.frequencies].map(f=>f.emotionId));
  const anxietyGroups=current.filter(g=>g.code==='ANXIETY'),anxiety=moments(anxietyGroups),sd=deviation(current);
- return {...basic,taxonomy:taxonomySummary(current),variability:{status:sd===null?'INSUFFICIENT_DATA' as const:'AVAILABLE' as const,method:'POPULATION_STANDARD_DEVIATION' as const,minimumRecords:2 as const,intensityStandardDeviation:sd},
+ return {...base,...enrich(groups,basic.daily,historyFrom,range.from,range.to,premium,status==='COMPARABLE',status==='COMPARABLE'?round(currentSummary.meanIntensity!-previousSummary.meanIntensity!):null),taxonomy:taxonomySummary(current),variability:{status:sd===null?'INSUFFICIENT_DATA' as const:'AVAILABLE' as const,method:'POPULATION_STANDARD_DEVIATION' as const,minimumRecords:2 as const,intensityStandardDeviation:sd},
   previous:{window:previousWindow,summary:{...previousSummary,intensityStandardDeviation:deviation(previous)}},
   comparison:{status,minimumRecordsPerPeriod:2 as const,recordCountDelta:status==='COMPARABLE'?currentSummary.recordCount-previousSummary.recordCount:null,
    meanIntensityDelta:status==='COMPARABLE'?round(currentMoments.sum/currentMoments.count-previousMoments.sum/previousMoments.count):null,

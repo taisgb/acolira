@@ -97,15 +97,15 @@ test("public registration remains accessible and login opens the patient workspa
   await mock(page, "PATIENT", false);
   await page.goto("/entrar");
   await expect(
-    page.getByRole("heading", { name: "Que bom ter você aqui." }),
+    page.getByRole("heading", { name: "Acesse sua conta" }),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/acolira-login-desktop.png",
     fullPage: true,
   });
-  await page.getByRole("link", { name: "Comece por aqui" }).click();
+  await page.getByRole("link", { name: "Criar conta" }).click();
   await expect(
-    page.getByRole("heading", { name: "Vamos começar?" }),
+    page.getByRole("heading", { name: "Crie seu acesso ao Acolira" }),
   ).toBeVisible();
   await page.getByLabel("Como podemos chamar você?").fill("Pessoa Teste");
   await page.getByLabel("E-mail", { exact: true }).fill("fixture@example.test");
@@ -120,11 +120,11 @@ test("public registration remains accessible and login opens the patient workspa
   );
   await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
   await expect(
-    page.getByRole("heading", { name: "Que bom ter você aqui." }),
+    page.getByRole("heading", { name: "Acesse sua conta" }),
   ).toBeVisible();
   await page.getByLabel("E-mail", { exact: true }).fill("fixture@example.test");
   await page.getByLabel("Senha", { exact: true }).fill("password-example");
-  await page.getByRole("button", { name: "Entrar no meu espaço" }).click();
+  await page.getByRole("button", { name: "Entrar" }).click();
   await expect(
     page.getByRole("heading", { name: "Olá, Marina." }),
   ).toBeVisible();
@@ -160,7 +160,7 @@ test("psychologist registration opens login only after acceptance", async ({
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page).toHaveURL(/\/entrar\?cadastro=recebido$/);
   await expect(
-    page.getByRole("button", { name: "Entrar no meu espaço" }),
+    page.getByRole("button", { name: "Entrar" }),
   ).toBeVisible();
   await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
 });
@@ -205,7 +205,7 @@ test("session text clearly states visibility and does not offer optional sharing
   await mock(page);
   await page.goto("/app/sessao");
   await expect(
-    page.getByRole("status").filter({ hasText: "profissional com vínculo ativo" }),
+    page.getByText(/Durante um vínculo ativo, esses conteúdos fazem parte do acompanhamento com o profissional vinculado/),
   ).toBeVisible();
   await expect(
     page.getByText("Compartilhar com a psicóloga", { exact: true }),
@@ -269,8 +269,9 @@ test("mobile navigation opens and the workspace has no horizontal overflow", asy
     path: "test-results/acolira-patient-mobile.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("link", { name: "Meu histórico", exact: true }).click();
+  const patientNav = page.getByRole("navigation", { name: "Navegação do paciente" });
+  await expect(patientNav).toBeVisible();
+  await patientNav.getByRole("link", { name: "Histórico", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Meu histórico" }),
   ).toBeVisible();
@@ -314,7 +315,7 @@ test("an uncertain checkout survives reload and recovers without another creatio
     }),
   );
   await page.goto("/app/assinatura");
-  await page.getByRole("button", { name: "Preparar contratação" }).click();
+  await page.getByRole("button", { name: "Escolher este plano" }).click();
   await expect(
     page.getByRole("button", { name: "Consultar checkout existente" }),
   ).toBeVisible();
@@ -326,4 +327,34 @@ test("an uncertain checkout survives reload and recovers without another creatio
     page.getByRole("link", { name: "Ir para pagamento" }),
   ).toBeVisible();
   expect(creates).toBe(1);
+});
+
+test("keyboard access reaches content and tool tabs follow the ARIA tab pattern", async ({ page }) => {
+  await mock(page);
+  await page.goto("/app");
+  await page.keyboard.press("Tab");
+  const skipLink = page.getByRole("link", { name: "Pular para o conteúdo principal" });
+  await expect(skipLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#conteudo")).toBeFocused();
+
+  await page.goto("/app/ferramentas");
+  const available = page.getByRole("tab", { name: "Disponíveis" });
+  const sessions = page.getByRole("tab", { name: "Minhas atividades" });
+  await available.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(sessions).toBeFocused();
+  await expect(sessions).toHaveAttribute("aria-selected", "true");
+});
+
+test("professional mobile drawer closes with Escape and returns focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mock(page, "PSYCHOLOGIST");
+  await page.goto("/app");
+  const menu = page.getByRole("button", { name: "Abrir menu" });
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Abrir menu" })).toHaveAttribute("aria-expanded", "false");
 });

@@ -5,7 +5,8 @@ import type {Identity} from '../../security/authentication.js';
 import type {CryptoService} from '../../infrastructure/crypto/service.js';
 import type {EmailDelivery} from '../../infrastructure/email/service.js';
 import {hashRefreshToken} from '../auth/tokens.js';
-const schema=z.strictObject({to:z.email(),kind:z.enum(['verify-email','invitation']),token:z.string().regex(/^[A-Za-z0-9_-]{43}$/),invitationType:z.enum(['PATIENT','BETA']).optional(),senderName:z.string().max(100).optional(),expiresAt:z.iso.datetime().optional()});
+const professionalSpaceSchema=z.strictObject({slug:z.string().regex(/^[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$/),spaceName:z.string().min(1).max(80),professionalName:z.string().min(1).max(100),registration:z.string().max(80).nullable(),accentTheme:z.enum(['SAGE','TEAL','BLUE','PLUM','TERRACOTTA','NEUTRAL']),logoAvailable:z.boolean()});
+const schema=z.strictObject({to:z.email(),kind:z.enum(['verify-email','invitation']),token:z.string().regex(/^[A-Za-z0-9_-]{43}$/),invitationType:z.enum(['PATIENT','BETA']).optional(),senderName:z.string().max(100).optional(),professionalSpace:professionalSpaceSchema.optional(),expiresAt:z.iso.datetime().optional()});
 type Message=z.infer<typeof schema>;
 const binding=(id:string,userId:string)=>({resource:'care-email' as const,patientId:userId,id});
 export class CareMailService {

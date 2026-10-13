@@ -37,6 +37,18 @@ it('creates patient, verifies exact destination, accepts and creates session ato
  expect((await post('/auth/register-invitation',{token:inv.token,displayName:'Replay',password})).statusCode).toBe(409);
  await assertDatabaseSecurity(db.runtime);
 });
+it('snapshots an active Professional Space into the patient invitation mail',async()=>{
+ const professional=await user('PSYCHOLOGIST');
+ const slug=`m${v7().replace(/-/g,'').slice(0,20)}`;
+ await db.admin.query("UPDATE app.subscriptions SET plan_id='01996c00-0000-7000-8000-000000000102',status='GUEST',amount=0,billing_cycle=NULL,current_period_start=NULL,current_period_end=NULL,updated_at=now() WHERE psychologist_id=$1",[professional.actor.userId]);
+ await db.admin.query("UPDATE app.psychologist_profiles SET space_enabled=true,space_name='Espaço Marina',professional_registration='03/9999',show_crp=true,accent_theme='SAGE' WHERE user_id=$1",[professional.actor.userId]);
+ await db.admin.query("INSERT INTO app.professional_slugs(psychologist_id,slug,status) VALUES($1,$2,'ACTIVE') ON CONFLICT(psychologist_id) DO UPDATE SET slug=EXCLUDED.slug,status='ACTIVE',updated_at=now()",[professional.actor.userId,slug]);
+ const email=`${v7()}@example.test`;
+ await care.invitations.create(professional.actor,email);
+ expect(await care.mail.deliverOne()).toBe('DELIVERED');
+ expect(messages.findLast(m=>m.to===email)?.professionalSpace).toEqual({slug,spaceName:'Espaço Marina',professionalName:'Marina Souza',registration:'03/9999',accentTheme:'SAGE',logoAvailable:false});
+});
+
 it('existing account accepts after login, mismatched email and role are denied',async()=>{
  const patient=await user('PATIENT'),inv=await invitation('PATIENT',patient.email),other=await user('PATIENT'),psych=await user('PSYCHOLOGIST');
  expect((await post('/invitations/redeem',{token:inv.token},other.pair.accessToken)).json().code).toBe('INVITATION_EMAIL_MISMATCH');

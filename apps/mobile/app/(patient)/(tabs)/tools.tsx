@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { idempotencyKey } from "@/lib/id";
+import { formatAnswer, fieldLabel } from "@/lib/tool-runtime";
 import type { ToolArtifact, ToolAssignment, ToolCatalogItem, ToolSession, ToolSessionSummary } from "@/lib/types";
 import { Empty, ErrorText, Loading, Screen, SectionHeader, Subtitle, TextButton, Title } from "@/components/ui";
 import { PatientSpaceBar } from "@/components/professional-space-brand";
@@ -162,7 +163,7 @@ export default function ToolsScreen() {
               <View style={styles.toolList}>
                 {activeAssignments.map((assignment) => {
                   const tool = toolByVersion.get(assignment.toolVersionId);
-                  const title = tool?.definition.name ?? "Atividade indicada";
+                  const title = assignment.toolName || tool?.definition.name || "Atividade indicada";
                   return (
                     <ToolRow
                       accentColor={palette.strong}
@@ -192,7 +193,7 @@ export default function ToolsScreen() {
             <View style={styles.toolList}>
               {sessions.map((session) => {
                 const tool = toolByVersion.get(session.toolVersionId);
-                const title = tool?.definition.name ?? "Atividade";
+                const title = session.toolName || tool?.definition.name || "Atividade";
                 return (
                   <Pressable
                     accessibilityRole="button"
@@ -228,7 +229,7 @@ export default function ToolsScreen() {
                 </View>
               </View>
               {artifact.session.artifactContent ? (
-                <Text numberOfLines={4} style={styles.artifactContent}>{Object.values(artifact.session.artifactContent).map((value) => Array.isArray(value) ? value.join(" · ") : typeof value === "object" ? "" : String(value ?? "")).filter(Boolean).join("\n")}</Text>
+                <View style={{gap:spacing.sm}}>{Object.entries(artifact.session.artifactContent).map(([key,value]) => <View key={key}><Text style={styles.toolMeta}>{fieldLabel(key)}</Text><Text style={styles.artifactContent}>{formatAnswer(artifact.session.definition.steps.find(s => s.key === key)?.config.answer || null, value, { ...artifact.session.configuration, ...artifact.session.artifactContent })}</Text></View>)}</View>
               ) : null}
               {artifact.status === "ACTIVE" ? (
                 <View style={styles.inlineActions}>

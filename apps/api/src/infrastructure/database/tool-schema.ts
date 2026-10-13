@@ -95,6 +95,7 @@ export const toolSessions=app.table('tool_sessions',{
  sourceEmotionalRecordId:uuid('source_emotional_record_id'),
  artifactVersionId:uuid('artifact_version_id'),
  configSnapshotEncrypted:jsonb('config_snapshot_encrypted').notNull(),
+ draftEncrypted:jsonb('draft_encrypted'),
  status:text('status').notNull(),
  phase:text('phase').notNull(),
  revision:integer('revision').notNull(),

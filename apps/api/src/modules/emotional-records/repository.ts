@@ -6,8 +6,8 @@ import { withIdentity } from '../../infrastructure/database/transaction.js';
 import type { Envelope } from '../../infrastructure/crypto/service.js';
 import type { Page,RecordCreate,RecordUpdate } from '../care/contracts.js';
 import { AppError } from '../../shared/errors.js';
-export type RecordRow={client_generated_id:string|null;version:number;deleted_at:Date|null;id:string;patient_id:string;emotion_id:string;emotion_variant_id:string|null;intensity:number;occurred_at:Date;context_encrypted:Envelope|null;created_at:Date;updated_at:Date};
-const columns='client_generated_id,version,deleted_at,id,patient_id,emotion_id,emotion_variant_id,intensity,occurred_at,context_encrypted,created_at,updated_at';
+export type RecordRow={client_generated_id:string|null;version:number;deleted_at:Date|null;id:string;patient_id:string;emotion_id:string;emotion_variant_id:string|null;intensity:number;occurred_at:Date;context_encrypted:Envelope|null;context_tags:string[];context_analysis_allowed:boolean;created_at:Date;updated_at:Date};
+const columns='client_generated_id,version,deleted_at,id,patient_id,emotion_id,emotion_variant_id,intensity,occurred_at,context_encrypted,context_tags,context_analysis_allowed,created_at,updated_at';
 function catalogError(error:unknown):never {
   const detail=error as {code?:string;constraint?:string};
   if(detail.code==='23514' && detail.constraint==='record_emotion_available')throw new AppError('EMOTION_NOT_AVAILABLE',400);
@@ -17,10 +17,10 @@ function catalogError(error:unknown):never {
 export class RecordRepository {
   constructor(private readonly pool:pg.Pool) {}
   async create(identity:Identity,id:string,input:RecordCreate,encrypted:Envelope|null,crypto:CryptoService) {
-    const payload={clientGeneratedId:input.clientGeneratedId??null,emotionId:input.emotionId.toLowerCase(),emotionVariantId:input.emotionVariantId?.toLowerCase()??null,intensity:input.intensity,occurredAt:new Date(input.occurredAt).toISOString(),context:input.context??null};
+    const payload={clientGeneratedId:input.clientGeneratedId??null,emotionId:input.emotionId.toLowerCase(),emotionVariantId:input.emotionVariantId?.toLowerCase()??null,intensity:input.intensity,occurredAt:new Date(input.occurredAt).toISOString(),context:input.context??null,contextTags:input.contextTags??[],contextAnalysisAllowed:input.contextAnalysisAllowed??false};
     return synced(this.pool,crypto,identity,{resource:'EMOTIONAL_RECORD',action:'CREATE',operationId:input.operationId,clientGeneratedId:input.clientGeneratedId,payload},async c=>{
       if(!(await c.query('SELECT id FROM app.emotions WHERE id=$1 AND is_active',[input.emotionId])).rowCount)throw new AppError('EMOTION_NOT_AVAILABLE',400);
-      const row=(await c.query<RecordRow>(`INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at,context_encrypted,emotion_variant_id,client_generated_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${columns}`,[id,identity.userId,input.emotionId,input.intensity,input.occurredAt,encrypted,input.emotionVariantId??null,input.clientGeneratedId??null])).rows[0]!;
+      const row=(await c.query<RecordRow>(`INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at,context_encrypted,emotion_variant_id,client_generated_id,context_tags,context_analysis_allowed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING ${columns}`,[id,identity.userId,input.emotionId,input.intensity,input.occurredAt,encrypted,input.emotionVariantId??null,input.clientGeneratedId??null,input.contextTags??[],input.contextAnalysisAllowed??false])).rows[0]!;
       return {id:row.id,value:row};
     },(c,id)=>this.current(c,identity,id)).catch(catalogError);
   }
@@ -47,8 +47,8 @@ export class RecordRepository {
       const current=await this.current(c,identity,id);checkVersion(current,input);
       const row=(await c.query<RecordRow>(`UPDATE app.emotional_records SET emotion_id=COALESCE($3,emotion_id),
         emotion_variant_id=CASE WHEN $7 THEN $8::uuid WHEN $3::uuid IS NOT NULL AND $3<>emotion_id THEN NULL ELSE emotion_variant_id END,
-        intensity=COALESCE($4,intensity),context_encrypted=CASE WHEN $5 THEN $6::jsonb ELSE context_encrypted END
-        WHERE id=$1 AND patient_id=$2 AND version=$9 AND deleted_at IS NULL RETURNING ${columns}`,[id,identity.userId,input.emotionId??null,input.intensity??null,input.context!==undefined,encrypted,input.emotionVariantId!==undefined,input.emotionVariantId??null,current.version])).rows[0]!;
+        intensity=COALESCE($4,intensity),context_encrypted=CASE WHEN $5 THEN $6::jsonb ELSE context_encrypted END,context_tags=COALESCE($10::text[],context_tags),context_analysis_allowed=COALESCE($11::boolean,context_analysis_allowed)
+        WHERE id=$1 AND patient_id=$2 AND version=$9 AND deleted_at IS NULL RETURNING ${columns}`,[id,identity.userId,input.emotionId??null,input.intensity??null,input.context!==undefined,encrypted,input.emotionVariantId!==undefined,input.emotionVariantId??null,current.version,input.contextTags??null,input.contextAnalysisAllowed??null])).rows[0]!;
       return {id,value:row};
     },(c,id)=>this.current(c,identity,id)).catch(catalogError);
   }

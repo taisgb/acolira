@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, type FormEvent } from "react";
-import { BookOpen, Clock, Play, RotateCcw, Save, Archive, MessageSquareText } from "lucide-react";
-import { visibleToolSteps, toolMutationAnswers, remainingDraft } from "@/lib/tool-state";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowRight, BookOpen, Clock, Play, RotateCcw, Save, Archive, MessageSquareText, ClipboardCheck, Layers3 } from "lucide-react";
+import { remainingDraft } from "@/lib/tool-state";
+import { initialValues, visibleSteps as runtimeSteps, mutation, stepValid, reconcile, fieldLabel, referenceOptions, toggleSelection, markerLabel, configuredTitle, patientDescription, timerSettings, formatAnswer, canReview, validValue } from "@/lib/tool-runtime";
+import { ToolTimer, BodyMap, ToolPreview } from "./tool-components";
 import { api } from "@/lib/api";
 import { dateTime } from "@/lib/utils";
 import type {
@@ -17,38 +19,17 @@ import type {
   ToolSessionSummary,
 } from "@/lib/types";
 import { Button } from "./ui/button";
-import { Card, Empty, ErrorText, Header, Message, Resource, Status, useResource } from "./common";
+import { Card, Empty, ErrorText, Header, Message, Resource, Status, useConfirmDialog, useResource } from "./common";
 
-const fieldLabels: Record<string, string> = {
-  focus: "Foco da atividade",
-  allowScheduling: "Permitir planejamento com data",
-  reviewBy: "Data sugerida para revisão",
-  showMatrix: "Exibir matriz de alternativas",
-  timerSeconds: "Tempo sugerido",
-  domains: "Áreas da vida",
-  priorGuidanceConfirmed: "Orientação prévia confirmada",
-  reviewEnabled: "Ativar etapa de revisão",
-  title: "Título opcional",
-  negotiationEnabled: "Incluir espaço para negociação",
-  views: "Visualizações do mapa corporal",
-  rounds: "Número de rodadas",
-  partA: "Nome da primeira parte",
-  partB: "Nome da segunda parte",
-  modes: "Modos, partes ou estados",
-  modeTerm: "Termo usado na atividade",
-  needs: "Necessidades que poderão aparecer",
-  creationMode: "Modo de criação",
-  initialTexts: "Textos iniciais",
-  label: "Nome",
-};
-const fieldLabel = (key: string) => fieldLabels[key] || key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+// Memory only: preserves pending edits across SPA back/forward navigation.
+const pendingSessionDrafts = new Map<string, Record<string, unknown>>();
 const localDateTime = (value: string | null) => value ? new Date(new Date(value).getTime() - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
 
 function labelForStatus(status: string) {
   return status === "IN_PROGRESS" ? "Em andamento" : status === "COMPLETED" ? "Concluída" : status === "ABANDONED" ? "Encerrada" : status;
 }
 
-function FieldEditor({
+export function FieldEditor({
   field,
   value,
   onChange,
@@ -98,18 +79,14 @@ function FieldEditor({
   }
   if (field.kind === "reference") {
     const source = context[field.key];
-    const options = Array.isArray(source)
-      ? source.map((item) => typeof item === "string" ? { id: item, label: item } : item && typeof item === "object" ? { id: String((item as Record<string, unknown>).id || ""), label: String((item as Record<string, unknown>).label || (item as Record<string, unknown>).title || (item as Record<string, unknown>).id || "") } : { id: "", label: "" }).filter((item) => item.id)
-      : [];
+    const options = referenceOptions(source);
     return <select disabled={disabled} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || undefined)}><option value="">Selecione</option>{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>;
   }
   if (field.kind === "list" && field.item.kind === "reference") {
     const source = context[field.item.key];
-    const options = Array.isArray(source)
-      ? source.map((item) => typeof item === "string" ? { id: item, label: item } : item && typeof item === "object" ? { id: String((item as Record<string, unknown>).id || ""), label: String((item as Record<string, unknown>).label || (item as Record<string, unknown>).title || (item as Record<string, unknown>).id || "") } : { id: "", label: "" }).filter((item) => item.id)
-      : [];
+    const options = referenceOptions(source);
     const current = Array.isArray(value) ? value : [];
-    return <div className="stack compact-stack">{options.map((o) => <label className="checkbox-label" key={o.id}><input disabled={disabled} type="checkbox" checked={current.includes(o.id)} onChange={(e) => onChange(e.target.checked ? [...current, o.id].slice(0, field.max) : current.filter((x) => x !== o.id))} />{o.label}</label>)}</div>;
+    return <div className="stack compact-stack">{options.map((o) => <label className="checkbox-label" key={o.id}><input disabled={disabled} type="checkbox" checked={current.includes(o.id)} onChange={() => onChange(toggleSelection(current.map(String), o.id, field))} />{o.label}</label>)}</div>;
   }
   if (field.kind === "list" && field.item.kind === "choice") {
     const current = Array.isArray(value) ? value : [];
@@ -159,14 +136,14 @@ function FieldEditor({
       <div className="stack nested-field">
         {field.fields.filter((f) => f.key !== "id").map((f) => (
           <label key={f.key}>
-            {fieldLabel(f.key)} {f.required && <span aria-hidden="true">*</span>}
+            {(f.key === "partA" || f.key === "partB") ? String(context[f.key] || fieldLabel(f.key)) : fieldLabel(f.key)} {f.required && <span aria-hidden="true">*</span>}
             <FieldEditor
               field={f.field}
               value={current[f.key]}
-              emotions={emotions}
+              emotions={f.key === "secondary" ? emotions?.filter(e => e.id !== current.primary) : emotions}
               context={context}
               disabled={disabled}
-              onChange={(next) => onChange({ ...current, [f.key]: next })}
+              onChange={(next) => { const result = { ...current, [f.key]: next }; if (f.key === "primary" && Array.isArray(result.secondary)) result.secondary = result.secondary.filter(v => v !== next); if (next === undefined || (!f.required && next === "")) delete result[f.key]; onChange(result); }}
             />
           </label>
         ))}
@@ -215,71 +192,147 @@ export function PatientTools() {
   }
 
   return (
-    <>
-      <Header eyebrow="FERRAMENTAS" title="Práticas e atividades" description="Use práticas autoguiadas ou retome atividades indicadas pelo profissional." />
-      <div className="tabs">
-        <Button variant={tab === "tools" ? "default" : "ghost"} onClick={() => setTab("tools")}>Disponíveis</Button>
-        <Button variant={tab === "sessions" ? "default" : "ghost"} onClick={() => setTab("sessions")}>Minhas atividades</Button>
-        <Button variant={tab === "artifacts" ? "default" : "ghost"} onClick={() => setTab("artifacts")}>Meus cartões</Button>
+    <div className="patient-tools-page">
+      <Header
+        eyebrow="FERRAMENTAS"
+        title="Práticas e atividades"
+        description="Escolha uma prática para este momento ou retome algo que já começou."
+      />
+
+      <div
+        className="tabs patient-tool-tabs"
+        role="tablist"
+        tabIndex={-1}
+        aria-label="Seções das ferramentas"
+        onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
+          const currentIndex = tabs.findIndex((item) => item === document.activeElement);
+          if (currentIndex < 0 || !tabs.length) return;
+          event.preventDefault();
+          const nextIndex = event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? tabs.length - 1
+              : event.key === "ArrowRight"
+                ? (currentIndex + 1) % tabs.length
+                : (currentIndex - 1 + tabs.length) % tabs.length;
+          tabs[nextIndex]?.focus();
+          tabs[nextIndex]?.click();
+        }}
+      >
+        <Button id="patient-tools-tab-tools" role="tab" aria-controls="patient-tools-panel-tools" aria-selected={tab === "tools"} tabIndex={tab === "tools" ? 0 : -1} variant="ghost" className={tab === "tools" ? "tab-active" : ""} onClick={() => setTab("tools")}>Disponíveis</Button>
+        <Button id="patient-tools-tab-sessions" role="tab" aria-controls="patient-tools-panel-sessions" aria-selected={tab === "sessions"} tabIndex={tab === "sessions" ? 0 : -1} variant="ghost" className={tab === "sessions" ? "tab-active" : ""} onClick={() => setTab("sessions")}>Minhas atividades</Button>
+        <Button id="patient-tools-tab-artifacts" role="tab" aria-controls="patient-tools-panel-artifacts" aria-selected={tab === "artifacts"} tabIndex={tab === "artifacts" ? 0 : -1} variant="ghost" className={tab === "artifacts" ? "tab-active" : ""} onClick={() => setTab("artifacts")}>Cartões</Button>
       </div>
+
       {error && <Message error>{error}</Message>}
+
       {tab === "tools" && (
-        <div className="stack">
-          <Card>
-            <h2>Práticas autoguiadas</h2>
-            <p className="hint">Exercícios breves de autorregulação que você pode iniciar quando quiser.</p>
-            <Resource {...self}>
-              {self.data?.length === 0 && <Empty title="Nenhuma prática disponível">As práticas disponíveis para sua conta aparecerão aqui.</Empty>}
-              <div className="grid-equal" style={{ marginTop: 18 }}>
-                {self.data?.map((tool) => (
-                  <article className="entry" key={tool.id}>
-                    <BookOpen size={20} />
-                    <h3>{tool.definition.name}</h3>
-                    <p>{tool.definition.description}</p>
-                    <small><Clock size={13} className="inline" /> {tool.definition.estimatedDuration}</small>
-                    <Button disabled={busy === tool.toolVersionId} onClick={() => start(tool.toolVersionId)} style={{ marginTop: 12 }}>
-                      <Play /> Iniciar
-                    </Button>
-                  </article>
-                ))}
+        <div className="patient-tools-sections" id="patient-tools-panel-tools" role="tabpanel" aria-labelledby="patient-tools-tab-tools">
+          <section className="patient-tool-section" aria-labelledby="assigned-tools-title">
+            <div className="patient-tool-section-heading">
+              <div>
+                <div className="eyebrow">INDICADAS PARA VOCÊ</div>
+                <h2 id="assigned-tools-title">Atividades indicadas</h2>
               </div>
-            </Resource>
-          </Card>
-          <Card>
-            <h2>Atividades indicadas</h2>
-            <p className="hint">Atividades terapêuticas aparecem aqui quando são indicadas pelo profissional com vínculo ativo.</p>
-            <Resource {...assignments}>
+              <p>Quando o profissional indicar uma atividade, ela ficará organizada aqui.</p>
+            </div>
+            <Resource {...assignments} loadingVariant="list">
               {!assignments.data?.length ? (
                 <Empty title="Nenhuma atividade indicada">Quando houver uma indicação, ela aparecerá aqui.</Empty>
               ) : (
-                assignments.data.map((a) => (
-                  <article className="entry" key={a.id}>
-                    <div className="row spread"><strong>Atividade indicada</strong><Status value={a.status} /></div>
-                    {a.customInstruction && <p>{a.customInstruction}</p>}
-                    <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</small>
-                    {a.status === "ACTIVE" && <Button disabled={busy === a.toolVersionId} onClick={() => start(a.toolVersionId, a.id)} style={{ marginTop: 12 }}><Play /> Iniciar atividade</Button>}
-                  </article>
-                ))
+                <div className="assigned-tools-list">
+                  {assignments.data.map((a) => (
+                    <article className="assigned-tool-item" key={a.id}>
+                      <div className="assigned-tool-main">
+                        <span className="tool-catalog-icon assigned-tool-icon" aria-hidden="true"><ClipboardCheck size={18} /></span>
+                        <div className="assigned-tool-copy">
+                          <div className="assigned-tool-heading"><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
+                          {a.customInstruction && <p className="assigned-tool-guidance">{a.customInstruction}</p>}
+                          <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</small>
+                        </div>
+                      </div>
+                      {a.status === "ACTIVE" && (
+                        <Button disabled={busy === a.toolVersionId} onClick={() => start(a.toolVersionId, a.id)} className="tool-start-action">
+                          <Play /> Iniciar atividade
+                        </Button>
+                      )}
+                    </article>
+                  ))}
+                </div>
               )}
             </Resource>
-          </Card>
+          </section>
+
+
+          <section className="patient-tool-section" aria-labelledby="self-guided-tools-title">
+            <div className="patient-tool-section-heading">
+              <div>
+                <div className="eyebrow">PARA USAR QUANDO QUISER</div>
+                <h2 id="self-guided-tools-title">Práticas autoguiadas</h2>
+              </div>
+              <p>Exercícios breves de autorregulação que você pode iniciar por conta própria.</p>
+            </div>
+            <Resource {...self} loadingVariant="list">
+              {self.data?.length === 0 ? (
+                <Empty title="Nenhuma prática disponível">As práticas disponíveis para sua conta aparecerão aqui.</Empty>
+              ) : (
+                <div className="tool-catalog-grid">
+                  {self.data?.map((tool) => (
+                    <article className="tool-catalog-item" key={tool.id}>
+                      <span className="tool-catalog-icon" aria-hidden="true"><BookOpen size={20} /></span>
+                      <div className="tool-catalog-copy">
+                        <h3>{tool.definition.name}</h3>
+                        <p>{tool.definition.description}</p>
+                      </div>
+                      <small><Clock size={13} className="inline" /> {tool.definition.estimatedDuration}</small>
+                      <Button disabled={busy === tool.toolVersionId} onClick={() => start(tool.toolVersionId)}>
+                        <Play /> Iniciar
+                      </Button>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </Resource>
+          </section>
+
         </div>
       )}
+
       {tab === "sessions" && (
-        <Card>
-          <Resource {...sessions}>
-            {!sessions.data?.length ? <Empty title="Nenhuma atividade iniciada">Suas atividades em andamento e concluídas aparecerão aqui.</Empty> : sessions.data.map((s) => (
-              <Link className="patient-row" href={`/app/ferramentas/sessoes/${s.id}`} key={s.id}>
-                <span className="avatar"><RotateCcw size={17} /></span>
-                <div><strong>{labelForStatus(s.status)}</strong><small>Iniciada em {dateTime(s.startedAt)}</small></div>
-                <span>→</span>
-              </Link>
-            ))}
+        <section className="patient-tool-section" id="patient-tools-panel-sessions" role="tabpanel" aria-labelledby="patient-tools-tab-sessions">
+          <div className="patient-tool-section-heading">
+            <div>
+              <div className="eyebrow">SEU PROGRESSO</div>
+              <h2 id="patient-tool-sessions-title">Minhas atividades</h2>
+            </div>
+            <p>Retome atividades em andamento ou consulte as que já foram concluídas.</p>
+          </div>
+          <Resource {...sessions} loadingVariant="list">
+            {!sessions.data?.length ? (
+              <Empty title="Nenhuma atividade iniciada">Suas atividades em andamento e concluídas aparecerão aqui.</Empty>
+            ) : (
+              <div className="patient-tool-session-list">
+                {sessions.data.map((session) => (
+                  <Link className="patient-tool-session-row" href={`/app/ferramentas/sessoes/${session.id}`} key={session.id}>
+                    <span className="tool-catalog-icon" aria-hidden="true"><RotateCcw size={17} /></span>
+                    <div><strong>{session.toolName || "Atividade"} · {labelForStatus(session.status)}</strong><small>Iniciada em {dateTime(session.startedAt)}</small></div>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            )}
           </Resource>
-        </Card>
+        </section>
       )}
-      {tab === "artifacts" && <ArtifactsList resource={artifacts} canArchive />}
-    </>
+
+      {tab === "artifacts" && (
+        <div id="patient-tools-panel-artifacts" role="tabpanel" aria-labelledby="patient-tools-tab-artifacts">
+          <ArtifactsList resource={artifacts} canArchive />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -289,31 +342,61 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
   const [stepIndex, setStepIndex] = useState(0);
   const [finalizing, setFinalizing] = useState(false);
   const actionRef = useRef(false);
-  const draftRef = useRef<Record<string, unknown>>({});
-  const [draft, updateDraft] = useState<Record<string, unknown>>({});
+  const draftRef = useRef<Record<string, unknown>>(readOnly ? {} : pendingSessionDrafts.get(id) || {});
+  const [draft, updateDraft] = useState<Record<string, unknown>>(draftRef.current);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const confirmation = useConfirmDialog();
+  const router = useRouter();
 
   const values = useMemo(() => {
-    const base: Record<string, unknown> = {};
-    session.data?.answers.forEach((a) => { base[a.key] = a.value; });
-    return { ...base, ...draft };
+    const base = session.data ? initialValues(session.data) : {};
+    return session.data ? reconcile(session.data.definition, { ...base, ...draft }, session.data.configuration, session.data.phase, session.data.sourceEmotionalRecordId, session.data.sourceContext?.status === "AVAILABLE") : {};
   }, [session.data, draft]);
 
   function setDraft(update: (old: Record<string, unknown>) => Record<string, unknown>) {
     draftRef.current = update(draftRef.current);
+    if (!readOnly) { if (Object.keys(draftRef.current).length) pendingSessionDrafts.set(id, draftRef.current); else pendingSessionDrafts.delete(id); }
     updateDraft(draftRef.current);
   }
-  const visibleSteps = session.data ? visibleToolSteps(session.data, values) : [];
+  const visibleSteps = session.data && readOnly && session.data.sourceContext?.status === "UNAVAILABLE" ? session.data.definition.steps.filter(s => session.data!.answers.some(a => a.key === s.key)) : session.data ? runtimeSteps(session.data.definition, values, session.data.configuration, session.data.phase, session.data.sourceEmotionalRecordId, session.data.sourceContext?.status === "AVAILABLE") : [];
   const currentIndex = Math.min(stepIndex, Math.max(0, visibleSteps.length - 1));
+  function validatePending(steps = visibleSteps) {
+    if (!session.data) return false;
+    const pending = steps.find(s => s.config.answer && (s.required || values[s.key] !== undefined) && !stepValid(s, values[s.key], values, session.data!.configuration, session.data!.artifactContent || {}, new Set(emotions.data?.map(e => e.id))));
+    if (!pending) return true;
+    const index = visibleSteps.findIndex(s => s.key === pending.key);
+    if (index >= 0) setStepIndex(index);
+    setError(`Revise a resposta de “${configuredTitle(session.data.definition, pending, session.data.configuration)}”. Você pode salvar como rascunho e continuar depois.`);
+    return false;
+  }
+  async function leave() {
+    if (actionRef.current) return;
+    if (!readOnly && session.data?.status === "IN_PROGRESS") {
+      actionRef.current = true; setBusy(true);
+      try { if (!await persist()) return; } catch (e) { setError(ErrorText(e)); return; }
+      finally { actionRef.current = false; setBusy(false); }
+    }
+    router.push(readOnly ? "/app/pacientes" : "/app/ferramentas");
+  }
+  useEffect(() => {
+    if (!Object.keys(draft).length || readOnly) return;
+    const unload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    const navigate = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement).closest?.("a[href]");
+      if (link && !window.confirm("Há alterações pendentes. Sair sem salvar este rascunho?")) { e.preventDefault(); e.stopPropagation(); }
+    };
+    window.addEventListener("beforeunload", unload); document.addEventListener("click", navigate, true);
+    return () => { window.removeEventListener("beforeunload", unload); document.removeEventListener("click", navigate, true); };
+  }, [draft, readOnly]);
   async function persist(phase?: string) {
     if (!session.data) return null;
     const snapshot = draftRef.current;
     const saved = await api<ToolSession>(`/tool-sessions/${id}`, "PATCH", {
       revision: session.data.revision,
-      answers: toolMutationAnswers(session.data, values, phase),
+      ...mutation(session.data.definition, values, session.data.configuration, phase || session.data.phase, session.data.answers, session.data.sourceEmotionalRecordId, session.data.sourceContext?.status === "AVAILABLE", session.data.artifactContent || {}),
       ...(phase ? { phase } : {}),
     }, { "idempotency-key": crypto.randomUUID() });
     session.replace(saved);
@@ -322,6 +405,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
   }
   async function save(complete = false) {
     if (!session.data || actionRef.current) return;
+    if (complete && !validatePending()) return;
     actionRef.current = true;
     setBusy(true); setError(""); setMessage("");
     try {
@@ -340,7 +424,13 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
     finally { actionRef.current = false; setBusy(false); setFinalizing(false); }
   }
   async function abandon() {
-    if (!session.data || actionRef.current || !window.confirm("Encerrar esta atividade sem concluí-la?")) return;
+    if (!session.data || actionRef.current) return;
+    if (!(await confirmation.confirm({
+      title: "Encerrar atividade?",
+      description: "A atividade será encerrada sem conclusão. O progresso já salvo será preservado.",
+      confirmLabel: "Encerrar sem concluir",
+      destructive: true,
+    }))) return;
     actionRef.current = true; setBusy(true); setError("");
     try {
       const saved = await persist();
@@ -353,7 +443,9 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
   }
   async function changePhase(phase: string) {
     if (!session.data || phase === session.data.phase || actionRef.current) return;
-    actionRef.current = true; setBusy(true); setError(""); setMessage("");
+    if (phase === "REVIEW" && !validatePending()) return;
+    if (phase === "PLAN" && !(await confirmation.confirm({ title: "Ajustar plano?", description: "O plano ficará editável. As respostas da revisão atual serão limpas ao salvar o ajuste.", confirmLabel: "Ajustar plano" }))) return;
+    actionRef.current = true; setFinalizing(true); setBusy(true); setError(""); setMessage("");
     try { await persist(phase); setStepIndex(0); setMessage("Etapa atualizada. Alterações posteriores ao envio permanecem pendentes."); }
     catch (e) { setError(ErrorText(e)); }
     finally { actionRef.current = false; setBusy(false); setFinalizing(false); }
@@ -372,58 +464,78 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
 
   return (
     <>
-      <Link href={readOnly ? "/app/pacientes" : "/app/ferramentas"} className="text-link">← Voltar</Link>
+      <Button variant="ghost" disabled={busy} onClick={leave}><ArrowRight className="back-icon" size={14} /> Voltar</Button>
       <Resource {...session}>
         {session.data && (
           <>
-            <Header eyebrow={session.data.definition.code} title={session.data.definition.name} description={`${session.data.definition.estimatedDuration} · versão ${session.data.definition.version}`} />
+            <Header
+              eyebrow={readOnly ? "ATIVIDADE DO PACIENTE" : "ATIVIDADE"}
+              title={session.data.definition.name}
+              description={readOnly ? `${session.data.definition.estimatedDuration} · visualização do acompanhamento` : session.data.definition.estimatedDuration}
+            />
             {session.data.definition.rules.phases.filter((phase) => !["CREATE", "USE"].includes(phase)).length > 1 && (
               <div className="tabs">
                 {session.data.definition.rules.phases.filter((phase) => !["CREATE", "USE"].includes(phase)).map((phase) => (
-                  <Button key={phase} variant={session.data?.phase === phase ? "default" : "ghost"} disabled={readOnly || busy} onClick={() => changePhase(phase)}>{phase === "MAIN" ? "Atividade" : phase === "PLAN" ? "Plano" : phase === "REVIEW" ? "Revisão" : phase}</Button>
+                  <Button key={phase} variant={session.data?.phase === phase ? "default" : "ghost"} disabled={readOnly || busy || session.data?.status !== "IN_PROGRESS" || (phase === "REVIEW" && !canReview(session.data.definition, values, session.data.configuration))} onClick={() => changePhase(phase)}>{phase === "MAIN" ? "Atividade" : phase === "PLAN" ? (session.data?.phase === "REVIEW" ? "Ajustar plano" : "Plano") : phase === "REVIEW" ? "Registrar tentativa" : phase}</Button>
                 ))}
               </div>
             )}
+            {session.data.definition.version === "1.0" && <Message>Esta sessão usa a versão anterior da ferramenta. As respostas e escalas originais foram preservadas.</Message>}
+            {session.data.phase === "REVIEW" && <Card><h2>Plano salvo</h2><dl className="artifact-fields">{session.data.definition.steps.filter(s => (s.config.phase === "PLAN" || (session.data!.definition.version === "1.0" && s.order < (session.data!.definition.code === "DBT-002" ? 10 : 9))) && values[s.key] !== undefined).map(s => <div key={s.id}><dt>{s.title}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{formatAnswer(s.config.answer, values[s.key], { ...session.data!.configuration, ...values }, emotions.data || [])}</dd></div>)}</dl></Card>}
+            {session.data.sourceContext?.status === "UNAVAILABLE" && <Message>O registro de origem está indisponível. Na versão 1.1, preencha o contexto e a intensidade inicial desta prática separadamente.</Message>}
+            {session.data.definition.code === "GES-003" && <Message>Você pode interromper a reflexão sem produzir uma síntese. Observe o ambiente e retome o apoio combinado no acompanhamento.</Message>}
             {session.data.customInstruction && <Message><strong>Orientação do profissional:</strong> {session.data.customInstruction}</Message>}
             {session.data.sourceContext?.status === "AVAILABLE" && (
-              <Card>
-                <h3>Contexto do registro emocional</h3>
-                <p>Intensidade registrada: {session.data.sourceContext.intensity}/5</p>
-                {session.data.sourceContext.context && <p className="hint">{session.data.sourceContext.context}</p>}
-              </Card>
+              <section className="tool-source-context" aria-label="Contexto do registro emocional">
+                <div>
+                  <div className="eyebrow">CONTEXTO DO REGISTRO</div>
+                  <h3>Registro emocional relacionado</h3>
+                </div>
+                <div className="tool-source-context-value">
+                  <span>Intensidade</span>
+                  <strong>{session.data.sourceContext.intensity}/5</strong>
+                </div>
+                {session.data.sourceContext.context && <p>{session.data.sourceContext.context}</p>}
+              </section>
             )}
             {message && <Message>{message}</Message>}
             {error && <Message error>{error}</Message>}
-            <p role="status">Etapa {currentIndex + 1} de {visibleSteps.length} · {Object.keys(draft).length ? "Alterações pendentes" : "Progresso confirmado"}</p>
-            <progress aria-label="Progresso da atividade" value={currentIndex + 1} max={Math.max(1, visibleSteps.length)} />
-            <div className="stack" style={{ marginTop: 18 }}>
+            <div className="tool-progress-block" role="status" aria-live="polite">
+              <div className="tool-progress-copy">
+                <span>Etapa {currentIndex + 1} de {Math.max(1, visibleSteps.length)}</span>
+                <small>{Object.keys(draft).length ? "Alterações ainda não salvas" : "Progresso salvo"}</small>
+              </div>
+              <progress className="tool-session-progress" aria-label="Progresso da atividade" value={currentIndex + 1} max={Math.max(1, visibleSteps.length)} />
+            </div>
+            <div className="stack tool-session-step">
               {visibleSteps.slice(currentIndex, currentIndex + 1)
                 .map((step) => (
-                  <Card key={step.id}>
-                    <div className="eyebrow">ETAPA {step.order + 1}</div>
-                    <h2>{step.title}</h2>
-                    {step.description && <p className="hint" style={{ marginTop: 8 }}>{step.description}</p>}
+                  <Card key={step.id} className="tool-focus-card tool-session-focus-card">
+                    <div className="eyebrow">ETAPA {currentIndex + 1}</div>
+                    <h2>{configuredTitle(session.data!.definition, step, session.data!.configuration)}</h2>
+                    {patientDescription(step) && <p className="hint tool-step-description">{patientDescription(step)}</p>}
                     {step.type === "source_context" && <p className="hint">As informações acima vêm do registro emocional autorizado e são somente leitura.</p>}
-                    {step.config.timerSeconds?.length ? <p className="hint">Tempo sugerido: {step.config.timerSeconds.join(" / ")} segundos.</p> : null}
+                    {timerSettings(step, values, session.data!.configuration).seconds.length > 0 && <ToolTimer key={`${step.id}:${timerSettings(step, values, session.data!.configuration).seconds.join(",")}`} {...timerSettings(step, values, session.data!.configuration)} disabled={readOnly || busy || session.data?.status !== "IN_PROGRESS"} />}
+                    <ToolPreview step={step} session={session.data!} values={values} emotions={emotions.data || []} />
                     {step.config.answer && (
-                      <div style={{ marginTop: 16 }}>
+                      <div className="tool-step-field">
                         {step.config.repeatBy && Array.isArray(values[step.config.repeatBy]) ? (
                           <div className="stack nested-field">
                             {(values[step.config.repeatBy] as unknown[]).map((marker, index) => {
                               const markerId = typeof marker === "string" ? marker : marker && typeof marker === "object" ? String((marker as Record<string, unknown>).id || index) : String(index);
-                              const markerLabel = typeof marker === "string" ? marker : marker && typeof marker === "object" ? String((marker as Record<string, unknown>).label || (marker as Record<string, unknown>).title || `Item ${index + 1}`) : `Item ${index + 1}`;
+                              const caption = typeof marker === "string" ? marker : marker && typeof marker === "object" ? markerLabel(marker, index) : `Item ${index + 1}`;
                               const mapped = values[step.key] && typeof values[step.key] === "object" && !Array.isArray(values[step.key]) ? values[step.key] as Record<string, unknown> : {};
-                              return <label key={markerId}>{markerLabel}<FieldEditor field={step.config.answer!} value={mapped[markerId]} emotions={emotions.data || undefined} context={values} disabled={readOnly || finalizing || session.data?.status !== "IN_PROGRESS"} onChange={(value) => setDraft((old) => ({ ...old, [step.key]: { ...mapped, [markerId]: value } }))} /></label>;
+                              return <fieldset key={markerId}><legend>{caption}</legend><FieldEditor field={step.config.answer!} value={mapped[markerId]} emotions={emotions.data || undefined} context={values} disabled={readOnly || finalizing || session.data?.status !== "IN_PROGRESS"} onChange={(value) => { const next = { ...mapped, [markerId]: value }; if (value === undefined || (!step.required && value === "")) delete next[markerId]; setDraft(old => ({ ...old, [step.key]: next })); }} /></fieldset>;
                             })}
                           </div>
                         ) : (
-                          <FieldEditor
+                          step.type === "body_map" ? <BodyMap value={values[step.key]} config={session.data!.configuration} disabled={readOnly || busy || session.data?.status !== "IN_PROGRESS"} onChange={value => setDraft(old => reconcile(session.data!.definition, { ...values, ...old, [step.key]: !step.required && value === "" ? undefined : value }, session.data!.configuration, session.data!.phase, session.data!.sourceEmotionalRecordId, session.data!.sourceContext?.status === "AVAILABLE"))} /> : <FieldEditor
                             field={step.config.answer}
                             value={values[step.key]}
                             emotions={emotions.data || undefined}
                             context={{ ...session.data!.configuration, ...(session.data!.artifactContent || {}), ...values }}
                             disabled={readOnly || finalizing || session.data?.status !== "IN_PROGRESS"}
-                            onChange={(value) => setDraft((old) => ({ ...old, [step.key]: value }))}
+                            onChange={(value) => setDraft((old) => reconcile(session.data!.definition, { ...values, ...old, [step.key]: !step.required && value === "" ? undefined : value }, session.data!.configuration, session.data!.phase, session.data!.sourceEmotionalRecordId, session.data!.sourceContext?.status === "AVAILABLE"))}
                           />
                         )}
                       </div>
@@ -431,19 +543,23 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
                   </Card>
                 ))}
             </div>
-            <div className="row"><Button variant="outline" disabled={currentIndex === 0} onClick={() => setStepIndex(currentIndex - 1)}>Voltar</Button><Button disabled={currentIndex >= visibleSteps.length - 1} onClick={() => setStepIndex(currentIndex + 1)}>Continuar</Button></div>
+            <div className="row tool-step-navigation">
+              <Button variant="outline" disabled={currentIndex === 0} onClick={() => setStepIndex(currentIndex - 1)}>Anterior</Button>
+              <Button disabled={currentIndex >= visibleSteps.length - 1} onClick={() => { if (readOnly || session.data?.status !== "IN_PROGRESS" || validatePending(visibleSteps.slice(currentIndex, currentIndex + 1))) setStepIndex(currentIndex + 1); }}>Próxima etapa</Button>
+            </div>
             {!readOnly && session.data.status === "IN_PROGRESS" && (
-              <div className="row" style={{ marginTop: 22 }}>
+              <div className="row tool-session-actions">
                 <Button variant="outline" disabled={busy} onClick={() => save(false)}><Save /> Salvar progresso</Button>
-                <Button disabled={busy} onClick={() => save(true)}>Concluir atividade</Button>
+                {currentIndex === visibleSteps.length - 1 && (session.data.phase !== "PLAN" || session.data.definition.code === "DBT-002" && (values["05"] !== "nao" || values["05F"] !== "nao-ou-desproporcional" || values["06"] !== "provavelmente-nao" || session.data.configuration.reviewEnabled !== true)) && <Button disabled={busy} onClick={() => save(true)}>Concluir atividade</Button>}
+                {session.data.phase === "PLAN" && <><Button variant="outline" disabled={busy} onClick={leave}>Salvar plano e sair</Button>{(session.data.definition.code !== "DBT-002" || session.data.configuration.reviewEnabled === true && values["05"] === "nao" && (session.data.definition.version === "1.0" || values["05F"] === "nao-ou-desproporcional") && values["06"] === "provavelmente-nao") && <Button disabled={busy} onClick={() => changePhase("REVIEW")}>Registrar tentativa</Button>}</>}
                 <Button variant="ghost" disabled={busy} onClick={abandon}>Encerrar sem concluir</Button>
               </div>
             )}
             {session.data.status === "COMPLETED" && (
-              <div style={{ marginTop: 22 }}><Card>
+              <div className="tool-feedback"><Card>
                 <h2>{readOnly ? "Avaliação profissional da atividade" : "Como foi realizar esta atividade?"}</h2>
                 {readOnly && <p className="hint">Este feedback descreve a utilidade percebida da atividade e não representa medida de eficácia clínica.</p>}
-                <form className="stack" onSubmit={sendFeedback} style={{ marginTop: 14 }}>
+                <form className="stack tool-feedback-form" onSubmit={sendFeedback}>
                   <label>Resposta
                     <select value={feedback} onChange={(e) => setFeedback(e.target.value)} required>
                       <option value="">Selecione</option>
@@ -466,6 +582,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
           </>
         )}
       </Resource>
+      {confirmation.dialog}
     </>
   );
 }
@@ -475,8 +592,14 @@ export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
   const sessions = useResource<ToolSessionSummary[]>(`/psychologist/patients/${patientId}/tool-sessions?limit=50&offset=0`);
   const artifacts = useResource<ToolArtifact[]>(`/psychologist/patients/${patientId}/tool-artifacts?limit=50&offset=0`);
   const [error, setError] = useState("");
+  const confirmation = useConfirmDialog();
   async function cancel(id: string) {
-    if (!window.confirm("Cancelar esta indicação?")) return;
+    if (!(await confirmation.confirm({
+      title: "Cancelar indicação?",
+      description: "A indicação deixará de ficar ativa para este paciente.",
+      confirmLabel: "Cancelar indicação",
+      destructive: true,
+    }))) return;
     try { await api(`/tool-assignments/${id}`, "PATCH", { status: "CANCELLED" }); assignments.reload(); }
     catch (e) { setError(ErrorText(e)); }
   }
@@ -494,47 +617,113 @@ export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
     } catch (e) { setError(ErrorText(e)); }
   }
   return (
-    <div className="stack">
+    <div className="professional-tools-view">
       {error && <Message error>{error}</Message>}
-      <Card>
-        <div className="row spread"><div><h2>Ferramentas indicadas</h2><p className="hint">A indicação exige vínculo ativo e entitlement.</p></div><Button asChild variant="outline"><Link href="/app/biblioteca">Indicar ferramenta</Link></Button></div>
-        <Resource {...assignments}>
-          {!assignments.data?.length ? <Empty title="Nenhuma indicação ativa">Use a Biblioteca Terapêutica para indicar uma atividade.</Empty> : assignments.data.map((a) => (
-            <article className="entry" key={a.id}>
-              <div className="row spread"><strong>Indicação</strong><Status value={a.status} /></div>
-              {a.customInstruction && <p>{a.customInstruction}</p>}
-              <small>{dateTime(a.availableFrom)}{a.availableUntil ? ` → ${dateTime(a.availableUntil)}` : ""} · reutilização {a.allowReuse ? "permitida" : "única"}</small>
-              {a.status === "ACTIVE" && <>
-                <details style={{ marginTop: 10 }}>
-                  <summary className="text-link">Editar indicação</summary>
-                  <form className="stack" onSubmit={(e) => edit(a, e)} style={{ marginTop: 12 }}>
-                    <label>Orientação<textarea name="customInstruction" defaultValue={a.customInstruction || ""} maxLength={500} /></label>
-                    <div className="grid-two">
-                      <label>Disponível a partir de<input name="availableFrom" type="datetime-local" defaultValue={localDateTime(a.availableFrom)} required /></label>
-                      <label>Disponível até<input name="availableUntil" type="datetime-local" defaultValue={localDateTime(a.availableUntil)} /></label>
+
+      <section className="professional-tool-section" aria-labelledby="professional-assigned-tools-title">
+        <div className="professional-tool-section-heading">
+          <div>
+            <div className="eyebrow">INDICAÇÕES</div>
+            <h2 id="professional-assigned-tools-title">Ferramentas indicadas</h2>
+            <p>Gerencie atividades indicadas e as orientações associadas a este acompanhamento.</p>
+          </div>
+          <Button asChild variant="outline"><Link href="/app/biblioteca">Indicar ferramenta</Link></Button>
+        </div>
+        <Resource {...assignments} loadingVariant="list">
+          {!assignments.data?.length ? <Empty title="Nenhuma indicação ativa">Use a Biblioteca Terapêutica para indicar uma atividade.</Empty> : (
+            <div className="professional-assignment-list">
+              {assignments.data.map((a) => (
+                <article className="professional-assignment-item" key={a.id}>
+                  <div className="professional-assignment-main">
+                    <span className="professional-tool-icon" aria-hidden="true"><ClipboardCheck size={18} /></span>
+                    <div>
+                      <div className="row professional-assignment-title"><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
+                      {a.customInstruction && <p className="professional-assignment-guidance">{a.customInstruction}</p>}
+                      <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""} · {a.allowReuse ? "pode ser reutilizada" : "uso único"}</small>
                     </div>
-                    <label className="checkbox-label"><input name="allowReuse" type="checkbox" defaultChecked={a.allowReuse} /> Permitir reutilização</label>
-                    <Button variant="outline" size="sm">Salvar indicação</Button>
-                  </form>
-                </details>
-                <Button variant="ghost" size="sm" onClick={() => cancel(a.id)}>Cancelar indicação</Button>
-              </>}
-            </article>
-          ))}
+                  </div>
+                  {a.status === "ACTIVE" && (
+                    <div className="professional-assignment-actions">
+                      <details className="assignment-details">
+                        <summary className="text-link">Editar indicação</summary>
+                        <form className="stack assignment-edit-form" onSubmit={(e) => edit(a, e)}>
+                          <label>Orientação<textarea name="customInstruction" defaultValue={a.customInstruction || ""} maxLength={500} /></label>
+                          <div className="grid-two">
+                            <label>Disponível a partir de<input name="availableFrom" type="datetime-local" defaultValue={localDateTime(a.availableFrom)} required /></label>
+                            <label>Disponível até<input name="availableUntil" type="datetime-local" defaultValue={localDateTime(a.availableUntil)} /></label>
+                          </div>
+                          <label className="checkbox-label"><input name="allowReuse" type="checkbox" defaultChecked={a.allowReuse} /> Permitir reutilização</label>
+                          <Button variant="outline" size="sm">Salvar indicação</Button>
+                        </form>
+                      </details>
+                      <Button variant="ghost" size="sm" onClick={() => cancel(a.id)}>Cancelar indicação</Button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
         </Resource>
-      </Card>
-      <Card>
-        <h2>Sessões das ferramentas</h2>
-        <Resource {...sessions}>
-          {!sessions.data?.length ? <Empty title="Nenhuma atividade iniciada">Quando o paciente iniciar uma atividade indicada, ela aparecerá aqui.</Empty> : sessions.data.map((s) => (
-            <Link href={`/app/ferramentas/sessoes/${s.id}?professional=1`} className="patient-row" key={s.id}>
-              <span className="avatar"><Play size={16} /></span><div><strong>{labelForStatus(s.status)}</strong><small>{dateTime(s.startedAt)}</small></div><span>→</span>
-            </Link>
-          ))}
+      </section>
+
+      <section className="professional-tool-section" aria-labelledby="professional-tool-sessions-title">
+        <div className="professional-tool-section-heading">
+          <div>
+            <div className="eyebrow">ATIVIDADE</div>
+            <h2 id="professional-tool-sessions-title">Atividades iniciadas</h2>
+            <p>Consulte atividades em andamento ou concluídas pelo paciente.</p>
+          </div>
+        </div>
+        <Resource {...sessions} loadingVariant="list">
+          {!sessions.data?.length ? <Empty title="Nenhuma atividade iniciada">Quando o paciente iniciar uma atividade, ela aparecerá aqui.</Empty> : (
+            <div className="professional-tool-session-list">
+              {sessions.data.map((session) => (
+                <Link href={`/app/ferramentas/sessoes/${session.id}?professional=1`} className="professional-tool-session-row" key={session.id}>
+                  <span className="professional-tool-icon" aria-hidden="true"><Play size={16} /></span>
+                  <div><strong>{session.toolName || "Atividade"} · {labelForStatus(session.status)}</strong><small>Iniciada em {dateTime(session.startedAt)}</small></div>
+                  <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          )}
         </Resource>
-      </Card>
+      </section>
+
       <ArtifactsList resource={artifacts} />
+      {confirmation.dialog}
     </div>
+  );
+}
+
+function renderArtifactValue(value: unknown): ReactNode {
+  if (value === null || value === undefined || value === "") return <span className="artifact-empty-value">—</span>;
+  if (typeof value === "boolean") return value ? "Sim" : "Não";
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (Array.isArray(value)) {
+    if (!value.length) return <span className="artifact-empty-value">—</span>;
+    return <ul className="artifact-value-list">{value.map((item, index) => <li key={index}>{renderArtifactValue(item)}</li>)}</ul>;
+  }
+  if (typeof value === "object") {
+    return (
+      <dl className="artifact-nested-fields">
+        {Object.entries(value as Record<string, unknown>).filter(([key]) => key !== "id").map(([key, nested]) => (
+          <div key={key}><dt>{fieldLabel(key)}</dt><dd>{renderArtifactValue(nested)}</dd></div>
+        ))}
+      </dl>
+    );
+  }
+  return String(value);
+}
+
+function ArtifactContent({ content }: { content: Record<string, unknown> | null }) {
+  const entries = Object.entries(content || {});
+  if (!entries.length) return <p className="hint">Este material não possui conteúdo adicional para exibição.</p>;
+  return (
+    <dl className="artifact-fields">
+      {entries.map(([key, value]) => (
+        <div key={key}><dt>{fieldLabel(key)}</dt><dd>{renderArtifactValue(value)}</dd></div>
+      ))}
+    </dl>
   );
 }
 
@@ -559,23 +748,39 @@ function ArtifactsList({ resource, canArchive = false }: { resource: { data: Too
     finally { setBusy(""); }
   }
   return (
-    <Card>
-      <h2>Cartões e materiais salvos</h2>
+    <section className="tool-artifacts-section" aria-labelledby="tool-artifacts-title">
+      <div className="professional-tool-section-heading tool-artifacts-heading">
+        <div>
+          <div className="eyebrow">MATERIAIS</div>
+          <h2 id="tool-artifacts-title">Cartões e materiais salvos</h2>
+          <p>Conteúdos gerados pelas ferramentas para consulta posterior.</p>
+        </div>
+        <Layers3 size={19} aria-hidden="true" />
+      </div>
       {error && <Message error>{error}</Message>}
-      <Resource {...resource}>
-        {!resource.data?.length ? <Empty title="Nenhum cartão salvo">Algumas ferramentas podem gerar materiais para consulta posterior.</Empty> : resource.data.map((a) => (
-          <article className="entry" key={a.id}>
-            <div className="row spread"><strong>{a.session.definition.name}</strong><Status value={a.status} /></div>
-            {a.session.artifactContent && <pre className="artifact-preview">{JSON.stringify(a.session.artifactContent, null, 2)}</pre>}
-            {canArchive && a.status === "ACTIVE" && <div className="row">
-              <Button variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => startFromArtifact(a)}><Play /> Usar cartão</Button>
-              <Button variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => startFromArtifact(a, true)}>Criar nova versão</Button>
-              <Button variant="ghost" size="sm" disabled={Boolean(busy)} onClick={() => archive(a.id)}><Archive /> Arquivar</Button>
-            </div>}
-          </article>
-        ))}
+      <Resource {...resource} loadingVariant="list">
+        {!resource.data?.length ? <Empty title="Nenhum material salvo">Algumas ferramentas podem gerar materiais para consulta posterior.</Empty> : (
+          <div className="artifact-list">
+            {resource.data.map((a) => (
+              <article className="artifact-item" key={a.id}>
+                <div className="artifact-item-heading">
+                  <div><strong>{a.session.definition.name}</strong><small>Material salvo</small></div>
+                  <Status value={a.status} />
+                </div>
+                <ArtifactContent content={a.session.artifactContent} />
+                {canArchive && a.status === "ACTIVE" && (
+                  <div className="artifact-actions">
+                    <Button variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => startFromArtifact(a)}><Play /> Usar material</Button>
+                    <Button variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => startFromArtifact(a, true)}>Criar nova versão</Button>
+                    <Button variant="ghost" size="sm" disabled={Boolean(busy)} onClick={() => archive(a.id)}><Archive /> Arquivar</Button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
       </Resource>
-    </Card>
+    </section>
   );
 }
 
@@ -588,6 +793,10 @@ export function ToolAssignmentForm({ tool, onDone }: { tool: ToolCatalogItem; on
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!patientId) return;
+    const pending = tool.definition.assignmentFields.find(f => (f.required || configuration[f.key] !== undefined) && !validValue(f.field, configuration[f.key], configuration));
+    if (pending) { setError(`Revise a configuração “${fieldLabel(pending.key)}” antes de indicar.`); return; }
+    if (tool.definition.rules.requiresGuidance && configuration.priorGuidanceConfirmed !== true) { setError("Confirme que a orientação prévia foi realizada com o paciente."); return; }
+    if (tool.definition.rules.requiresContentReview && configuration.contentReviewConfirmed !== true) { setError("Revise o conteúdo desta adaptação e confirme as condições de uso antes da indicação."); return; }
     const form = new FormData(e.currentTarget);
     setBusy(true); setError("");
     try {
@@ -606,15 +815,17 @@ export function ToolAssignmentForm({ tool, onDone }: { tool: ToolCatalogItem; on
   return (
     <Card>
       <h2>Indicar {tool.definition.name}</h2>
+      {tool.definition.rules.requiresGuidance && <Message>Combine o uso desta atividade com o paciente antes da indicação.</Message>}
+      {tool.definition.rules.requiresContentReview && <Message>Esta adaptação exige revisão do conteúdo e das condições de uso pela profissional responsável.</Message>}
       <p className="hint">A atividade ficará disponível apenas ao paciente selecionado e dentro do vínculo autorizado.</p>
       {error && <Message error>{error}</Message>}
-      <Resource {...patients}>
-        <form className="stack" onSubmit={submit} style={{ marginTop: 16 }}>
+      <Resource {...patients} loadingVariant="list">
+        <form className="stack assignment-create-form" onSubmit={submit}>
           <label>Paciente<select value={patientId} onChange={(e) => setPatientId(e.target.value)} required><option value="">Selecione</option>{patients.data?.map((p) => <option value={p.id} key={p.id}>{p.displayName}</option>)}</select></label>
           {tool.definition.assignmentFields.map((f) => (
-            <label key={f.key}>{fieldLabel(f.key)}{f.required ? " *" : ""}<FieldEditor field={f.field} value={configuration[f.key]} context={configuration} onChange={(value) => setConfiguration((old) => ({ ...old, [f.key]: value }))} /></label>
+            <fieldset key={f.key}><legend>{fieldLabel(f.key)}{f.required ? " *" : ""}</legend><FieldEditor field={f.field} value={configuration[f.key]} context={configuration} onChange={(value) => setConfiguration((old) => ({ ...old, [f.key]: value }))} /></fieldset>
           ))}
-          <label>Orientação opcional<textarea name="customInstruction" maxLength={500} placeholder="Uma orientação breve para o paciente." /></label>
+          <label>{tool.definition.rules.firstAssignmentInstruction ? "Orientação (obrigatória na primeira indicação)" : "Orientação opcional"}<textarea name="customInstruction" maxLength={500} placeholder="Uma orientação breve para o paciente." /></label>
           <div className="grid-two">
             <label>Disponível a partir de<input type="datetime-local" name="availableFrom" /></label>
             <label>Disponível até<input type="datetime-local" name="availableUntil" /></label>

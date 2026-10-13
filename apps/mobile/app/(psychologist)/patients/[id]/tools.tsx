@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/lib/api";
+import { formatAnswer, fieldLabel } from "@/lib/tool-runtime";
 import { assignmentStatus, dateTime, sessionStatus } from "@/lib/psychologist";
 import type { ToolArtifact, ToolAssignment, ToolCatalogItem, ToolSessionSummary } from "@/lib/types";
 import { Empty, ErrorText, Loading, Screen, Subtitle, Title } from "@/components/ui";
@@ -88,7 +89,7 @@ export default function PatientTools() {
         assignments.length === 0 ? <Empty title="Nenhuma indicação" description="Ainda não há indicações para este paciente." /> : (
           <View style={styles.list}>{assignments.map((item) => (
             <View key={item.id} style={styles.card}>
-              <View style={styles.cardHeader}><View style={styles.cardIcon}><Ionicons name="sparkles-outline" size={18} color={colors.primary} /></View><View style={styles.cardCopy}><Text style={styles.cardTitle}>{toolByVersion.get(item.toolVersionId) ?? "Ferramenta terapêutica"}</Text><Text style={styles.cardMeta}>{assignmentStatus(item.status)}</Text></View></View>
+              <View style={styles.cardHeader}><View style={styles.cardIcon}><Ionicons name="sparkles-outline" size={18} color={colors.primary} /></View><View style={styles.cardCopy}><Text style={styles.cardTitle}>{item.toolName || toolByVersion.get(item.toolVersionId) || "Ferramenta terapêutica"}</Text><Text style={styles.cardMeta}>{assignmentStatus(item.status)}</Text></View></View>
               {item.customInstruction ? <Text style={styles.body}>{item.customInstruction}</Text> : null}
               <Text style={styles.date}>Disponível desde {dateTime(item.availableFrom)}{item.availableUntil ? ` · até ${dateTime(item.availableUntil)}` : ""}</Text>
               {item.status === "ACTIVE" ? <Pressable disabled={busy === item.id} onPress={() => cancelAssignment(item)} style={({ pressed }) => [styles.cancel, pressed && styles.pressed, busy === item.id && styles.disabled]}><Text style={styles.cancelText}>{busy === item.id ? "Cancelando…" : "Cancelar indicação"}</Text></Pressable> : null}
@@ -101,7 +102,7 @@ export default function PatientTools() {
         sessions.length === 0 ? <Empty title="Nenhuma atividade iniciada" description="Quando o paciente iniciar uma atividade indicada, ela aparecerá aqui." /> : (
           <View style={styles.list}>{sessions.map((item) => (
             <Pressable key={item.id} onPress={() => router.push({ pathname: "/patients/[id]/tool-session", params: { id, sessionId: item.id } })} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-              <View style={styles.cardHeader}><View style={styles.cardIcon}><Ionicons name="play-circle-outline" size={19} color={colors.primary} /></View><View style={styles.cardCopy}><Text style={styles.cardTitle}>{toolByVersion.get(item.toolVersionId) ?? "Atividade"}</Text><Text style={styles.cardMeta}>{sessionStatus(item.status)} · iniciada em {dateTime(item.startedAt)}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.textSubtle} /></View>
+              <View style={styles.cardHeader}><View style={styles.cardIcon}><Ionicons name="play-circle-outline" size={19} color={colors.primary} /></View><View style={styles.cardCopy}><Text style={styles.cardTitle}>{item.toolName || toolByVersion.get(item.toolVersionId) || "Atividade"}</Text><Text style={styles.cardMeta}>{sessionStatus(item.status)} · iniciada em {dateTime(item.startedAt)}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.textSubtle} /></View>
             </Pressable>
           ))}</View>
         )
@@ -112,7 +113,7 @@ export default function PatientTools() {
           <View style={styles.list}>{artifacts.map((item) => (
             <View key={item.id} style={styles.card}>
               <View style={styles.cardHeader}><View style={styles.cardIcon}><Ionicons name="documents-outline" size={18} color={colors.primary} /></View><View style={styles.cardCopy}><Text style={styles.cardTitle}>{item.session.definition.name}</Text><Text style={styles.cardMeta}>{item.status === "ACTIVE" ? "Ativo" : "Arquivado"} · versão {item.version}</Text></View></View>
-              {item.session.artifactContent ? <Text style={styles.body}>{Object.values(item.session.artifactContent).map((value) => Array.isArray(value) ? value.join(" · ") : typeof value === "object" ? "" : String(value ?? "")).filter(Boolean).join("\n")}</Text> : null}
+              {item.session.artifactContent ? <View style={{gap:spacing.sm}}>{Object.entries(item.session.artifactContent).map(([key,value]) => <View key={key}><Text style={styles.cardMeta}>{fieldLabel(key)}</Text><Text style={styles.body}>{formatAnswer(item.session.definition.steps.find(s => s.key === key)?.config.answer || null, value, { ...item.session.configuration, ...item.session.artifactContent })}</Text></View>)}</View> : null}
             </View>
           ))}</View>
         )

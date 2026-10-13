@@ -26,6 +26,10 @@ export async function createTestDatabase() {
   await migrate(migrator,migrationDirectory,'up');
   return { admin,migrator,runtime, async close() {
     try {
+      if((await admin.query("SELECT to_regclass('app.care_goals') AS tbl")).rows[0].tbl){
+        await admin.query('TRUNCATE app.care_goal_observations,app.care_goals');
+        await admin.query('UPDATE app.emotional_records SET context_tags=ARRAY[]::text[],context_analysis_allowed=false');
+      }
       // This helper already requires a dedicated acolira_test database. Remove
       // only synthetic execution fixtures so 0013's production rollback guard
       // remains strict: it must never discard patient executions implicitly.

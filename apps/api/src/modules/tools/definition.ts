@@ -32,6 +32,9 @@ export const stepSchema=z.strictObject({
   timerSeconds:z.array(z.number().int().min(0).max(600)).max(10).optional(),interruptible:z.literal(true).optional(),
   phase:z.enum(['MAIN','PLAN','REVIEW','CREATE','USE']).optional(),
   minCombinedItems:z.number().int().min(1).max(20).optional(),
+  technicalDescription:z.string().max(6000).optional(),
+  durationFrom:z.string().regex(/^(answer|config):[A-Za-z0-9_-]{1,60}$/).optional(),
+  durationDivisor:z.number().int().min(1).max(10).optional(),
  }),
 }).superRefine((s,ctx)=>{
  const readOnly=['source_context','info','info_action','transform_preview','compiled_summary','versioned_card','conditional_branch','guided_sequence','breathing_pacer','timer','timer_optional','checkpoint'];
@@ -45,7 +48,7 @@ export const definitionSchema=z.strictObject({
  estimatedDuration:z.string().min(1).max(200),description:z.string().max(4000),
  source:z.strictObject({documentVersion:z.literal('0.3'),sha256:z.string().regex(/^[a-f0-9]{64}$/),blocks:z.array(z.union([z.strictObject({paragraph:z.string()}),z.strictObject({table:z.array(z.array(z.string()))})])).max(150)}),
  approaches:z.array(z.string()).max(5),goals:z.array(z.string()).max(20),topics:z.array(z.string()).max(20),
- rules:z.strictObject({firstAssignmentInstruction:z.boolean(),requiresGuidance:z.boolean(),phases:z.array(z.enum(['MAIN','PLAN','REVIEW','CREATE','USE'])).min(1).max(5),artifact:z.boolean()}),
+ rules:z.strictObject({firstAssignmentInstruction:z.boolean(),requiresGuidance:z.boolean(),requiresContentReview:z.boolean().optional(),phases:z.array(z.enum(['MAIN','PLAN','REVIEW','CREATE','USE'])).min(1).max(5),artifact:z.boolean()}),
  assignmentFields:z.array(z.strictObject({key:z.string().max(100),required:z.boolean(),field:fieldSchema})).max(30),
  defaults:z.record(z.string(),z.unknown()),steps:z.array(stepSchema).min(1).max(60),
 }).superRefine((v,ctx)=>{

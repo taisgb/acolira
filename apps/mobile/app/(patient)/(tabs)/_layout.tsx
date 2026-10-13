@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { ColorValue } from "react-native";
 import type { ComponentProps } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { TabBarIcon } from "@/components/navigation";
@@ -12,7 +13,7 @@ export default function PatientTabs() {
   const { palette } = useProfessionalSpace();
   const bottom = Math.max(insets.bottom, 8);
   const icon = (outline: ComponentProps<typeof Ionicons>["name"], filled: ComponentProps<typeof Ionicons>["name"]) =>
-    ({ color, focused }: { color: string; focused: boolean }) => (
+    ({ color, focused }: { color: ColorValue; focused: boolean; size: number }) => (
       <TabBarIcon outline={outline} filled={filled} color={color} focused={focused} activeBackground={palette.soft} />
     );
 

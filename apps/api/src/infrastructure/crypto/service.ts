@@ -5,7 +5,7 @@ const wrappedSchema = z.strictObject({keyId:z.string().min(1).max(2048),blob:z.s
 const envelopeSchema = z.strictObject({v:z.literal(1),nonce:z.string().base64(),tag:z.string().base64(),ciphertext:z.string().base64().max(100000),wrapped:wrappedSchema});
 export type WrappedKey = z.infer<typeof wrappedSchema>;
 export type Envelope = z.infer<typeof envelopeSchema>;
-export type Binding = {resource:'care-email'|'account-email'|'sync-operation'|'emotional-record'|'session-item'|'admin-mfa'|'recovery-email'|'tool-assignment'|'tool-session'|'tool-answer'|'tool-mutation'|'tool-feedback'|'push-token';patientId:string;id:string};
+export type Binding = {resource:'care-goal'|'care-goal-observation'|'care-email'|'account-email'|'sync-operation'|'emotional-record'|'session-item'|'admin-mfa'|'recovery-email'|'tool-assignment'|'tool-session'|'tool-answer'|'tool-mutation'|'tool-feedback'|'product-feedback'|'push-token';patientId:string;id:string};
 export interface KeyProvider { wrap(key:Buffer,binding:string):Promise<WrappedKey>; unwrap(wrapped:WrappedKey,binding:string):Promise<Buffer> }
 export function encryptGcm(key:Buffer,plaintext:Buffer,aad:Buffer) {
   const nonce=randomBytes(12); const cipher=createCipheriv('aes-256-gcm',key,nonce,{authTagLength:16});

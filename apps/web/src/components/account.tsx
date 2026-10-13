@@ -1,10 +1,25 @@
 "use client";
-import { useState, type FormEvent } from "react";
-import { Download, ShieldCheck, Mail } from "lucide-react";
+
+import Link from "next/link";
+import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  ChevronRight,
+  CreditCard,
+  Download,
+  HeartHandshake,
+  Mail,
+  MessageSquareText,
+  Palette,
+  ShieldCheck,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react";
 import { api, download } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { dateTime } from "@/lib/utils";
 import { SensitiveForm } from "./sensitive-form";
+import { Relationships } from "./patient";
+import { ProductFeedback } from "./feedback";
 import { Button } from "./ui/button";
 import {
   Card,
@@ -12,20 +27,111 @@ import {
   Header,
   Message,
   Resource,
+  useConfirmDialog,
   useResource,
 } from "./common";
+
+type SettingsRowProps = {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  href?: string;
+  onClick?: () => void;
+};
+
+function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="account-settings-section" aria-labelledby={`account-section-${title.replace(/\s+/g, "-").toLowerCase()}`}>
+      <h2 id={`account-section-${title.replace(/\s+/g, "-").toLowerCase()}`} className="account-settings-title">
+        {title}
+      </h2>
+      <div className="account-settings-list">{children}</div>
+    </section>
+  );
+}
+
+function SettingsRow({ icon, title, description, href, onClick }: SettingsRowProps) {
+  const content = (
+    <>
+      <span className="account-settings-icon" aria-hidden="true">{icon}</span>
+      <span className="account-settings-copy">
+        <strong>{title}</strong>
+        <small>{description}</small>
+      </span>
+      <ChevronRight className="account-settings-chevron" size={18} aria-hidden="true" />
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link className="account-settings-row" href={href}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button type="button" className="account-settings-row" onClick={onClick}>
+      {content}
+    </button>
+  );
+}
+
+
+type AccountDisclosureProps = {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+  status?: string;
+  destructive?: boolean;
+};
+
+function AccountDisclosure({ icon, title, description, open, onToggle, children, status, destructive = false }: AccountDisclosureProps) {
+  return (
+    <Card className={`account-detail-card ${open ? "is-open" : ""} ${destructive ? "is-danger" : ""}`}>
+      <button
+        type="button"
+        className="account-detail-trigger"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <span className="account-settings-icon" aria-hidden="true">{icon}</span>
+        <span className="account-detail-summary">
+          <strong>{title}</strong>
+          <small>{description}</small>
+        </span>
+        {status && <span className="account-detail-status">{status}</span>}
+        <ChevronRight className="account-settings-chevron" size={18} aria-hidden="true" />
+      </button>
+      {open && <div className="account-detail-body">{children}</div>}
+    </Card>
+  );
+}
+
 export function Account({
   user,
   onChanged,
   onLogout,
+  initialPanel = "profile",
 }: {
   user: User;
   onChanged: () => Promise<void>;
   onLogout: () => void;
+  initialPanel?: string;
 }) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [feedbackOpen, setFeedbackOpen] = useState(false),
+    [openPanel, setOpenPanel] = useState(initialPanel);
+  const confirmation = useConfirmDialog();
+  const patient = user.role === "PATIENT";
+  const psych = user.role === "PSYCHOLOGIST";
+  const admin = user.role === "ADMIN";
+
   async function run(fn: () => Promise<unknown>, success: string) {
     setBusy(true);
     setMessage("");
@@ -39,26 +145,103 @@ export function Account({
       setBusy(false);
     }
   }
+
   function form(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     return Object.fromEntries(new FormData(e.currentTarget));
   }
+
   return (
     <>
       <Header
         eyebrow="SEU ACESSO, SUAS ESCOLHAS"
-        title="Conta e privacidade"
-        description="Gerencie seus dados e a segurança da sua conta."
+        title="Perfil e configurações"
+        description={
+          admin
+            ? "Gerencie seus dados e a segurança do acesso administrativo."
+            : psych
+              ? "Conta profissional, privacidade, segurança e suporte."
+              : "Conta, acompanhamento, privacidade, segurança e suporte."
+        }
       />
+
       {error && <Message error>{error}</Message>}
       {message && <Message>{message}</Message>}
-      <div className="grid-equal" style={{ marginTop: 20 }}>
-        <div className="stack">
-          <Card>
-            <h2>Seu perfil</h2>
+
+      <Card className="account-identity-card">
+        <span className="account-identity-avatar" aria-hidden="true">
+          {user.displayName.slice(0, 2).toUpperCase()}
+        </span>
+        <div className="account-identity-copy">
+          <strong>{user.displayName}</strong>
+          <span>{admin ? "Administração" : psych ? "Profissional de psicologia" : "Paciente"}</span>
+          <small>{user.email}</small>
+        </div>
+        <span className={`account-verification-pill ${user.emailVerified ? "is-verified" : ""}`}>
+          {user.emailVerified ? "E-mail verificado" : "E-mail não verificado"}
+        </span>
+      </Card>
+
+      {!admin && (
+        <div className="account-settings-grid">
+          {patient && (
+            <AccountDisclosure
+              icon={<HeartHandshake size={19} />}
+              title="Meu acompanhamento"
+              description="Vínculo profissional e compartilhamento do histórico"
+              open={openPanel === "relationships"}
+              onToggle={() => setOpenPanel(openPanel === "relationships" ? "" : "relationships")}
+            >
+              <Relationships embedded />
+            </AccountDisclosure>
+          )}
+
+          {psych && (
+            <SettingsSection title="Conta profissional">
+              <SettingsRow
+                icon={<CreditCard size={19} />}
+                title="Plano e assinatura"
+                description="Plano atual, limites, ciclo de cobrança e histórico financeiro"
+                href="/app/assinatura"
+              />
+              <SettingsRow
+                icon={<Palette size={19} />}
+                title="Espaço profissional"
+                description="Personalize o espaço apresentado aos seus pacientes"
+                href="/app/espaco"
+              />
+            </SettingsSection>
+          )}
+
+          <SettingsSection title="Ajuda e suporte">
+            <SettingsRow
+              icon={<MessageSquareText size={19} />}
+              title="Enviar feedback do beta"
+              description="Conte o que funcionou bem ou o que podemos melhorar"
+              onClick={() => setFeedbackOpen(true)}
+            />
+          </SettingsSection>
+        </div>
+      )}
+
+      <section className="account-details-section" aria-labelledby="account-details-title">
+        <div className="account-section-heading">
+          <span className="eyebrow">DADOS DA CONTA</span>
+          <h2 id="account-details-title">Informações pessoais</h2>
+          <p>Revise e atualize seus dados de acesso sem deixar informações sensíveis expostas o tempo todo.</p>
+        </div>
+
+        <div className="account-detail-list">
+          <AccountDisclosure
+            icon={<UserRound size={19} />}
+            title="Perfil"
+            description="Nome de exibição e e-mail principal da conta."
+            status={user.emailVerified ? "E-mail verificado" : "E-mail não verificado"}
+            open={openPanel === "profile"}
+            onToggle={() => setOpenPanel((value) => value === "profile" ? "" : "profile")}
+          >
             <form
-              className="stack"
-              style={{ marginTop: 20 }}
+              className="stack account-form"
               onSubmit={(e) => {
                 const data = form(e);
                 void run(async () => {
@@ -85,7 +268,7 @@ export function Account({
                   ? "E-mail confirmado"
                   : "Seu e-mail ainda não foi confirmado."}
               </span>
-              {!user.emailVerified && user.role !== "ADMIN" && (
+              {!user.emailVerified && !admin && (
                 <Button
                   disabled={busy}
                   type="button"
@@ -103,13 +286,18 @@ export function Account({
               )}
               <Button disabled={busy}>Salvar perfil</Button>
             </form>
-          </Card>
-          {user.role !== "ADMIN" && (
-            <Card>
-              <h2>Alterar e-mail</h2>
+          </AccountDisclosure>
+
+          {!admin && (
+            <AccountDisclosure
+              icon={<Mail size={19} />}
+              title="Alterar e-mail"
+              description="Solicite a troca do endereço de acesso com confirmação no novo e-mail."
+              open={openPanel === "email"}
+              onToggle={() => setOpenPanel((value) => value === "email" ? "" : "email")}
+            >
               <SensitiveForm
-                className="stack"
-                style={{ marginTop: 20 }}
+                className="stack account-form"
                 onSubmit={(e) => {
                   const data = form(e);
                   return run(
@@ -140,60 +328,18 @@ export function Account({
                   Solicitar alteração
                 </Button>
               </SensitiveForm>
-            </Card>
+            </AccountDisclosure>
           )}
-          {user.role === "PATIENT" && (
-            <Card>
-              <h2>Uma cópia dos seus registros</h2>
-              <p className="hint" style={{ margin: "10px 0 18px" }}>
-                Exporte seus dados em JSON. O arquivo contém informações
-                pessoais; guarde-o em local seguro. Áudios são referenciados por
-                metadados, sem os arquivos de mídia.
-              </p>
-              <SensitiveForm
-                className="stack"
-                onSubmit={(e) => {
-                  const data = form(e);
-                  return run(
-                    () =>
-                      download(
-                        "/me/data-export",
-                        "acolira-meus-dados.json",
-                        data,
-                      ),
-                    "Exportação preparada para download.",
-                  );
-                }}
-              >
-                <label>
-                  Confirme sua senha
-                  <input
-                    name="currentPassword"
-                    type="password"
-                    autoComplete="off"
-                    required
-                  />
-                </label>
-                <Button variant="outline" disabled={busy}>
-                  <Download />
-                  Exportar meus dados
-                </Button>
-              </SensitiveForm>
-            </Card>
-          )}
-        </div>
-        <div className="stack">
-          <Card>
-            <div className="card-title">
-              <h2>Segurança</h2>
-              <ShieldCheck size={19} />
-            </div>
-            <p className="hint">
-              Ao alterar a senha, todas as sessões serão encerradas.
-            </p>
+
+          <AccountDisclosure
+            icon={<ShieldCheck size={19} />}
+            title="Segurança"
+            description="Altere sua senha e encerre sessões ativas quando necessário."
+            open={openPanel === "security"}
+            onToggle={() => setOpenPanel((value) => value === "security" ? "" : "security")}
+          >
             <SensitiveForm
-              className="stack"
-              style={{ marginTop: 20 }}
+              className="stack account-form"
               onSubmit={(e) => {
                 const data = form(e);
                 return run(async () => {
@@ -202,6 +348,7 @@ export function Account({
                 }, "Senha alterada. Entre novamente.");
               }}
             >
+              <p className="hint">Ao alterar a senha, todas as sessões serão encerradas.</p>
               <label>
                 Senha atual
                 <input
@@ -227,26 +374,78 @@ export function Account({
                 Alterar senha
               </Button>
             </SensitiveForm>
-          </Card>
-          <Sessions onLogout={onLogout} />
-          {user.role !== "ADMIN" && (
-            <Card className="danger-zone">
-              <h2>Desativar minha conta</h2>
-              <p className="hint" style={{ margin: "10px 0 18px" }}>
-                Seu acesso e seus vínculos serão encerrados. Os dados serão
-                preservados até a definição da política de retenção. Esta ação
-                não é uma exclusão definitiva.
+          </AccountDisclosure>
+
+          <AccountDisclosure
+            icon={<ShieldCheck size={19} />}
+            title="Sessões ativas"
+            description="Revise onde sua conta está conectada e encerre acessos antigos."
+            open={openPanel === "sessions"}
+            onToggle={() => setOpenPanel((value) => value === "sessions" ? "" : "sessions")}
+          >
+            <Sessions onLogout={onLogout} embedded />
+          </AccountDisclosure>
+
+          {patient && (
+            <AccountDisclosure
+              icon={<Download size={19} />}
+              title="Privacidade e dados"
+              description="Exporte seus dados em JSON para guardar ou consultar quando precisar."
+              open={openPanel === "privacy"}
+              onToggle={() => setOpenPanel((value) => value === "privacy" ? "" : "privacy")}
+            >
+              <p className="hint account-section-copy">
+                Exporte seus dados em JSON. O arquivo contém informações pessoais; guarde-o em local seguro. Áudios são referenciados por metadados, sem os arquivos de mídia.
               </p>
               <SensitiveForm
                 className="stack"
                 onSubmit={(e) => {
                   const data = form(e);
-                  if (
-                    !window.confirm(
-                      "Confirma a desativação do acesso à sua conta?",
-                    )
-                  )
-                    return;
+                  return run(
+                    () => download("/me/data-export", "acolira-meus-dados.json", data),
+                    "Exportação preparada para download.",
+                  );
+                }}
+              >
+                <label>
+                  Confirme sua senha
+                  <input
+                    name="currentPassword"
+                    type="password"
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+                <Button variant="outline" disabled={busy}>
+                  <Download />
+                  Exportar meus dados
+                </Button>
+              </SensitiveForm>
+            </AccountDisclosure>
+          )}
+
+          {!admin && (
+            <AccountDisclosure
+              icon={<TriangleAlert size={19} />}
+              title="Desativar conta"
+              description="Encerre o acesso e os vínculos desta conta quando precisar interromper o uso."
+              open={openPanel === "deactivation"}
+              onToggle={() => setOpenPanel((value) => value === "deactivation" ? "" : "deactivation")}
+              destructive
+            >
+              <p className="hint account-section-copy">
+                Seu acesso e seus vínculos serão encerrados. Os dados serão preservados até a definição da política de retenção. Esta ação não é uma exclusão definitiva.
+              </p>
+              <SensitiveForm
+                className="stack"
+                onSubmit={async (e) => {
+                  const data = form(e);
+                  if (!(await confirmation.confirm({
+                    title: "Desativar sua conta?",
+                    description: "Seu acesso e seus vínculos serão encerrados. Os dados serão preservados conforme a política de retenção informada nesta tela.",
+                    confirmLabel: "Desativar acesso",
+                    destructive: true,
+                  }))) return;
                   return run(async () => {
                     await api("/me/close-account", "POST", {
                       currentPassword: data.currentPassword,
@@ -268,26 +467,34 @@ export function Account({
                 </label>
                 <label className="checkbox-label">
                   <input type="checkbox" required />
-                  Entendo que o acesso será encerrado e os dados serão
-                  preservados.
+                  Entendo que o acesso será encerrado e os dados serão preservados.
                 </label>
                 <Button variant="destructive" disabled={busy}>
                   Desativar acesso
                 </Button>
               </SensitiveForm>
-            </Card>
+            </AccountDisclosure>
           )}
         </div>
-      </div>
+      </section>
+
+      {!admin && (
+        <ProductFeedback
+          user={user}
+          open={feedbackOpen}
+          onOpenChange={setFeedbackOpen}
+        />
+      )}
+      {confirmation.dialog}
     </>
   );
 }
-function Sessions({ onLogout }: { onLogout: () => void }) {
-  const data =
-    useResource<{ id: string; createdAt: string; current: boolean }[]>(
-      "/auth/sessions",
-    );
+
+function Sessions({ onLogout, embedded = false }: { onLogout: () => void; embedded?: boolean }) {
+  const data = useResource<{ id: string; createdAt: string; current: boolean }[]>("/auth/sessions");
   const [error, setError] = useState("");
+  const confirmation = useConfirmDialog();
+
   async function revoke(id: string) {
     try {
       await api("/auth/sessions/" + id, "DELETE");
@@ -296,9 +503,14 @@ function Sessions({ onLogout }: { onLogout: () => void }) {
       setError(ErrorText(e));
     }
   }
+
   async function revokeAll() {
-    if (!window.confirm("Encerrar todas as sessões, inclusive este acesso?"))
-      return;
+    if (!(await confirmation.confirm({
+      title: "Sair de todos os dispositivos?",
+      description: "Todas as sessões serão encerradas, inclusive este acesso. Você precisará entrar novamente.",
+      confirmLabel: "Encerrar sessões",
+      destructive: true,
+    }))) return;
     try {
       const res = await fetch("/api/session", {
         method: "POST",
@@ -311,26 +523,26 @@ function Sessions({ onLogout }: { onLogout: () => void }) {
       setError(ErrorText(e));
     }
   }
+
   return (
-    <Card>
-      <div className="row spread">
-        <h2>Sessões ativas</h2>
+    <div className={embedded ? "account-sessions-embedded" : ""}>
+      <div className="row spread account-session-heading">
+        <div>
+          <h2>Sessões ativas</h2>
+          <p className="hint">Revise onde sua conta está conectada.</p>
+        </div>
         <Button size="sm" variant="outline" onClick={revokeAll}>
-          Sair de todos os dispositivos
+          Sair de todos
         </Button>
       </div>
       {error && <Message error>{error}</Message>}
-      <Resource {...data}>
+      <Resource {...data} loadingVariant="form">
         {data.data?.map((s) => (
           <div className="entry" key={s.id}>
             <div className="row spread">
               <span>{s.current ? "Este acesso" : "Outro acesso"}</span>
               {!s.current && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => revoke(s.id)}
-                >
+                <Button size="sm" variant="outline" onClick={() => revoke(s.id)}>
                   Encerrar
                 </Button>
               )}
@@ -339,6 +551,7 @@ function Sessions({ onLogout }: { onLogout: () => void }) {
           </div>
         ))}
       </Resource>
-    </Card>
+      {confirmation.dialog}
+    </div>
   );
 }

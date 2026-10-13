@@ -2,7 +2,7 @@ import type {Definition,Field} from '../../../src/modules/tools/definition.js';
 import {applicable,type EngineContext} from '../../../src/modules/tools/engine.js';
 // Synthetic inputs exercise every published contract through fastify.inject, never real patient data.
 export function minimumAnswers(def:Definition,configuration:Record<string,unknown>){
- const context:EngineContext={answers:{},config:configuration,session:{phase:def.code==='TCC-002'?'REVIEW':def.rules.phases[0]},artifact:{},emotionIds:new Set(['01996c00-0000-7000-8000-000000000001'])};
+ const context:EngineContext={answers:{},config:configuration,session:{phase:def.code==='TCC-002'?'REVIEW':def.rules.phases[0],sourceAvailable:false},artifact:{},emotionIds:new Set(['01996c00-0000-7000-8000-000000000001'])};
  function value(field:Field,key:string):unknown{
   switch(field.kind){
    case 'text':return 'Synthetic '+key;
