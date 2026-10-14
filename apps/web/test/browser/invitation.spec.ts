@@ -78,8 +78,8 @@ for (const beta of [false, true])
       await expect(
         page.getByRole("heading", {
           name: beta
-            ? "Seu convite para conhecer o Acolira"
-            : "Seu convite para o Acolira",
+            ? "Convite para participar do Beta"
+            : "Convite para seu acompanhamento",
         }),
       ).toBeVisible();
       await page
@@ -88,7 +88,7 @@ for (const beta of [false, true])
             ? "Entrar e aceitar convite"
             : beta
               ? "Criar conta profissional"
-              : "Criar minha conta",
+              : "Criar conta e continuar",
           exact: true,
         })
         .click();
@@ -101,9 +101,8 @@ for (const beta of [false, true])
       );
       if (!existing)
         await page.getByLabel("Como podemos chamar você?").fill("Pessoa");
-      await page
-        .getByLabel(existing ? "Senha" : "Crie uma senha", { exact: true })
-        .fill("synthetic-password");
+      // The input name remains stable across login/registration wording changes.
+      await page.locator('input[name="password"]').fill("synthetic-password");
       await page
         .getByRole("button", {
           name: existing
@@ -131,7 +130,7 @@ test("wrong active account can switch without reopening the invitation", async (
 }) => {
   await mock(page, { existing: true, logged: true, wrong: true });
   await expect(
-    page.getByText("Este convite foi enviado para outro endereço de e-mail.", {
+    page.getByText("Você está conectado com outro e-mail. Este convite só pode ser aceito pela conta que o recebeu.", {
       exact: false,
     }),
   ).toBeVisible();
@@ -166,7 +165,7 @@ test("invitation is usable at mobile width", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await mock(page);
   await expect(
-    page.getByRole("button", { name: "Criar minha conta" }),
+    page.getByRole("button", { name: "Criar conta e continuar" }),
   ).toBeVisible();
   expect(
     await page.evaluate(

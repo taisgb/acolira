@@ -51,6 +51,14 @@ async function setup(page: Page, failure = false) {
   ).toBeVisible();
   return requests;
 }
+// Sensitive account forms stay unmounted until the corresponding disclosure opens.
+async function openAccountPanel(page: Page, title: string) {
+  const trigger = page.locator(".account-detail-trigger").filter({
+    has: page.getByText(title, { exact: true }),
+  });
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+}
 const formFor = (page: Page, name: string) =>
   page
     .locator("form")
@@ -62,21 +70,24 @@ test("account starts empty, profile excludes credentials, route navigation clear
   const requests = await setup(page);
   for (const input of await page.locator('input[type="password"]').all())
     await expect(input).toHaveValue("");
+  await openAccountPanel(page, "Desativar conta");
   await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await openAccountPanel(page, "Segurança");
   for (const input of await page.locator('input[name="currentPassword"]').all())
     await expect(input).toHaveAttribute("autocomplete", "off");
   await expect(page.locator('input[name="newPassword"]')).toHaveAttribute(
     "autocomplete",
     "new-password",
   );
-  await page
-    .getByRole("button", { name: "Salvar perfil", exact: true })
-    .click();
+  // The account settings are an exclusive disclosure: opening Security closes Profile.
+  await openAccountPanel(page, "Perfil");
+  await page.getByRole("button", { name: "Salvar perfil", exact: true }).click();
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0]).toEqual({
     path: "/me",
     body: { displayName: "Pessoa Teste" },
   });
+  await openAccountPanel(page, "Alterar e-mail");
   await formFor(page, "Solicitar alteração")
     .locator('[name="currentPassword"]')
     .fill(secret);
@@ -104,6 +115,7 @@ for (const failure of [false, true]) {
     page,
   }) => {
     const requests = await setup(page, failure);
+    await openAccountPanel(page, "Alterar e-mail");
     const form = formFor(page, "Solicitar alteração");
     await form.getByLabel("Novo e-mail").fill("new@example.test");
     await form.getByLabel("Senha atual").fill(secret);
@@ -121,6 +133,7 @@ for (const failure of [false, true]) {
     page,
   }) => {
     const requests = await setup(page, failure);
+    await openAccountPanel(page, "Segurança");
     const form = formFor(page, "Alterar senha");
     await form.getByLabel("Senha atual").fill(secret);
     await form.getByLabel("Nova senha").fill(nextSecret);
@@ -149,6 +162,7 @@ test("deactivation requires password and consent, then clears both on failure", 
   page,
 }) => {
   const requests = await setup(page, true);
+  await openAccountPanel(page, "Desativar conta");
   const form = formFor(page, "Desativar acesso");
   await form.getByRole("button").click();
   expect(requests).toHaveLength(0);
@@ -156,8 +170,9 @@ test("deactivation requires password and consent, then clears both on failure", 
   await form.getByRole("button").click();
   expect(requests).toHaveLength(0);
   await form.getByRole("checkbox").check();
-  page.once("dialog", (dialog) => dialog.accept());
   await form.getByRole("button").click();
+  await page.getByRole("alertdialog", { name: "Desativar sua conta?" })
+    .getByRole("button", { name: "Desativar acesso" }).click();
   await expect(form.getByLabel("Confirme sua senha")).toHaveValue("");
   await expect(form.getByRole("checkbox")).not.toBeChecked();
   expect(requests).toEqual([
@@ -184,6 +199,7 @@ test("password stays available until the request finishes, then is cleared", asy
     await pending;
     await route.fulfill({ status: 202, json: { status: "accepted" } });
   });
+  await openAccountPanel(page, "Alterar e-mail");
   const form = formFor(page, "Solicitar alteração");
   await form.getByLabel("Novo e-mail").fill("new@example.test");
   await form.getByLabel("Senha atual").fill(secret);
@@ -198,11 +214,13 @@ test("successful deactivation ends access and removes the confirmation form", as
   page,
 }) => {
   await setup(page);
+  await openAccountPanel(page, "Desativar conta");
   const form = formFor(page, "Desativar acesso");
   await form.getByLabel("Confirme sua senha").fill(secret);
   await form.getByRole("checkbox").check();
-  page.once("dialog", (dialog) => dialog.accept());
   await form.getByRole("button").click();
+  await page.getByRole("alertdialog", { name: "Desativar sua conta?" })
+    .getByRole("button", { name: "Desativar acesso" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
   await expect(

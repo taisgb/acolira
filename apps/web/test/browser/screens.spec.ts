@@ -77,7 +77,7 @@ test("admin invitation refreshes the list after submission", async ({ page }) =>
 test("patient search explains no matches and can reset", async ({ page }) => {
   await fixture(page, "PSYCHOLOGIST");
   await page.goto("/app/pacientes");
-  await page.getByPlaceholder("Nome do paciente").fill("inexistente");
+  await page.getByPlaceholder("Buscar por nome").fill("inexistente");
   await expect(page.getByText("Nenhum paciente encontrado nesta página")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   await expect(page.getByRole("link", { name: /Pessoa de teste/ })).toBeVisible();

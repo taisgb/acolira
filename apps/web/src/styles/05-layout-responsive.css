@@ -1,0 +1,423 @@
+@media (min-width: 1500px) {
+  .content {
+    padding-top: 50px;
+  }
+}
+@media (max-width: 1100px) {
+  :root {
+    --sidebar-width: 208px;
+  }
+  .sidebar {
+    padding: 22px 14px 16px;
+  }
+  .content {
+    padding: 30px 24px 38px;
+  }
+  .topbar {
+    padding: 0 24px;
+  }
+  .grid-two {
+    grid-template-columns: 1fr;
+  }
+  .professional-dashboard-layout {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .professional-dashboard-side {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr);
+    gap: 22px;
+  }
+  .plans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .plan-option-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .auth-story {
+    padding: 35px;
+  }
+  .story-body h1 {
+    font-size: 40px;
+  }
+}
+@media (max-width: 820px) {
+  h1 {
+    font-size: 28px;
+  }
+  .professional-dashboard-side {
+    grid-template-columns: 1fr;
+  }
+  .professional-dashboard-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .professional-patients-surface {
+    padding-inline: 16px;
+    box-shadow: none;
+  }
+  .mobile-bar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    min-height: 58px;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, .96);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    justify-content: space-between;
+    backdrop-filter: blur(10px);
+  }
+  .mobile-bar .brand {
+    min-width: 0;
+    font-size: 24px;
+  }
+  .mobile-bar .brand svg {
+    width: 23px;
+    height: 23px;
+  }
+  .app-layout {
+    display: block;
+  }
+  .sidebar {
+    top: 58px;
+    width: min(292px, 84vw);
+    padding: 20px 16px 18px;
+    transform: translateX(-102%);
+    transition: transform .2s ease;
+    box-shadow: 12px 0 28px rgba(38, 56, 47, .08);
+  }
+  .sidebar > .brand {
+    display: none;
+  }
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 58px 0 0;
+    border: 0;
+    background: rgba(35, 57, 47, .28);
+    z-index: 20;
+  }
+  .role-patient .sidebar {
+    display: none;
+  }
+  .workspace {
+    width: 100%;
+    margin: 0;
+    min-height: calc(100svh - 58px);
+  }
+  .topbar {
+    display: none;
+  }
+  .content {
+    max-width: 100%;
+    padding: 24px 18px 34px;
+  }
+  .role-patient .content {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 24px;
+    gap: 16px;
+  }
+  .page-header-copy {
+    max-width: 100%;
+  }
+  .page-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .page-header-actions > :only-child {
+    max-width: 100%;
+  }
+  .card {
+    padding: 20px;
+  }
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stat {
+    padding: 14px 12px;
+  }
+  .stat-label {
+    font-size: 10px;
+  }
+  .stat strong {
+    font-size: 22px;
+  }
+  .stat small {
+    font-size: 10px;
+  }
+  .grid-equal {
+    grid-template-columns: 1fr;
+  }
+  .emotion-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .welcome-card > svg {
+    opacity: .42;
+    width: 72px;
+  }
+  .welcome-card h2,
+  .welcome-card p {
+    max-width: 85%;
+  }
+  .app-footer {
+    margin: 0 18px;
+  }
+  .role-patient .app-footer {
+    display: none;
+  }
+  .patient-home-primary,
+  .patient-home-secondary {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .patient-checkin-card,
+  .patient-session-card {
+    min-height: 0;
+  }
+  .patient-checkin-card {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+  .patient-session-card {
+    padding: 22px;
+  }
+  .patient-sharing-note {
+    margin: 12px 2px 0;
+  }
+  .patient-focus-page .page-header {
+    margin-bottom: 18px;
+  }
+  .patient-detail-tabs {
+    margin-left: -4px;
+    margin-right: -4px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .patient-detail-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .patient-detail-tabs [role="tab"] {
+    flex: 0 0 auto;
+  }
+  .patient-tool-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .patient-tool-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .patient-tool-tabs [role="tab"] {
+    flex: 0 0 auto;
+  }
+  .tool-catalog-grid {
+    grid-template-columns: 1fr;
+  }
+  .analytics-toolbar,
+  .analytics-date-fields,
+  .analytics-actions {
+    width: 100%;
+  }
+  .analytics-date-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics-date-fields label {
+    min-width: 0;
+  }
+  .billing-options-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .plans-grid {
+    grid-template-columns: 1fr;
+  }
+  .plan-option-card:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .plan-description {
+    min-height: 0;
+  }
+  .billing-current-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+  }
+  .billing-cycle-control {
+    width: 100%;
+  }
+  .billing-cycle-control button {
+    flex: 1;
+  }
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+  .emotion-flow-card {
+    padding: 20px;
+  }
+  .emotion-flow-actions {
+    gap: 10px;
+  }
+  .patient-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: calc(64px + env(safe-area-inset-bottom));
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: rgba(255, 255, 255, .97);
+    box-shadow: 0 -8px 24px rgba(38, 56, 47, .055);
+    backdrop-filter: blur(12px);
+  }
+  .patient-bottom-nav a {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 560;
+  }
+  .patient-bottom-nav a.active {
+    background: #f1f5ef;
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .patient-bottom-nav a.active::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    width: 18px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+  .auth-story {
+    padding: 25px 28px;
+  }
+  .story-body {
+    padding: 28px 0 12px;
+    max-width: 100%;
+  }
+  .story-body h1 {
+    font-size: 31px;
+    margin: 10px 0;
+  }
+  .story-body p,
+  .story-footer,
+  .botanical {
+    display: none;
+  }
+  .story-body .eyebrow {
+    font-size: 9px;
+  }
+  .auth-main {
+    padding: 32px 24px;
+    justify-content: flex-start;
+  }
+  .auth-form h2 {
+    font-size: 25px;
+  }
+  .auth-note {
+    margin-top: 25px;
+  }
+  .pager {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 430px) {
+  .professional-dashboard-layout {
+    gap: 22px;
+  }
+  .professional-dashboard-section-heading h2 {
+    font-size: 19px;
+  }
+  .professional-patients-surface {
+    padding-inline: 14px;
+    border-radius: 14px;
+  }
+  .professional-plan-strip {
+    padding: 16px;
+  }
+  .content {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .card {
+    padding: 18px;
+    border-radius: 14px;
+  }
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  .stat {
+    min-height: 0;
+  }
+  .page-header-actions > * {
+    width: 100%;
+  }
+  .page-header-actions [data-slot="button"] {
+    width: 100%;
+  }
+  .patient-bottom-nav {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .patient-bottom-nav a {
+    font-size: 9px;
+  }
+  .emotion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .emotion-choice {
+    min-height: 84px;
+  }
+  .emotion-flow-actions > * {
+    flex: 1 1 calc(50% - 5px);
+  }
+  .entry-head {
+    align-items: flex-start;
+  }
+  .analytics-date-fields {
+    grid-template-columns: 1fr;
+  }
+  .analytics-actions > * {
+    flex: 1 1 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.compact-stack { gap: 8px; }
+.nested-field { margin-top: 10px; padding: 14px; border: 1px solid var(--border, #dde4da); border-radius: 14px; background: rgba(255,255,255,.45); }
+.artifact-preview { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .86rem; background: rgba(90,108,80,.06); padding: 12px; border-radius: 12px; margin: 10px 0; }
+

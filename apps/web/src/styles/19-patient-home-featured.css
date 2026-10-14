@@ -1,0 +1,250 @@
+/* ============================================================
+   Home visual fidelity (13 Oct) — full-width brand banner, botanical
+   composition and non-shrinking professional logo in the sidebar.
+   Only the patient's Home is redesigned; brand applies across patient nav.
+   ============================================================ */
+
+/* The patient Home is a landing surface, not a narrow article container. */
+.role-patient.patient-home-branded-shell .content {
+  max-width: none;
+  width: 100%;
+  padding-top: 0;
+  --home-inline-pad: clamp(24px, 3vw, 48px);
+  padding-inline: var(--home-inline-pad);
+}
+.patient-premium-home {
+  width: 100%;
+  min-width: 0;
+}
+.patient-premium-home .patient-identity-featured {
+  width: calc(100% + (2 * var(--home-inline-pad)));
+  max-width: none;
+  margin: 0 calc(-1 * var(--home-inline-pad)) 30px;
+  grid-template-columns: minmax(0, 1.28fr) minmax(330px, .9fr);
+  padding: clamp(32px, 3.6vw, 54px) clamp(32px, 4vw, 68px);
+  min-height: 285px;
+  gap: clamp(26px, 3.6vw, 60px);
+  background:
+    radial-gradient(ellipse at 17% 59%, rgba(231, 233, 221, .24), transparent 49%),
+    radial-gradient(ellipse at 94% 24%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 42%),
+    linear-gradient(105deg, #faf8f6 0%, #fbf9f8 42%, #edf2ec 100%);
+}
+.patient-premium-home .patient-identity-featured::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 44%;
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+  clip-path: ellipse(88% 110% at 100% 63%);
+}
+.patient-premium-home .patient-hero-foliage {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #74917d;
+}
+.patient-premium-home .patient-hero-branch {
+  position: absolute;
+  width: 250px;
+  height: 354px;
+  max-width: none;
+  display: block;
+}
+.patient-premium-home .patient-hero-branch--left {
+  width: 290px;
+  height: 390px;
+  left: -128px;
+  bottom: -48px;
+  opacity: .56;
+  transform: rotate(-7deg);
+}
+.patient-premium-home .patient-hero-branch--middle {
+  width: 260px;
+  height: 360px;
+  left: 52%;
+  bottom: -100px;
+  opacity: .52;
+  transform: rotate(5deg);
+}
+.patient-premium-home .patient-hero-branch--right {
+  width: 290px;
+  height: 390px;
+  right: -75px;
+  top: -154px;
+  opacity: .30;
+  transform: scaleX(-1) rotate(9deg);
+}
+/* Distinguish decor from copy; the foliage is never placed over the text. */
+.patient-premium-home .patient-identity-featured .patient-professional-hero,
+.patient-premium-home .patient-identity-featured .patient-professional-content {
+  z-index: 1;
+  min-width: 0;
+}
+.patient-premium-home .patient-identity-featured .patient-professional-copy h2 {
+  font-size: clamp(32px, 3.2vw, 48px);
+}
+.patient-premium-home .patient-identity-featured .patient-professional-mark {
+  width: clamp(100px, 8.5vw, 132px);
+  height: clamp(100px, 8.5vw, 132px);
+  flex: 0 0 clamp(100px, 8.5vw, 132px);
+}
+.patient-premium-home .patient-identity-featured .patient-professional-guidance {
+  border-color: color-mix(in srgb, var(--primary) 11%, var(--border));
+  background: #fff;
+}
+.patient-premium-home .patient-checkin-botanical {
+  right: -10px;
+  bottom: -20px;
+  width: 190px;
+  height: 235px;
+  opacity: .38;
+}
+
+/* Fixed dimensions + flex-shrink protection keep the professional logo legible
+   on short desktops; scroll is preferable to overlapping the nav. */
+.patient-space-branded-shell .sidebar .patient-home-sidebar-brand {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 4px 8px 24px;
+  margin-bottom: 8px;
+  gap: 7px;
+  width: 100%;
+}
+.patient-space-branded-shell .sidebar .patient-home-sidebar-logo {
+  box-sizing: border-box;
+  display: grid;
+  width: clamp(86px, 8vw, 112px);
+  height: clamp(86px, 8vw, 112px);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface);
+}
+.patient-space-branded-shell .sidebar .patient-home-sidebar-logo .space-image {
+  width: 100%;
+  height: 100%;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.patient-space-branded-shell .sidebar .patient-home-sidebar-title,
+.patient-space-branded-shell .sidebar .patient-home-sidebar-subtitle {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.patient-space-branded-shell .sidebar > nav,
+.patient-space-branded-shell .sidebar .sidebar-bottom { flex-shrink: 0; }
+
+@media (min-width: 1600px) {
+  .patient-premium-home .patient-identity-featured {
+    padding-inline: clamp(58px, 5vw, 100px);
+  }
+  .patient-premium-home .patient-hero-branch--left { left: -110px; }
+}
+@media (max-width: 1200px) {
+  .patient-premium-home .patient-identity-featured {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+    padding-inline: 30px;
+    gap: 24px;
+  }
+  .patient-premium-home .patient-hero-branch--middle { left: 48%; opacity: .48; }
+  .patient-space-branded-shell .sidebar .patient-home-sidebar-logo { width: 88px; height: 88px; }
+}
+@media (max-width: 980px) {
+  .patient-premium-home .patient-identity-featured {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 28px;
+  }
+  .patient-premium-home .patient-hero-branch--middle { left: auto; right: 3%; bottom: -104px; opacity: .37; }
+  .patient-premium-home .patient-hero-branch--right { opacity: .22; }
+}
+@media (max-height: 760px) and (min-width: 821px) {
+  .patient-space-branded-shell .sidebar .patient-home-sidebar-brand { padding-bottom: 14px; }
+  .patient-space-branded-shell .sidebar .patient-home-sidebar-logo { width: 76px; height: 76px; }
+  .patient-space-branded-shell .sidebar .patient-home-sidebar-title { font-size: 14px; }
+  .patient-space-branded-shell .sidebar .sidebar-bottom { padding-top: 14px; }
+}
+@media (max-width: 820px) {
+  .role-patient.patient-home-branded-shell .content {
+    --home-inline-pad: max(18px, env(safe-area-inset-left));
+    padding-inline: var(--home-inline-pad);
+  }
+  .patient-premium-home .patient-identity-featured {
+    width: calc(100% + (2 * var(--home-inline-pad)));
+    grid-template-columns: minmax(0,1fr);
+    margin-inline: calc(-1 * var(--home-inline-pad));
+    padding-inline: max(22px, env(safe-area-inset-left));
+  }
+  .patient-premium-home .patient-hero-branch--left { left: -150px; opacity: .34; }
+  .patient-premium-home .patient-hero-branch--middle { right: -38px; opacity: .25; }
+}
+@media (max-width: 590px) {
+  .patient-premium-home .patient-identity-featured { padding-inline: 20px; }
+  .patient-premium-home .patient-hero-branch--right { display: none; }
+  .patient-premium-home .patient-hero-branch--middle { right: -80px; opacity: .24; }
+}
+@media (max-width: 430px) {
+  .role-patient.patient-home-branded-shell .content {
+    --home-inline-pad: max(14px, env(safe-area-inset-left));
+  }
+  .patient-premium-home .patient-identity-featured { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patient-premium-home .patient-hero-branch { animation: none; transition: none; }
+}
+
+/* Patient professional identity: tablet layout with sidebar (821–1100px).
+   Keep the card inside its content area without clipping horizontal overflow. */
+@media (min-width: 821px) and (max-width: 1100px) {
+  .role-patient .patient-home-page > .patient-professional-context {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 22px;
+  }
+
+  .role-patient .patient-home-page > .patient-professional-context .patient-professional-hero,
+  .role-patient .patient-home-page > .patient-professional-context .patient-professional-content {
+    min-width: 0;
+  }
+
+  .role-patient .patient-home-page > .patient-professional-context .patient-professional-content {
+    padding: 16px 0 0;
+    border-left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+  }
+}
+
+/* Banner da Home do paciente */
+@media (min-width: 1101px) {
+  .role-patient .content:has(.patient-home-page),
+  .role-patient .content:has(.patient-premium-home) {
+    max-width: none;
+  }
+
+}
+
+/* Full-bleed Home banner: preserve both edges of the workspace.
+   Use additions rather than multiplication inside calc(), so the width
+   is resolved consistently by Chromium versions used by Playwright.
+   Restrict to the patient Home; other pages retain their own max-width. */
+@media (min-width: 821px) {
+  .role-patient .content :is(.patient-premium-home, .patient-home-page)
+  :is(.patient-identity-featured, .patient-professional-context) {
+    box-sizing: border-box;
+    width: calc(100% + var(--home-inline-pad, 24px) + var(--home-inline-pad, 24px));
+    max-width: none;
+    margin-left: calc(0px - var(--home-inline-pad, 24px));
+    margin-right: calc(0px - var(--home-inline-pad, 24px));
+  }
+}

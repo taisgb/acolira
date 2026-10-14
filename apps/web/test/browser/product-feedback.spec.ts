@@ -40,7 +40,8 @@ test("patient sends beta feedback without client-controlled identity fields", as
   await page.getByLabel("Tipo de feedback").selectOption("CONFUSING");
   await page.getByLabel("O que você gostaria de contar?").fill("A navegação desta tela ficou confusa para mim.");
   await page.getByRole("switch", { name: "Autorizar contato sobre este feedback" }).click();
-  await page.getByRole("button", { name: "Enviar feedback" }).click();
+  await page.getByRole("dialog", { name: "Conte como foi sua experiência" })
+    .getByRole("button", { name: "Enviar feedback", exact: true }).click();
 
   await expect(page.getByRole("status").filter({ hasText: "Feedback recebido" })).toBeVisible();
   expect(submitted).toMatchObject({

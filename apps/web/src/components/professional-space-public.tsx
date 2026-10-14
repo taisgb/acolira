@@ -41,10 +41,12 @@ function ProfessionalIdentity({
   space,
   slug,
   logoUrl,
+  preview = false,
 }: {
   space: PublicProfessionalSpace;
   slug: string;
   logoUrl?: string;
+  preview?: boolean;
 }) {
   return (
     <div className="professional-public-identity">
@@ -63,7 +65,7 @@ function ProfessionalIdentity({
         )}
       </div>
       <div className="professional-public-eyebrow">ESPAÇO PROFISSIONAL</div>
-      <h1>{space.spaceName}</h1>
+      {preview ? <h2>{space.spaceName}</h2> : <h1>{space.spaceName}</h1>}
       <p className="professional-public-owner">
         Acompanhamento com {space.professionalName}
       </p>
@@ -120,6 +122,8 @@ export function ProfessionalSpacePublicFrame({
   const style = {
     "--primary": accentForTheme(space.accentTheme),
   } as CSSProperties;
+  // Avoid a second main landmark when embedded in the settings preview.
+  const LayoutTag = preview ? "div" : "main";
 
   return (
     <div className={`professional-public-page${preview ? " is-preview" : ""}${showLinks ? " is-presentation" : ""}`} style={style}>
@@ -133,7 +137,7 @@ export function ProfessionalSpacePublicFrame({
         </span>
       </header>
 
-      <main className="professional-public-layout">
+      <LayoutTag className="professional-public-layout">
         <section className="professional-public-story" aria-label="Acolira">
           <div className="professional-public-story-copy">
             <div className="professional-public-kicker">
@@ -158,7 +162,7 @@ export function ProfessionalSpacePublicFrame({
 
         <section className="professional-public-panel">
           <div className="professional-public-card">
-            <ProfessionalIdentity space={space} slug={slug} logoUrl={logoUrl} />
+            <ProfessionalIdentity space={space} slug={slug} logoUrl={logoUrl} preview={preview} />
 
             {showWelcome && space.welcomeMessage && (
               <div className="professional-public-welcome">
@@ -178,7 +182,7 @@ export function ProfessionalSpacePublicFrame({
             </div>
           </div>
         </section>
-      </main>
+      </LayoutTag>
     </div>
   );
 }

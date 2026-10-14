@@ -9,7 +9,7 @@ export default defineConfig([
   js.configs.recommended,
   ...ts.configs.recommended,
   {
-    languageOptions:{globals:{...globals.browser,...globals.node}},
+    languageOptions:{globals:{...globals.browser,...globals.node},parserOptions:{tsconfigRootDir:import.meta.dirname}},
     plugins:{'@next/next':next,'react-hooks':hooks,'jsx-a11y':a11y},
     rules:{...next.configs.recommended.rules,...next.configs['core-web-vitals'].rules,...hooks.configs.recommended.rules,...a11y.configs.recommended.rules,
       // Áudios pertencem ao paciente; não há transcrição automática nesta entrega.

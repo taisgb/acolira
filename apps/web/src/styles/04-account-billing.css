@@ -1,0 +1,228 @@
+/* Account and billing. */
+.billing-current-card {
+  margin-bottom: 28px;
+}
+.billing-current-copy {
+  max-width: 760px;
+  margin-top: 12px;
+}
+.billing-current-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  gap: 28px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.billing-current-meta > div {
+  display: grid;
+  gap: 3px;
+}
+.billing-current-meta span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.billing-current-meta strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.billing-options-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 18px;
+}
+.billing-options-header > div:first-child {
+  max-width: 680px;
+}
+.billing-options-header .hint {
+  margin-top: 6px;
+}
+.billing-cycle-control {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #eef2ec;
+}
+.billing-cycle-control button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.billing-cycle-control button.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 2px rgba(38,56,47,.08);
+}
+.billing-history-section {
+  margin-top: 28px;
+}
+.billing-legal-note {
+  max-width: 900px;
+  margin-top: 18px;
+}
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 20px;
+}
+.account-layout .card > h2 + form,
+.account-layout .card > h2 + .stack,
+.account-layout .card .card-title + .hint + form {
+  margin-top: 18px;
+}
+.danger-zone {
+  background: #fffaf8;
+  border-color: #e5d2c9;
+}
+.account-danger-section {
+  max-width: 760px;
+  margin-top: 34px;
+  padding-top: 30px;
+  border-top: 1px solid var(--border);
+}
+.account-danger-section .danger-zone {
+  margin-top: 16px;
+}
+.account-danger-section .danger-zone > h2 {
+  font-size: 17px;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.plan-option-card {
+  display: flex;
+  min-width: 0;
+  min-height: 100%;
+  flex-direction: column;
+  padding: 22px;
+}
+.plan-option-card.is-current {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  background: color-mix(in srgb, var(--primary) 3%, white);
+}
+.plan-option-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.plan-option-heading h3 {
+  margin-top: 3px;
+  font-size: 21px;
+  letter-spacing: -.35px;
+}
+.plan-description {
+  min-height: 54px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.price {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin: 18px 0 5px;
+  font-size: 30px;
+  font-weight: 560;
+  letter-spacing: -.55px;
+}
+.price small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.plan-patient-limit {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.plan-patient-limit strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.plan-option-card .divider {
+  margin: 18px 0 15px;
+}
+.plan-features {
+  display: grid;
+  gap: 9px;
+  min-height: 0;
+  margin-bottom: 22px;
+  color: #62725b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.plan-features > div {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+}
+.plan-features svg {
+  margin-top: 1px;
+  color: var(--primary);
+}
+.plan-option-action {
+  width: 100%;
+  margin-top: auto;
+}
+.app-footer {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  margin: 0 clamp(24px, 3.1vw, 44px);
+  padding: 18px 0 20px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.mobile-bar,
+.sidebar-overlay,
+.patient-bottom-nav {
+  display: none;
+}
+.form-width {
+  max-width: 660px;
+}
+.narrow {
+  max-width: var(--page-reading-max);
+}
+.library-card p {
+  font-size: 13px;
+  margin: 12px 0;
+}
+.danger-zone {
+  border-color: #e1cec4;
+}
+.audio-player {
+  width: 100%;
+  margin-top: 15px;
+}
+.checkbox-label {
+  flex-direction: row;
+  align-items: flex-start;
+  font-weight: 400;
+}
+.checkbox-label input {
+  margin-top: 4px;
+}

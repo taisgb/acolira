@@ -1,0 +1,107 @@
+{
+  "source_lines": 8438,
+  "source_sha256": "f204c9cf7c9beed8386596f27bec6d0f510f597fa8c736b78bef381e713f03b6",
+  "selector_fix": "Cobertura para :has(.patient-home-page) e :has(.patient-premium-home)",
+  "files": [
+    {
+      "path": "apps/web/src/styles/00-foundations.css",
+      "lines": 349,
+      "purpose": "Tokens, reset, tipografia, elementos compartilhados"
+    },
+    {
+      "path": "apps/web/src/styles/01-layout.css",
+      "lines": 426,
+      "purpose": "Sidebar, workspace, topbar e componentes estruturais"
+    },
+    {
+      "path": "apps/web/src/styles/02-professional-dashboard.css",
+      "lines": 201,
+      "purpose": "Dashboard da psicóloga"
+    },
+    {
+      "path": "apps/web/src/styles/03-patient-foundations.css",
+      "lines": 254,
+      "purpose": "Fluxos iniciais de paciente, histórico e ferramentas"
+    },
+    {
+      "path": "apps/web/src/styles/04-account-billing.css",
+      "lines": 228,
+      "purpose": "Assinaturas, planos, conta e rodapé"
+    },
+    {
+      "path": "apps/web/src/styles/05-layout-responsive.css",
+      "lines": 423,
+      "purpose": "Primeiros breakpoints e regras responsivas gerais"
+    },
+    {
+      "path": "apps/web/src/styles/06-professional-space.css",
+      "lines": 931,
+      "purpose": "Marca e páginas do espaço profissional"
+    },
+    {
+      "path": "apps/web/src/styles/07-admin.css",
+      "lines": 579,
+      "purpose": "Painel administrativo e seus breakpoints"
+    },
+    {
+      "path": "apps/web/src/styles/08-auth.css",
+      "lines": 113,
+      "purpose": "Autenticação, registro e convites"
+    },
+    {
+      "path": "apps/web/src/styles/09-feedback-library.css",
+      "lines": 542,
+      "purpose": "Estados comuns, biblioteca e feedback beta"
+    },
+    {
+      "path": "apps/web/src/styles/10-account-settings.css",
+      "lines": 363,
+      "purpose": "Perfil e preferências"
+    },
+    {
+      "path": "apps/web/src/styles/11-patient-flows.css",
+      "lines": 1380,
+      "purpose": "Home, registros, histórico, sessões, vínculos, ferramentas"
+    },
+    {
+      "path": "apps/web/src/styles/12-professional-patients.css",
+      "lines": 352,
+      "purpose": "Listagem e detalhe de pacientes profissionais"
+    },
+    {
+      "path": "apps/web/src/styles/13-patient-history-tools.css",
+      "lines": 677,
+      "purpose": "Histórico, sessão e ferramentas detalhadas"
+    },
+    {
+      "path": "apps/web/src/styles/14-auth-invitations.css",
+      "lines": 366,
+      "purpose": "Onboarding, aceitação de convites e recuperação"
+    },
+    {
+      "path": "apps/web/src/styles/15-shared-states.css",
+      "lines": 317,
+      "purpose": "Loading, estados vazios, erros e confirmações"
+    },
+    {
+      "path": "apps/web/src/styles/16-accessibility-responsive.css",
+      "lines": 266,
+      "purpose": "Acessibilidade e polimento responsivo"
+    },
+    {
+      "path": "apps/web/src/styles/17-analytics-activity-preview.css",
+      "lines": 119,
+      "purpose": "Análises, atividades e preview do espaço"
+    },
+    {
+      "path": "apps/web/src/styles/18-patient-professional-brand.css",
+      "lines": 317,
+      "purpose": "Identidade profissional e sidebar do paciente"
+    },
+    {
+      "path": "apps/web/src/styles/19-patient-home-featured.css",
+      "lines": 234,
+      "purpose": "Banner da Home do paciente e ajustes finais"
+    }
+  ]
+}

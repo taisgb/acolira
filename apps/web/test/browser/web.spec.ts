@@ -109,7 +109,7 @@ test("public registration remains accessible and login opens the patient workspa
   ).toBeVisible();
   await page.getByLabel("Como podemos chamar você?").fill("Pessoa Teste");
   await page.getByLabel("E-mail", { exact: true }).fill("fixture@example.test");
-  await page.getByLabel("Senha", { exact: true }).fill("password-example");
+  await page.locator('input[name="password"]').fill("password-example");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page).toHaveURL(/\/entrar\?cadastro=recebido$/);
   await expect(page.getByRole("status")).toContainText(
@@ -123,7 +123,7 @@ test("public registration remains accessible and login opens the patient workspa
     page.getByRole("heading", { name: "Acesse sua conta" }),
   ).toBeVisible();
   await page.getByLabel("E-mail", { exact: true }).fill("fixture@example.test");
-  await page.getByLabel("Senha", { exact: true }).fill("password-example");
+  await page.locator('input[name="password"]').fill("password-example");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(
     page.getByRole("heading", { name: "Olá, Marina." }),
@@ -152,7 +152,7 @@ test("psychologist registration opens login only after acceptance", async ({
   await page
     .getByLabel("E-mail", { exact: true })
     .fill("professional@example.test");
-  await page.getByLabel("Senha", { exact: true }).fill("password-example");
+  await page.locator('input[name="password"]').fill("password-example");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(/\/cadastro$/);
@@ -353,7 +353,8 @@ test("professional mobile drawer closes with Escape and returns focus", async ({
   await page.goto("/app");
   const menu = page.getByRole("button", { name: "Abrir menu" });
   await menu.click();
-  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  // There are two "Fechar menu" buttons (toggle and overlay); only the toggle exposes aria-expanded.
+  await expect(page.locator('.mobile-bar button[aria-controls="app-sidebar"]')).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Abrir menu" })).toHaveAttribute("aria-expanded", "false");

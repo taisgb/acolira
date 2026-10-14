@@ -1,0 +1,352 @@
+/* =========================================================
+   Professional patients + patient detail — UI/UX block 4
+   ========================================================= */
+.professional-patient-list-surface {
+  overflow: hidden;
+  padding: 0 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.professional-patient-list-surface .pager {
+  margin: 0 -22px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-quiet);
+}
+.patient-list-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.patient-list-toolbar .patient-search {
+  width: min(100%, 380px);
+  max-width: 380px;
+}
+.patient-list-toolbar .patient-search > .row {
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.patient-list-toolbar .patient-search input {
+  min-height: 42px;
+}
+.patient-page-count {
+  flex: 0 0 auto;
+  margin: 0 0 10px;
+}
+.professional-patient-list-surface .patient-row {
+  min-height: 76px;
+  gap: 14px;
+  padding: 14px 2px;
+}
+.professional-patient-list-surface .patient-row:hover {
+  background: color-mix(in srgb, var(--primary) 2.5%, white);
+}
+.patient-row-copy {
+  min-width: 0;
+}
+.patient-row-copy strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.patient-row-copy small {
+  margin-top: 3px;
+}
+.patient-row-action {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.professional-patient-list-surface .patient-row > svg {
+  margin-left: 0;
+}
+
+.patient-detail-page {
+  width: 100%;
+  min-width: 0;
+  max-width: 1060px;
+}
+.patient-detail-page > .page-header {
+  max-width: 980px;
+  margin-bottom: 20px;
+}
+.patient-detail-page > .page-header .page-header-copy {
+  max-width: 700px;
+}
+.patient-detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 18px;
+}
+.patient-detail-context {
+  display: grid;
+  width: 100%;
+  max-width: 980px;
+  grid-template-columns: minmax(230px, .72fr) minmax(420px, 1.28fr);
+  align-items: stretch;
+  gap: 0;
+  margin-bottom: 22px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.patient-detail-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 20px;
+  background: var(--surface-quiet);
+}
+.patient-detail-avatar {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+.patient-detail-identity-copy {
+  min-width: 0;
+}
+.patient-detail-identity-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+.patient-detail-identity-line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.patient-detail-identity-line strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.patient-detail-identity-line .badge {
+  flex: 0 0 auto;
+}
+.patient-detail-meta {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+}
+.patient-detail-meta > div {
+  min-width: 0;
+  padding: 18px 20px;
+}
+.patient-detail-meta > div + div {
+  border-left: 1px solid var(--border);
+}
+.patient-detail-meta span,
+.patient-detail-meta strong {
+  display: block;
+}
+.patient-detail-meta span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.patient-detail-meta strong {
+  margin-top: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.patient-detail-tabs {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 980px;
+  gap: 4px;
+  margin-bottom: 26px;
+  padding: 0 0 9px;
+  border-bottom: 1px solid var(--border);
+}
+.patient-detail-tabs [role="tab"] {
+  position: relative;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.patient-detail-tabs [role="tab"]:hover {
+  background: var(--surface-quiet);
+  color: var(--ink);
+}
+.patient-detail-tabs [role="tab"].tab-active {
+  background: color-mix(in srgb, var(--primary) 7%, white);
+  color: var(--primary);
+  font-weight: 650;
+}
+.patient-detail-tabs [role="tab"].tab-active::after {
+  position: absolute;
+  right: 13px;
+  bottom: -10px;
+  left: 13px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--primary);
+  content: "";
+}
+.patient-detail-content {
+  width: 100%;
+  min-width: 0;
+  max-width: 980px;
+}
+.patient-detail-records {
+  width: 100%;
+  max-width: none;
+}
+.patient-detail-section-heading {
+  margin-bottom: 12px;
+}
+.patient-detail-section-heading .eyebrow {
+  margin-bottom: 5px;
+}
+.patient-detail-section-heading h2 {
+  font-size: 18px;
+}
+.patient-detail-section-heading p {
+  max-width: 620px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.patient-detail-records > .emotional-record {
+  border-bottom: 1px solid var(--border);
+}
+.patient-detail-records > .emotional-record:last-of-type {
+  border-bottom: 0;
+}
+
+@media (max-width: 1024px) {
+  .patient-detail-page,
+  .patient-detail-page > .page-header,
+  .patient-detail-context,
+  .patient-detail-tabs,
+  .patient-detail-content {
+    max-width: none;
+  }
+  .patient-detail-context {
+    grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .professional-patient-list-surface {
+    padding-inline: 18px;
+  }
+  .professional-patient-list-surface .pager {
+    margin-inline: -18px;
+    padding-inline: 18px;
+  }
+  .patient-list-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .patient-list-toolbar .patient-search {
+    width: 100%;
+    max-width: none;
+  }
+  .patient-page-count {
+    margin: 0;
+  }
+  .patient-row-action {
+    display: none;
+  }
+  .professional-patient-list-surface .patient-row > svg {
+    margin-left: auto;
+  }
+  .patient-detail-context {
+    grid-template-columns: 1fr;
+  }
+  .patient-detail-identity {
+    padding: 16px 18px;
+  }
+  .patient-detail-meta {
+    border-top: 1px solid var(--border);
+  }
+  .patient-detail-meta > div {
+    padding: 15px 18px;
+  }
+  .patient-detail-section-heading p {
+    max-width: 620px;
+  }
+}
+
+@media (max-width: 520px) {
+  .professional-patient-list-surface {
+    margin-inline: -4px;
+    padding-inline: 14px;
+    border-radius: 14px;
+  }
+  .professional-patient-list-surface .pager {
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+  .professional-patient-list-surface .patient-row {
+    min-height: 70px;
+  }
+  .patient-detail-page > .page-header {
+    margin-bottom: 14px;
+  }
+  .patient-detail-context {
+    margin-bottom: 18px;
+    border-radius: 13px;
+  }
+  .patient-detail-identity {
+    padding: 14px;
+  }
+  .patient-detail-avatar {
+    width: 42px;
+    height: 42px;
+  }
+  .patient-detail-meta {
+    grid-template-columns: 1fr;
+  }
+  .patient-detail-meta > div {
+    padding: 13px 14px;
+  }
+  .patient-detail-meta > div + div {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+  .patient-detail-tabs {
+    margin-right: -14px;
+    margin-left: -14px;
+    padding-inline: 10px;
+  }
+  .patient-detail-tabs [role="tab"] {
+    min-height: 40px;
+    padding-inline: 11px;
+    font-size: 12px;
+  }
+}
+

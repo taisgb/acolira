@@ -315,9 +315,9 @@ export function PatientHome({ user }: { user: User }) {
   const professionalSpace = useResource<PatientProfessionalSpace | null>(professionalSpaceContext.dataPath);
 
   return (
-    <div className="patient-home-page">
+    <div className="patient-home-page patient-premium-home">
       {professionalSpace.data && (
-        <PatientProfessionalIdentity space={professionalSpace.data} logoUrl={`/api/backend${professionalSpaceContext.logoPath}`} />
+        <PatientProfessionalIdentity space={professionalSpace.data} logoUrl={`/api/backend${professionalSpaceContext.logoPath}`} featured />
       )}
 
       <Header
@@ -335,6 +335,10 @@ export function PatientHome({ user }: { user: User }) {
           <Button asChild>
             <Link href="/app/registro">Registrar emoção <ArrowRight /></Link>
           </Button>
+          <svg className="patient-checkin-botanical" viewBox="0 0 170 220" fill="none" aria-hidden="true" focusable="false">
+            <path d="M79 221C80 153 89 82 152 13M86 157C49 129 39 92 37 64M101 117C126 97 147 91 169 95M81 196C47 167 25 165 4 164" stroke="currentColor" strokeWidth="2" />
+            <path d="M90 139C89 104 110 91 129 86C134 111 119 131 90 139ZM67 124C35 112 19 88 23 61C53 70 69 89 67 124ZM106 110C127 77 149 75 168 81C162 106 141 117 106 110ZM71 183C37 184 13 172 4 148C40 144 65 155 71 183ZM119 62C116 30 134 12 160 1C169 30 155 51 119 62Z" fill="currentColor" fillOpacity=".31" />
+          </svg>
         </Card>
 
         <nav className="patient-home-quick-list" aria-label="Outros acessos de hoje">

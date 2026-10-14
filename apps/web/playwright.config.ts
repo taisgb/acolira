@@ -15,6 +15,7 @@ export default defineConfig({
     ? undefined
     : {
         command: "node node_modules/next/dist/bin/next dev --port 5173",
+        env: { NEXT_PUBLIC_SPACE_DOMAIN: "localhost" },
         url: "http://localhost:5173",
         reuseExistingServer: !process.env.CI,
         timeout: 120000,

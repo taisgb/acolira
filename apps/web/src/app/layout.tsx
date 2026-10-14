@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SkipLink } from "@/components/skip-link";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -20,9 +21,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <body>
-        <a href="#conteudo" className="skip-link">
-          Pular para o conteúdo principal
-        </a>
+        <SkipLink />
         {children}
       </body>
     </html>

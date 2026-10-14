@@ -111,6 +111,15 @@ export function Shell({
   const admin = user.role === "ADMIN";
   const psych = user.role === "PSYCHOLOGIST";
   const patient = user.role === "PATIENT";
+  const brandedPatient = patient && Boolean(patientSpace);
+  const brandedHome = brandedPatient && path === "/app";
+  const professionalInitials = (patientSpace?.professionalName ?? "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toLocaleUpperCase("pt-BR") || "•";
 
   const nav = psych
     ? ([
@@ -190,7 +199,7 @@ export function Shell({
   const roleClass = admin ? "role-admin" : psych ? "role-professional" : "role-patient";
 
   return (
-    <div className={`app-layout ${roleClass}`} style={layoutStyle}>
+    <div className={`app-layout ${roleClass}${brandedPatient ? " patient-space-branded-shell" : ""}${brandedHome ? " patient-home-branded-shell" : ""}`} style={layoutStyle}>
       <div className="mobile-bar">
         <Link href={admin ? "/admin" : "/app"} className={patientSpace ? "brand patient-mobile-brand" : "brand"}>
           {patientSpace ? (
@@ -205,7 +214,7 @@ export function Shell({
                     aria-hidden
                   />
                 ) : (
-                  patientSpace.spaceName.slice(0, 2).toUpperCase()
+                  professionalInitials
                 )}
               </span>
               <span className="mobile-space-copy">
@@ -247,10 +256,26 @@ export function Shell({
       )}
 
       <aside id="app-sidebar" className={`sidebar ${open ? "is-open" : ""}`}>
-        <Link href={admin ? "/admin" : "/app"} className="brand">
-          <Leaf />
-          acolira<span>•</span>
-        </Link>
+        {brandedPatient && patientSpace ? (
+          <Link href="/app" className="patient-home-sidebar-brand" aria-label={`Início do espaço ${patientSpace.spaceName}, com ${patientSpace.professionalName}`}>
+            <span className="patient-home-sidebar-logo" aria-hidden="true">
+              {patientSpace.logoAvailable ? (
+                <span className="space-image" style={{ backgroundImage: `url('/api/backend${patientSpaceContext.logoPath}')` }} />
+              ) : (
+                professionalInitials
+              )}
+            </span>
+            <span className="patient-home-sidebar-title">{patientSpace.spaceName}</span>
+            {patientSpace.professionalName !== patientSpace.spaceName && (
+              <span className="patient-home-sidebar-subtitle">com {patientSpace.professionalName}</span>
+            )}
+          </Link>
+        ) : (
+          <Link href={admin ? "/admin" : "/app"} className="brand">
+            <Leaf />
+            acolira<span>•</span>
+          </Link>
+        )}
         <div className="workspace-label">
           {admin
             ? "ADMINISTRAÇÃO"
@@ -258,28 +283,6 @@ export function Shell({
               ? "ESPAÇO PROFISSIONAL"
               : "MEU ESPAÇO DE CUIDADO"}
         </div>
-
-        {patientSpace && (
-          <div className="patient-space-identity">
-            <span className="patient-space-mark">
-              {patientSpace.logoAvailable ? (
-                <span
-                  className="space-image"
-                  style={{
-                    backgroundImage: `url('/api/backend${patientSpaceContext.logoPath}')`,
-                  }}
-                  aria-hidden
-                />
-              ) : (
-                patientSpace.spaceName.slice(0, 2).toUpperCase()
-              )}
-            </span>
-            <div>
-              <strong>{patientSpace.spaceName}</strong>
-              <small>com {patientSpace.professionalName}</small>
-            </div>
-          </div>
-        )}
 
         <nav aria-label="Navegação principal">
           {admin
@@ -329,6 +332,9 @@ export function Shell({
                 : "Seus dados merecem cuidado. Seu acesso é protegido."}
             </span>
           </div>
+          {brandedPatient && (
+            <div className="patient-sidebar-powered-by"><span>Tecnologia</span><strong><Leaf size={16} aria-hidden="true" /> acolira</strong></div>
+          )}
           <Link
             href="/app/conta"
             onClick={() => setOpen(false)}

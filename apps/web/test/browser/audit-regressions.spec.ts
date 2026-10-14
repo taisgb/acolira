@@ -31,11 +31,13 @@ for(const fail of [false,true])test(`edits during slow save remain visible; fail
  await expect.poll(()=>f.calls.length).toBe(1);await page.locator("textarea").fill("Versão digitada durante o envio");f.release();
  await expect(page.getByRole("button",{name:"Salvar progresso"})).toBeEnabled();
  await expect(page.locator("textarea")).toHaveValue("Versão digitada durante o envio");
- await expect(page.getByText(/Alterações pendentes/)).toBeVisible();
+ await expect(page.getByText(/Alterações ainda não salvas/)).toBeVisible();
 });
 test("TCC-002 removes 11A after choosing sim and keeps one step visible",async({page})=>{
  const f=await fixture(page,{code:"TCC-002"});const target=f.definition.steps.find((x:{key:string})=>x.key==="10");
- for(let n=0;n<25&&!await page.getByRole("heading",{name:target.title,exact:true}).isVisible();n++)await page.getByRole("button",{name:"Continuar",exact:true}).click();
+ // This fixture starts in REVIEW, so step 10 is already the first visible step.
+ // Wait for the asynchronous session to render instead of clicking through required steps.
+ await expect(page.getByRole("heading",{name:target.title,exact:true})).toBeVisible();
  await page.locator("select").selectOption("sim");await page.getByRole("button",{name:"Salvar progresso"}).click();
  await expect.poll(()=>f.calls.length).toBe(1);expect(f.calls[0].answers).toContainEqual({stepId:f.definition.steps.find((x:{key:string})=>x.key==="11A").id,value:null});
  await expect(page.locator("textarea")).toHaveCount(0);

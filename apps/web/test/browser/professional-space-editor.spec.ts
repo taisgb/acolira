@@ -94,7 +94,22 @@ for (const width of [360,390,768,1024,1280,1440]) {
   await page.goto("/app");
   await expect(page.getByText(initial.guidance,{exact:true})).toBeVisible();
   await expect(page.locator("body")).not.toContainText(initial.publicBio);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
+  // Keep the overflow assertion: identify the element responsible instead of hiding it via CSS.
+  const layout = await page.evaluate(() => ({
+    viewport: innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    offendingElements: Array.from(document.querySelectorAll<HTMLElement>("body *"))
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({rect}) => rect.width > 0 && rect.right > innerWidth + 1)
+      .slice(0, 15)
+      .map(({element,rect}) => ({
+        element: element.tagName.toLowerCase(),
+        className: typeof element.className === "string" ? element.className.slice(0, 140) : "",
+        right: Math.round(rect.right),
+        width: Math.round(rect.width),
+      })),
+  }));
+  expect(layout.documentWidth, JSON.stringify(layout, null, 2)).toBeLessThanOrEqual(layout.viewport + 1);
   await page.screenshot({path:`test-results/space-patient-${width}.png`,fullPage:true});
  });
 }
