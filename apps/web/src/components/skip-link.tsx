@@ -1,21 +1,73 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import { useEffect } from "react";
 
-/** Links keyboard and screen-reader users to the main content. */
+const TARGET_ID = "conteudo";
+const TARGET_HASH = `#${TARGET_ID}`;
+
+/**
+ * Keep the skip link usable even if the user activates it before the
+ * authenticated workspace (and its main landmark) has finished loading.
+ */
+function focusMain(): boolean {
+  const main = document.getElementById(TARGET_ID);
+  if (!(main instanceof HTMLElement)) return false;
+
+  main.focus({ preventScroll: true });
+  if (document.activeElement !== main) return false;
+
+  main.scrollIntoView({ block: "start" });
+  return true;
+}
+
 export function SkipLink() {
-  function focusMain(event: MouseEvent<HTMLAnchorElement>) {
-    const main = document.getElementById("conteudo");
-    // Preserve native hash-link behavior on pages without this landmark.
-    if (!(main instanceof HTMLElement)) return;
+  useEffect(() => {
+    let observer: MutationObserver | null = null;
 
-    event.preventDefault();
-    main.focus({ preventScroll: true });
-    main.scrollIntoView({ block: "start" });
-  }
+    function stopWatching() {
+      observer?.disconnect();
+      observer = null;
+    }
+
+    function focusWhenReady() {
+      if (window.location.hash !== TARGET_HASH) {
+        stopWatching();
+        return;
+      }
+
+      if (focusMain()) {
+        stopWatching();
+        return;
+      }
+
+      if (observer) return;
+      observer = new MutationObserver(() => {
+        if (window.location.hash !== TARGET_HASH || focusMain()) {
+          stopWatching();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    // Covers both normal clicks and native anchor navigation before hydration.
+    window.addEventListener("hashchange", focusWhenReady);
+    focusWhenReady();
+
+    return () => {
+      window.removeEventListener("hashchange", focusWhenReady);
+      stopWatching();
+    };
+  }, []);
 
   return (
-    <a href="#conteudo" className="skip-link" onClick={focusMain}>
+    <a
+      href={TARGET_HASH}
+      className="skip-link"
+      onClick={() => {
+        // Keep native hash navigation as a fallback if main is not mounted.
+        focusMain();
+      }}
+    >
       Pular para o conteúdo principal
     </a>
   );
