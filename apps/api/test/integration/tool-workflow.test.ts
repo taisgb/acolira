@@ -158,7 +158,7 @@ it('ignores clients requesting reuse and starts self-guided activities as separa
  const f=await fixture();
  const s=await started(f,'ACT-001');
  // O gatilho força uso único mesmo quando um cliente antigo tenta ativar reuso.
- await db.admin.query('UPDATE app.patient_tool_assignments SET allow_reuse=true WHERE id=$1',[s.assignmentId]);
+ await withIdentity(db.runtime,f.psych.identity,c=>c.query('UPDATE app.patient_tool_assignments SET allow_reuse=true WHERE id=$1',[s.assignmentId]));
  const savedAssignment=(await db.admin.query('SELECT allow_reuse FROM app.patient_tool_assignments WHERE id=$1',[s.assignmentId])).rows[0];
  expect(savedAssignment.allow_reuse).toBe(false);
  expect((await saveValues(f.patient,s,{'01':'Thought','02':7,'07':5})).statusCode).toBe(200);

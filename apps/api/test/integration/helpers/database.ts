@@ -4,8 +4,15 @@ import pg from 'pg';
 import { migrate } from '../../../src/infrastructure/database/migrate.js';
 
 export const migrationDirectory = fileURLToPath(new URL('../../../migrations',import.meta.url));
+export function isolatedTestUrl() {
+  const value=process.env.TEST_DATABASE_ADMIN_URL;
+  if(!value)throw new Error('Dedicated TEST_DATABASE_ADMIN_URL required');
+  const url=new URL(value);
+  if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||!/^\/acolira_test(?:_[a-z0-9]+)?$/.test(url.pathname))throw new Error('Dedicated local acolira_test database required');
+  return url;
+}
 export async function createTestDatabase() {
-  const url = process.env.TEST_DATABASE_ADMIN_URL;
+  const url = isolatedTestUrl().toString();
   if (!url || !/^\/acolira_test(?:_[a-z0-9]+)?$/.test(new URL(url).pathname)) throw new Error('Dedicated TEST_DATABASE_ADMIN_URL with database acolira_test[_suffix] required');
   const admin = new pg.Pool({connectionString:url});
   const version = Number((await admin.query('SHOW server_version_num')).rows[0].server_version_num);

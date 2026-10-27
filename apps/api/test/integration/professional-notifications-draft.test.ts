@@ -55,8 +55,7 @@ async function claim(){
 }
 describe.sequential('professional notifications through migration runner (isolated only)',()=>{
  beforeAll(async()=>{
-  const url=new URL(process.env.TEST_DATABASE_ADMIN_URL??'http://invalid');
-  if(url.hostname!=='127.0.0.1'||url.port!=='55973'||url.pathname!=='/acolira_test_push')throw Error('Isolated push cluster required');
+
   db=await createTestDatabase();
   const applied=await db.migrator.query("SELECT name FROM migrations.applied ORDER BY name DESC LIMIT 2");
   expect(applied.rows.map(r=>r.name)).toEqual(['0045_professional_notifications.up.sql','0044_generic_push_notifications.up.sql']);

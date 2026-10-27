@@ -288,7 +288,10 @@ describe.sequential('care domain isolation with real PostgreSQL',()=>{
     const psych=await user('PSYCHOLOGIST'),a=await user();mail.fail=true;
     const failed=await request(psych,'POST','/api/v1/invitations',{email:a.email});expect(failed.statusCode).toBe(201);expect(await care.mail.deliverOne()).toBe('RETRY');expect(failed.body).not.toContain('smtp internal');
     expect((await db.admin.query('SELECT status FROM app.invitations WHERE psychologist_id=$1',[psych.id])).rows[0].status).toBe('PENDING');mail.fail=false;
-    const expired=await invite(psych,a);await db.admin.query("UPDATE app.invitations SET created_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE id=$1",[expired.id]);
+    expect((await request(psych,'POST','/api/v1/invitations',{email:a.email})).statusCode).toBe(409);
+    await db.admin.query("UPDATE care_private.mail_outbox SET available_at=now()-interval '1 second' WHERE status='PENDING'");
+    expect(await care.mail.deliverOne()).toBe('DELIVERED');
+    const expired={id:failed.json().id as string,token:mail.latest(a.email,'invitation')};await db.admin.query("UPDATE app.invitations SET created_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE id=$1",[expired.id]);
     expect((await request(a,'POST','/api/v1/invitations/accept',{token:expired.token})).statusCode).toBe(404);
     expect((await db.admin.query('SELECT status FROM app.invitations WHERE id=$1',[expired.id])).rows[0].status).toBe('EXPIRED');
     const canceled=await invite(psych,a);expect((await request(psych,'DELETE',`/api/v1/invitations/${canceled.id}`)).statusCode).toBe(204);expect((await request(a,'POST','/api/v1/invitations/accept',{token:canceled.token})).statusCode).toBe(404);

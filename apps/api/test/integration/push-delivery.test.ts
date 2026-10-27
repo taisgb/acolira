@@ -26,7 +26,7 @@ async function fixture(){
 }
 function worker(){const send=vi.fn(async()=>({status:'TICKET' as const,ticket:'test-receipt'})),receipt=vi.fn(async()=>({status:'DELIVERED' as const}));return {send,receipt,worker:new PushWorker(db.runtime,crypto,{send,receipt})};}
 describe.sequential('push queue security on isolated PostgreSQL',()=>{
- beforeAll(async()=>{if(!process.env.TEST_DATABASE_ADMIN_URL?.includes('127.0.0.1:55973/acolira_test_push'))throw Error('Isolated push cluster required');db=await createTestDatabase();});
+ beforeAll(async()=>{db=await createTestDatabase();});
  beforeEach(async()=>{await db.admin.query('TRUNCATE auth_private.push_outbox');});
  afterAll(async()=>{await db?.close();});
  it('passes runtime security and denies direct queue/token access',async()=>{

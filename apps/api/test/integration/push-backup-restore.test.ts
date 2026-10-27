@@ -5,11 +5,10 @@ import {join} from 'node:path';
 import pg from 'pg';
 import {verifiedBackup,assertBackupIdentity} from '../../scripts/verified-backup.js';
 import {v7} from 'uuid';
-import {createTestDatabase} from './helpers/database.js';
+import {createTestDatabase,isolatedTestUrl} from './helpers/database.js';
 let db:Awaited<ReturnType<typeof createTestDatabase>>;
 beforeAll(async()=>{
- const url=new URL(process.env.TEST_DATABASE_ADMIN_URL??'http://invalid');
- if(url.hostname!=='127.0.0.1'||url.port!=='55973'||url.pathname!=='/acolira_test_push')throw Error('Isolated push cluster required');
+
  db=await createTestDatabase();
 });
 afterAll(async()=>{await db?.close();});
@@ -27,13 +26,13 @@ it('backs up all accounts with an administrative identity and verifies every res
   await db.admin.query('ALTER TABLE public.backup_rls_probe FORCE ROW LEVEL SECURITY');
   await db.admin.query('CREATE POLICY deny_all ON public.backup_rls_probe USING(false)');
   await db.admin.query("INSERT INTO public.backup_rls_probe VALUES($1,'synthetic one'),($2,'synthetic two')",[id,other]);
-  const source='postgresql://postgres@127.0.0.1:55973/acolira_test_push';
-  const destination='postgresql://postgres@127.0.0.1:55973/'+restoredName;
+  const source=isolatedTestUrl().toString();
+  const target=new URL(source);target.pathname='/'+restoredName;const destination=target.toString();
   const result=await verifiedBackup(source,destination,directory);
   expect(result.restoreVerified).toBe(true);expect(result.tableCount).toBeGreaterThan(50);
   const manifest=JSON.parse(await readFile(join(directory,'verification.json'),'utf8'));
   expect(manifest.tables['public.backup_rls_probe'].count).toBe(2);
-  restored=new pg.Pool({host:'127.0.0.1',port:55973,database:restoredName,user:'postgres'});
+  restored=new pg.Pool({connectionString:destination});
   expect((await restored.query('SELECT count(*)::int AS n FROM app.users WHERE id=ANY($1)',[[id,other]])).rows[0].n).toBe(2);
   const history=(await restored.query("SELECT name FROM migrations.applied WHERE name = '0043_emotion_catalog_expansion.up.sql' OR name LIKE '0044%' OR name LIKE '0045%' ORDER BY name")).rows.map(r=>r.name);
   expect(history).toEqual(['0043_emotion_catalog_expansion.up.sql','0044_generic_push_notifications.up.sql','0045_professional_notifications.up.sql']);

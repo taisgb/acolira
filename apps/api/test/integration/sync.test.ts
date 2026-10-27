@@ -148,7 +148,7 @@ describe.sequential('offline ingestion with transactional receipts and real RLS'
   const a=await user(),{operationId,...input}=kind==='records'?recordInput():textInput(),url=kind==='records'?'/api/v1/emotional-records':'/api/v1/session-items';
   const first=await req(a,'POST',url,input),retry=await req(a,'POST',url,input);expect(first.statusCode,first.body).toBe(201);expect(retry.json().id).toBe(first.json().id);
   const alias=await req(a,'POST',url,{...input,operationId});expect(alias.json().id).toBe(first.json().id);
-  const table=kind==='records'?'emotional_records':'session_items',fields=kind==='records'?'emotion_id,intensity,occurred_at':'type,text_content_encrypted';
+  const table=kind==='records'?'emotional_records':'session_items',fields=kind==='records'?'emotion_id,intensity,occurred_at,context_tags,context_analysis_allowed':'type,text_content_encrypted';
   await expect(withIdentity(db.runtime,a.identity,c=>c.query(`INSERT INTO app.${table}(id,patient_id,client_generated_id,${fields}) SELECT $1,patient_id,client_generated_id,${fields} FROM app.${table} WHERE id=$2`,[v7(),first.json().id]))).rejects.toMatchObject({code:'23505'});
  });
  it('reserves operation IDs across resources and rejects a different update payload',async()=>{

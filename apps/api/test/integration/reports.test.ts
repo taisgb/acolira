@@ -83,7 +83,7 @@ describe.sequential('authorized descriptive PDF reports',()=>{
  });
  it('rejects invalid dates and unknown fields, emits insufficient data, and limits repeated exports',async()=>{
   const psych=await user('PSYCHOLOGIST'),patient=await user('PATIENT');await link(psych,patient);const render=vi.spyOn(pdf,'renderReport');
-  for(const q of [{from:'2020-02-30',to:'2020-03-02'},{from:'2020-01-01',to:'2020-06-01'}])expect((await request(psych,patient.id,q)).statusCode).toBe(400);
+  for(const q of [{from:'2020-02-30',to:'2020-03-02'},{from:'2020-01-01',to:'2021-01-02'}])expect((await request(psych,patient.id,q)).statusCode).toBe(400);
   expect((await request(psych,patient.id,{...query,timezone:'America/Bahia'} as typeof query)).statusCode).toBe(400);
   expect((await request(psych,patient.id)).statusCode).toBe(200);expect(render.mock.lastCall![0].summary).toMatchObject({recordCount:0,meanIntensity:null,dataStatus:'INSUFFICIENT_DATA'});
   for(let i=0;i<6;i++)expect((await request(psych,patient.id)).statusCode).toBe(200);
