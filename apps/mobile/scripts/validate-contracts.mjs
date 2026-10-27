@@ -60,6 +60,11 @@ const required = [
   ["post", "/api/v1/invitations"],
   ["get", "/api/v1/invitations"],
   ["delete", "/api/v1/invitations/{id}"],
+  ["get", "/api/v1/me/push-device"],
+  ["get", "/api/v1/me/notification-preferences"],
+  ["put", "/api/v1/me/notification-preferences"],
+  ["get", "/api/v1/me/notifications"],
+  ["patch", "/api/v1/me/notifications/{id}/read"],
   ["put", "/api/v1/me/push-device"],
   ["delete", "/api/v1/me/push-device"],
 ];

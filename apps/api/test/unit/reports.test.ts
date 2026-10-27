@@ -18,12 +18,20 @@ describe('bounded PDF generation',()=>{
   // A footer must not create one extra blank page per content page.
   expect((pdf.toString('latin1').match(/\/Type \/Page\b/g)??[]).length).toBeLessThanOrEqual(6);
  });
- it('paginates all official variations and 90 days within the output limit',async()=>{
+ it('paginates an aggregated 90-day report with the complete official emotion fixture',async()=>{
+  // The new PDF groups variations under their primary emotions; it no longer
+  // prints a separate row for every variation, so four pages are not required.
   const groups=taxonomy.flatMap(e=>e.variants.map(v=>({day:'2020-01-01',emotionId:e.id,emotionVariantId:v.id,code:e.code,name:e.name,variantCode:v.code,variantName:v.name,valence:e.valence as 'POSITIVE'|'NEGATIVE',count:1,sum:3,sumSquares:9,lastAt:'2020-01-01T00:00:00Z'})));
   const view=advancedView.parse(calculate(patient,relationship,'2019-01-01T00:00:00Z',groups,range,true,now));
-  const pdf=await renderReport(view,new Date(now));expect(pdf.subarray(-6).toString()).toBe('%%EOF\n');expect(pdf.length).toBeLessThan(2*1024*1024);
-  expect((pdf.toString('latin1').match(/\/Type \/Page\b/g)??[]).length).toBeGreaterThan(3);
-  expect((pdf.toString('latin1').match(/\/Type \/Page\b/g)??[]).length).toBeLessThanOrEqual(10);
+  expect(view.summary.recordCount).toBe(groups.length);
+  expect(view.summary.frequencies).toHaveLength(taxonomy.length);
+  const pdf=await renderReport(view,new Date(now));
+  expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
+  expect(pdf.subarray(-6).toString()).toBe('%%EOF\n');
+  expect(pdf.length).toBeLessThan(2*1024*1024);
+  const pageCount=(pdf.toString('latin1').match(/\/Type \/Page\b/g)??[]).length;
+  expect(pageCount).toBeGreaterThan(1);
+  expect(pageCount).toBeLessThanOrEqual(10);
  });
  it('bounds concurrent exports and releases capacity after failures',async()=>{
   const pool=new pg.Pool(),repository=new AnalyticsRepository(pool),entitlements=new EntitlementService(pool,{TRIAL_DAYS:30,TRIAL_PATIENT_LIMIT:4});

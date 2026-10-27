@@ -81,6 +81,28 @@
   line-height: 1.6;
   white-space: pre-wrap;
 }
+/* Read-only context categories on the patient's web history. */
+.record-context-category-section { display: grid; gap: 8px; }
+.record-context-category-section > span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.record-context-category-list { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; margin: 0; padding: 0; }
+.record-context-category-list li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 10px;
+  border: 1px solid #dfe9df;
+  border-radius: 99px;
+  background: #fff;
+  color: #3f6050;
+  font-size: 11px;
+  font-weight: 550;
+}
 .patient-record .record-context,
 .professional-record .record-context {
   margin-left: 54px;
@@ -220,6 +242,133 @@
 .session-audio-options > summary {
   min-height: 38px;
   align-items: center;
+}
+
+/* Próxima sessão: escolha Texto / Áudio e assuntos em cards compactos. */
+.session-page-stack .session-composer-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0 20px;
+}
+.session-page-stack .session-composer-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-quiet);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.session-page-stack .session-composer-mode[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  background: color-mix(in srgb, var(--primary) 8%, white);
+  color: var(--primary);
+}
+.session-page-stack .session-composer-mode:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}
+.session-page-stack .session-composer-mode:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.session-page-stack .session-composer-form[hidden] { display: none !important; }
+.session-page-stack .session-composer-form { gap: 10px; }
+.session-page-stack .session-composer-form > label {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.session-page-stack .session-composer-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 166px;
+  resize: vertical;
+}
+.session-page-stack .session-text-counter {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.session-page-stack .session-audio-panel {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.session-page-stack .session-audio-panel .row { flex-wrap: wrap; }
+.session-page-stack .session-audio-availability {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-quiet);
+  color: var(--muted);
+}
+.session-page-stack .session-audio-availability strong { color: var(--ink); }
+.session-page-stack .session-audio-availability p { margin: 0; line-height: 1.55; }
+.session-page-stack .session-audio-upload-options {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.session-page-stack .session-audio-upload-options > summary {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.session-page-stack .session-audio-upload {
+  gap: 10px;
+  margin-top: 14px;
+}
+.session-page-stack .session-audio-upload input[type="file"] {
+  width: 100%;
+  min-width: 0;
+}
+.session-page-stack .session-saved-section .session-item {
+  margin: 0 0 12px;
+  padding: 15px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-quiet);
+}
+.session-page-stack .session-saved-section .session-item:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+.session-page-stack .session-saved-section .session-item > p {
+  margin: 11px 0 0 44px;
+  overflow-wrap: anywhere;
+}
+.session-page-stack .session-saved-section .session-item-edit,
+.session-page-stack .session-saved-section .session-audio-play,
+.session-page-stack .session-saved-section .session-item .audio-player {
+  margin-left: 44px;
+}
+.session-page-stack .session-saved-section .session-item .audio-player {
+  width: calc(100% - 44px);
+  max-width: 100%;
+}
+@media (max-width: 520px) {
+  .session-page-stack .session-composer-modes { gap: 8px; }
+  .session-page-stack .session-composer-card { padding: 18px 16px; }
+  .session-page-stack .session-saved-section .session-item { padding: 13px 12px; }
+  .session-page-stack .session-saved-section .session-item > p {
+    margin-left: 0;
+  }
+  .session-page-stack .session-saved-section .session-item .audio-player {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 /* Patient tools: assigned work is contextual; self-guided catalog stays lighter. */

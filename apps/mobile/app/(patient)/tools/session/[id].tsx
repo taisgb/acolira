@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Animated, Easing, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter, useNavigation } from "expo-router";
 import { SerialMutations, afterConfirmedSave } from "@/lib/serial-mutations";
 import { api, ApiError } from "@/lib/api";
@@ -10,6 +10,7 @@ import type { Emotion, ToolSession } from "@/lib/types";
 import { Button, Card, ErrorText, Loading, Screen, TextButton, uiStyles } from "@/components/ui";
 import { PatientSpaceBar } from "@/components/professional-space-brand";
 import { BodyMap, ToolFieldEditor, ToolTimer } from "@/components/tool-field";
+import { ToolFeedbackSheet } from "@/components/tool-feedback-sheet";
 import { colors, radius, spacing } from "@/theme/tokens";
 import { hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
@@ -59,6 +60,10 @@ export default function ToolSessionScreen() {
   const [message, setMessage] = useState("");
   const [feedback, setFeedback] = useState<"EASY" | "NEUTRAL" | "DIFFICULT" | "">("");
   const [feedbackComment, setFeedbackComment] = useState("");
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [abandonOpen, setAbandonOpen] = useState(false);
+  const [abandonError, setAbandonError] = useState("");
+  const [feedbackError, setFeedbackError] = useState("");
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -90,7 +95,7 @@ export default function ToolSessionScreen() {
       setSession(saved); setLastSaved(saved.lastSavedAt); dirtyRef.current = valuesRef.current !== snapshot;
       return saved;
     } catch (cause) {
-      setError(cause instanceof ApiError && cause.status === 409 ? "Esta atividade foi alterada em outra sessão. Seu rascunho foi preservado." : cause instanceof Error ? cause.message : "Não foi possível salvar o progresso.");
+      setError(cause instanceof ApiError && cause.status === 409 ? "Esta atividade foi alterada em outra sessão. Seu rascunho foi preservado." : cause instanceof ApiError && cause.status === 404 ? "Esta atividade antiga não permite mais salvar respostas. Use Encerrar para fechá-la sem perder o histórico já salvo." : cause instanceof Error ? cause.message : "Não foi possível salvar o progresso.");
       return null;
     } finally { savingRef.current = false; setSaving(false); }
   }), []);
@@ -137,32 +142,41 @@ export default function ToolSessionScreen() {
       const completed = await api<ToolSession>(`/tool-sessions/${session.id}/complete`, {
         method: "POST", headers: { "idempotency-key": idempotencyKey() }, body: JSON.stringify({ revision: revisionRef.current }),
       });
-      sessionRef.current = completed; revisionRef.current = completed.revision; setSession(completed); setValues(valuesFromSession(completed)); valuesRef.current = valuesFromSession(completed); hapticSuccess(); setMessage("Atividade concluída.");
+      sessionRef.current = completed; revisionRef.current = completed.revision; setSession(completed); setValues(valuesFromSession(completed)); valuesRef.current = valuesFromSession(completed); hapticSuccess(); setMessage("Atividade concluída."); setFeedback(""); setFeedbackComment(""); setFeedbackError(""); setFeedbackOpen(true);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível concluir a atividade."); }
     finally { actionRef.current = false; setBusy(false); setFinalizing(false); }
   }
 
   function abandon() {
-    if (!session || actionRef.current) return;
-    Alert.alert("Encerrar sem concluir?", "O progresso já salvo será preservado.", [
-      { text: "Continuar atividade", style: "cancel" },
-      { text: "Encerrar", style: "destructive", onPress: () => void (async () => {
-        if (actionRef.current) return;
-        actionRef.current = true;
-        if (autosaveRef.current) clearTimeout(autosaveRef.current);
-        setBusy(true); setError("");
-        try {
-          const saved = await persist(valuesRef.current);
-          if (!saved || dirtyRef.current) return;
-          setFinalizing(true);
-          const closed = await api<ToolSession>(`/tool-sessions/${session.id}`, { method: "PATCH", headers: { "idempotency-key": idempotencyKey() }, body: JSON.stringify({ revision: revisionRef.current, answers: [], status: "ABANDONED" }) });
-          sessionRef.current = closed; setSession(closed); revisionRef.current = closed.revision; setMessage("Atividade encerrada sem conclusão.");
-        } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível encerrar."); }
-        finally { actionRef.current = false; setBusy(false); setFinalizing(false); }
-      })() },
-    ]);
+    if (!session || actionRef.current || session.status !== "IN_PROGRESS") return;
+    setAbandonError("");
+    setAbandonOpen(true);
   }
 
+  async function confirmAbandon() {
+    const current = sessionRef.current;
+    if (!current || current.status !== "IN_PROGRESS" || actionRef.current) return;
+    actionRef.current = true;
+    if (autosaveRef.current) clearTimeout(autosaveRef.current);
+    autosaveRef.current = null;
+    setBusy(true); setAbandonError("");
+    try {
+      // A failed autosave must not block closing an old session. Read the
+      // revision inside the queue, after any in-flight save has finished.
+      const closed = await queue.current.run(() => api<ToolSession>(`/tool-sessions/${current.id}`, {
+        method: "PATCH", headers: { "idempotency-key": idempotencyKey() },
+        body: JSON.stringify({ revision: revisionRef.current, answers: [], status: "ABANDONED" }),
+      }));
+      sessionRef.current = closed; revisionRef.current = closed.revision;
+      dirtyRef.current = false; setSession(closed); setError(""); setAbandonOpen(false);
+      hapticSuccess(); allowLeave.current = true;
+      router.replace("/(patient)/(tabs)/tools");
+    } catch (cause) {
+      setAbandonError(cause instanceof ApiError && cause.status === 404
+        ? "Não foi possível encerrar esta atividade antiga. Verifique se a API está executando a versão atualizada. Suas respostas salvas foram preservadas."
+        : cause instanceof Error ? cause.message : "Não foi possível encerrar a atividade. Tente novamente.");
+    } finally { actionRef.current = false; setBusy(false); }
+  }
 
   function moveStep(next: number) {
     if (busy || saving) return;
@@ -204,13 +218,36 @@ export default function ToolSessionScreen() {
   });
 
   async function sendFeedback() {
-    if (!session || !feedback || busy) return;
-    setBusy(true); setError("");
+    if (!session || session.status !== "COMPLETED" || !feedback || busy || actionRef.current) return;
+    actionRef.current = true;
+    setBusy(true); setFeedbackError("");
     try {
-      await api(`/tool-sessions/${session.id}/feedback`, { method: "PUT", body: JSON.stringify({ rating: feedback, comment: session.definition.category === "SELF_GUIDED" ? null : feedbackComment.trim() || null }) });
-      setMessage("Feedback enviado.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível enviar o feedback."); }
-    finally { actionRef.current = false; setBusy(false); setFinalizing(false); }
+      await api(`/tool-sessions/${session.id}/feedback`, {
+        method: "PUT",
+        body: JSON.stringify({
+          rating: feedback,
+          comment: session.definition.category === "SELF_GUIDED" ? null : feedbackComment.trim() || null,
+        }),
+      });
+      // Volta apenas depois de a API confirmar o recebimento do feedback.
+      hapticSuccess();
+      setFeedbackOpen(false);
+      allowLeave.current = true;
+      router.replace("/(patient)/(tabs)/tools");
+    } catch (cause) {
+      // Mantém o modal, a escolha e o texto para tentar novamente.
+      setFeedbackError(cause instanceof Error ? cause.message : "Não foi possível enviar o feedback.");
+    } finally {
+      actionRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  function skipFeedback() {
+    if (busy || actionRef.current) return;
+    setFeedbackOpen(false);
+    allowLeave.current = true;
+    router.replace("/(patient)/(tabs)/tools");
   }
 
   if (loading) return <Loading />;
@@ -226,10 +263,21 @@ export default function ToolSessionScreen() {
   const progress = visibleSteps.length ? ((currentIndex + 1) / visibleSteps.length) * 100 : 0;
 
   return <Screen>
+    <Modal visible={abandonOpen} transparent animationType="none" onRequestClose={() => { if (!busy) setAbandonOpen(false); }}>
+      <View style={styles.confirmOverlay}>
+        <View accessibilityViewIsModal style={styles.confirmCard}>
+          <Text accessibilityRole="header" style={uiStyles.cardTitle}>Encerrar sem concluir?</Text>
+          <Text style={styles.supportingText}>As respostas já salvas serão preservadas no histórico. Alterações ainda não salvas serão descartadas.</Text>
+          {abandonError ? <ErrorText message={abandonError} /> : null}
+          <Button accentColor={palette.strong} disabled={busy} onPress={() => void confirmAbandon()}>{busy ? "Encerrando…" : "Encerrar atividade"}</Button>
+          <Button variant="secondary" accentColor={palette.strong} disabled={busy} onPress={() => setAbandonOpen(false)}>Continuar atividade</Button>
+        </View>
+      </View>
+    </Modal>
     <PatientSpaceBar />
     <View style={styles.headerRow}>
       <TextButton accentColor={palette.strong} onPress={() => void leave()}>← Voltar</TextButton>
-      {editable ? <TextButton danger disabled={busy || saving} onPress={abandon}>Encerrar</TextButton> : null}
+      {editable ? <TextButton danger disabled={busy} onPress={abandon}>Encerrar</TextButton> : null}
     </View>
 
     <View style={styles.hero}>
@@ -254,7 +302,7 @@ export default function ToolSessionScreen() {
     {message ? <Text style={styles.success}>{message}</Text> : null}
     {error ? <ErrorText message={error} /> : null}
 
-    {currentStep ? <Animated.View style={[styles.stepCard, { opacity: stepMotion, transform: [{ translateY: stepMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]} key={currentStep.id}>
+    {editable && currentStep ? <Animated.View style={[styles.stepCard, { opacity: stepMotion, transform: [{ translateY: stepMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]} key={currentStep.id}>
       <Text style={[styles.stepEyebrow, { color: palette.strong }]}>ETAPA {currentIndex + 1}</Text>
       <Text style={styles.stepTitle}>{configuredTitle(session.definition, currentStep, session.configuration)}{currentStep.required && currentStep.config.answer ? " *" : ""}</Text>
       {patientDescription(currentStep) ? <Text style={styles.stepDescription}>{patientDescription(currentStep)}</Text> : null}
@@ -280,16 +328,31 @@ export default function ToolSessionScreen() {
     {editable && <TextButton accentColor={palette.strong} disabled={busy || saving} onPress={() => void leave()}>Salvar rascunho e sair</TextButton>}
 
     {session.status === "COMPLETED" ? <Card>
-      <Text style={uiStyles.cardTitle}>Como foi realizar esta atividade?</Text>
-      <Text style={uiStyles.muted}>Esse feedback descreve sua experiência de uso e não é um score clínico.</Text>
-      <View style={styles.feedback}>{(["EASY", "NEUTRAL", "DIFFICULT"] as const).map((rating) => <Pressable key={rating} onPress={() => { hapticSelection(); setFeedback(rating); }} style={[styles.feedbackOption, feedback === rating && styles.feedbackActive, feedback === rating ? { borderColor: palette.strong, backgroundColor: palette.soft } : null]}><Text style={[styles.feedbackText, feedback === rating && styles.feedbackTextActive, feedback === rating ? { color: palette.strong } : null]}>{rating === "EASY" ? "Fácil" : rating === "NEUTRAL" ? "Neutra" : "Difícil"}</Text></Pressable>)}</View>
-      {session.definition.category === "THERAPEUTIC" ? <TextInput multiline value={feedbackComment} maxLength={500} onChangeText={setFeedbackComment} placeholder="Comentário opcional" placeholderTextColor={colors.textMuted} style={styles.comment} /> : null}
-      <Button accentColor={palette.strong} disabled={!feedback || busy} onPress={() => void sendFeedback()}>{busy ? "Enviando…" : "Enviar feedback"}</Button>
+      <Text style={uiStyles.cardTitle}>Prática concluída</Text>
+      <Text style={styles.supportingText}>A pausa terminou. Perceba como você está e siga no seu ritmo.</Text>
+      <Button accentColor={palette.strong} disabled={busy} onPress={() => { setFeedbackError(""); setFeedbackOpen(true); }}>Como foi sua experiência?</Button>
+      <TextButton accentColor={palette.strong} disabled={busy} onPress={skipFeedback}>Voltar às Ferramentas</TextButton>
     </Card> : null}
+    <ToolFeedbackSheet
+      visible={feedbackOpen}
+      rating={feedback}
+      onRating={(rating) => { hapticSelection(); setFeedback(rating); setFeedbackError(""); }}
+      comment={feedbackComment}
+      onComment={setFeedbackComment}
+      canComment={session.definition.category === "THERAPEUTIC"}
+      saving={busy}
+      error={feedbackError}
+      accent={palette.strong}
+      soft={palette.soft}
+      onSubmit={() => void sendFeedback()}
+      onSkip={skipFeedback}
+    />
   </Screen>;
 }
 
 const styles = StyleSheet.create({
+  confirmOverlay: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: "rgba(15,31,25,.44)" },
+  confirmCard: { width: "100%", maxWidth: 440, padding: 24, gap: 16, borderRadius: 20, backgroundColor: colors.surface },
   headerRow: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   hero: { gap: 3, paddingBottom: spacing.xs },
   title: { color: colors.text, fontSize: 27, lineHeight: 33, fontWeight: "700", letterSpacing: -0.7 },
@@ -320,10 +383,4 @@ const styles = StyleSheet.create({
   preview: { borderLeftWidth: 2, borderLeftColor: colors.primarySoft, paddingLeft: spacing.md, gap: spacing.sm },
   previewKey: { color: colors.textMuted, fontSize: 11, fontWeight: "700", textTransform: "uppercase" },
   previewValue: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  feedback: { flexDirection: "row", gap: spacing.sm },
-  feedbackOption: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, backgroundColor: colors.surface },
-  feedbackActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  feedbackText: { color: colors.text, fontSize: 13, fontWeight: "600" },
-  feedbackTextActive: { color: colors.primary },
-  comment: { minHeight: 100, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, padding: 12, color: colors.text, textAlignVertical: "top", backgroundColor: colors.surface },
 });

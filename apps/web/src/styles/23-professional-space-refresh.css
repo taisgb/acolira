@@ -1,0 +1,237 @@
+/* Acolira — editor de Espaço Profissional / Quiet Clinical.
+   Carregado após os estilos existentes. Escopo estrito ao editor profissional. */
+.professional-space-editor {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Topo alinhado às páginas Pacientes e Convites; ilustração não cruza a topbar. */
+.professional-space-editor > .page-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 184px;
+  padding: 25px 0 30px;
+  margin: -8px 0 8px;
+}
+.professional-space-editor > .page-header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(47%, 590px);
+  background: url('/professional-dashboard-botanical.webp') right center / contain no-repeat;
+  opacity: .8;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 36%);
+  mask-image: linear-gradient(to right, transparent 0%, black 36%);
+}
+.professional-space-editor > .page-header .page-header-copy {
+  position: relative;
+  z-index: 1;
+  max-width: min(760px, 66%);
+}
+.professional-space-editor > .page-header h1 {
+  font-size: clamp(29px, 2.4vw, 39px);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.professional-space-editor > .page-header p {
+  max-width: 680px;
+  line-height: 1.65;
+}
+
+/* Navegação compartilhada pelas duas colunas, em vez de 2x2 no formulário. */
+.professional-space-editor .space-editor-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 19px;
+}
+.professional-space-editor .space-editor-tabs button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 73px;
+  padding: 14px 17px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.35;
+  box-shadow: none;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.professional-space-editor .space-editor-tabs button strong {
+  font-size: 13px;
+  font-weight: 660;
+}
+.professional-space-editor .space-editor-tabs button small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.professional-space-editor .space-editor-tabs button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: white;
+}
+.professional-space-editor .space-editor-tabs button[aria-pressed="true"] small {
+  color: rgba(255,255,255,.86);
+}
+.professional-space-editor .space-editor-tabs button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.professional-space-editor .professional-space-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(340px, .86fr);
+  gap: clamp(18px, 2.5vw, 34px);
+  align-items: start;
+  margin-top: 0;
+}
+.professional-space-editor .professional-space-form {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+.professional-space-editor .professional-space-form .card {
+  padding: clamp(19px, 2vw, 26px);
+  border-radius: 15px;
+}
+.professional-space-editor .professional-space-form .card-title {
+  margin-bottom: 16px;
+}
+.professional-space-editor .professional-space-form label {
+  min-width: 0;
+}
+.professional-space-editor .professional-space-form :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.professional-space-editor .professional-space-form .setting-toggle-row {
+  align-items: center;
+}
+.professional-space-editor .professional-space-preview-column {
+  position: sticky;
+  top: 18px;
+  min-width: 0;
+  width: 100%;
+  align-self: start;
+  gap: 14px;
+}
+.professional-space-editor .space-preview-controls {
+  min-width: 0;
+}
+.professional-space-editor .space-preview-controls h2 {
+  font-size: 19px;
+}
+.professional-space-editor .space-preview-controls .row {
+  gap: 8px;
+}
+.professional-space-editor .space-preview-controls [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 7%, white);
+  color: var(--primary);
+}
+.professional-space-editor .space-live-preview {
+  max-width: 100%;
+  border-radius: 18px;
+  background: #f8f8f4;
+  box-shadow: 0 8px 28px rgba(31,53,41,.035);
+}
+.professional-space-editor .space-live-preview.mobile {
+  max-width: 385px;
+}
+.professional-space-editor .professional-space-save {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface, white);
+  box-shadow: 0 9px 24px rgba(26,52,37,.045);
+}
+.professional-space-editor .professional-space-save button {
+  min-height: 42px;
+}
+
+@media (max-width: 1100px) {
+  .professional-space-editor .professional-space-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .professional-space-editor .professional-space-preview-column {
+    position: static;
+    max-width: 760px;
+  }
+  .professional-space-editor .professional-space-save {
+    position: static;
+  }
+}
+@media (max-width: 800px) {
+  .professional-space-editor > .page-header {
+    min-height: 160px;
+    padding: 20px 0 24px;
+  }
+  .professional-space-editor > .page-header .page-header-copy {
+    max-width: 84%;
+  }
+  .professional-space-editor > .page-header::after {
+    width: 48%;
+    opacity: .29;
+  }
+  .professional-space-editor .space-editor-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+}
+@media (max-width: 520px) {
+  .professional-space-editor > .page-header {
+    min-height: 145px;
+  }
+  .professional-space-editor > .page-header .page-header-copy {
+    max-width: 100%;
+  }
+  .professional-space-editor > .page-header::after {
+    width: 50%;
+    opacity: .16;
+  }
+  .professional-space-editor > .page-header h1 {
+    font-size: clamp(25px, 7vw, 33px);
+  }
+  .professional-space-editor .space-editor-tabs button {
+    min-height: 63px;
+    padding: 11px 12px;
+  }
+  .professional-space-editor .space-editor-tabs button strong {
+    font-size: 12px;
+  }
+  .professional-space-editor .space-editor-tabs button small {
+    font-size: 10px;
+  }
+  .professional-space-editor .professional-space-form .card {
+    padding: 16px;
+  }
+  .professional-space-editor .professional-space-form .setting-toggle-row {
+    align-items: flex-start;
+  }
+  .professional-space-editor .space-preview-controls .row {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .professional-space-editor .space-editor-tabs button { transition: none; }
+}

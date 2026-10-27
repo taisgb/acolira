@@ -315,3 +315,7 @@
   }
 }
 
+
+/* Limite de plano é informativo, não uma falha de carregamento. */
+.plan-unavailable { border-color: var(--border); background: var(--surface, #fff); }
+.plan-unavailable .error-state-icon { color: var(--muted); background: transparent; }

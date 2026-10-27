@@ -21,11 +21,11 @@ export class ReportService {
   try {
    await this.entitlements.ensure(identity);
    const data=await this.repository.aggregate(identity,patientId,new Date(range.previousFrom).toISOString(),new Date(range.to).toISOString(),false,true,query.emotionId??null,new Date(range.from).toISOString());
-   const calculated=calculate(patientId,data.relationshipId,data.historyFrom,data.groups,range,data.advanced,now,data.premium);
+   const calculated=calculate(patientId,data.relationshipId,data.historyFrom,data.groups,range,data.premium,now,data.premium);
    if("preparation" in calculated && calculated.preparation)calculated.preparation.activities=data.activities;
    if(query.mode==='SESSION'&&(!data.premium||!data.advanced))throw new AppError('FEATURE_NOT_AVAILABLE',403);
    const goals=data.premium&&this.goals?await this.goals.list(identity,patientId):[];
-   const view=data.advanced?advancedView.parse(calculated):basicView.parse(calculated);
+   const view=data.premium?advancedView.parse(calculated):basicView.parse(calculated);
    return await renderReport(view,new Date(now),{mode:query.mode??'FULL',goals,...(data.patientName?{patientName:data.patientName}:{}),...(data.professionalName?{professionalName:data.professionalName}:{})});
   } finally {this.active--;}
  }

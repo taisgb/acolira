@@ -4,9 +4,9 @@ import type { Identity } from '../../security/authentication.js';
 import { authorize } from '../../security/policies.js';
 import { AppError } from '../../shared/errors.js';
 import type { CryptoService } from '../../infrastructure/crypto/service.js';
-import { RecordRepository,type RecordRow } from './repository.js';
+import { RecordRepository,type RecordRow,type SharedRecordPage,type OwnRecordFilters } from './repository.js';
 import { contextTags } from '../care/contracts.js';
-import type { Page,RecordCreate,RecordUpdate } from '../care/contracts.js';
+import type { RecordCreate,RecordUpdate } from '../care/contracts.js';
 import { EntitlementService } from '../entitlements/service.js';
 export class EmotionalRecordService {
   constructor(private readonly repository:RecordRepository,private readonly crypto:CryptoService,private readonly entitlements:EntitlementService) {}
@@ -19,9 +19,9 @@ export class EmotionalRecordService {
     const id=v7();const encrypted=input.context==null?null:await this.crypto.encrypt(input.context,this.binding(identity.userId,id));
     return this.view(await this.repository.create(identity,id,input,encrypted,this.crypto));
   }
-  async list(identity:Identity,page:Page) {authorize('records.own',identity);return this.views(await this.repository.own(identity,page));}
+  async list(identity:Identity,page:OwnRecordFilters) {authorize('records.own',identity);return this.views(await this.repository.own(identity,page));}
   async get(identity:Identity,id:string) {authorize('records.own',identity);const row=(await this.repository.own(identity,{limit:1,offset:0},id))[0];if(!row)throw new AppError('RESOURCE_NOT_FOUND',404);return this.view(row);}
-  async shared(identity:Identity,patientId:string,page:Page,id:string|null=null) {await this.entitlements.requireAccess(identity);const rows=await this.repository.shared(identity,patientId,page,id);if(id && !rows.length)throw new AppError('RESOURCE_NOT_FOUND',404);return this.views(rows,false);}
+  async shared(identity:Identity,patientId:string,page:SharedRecordPage,id:string|null=null) {await this.entitlements.requireAccess(identity);const rows=await this.repository.shared(identity,patientId,page,id);if(id && !rows.length)throw new AppError('RESOURCE_NOT_FOUND',404);return this.views(rows,false);}
   async update(identity:Identity,id:string,input:RecordUpdate) {
     authorize('records.own',identity);
     const encrypted=input.context==null?null:await this.crypto.encrypt(input.context,this.binding(identity.userId,id));

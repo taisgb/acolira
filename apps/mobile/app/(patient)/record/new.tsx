@@ -1,11 +1,14 @@
-import { ContextCategories } from "@/components/context-categories";
+import { EmotionFace } from "@/components/emotion-face";
+import { EmotionExplanation } from "@/components/emotion-explanation";
+import { ContextCategories, contextLabels } from "@/components/context-categories";
 import { useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { uuidV7 } from "@/lib/id";
 import type { Emotion } from "@/lib/types";
+import type { PsychoeducationResult } from "@/lib/psychoeducation";
 import { Button, ErrorText, Field, Loading, Screen, TextButton } from "@/components/ui";
 import { PatientSpaceBar } from "@/components/professional-space-brand";
 import { colors, radius, spacing } from "@/theme/tokens";
@@ -13,24 +16,33 @@ import { hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import { emotionLook } from "@/lib/emotion-presentation";
 
-function progressLabel(step: number) {
-  return ["Emoção", "Palavra", "Intensidade", "Contexto"][step] ?? "Registro";
-}
+type RecordStep = "Emoção" | "Detalhar emoção" | "Intensidade" | "Contexto" | "Confirmar";
 
 export default function NewRecordScreen() {
   const { palette } = useProfessionalSpace();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const compactChoices = windowWidth < 380 || fontScale >= 1.25;
   const [emotions, setEmotions] = useState<Emotion[]>([]);
+  const [explanations, setExplanations] = useState<PsychoeducationResult | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const submissionRef = useRef<{ fingerprint: string; clientGeneratedId: string; operationId: string; occurredAt: string } | null>(null);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState<RecordStep>("Emoção");
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
   const [intensity, setIntensity] = useState<number | null>(null);
   const [context, setContext] = useState("");
   const [contextTags,setContextTags]=useState<string[]>([]);
-  const [contextAnalysisAllowed,setContextAnalysisAllowed]=useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void api<PsychoeducationResult>("/emotions/psychoeducation")
+      .then(result => { if (active && result.enabled) setExplanations(result); })
+      .catch(() => { /* Explanations are optional and must not affect registration. */ });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     void api<Emotion[]>("/emotions")
@@ -40,11 +52,13 @@ export default function NewRecordScreen() {
   }, []);
 
   async function save() {
-    if (!emotion || !intensity) return;
+    if (!emotion || !intensity || step !== "Confirmar") return;
+    if (emotion.variants.length && !emotion.variants.some(item => item.id === variantId)) { setStep("Detalhar emoção"); return; }
+    if (contextTags.length < 1 || contextTags.length > 4) {setError("Selecione de 1 a 4 categorias para salvar.");return;}
     setSaving(true);
     setError("");
     try {
-      const base = { emotionId: emotion.id, emotionVariantId: variantId, intensity, context: context.trim() || null, contextTags, contextAnalysisAllowed };
+      const base = { emotionId: emotion.id, emotionVariantId: variantId, intensity, context: context.trim() || null, contextTags };
       const fingerprint = JSON.stringify(base);
       if (!submissionRef.current || submissionRef.current.fingerprint !== fingerprint) {
         submissionRef.current = { fingerprint, clientGeneratedId: uuidV7(), operationId: uuidV7(), occurredAt: new Date().toISOString() };
@@ -62,25 +76,30 @@ export default function NewRecordScreen() {
 
   if (loading) return <Loading />;
 
+  const steps: RecordStep[] = ["Emoção", ...(emotion?.variants.length === 0 ? [] : ["Detalhar emoção" as const]), "Intensidade", "Contexto", "Confirmar"];
+  const stepIndex = steps.indexOf(step);
   const selectedVariant = emotion?.variants.find((variant) => variant.id === variantId)?.name;
+  const mainExplanation = explanations?.entries.find(item => item.kind === "MAIN_EMOTION" && item.emotionId === emotion?.id);
+  const variantExplanation = explanations?.entries.find(item => item.kind === "VARIANT" && item.emotionId === emotion?.id && item.variantId === variantId);
+
 
   return (
-    <Screen>
+    <Screen key={step}>
       <PatientSpaceBar />
       <View style={styles.header}>
-        <TextButton accentColor={palette.strong} onPress={() => step > 0 ? setStep((old) => Math.max(0, old - 1)) : router.back()}>← Voltar</TextButton>
+        <TextButton accentColor={palette.strong} onPress={() => stepIndex > 0 ? setStep(steps[stepIndex - 1]!) : router.back()}>← Voltar</TextButton>
         <Text style={styles.headerTitle}>Novo registro</Text>
         <TextButton accentColor={palette.strong} onPress={() => router.back()}>Fechar</TextButton>
       </View>
 
       <View style={styles.progressWrap}>
         <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${((step + 1) / 4) * 100}%` as `${number}%`, backgroundColor: palette.strong }]} />
+          <View style={[styles.progressFill, { width: `${((stepIndex + 1) / steps.length) * 100}%` as `${number}%`, backgroundColor: palette.strong }]} />
         </View>
-        <Text style={styles.progressText}>{progressLabel(step)} · {step + 1} de 4</Text>
+        <Text style={styles.progressText}>{step} · {stepIndex + 1} de {steps.length}</Text>
       </View>
 
-      {step === 0 ? (
+      {step === "Emoção" ? (
         <View style={styles.section}>
           <View style={styles.intro}>
             <Text style={styles.title}>Qual emoção está mais presente agora?</Text>
@@ -94,33 +113,35 @@ export default function NewRecordScreen() {
                 emotion={item}
                 selected={emotion?.id === item.id}
                 index={index}
+                compact={compactChoices}
                 onPress={() => {
+                  if (emotion?.id !== item.id) setVariantId(null);
                   setEmotion(item);
-                  setVariantId(null);
-                  setTimeout(() => setStep(1), 130);
                 }}
               />
             ))}
           </View>
+          <EmotionExplanation key={emotion?.id ?? 'no-main-selection'} definition={mainExplanation} accent={palette.strong} faceCode={emotion?.code ?? "TRANQUILITY"} />
+          {emotion ? (
+            <View style={styles.emotionChoiceActions}>
+              <Button accentColor={palette.strong} onPress={() => setStep(emotion.variants.length ? "Detalhar emoção" : "Intensidade")}>Continuar</Button>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
-      {step === 1 && emotion ? (
+      {step === "Detalhar emoção" && emotion ? (
         <View style={styles.section}>
           <View style={styles.selectedEmotionHeader}>
-            <View style={[styles.selectedEmotionGlyph, { backgroundColor: emotionLook(emotion.name, emotion.displayOrder).background }]}>
-              <Ionicons
-                name={emotionLook(emotion.name, emotion.displayOrder).icon}
-                size={27}
-                color={emotionLook(emotion.name, emotion.displayOrder).foreground}
-              />
+            <View style={[styles.selectedEmotionGlyph, { backgroundColor: emotionLook(emotion.code).background }]}>
+              <EmotionFace code={emotion.code} color={emotionLook(emotion.code).foreground} size={49} />
             </View>
             <View style={styles.selectedEmotionCopy}>
               <Text style={styles.kicker}>{emotion.name}</Text>
-              <Text style={styles.title}>Qual palavra descreve melhor?</Text>
+              <Text style={styles.title}>Como essa emoção aparece para você?</Text>
             </View>
           </View>
-          <Text style={styles.subtitle}>Essa etapa é opcional. Você pode continuar apenas com a emoção principal.</Text>
+          <Text style={styles.subtitle}>Selecione o detalhe que mais se aproxima do que você sente para continuar.</Text>
           <View style={styles.variantWrap}>
             {emotion.variants.map((variant) => {
               const selected = variantId === variant.id;
@@ -129,7 +150,7 @@ export default function NewRecordScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   key={variant.id}
-                  onPress={() => setVariantId(selected ? null : variant.id)}
+                  onPress={() => setVariantId(variant.id)}
                   style={({ pressed }) => [styles.variantChip, selected && styles.variantChipSelected, selected ? { borderColor: palette.strong, backgroundColor: palette.soft } : null, pressed && styles.pressed]}
                 >
                   <Text style={[styles.variantText, selected && styles.variantTextSelected, selected ? { color: palette.strong } : null]}>{variant.name}</Text>
@@ -137,11 +158,14 @@ export default function NewRecordScreen() {
               );
             })}
           </View>
-          <Button accentColor={palette.strong} onPress={() => setStep(2)}>Continuar</Button>
+          <EmotionExplanation key={variantId ?? "no-variant-selection"} definition={variantExplanation} accent={palette.strong} faceCode={emotion.code} />
+          <Button accentColor={palette.strong} disabled={!selectedVariant} onPress={() => setStep("Intensidade")}>
+            Continuar
+          </Button>
         </View>
       ) : null}
 
-      {step === 2 ? (
+      {step === "Intensidade" ? (
         <View style={styles.section}>
           <View style={styles.intro}>
             <Text style={styles.title}>Qual a intensidade?</Text>
@@ -166,72 +190,70 @@ export default function NewRecordScreen() {
           </View>
           <View style={styles.intensityLabels}><Text style={styles.scaleLabel}>Leve</Text><Text style={styles.scaleLabel}>Muito intensa</Text></View>
           {intensity ? <Text style={[styles.selectionSummary, { color: palette.strong }]}>Intensidade selecionada: {intensity}/5</Text> : null}
-          <Button accentColor={palette.strong} onPress={() => setStep(3)} disabled={!intensity}>Continuar</Button>
+          <Button accentColor={palette.strong} onPress={() => setStep("Contexto")} disabled={!intensity}>Continuar</Button>
         </View>
       ) : null}
 
-      {step === 3 ? (
+      {step === "Contexto" ? (
         <View style={styles.section}>
           <View style={styles.intro}>
             <Text style={styles.title}>Quer registrar um pouco do contexto?</Text>
-            <Text style={styles.subtitle}>Opcional. Uma frase curta já pode ajudar a lembrar o que estava acontecendo.</Text>
+            <Text style={styles.subtitle}>O texto é opcional e, quando preenchido, será compartilhado com sua psicóloga.</Text>
           </View>
           <View style={[styles.summaryCard, { backgroundColor: palette.faint }]}>
             <View><Text style={styles.summaryLabel}>Emoção</Text><Text style={styles.summaryValue}>{emotion?.name}{selectedVariant ? ` · ${selectedVariant}` : ""}</Text></View>
             <View><Text style={styles.summaryLabel}>Intensidade</Text><Text style={styles.summaryValue}>{intensity}/5</Text></View>
           </View>
           <Field label="Contexto" value={context} onChangeText={setContext} multiline maxLength={4000} placeholder="O que estava acontecendo?" style={styles.contextInput} />
-          <ContextCategories tags={contextTags} allowed={contextAnalysisAllowed} onTags={setContextTags} onAllowed={setContextAnalysisAllowed}/>
+          <ContextCategories tags={contextTags} onTags={setContextTags}/>
+          {error ? <ErrorText message={error} /> : null}
+          <Button accentColor={palette.strong} onPress={() => {
+            if (contextTags.length < 1 || contextTags.length > 4) {
+              setError("Selecione de 1 a 4 categorias para continuar.");
+              return;
+            }
+            setError("");
+            setStep("Confirmar");
+          }}>Continuar</Button>
+        </View>
+      ) : null}
+
+      {step === "Confirmar" ? (
+        <View style={styles.section}>
+          <View style={styles.intro}>
+            <Text style={styles.title}>Revise antes de salvar</Text>
+            <Text style={styles.subtitle}>Se precisar, volte e ajuste seu registro.</Text>
+          </View>
+          <View style={[styles.reviewCard, { backgroundColor: palette.faint }]}>
+            <Text style={styles.summaryLabel}>Emoção</Text>
+            <Text style={styles.summaryValue}>{emotion?.name}{selectedVariant ? ` · ${selectedVariant}` : ""}</Text>
+            <Text style={styles.summaryLabel}>Intensidade</Text>
+            <Text style={styles.summaryValue}>{intensity}/5</Text>
+            <Text style={styles.summaryLabel}>Contexto</Text>
+            <Text style={styles.summaryValue}>{context.trim() || "Não informado"}</Text>
+            <Text style={styles.summaryLabel}>Áreas selecionadas</Text>
+            <Text style={styles.summaryValue}>{contextTags.map((tag) => contextLabels[tag] ?? tag).join(", ")}</Text>
+          </View>
+          <Text style={styles.helper}>O contexto e as áreas deste registro serão compartilhados com sua psicóloga vinculada.</Text>
           {error ? <ErrorText message={error} /> : null}
           <Button accentColor={palette.strong} onPress={save} disabled={saving}>{saving ? "Salvando…" : "Salvar registro"}</Button>
-          <Text style={styles.helper}>Você poderá editar o contexto depois pelo histórico.</Text>
         </View>
       ) : null}
     </Screen>
   );
 }
 
-function EmotionOption({ emotion, selected, index, onPress }: { emotion: Emotion; selected: boolean; index: number; onPress(): void }) {
-  const { palette } = useProfessionalSpace();
-  const scale = useRef(new Animated.Value(0.94)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(10)).current;
-  const look = emotionLook(emotion.name, index);
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 240, delay: Math.min(index * 28, 250), easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 0, duration: 260, delay: Math.min(index * 28, 250), easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, delay: Math.min(index * 28, 250), speed: 20, bounciness: 4, useNativeDriver: true }),
-    ]).start();
-  }, [index, opacity, scale, translateY]);
-
-  function press() {
-    hapticSelection();
-    Animated.sequence([
-      Animated.timing(scale, { toValue: 0.96, duration: 70, useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, speed: 24, bounciness: 5, useNativeDriver: true }),
-    ]).start();
-    onPress();
-  }
-
-  return (
-    <Animated.View style={[styles.emotionCell, { opacity, transform: [{ translateY }, { scale }] }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        accessibilityLabel={emotion.name}
-        onPress={press}
-        style={({ pressed }) => [styles.emotionCard, selected && styles.emotionCardSelected, selected ? { borderColor: palette.strong, backgroundColor: palette.faint } : null, pressed && styles.pressed]}
-      >
-        <View style={[styles.emotionGlyph, { backgroundColor: look.background }]}>
-          <Ionicons name={look.icon} size={24} color={look.foreground} />
-        </View>
-        <Text numberOfLines={2} style={[styles.emotionName, selected && styles.emotionNameSelected, selected ? { color: palette.strong } : null]}>{emotion.name}</Text>
-        {selected ? <View style={[styles.selectedBadge, { backgroundColor: palette.strong }]}><Ionicons name="checkmark" size={12} color="#FFFFFF" /></View> : null}
-      </Pressable>
-    </Animated.View>
-  );
+function EmotionOption({ emotion, selected, compact, onPress }: { emotion: Emotion; selected: boolean; index: number; compact: boolean; onPress(): void }) {
+ const {palette}=useProfessionalSpace();const look=emotionLook(emotion.code);
+ return <View style={[styles.emotionCell,compact&&styles.emotionCellCompact]}>
+  <Pressable accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={emotion.name} onPress={()=>{hapticSelection();onPress();}}
+   style={[styles.emotionCard,selected&&{borderColor:palette.strong}]}>
+   <View style={[styles.emotionGlyph,{backgroundColor:look.background}]}><EmotionFace code={emotion.code} selected={selected} color={look.foreground}/></View>
+   <Text style={[styles.emotionName,selected&&{color:palette.strong}]}>{emotion.name}</Text>
+   {selected?<View style={[styles.selectedBadge,{backgroundColor:palette.strong}]}><Ionicons name="checkmark" size={10} color="#fff"/></View>:null}
+  </Pressable>
+ </View>;
 }
 
 const styles = StyleSheet.create({
@@ -246,20 +268,23 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 27, lineHeight: 33, fontWeight: "700", letterSpacing: -0.7 },
   subtitle: { color: colors.textMuted, fontSize: 15, lineHeight: 22 },
   emotionGrid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
+  emotionChoiceActions: { gap: spacing.sm },
+  reviewCard: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.md },
   emotionCell: { width: "33.333%", padding: 4 },
-  emotionCard: { minHeight: 116, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: 14, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", gap: spacing.sm, position: "relative" },
+  emotionCellCompact: { width: "50%" },
+  emotionCard: { minHeight: 100, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 13, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", gap: spacing.xs, position: "relative" },
   emotionCardSelected: { borderColor: colors.primary, backgroundColor: colors.primaryFaint },
-  emotionGlyph: { width: 48, height: 48, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  emotionGlyph: { width: 56, height: 56, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   emotionName: { color: colors.text, fontSize: 13, lineHeight: 17, fontWeight: "600", textAlign: "center" },
   emotionNameSelected: { color: colors.primary },
-  selectedBadge: { position: "absolute", top: 8, right: 8, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
+  selectedBadge: { position: "absolute", top: 8, right: 8, width: 16, height: 16, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
   selectedEmotionHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   selectedEmotionGlyph: { width: 54, height: 54, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   selectedEmotionGlyphText: { fontSize: 28, fontWeight: "500" },
   selectedEmotionCopy: { flex: 1, gap: 2 },
   kicker: { color: colors.primary, fontSize: 13, fontWeight: "800" },
   variantWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  variantChip: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 15, paddingVertical: 10 },
+  variantChip: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 15, paddingVertical: 12, minHeight: 44, justifyContent: "center", maxWidth: "100%" },
   variantChipSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   variantText: { color: colors.text, fontSize: 14, fontWeight: "600" },
   variantTextSelected: { color: colors.primary },
@@ -276,5 +301,17 @@ const styles = StyleSheet.create({
   summaryValue: { color: colors.text, fontSize: 15, fontWeight: "700", marginTop: 3 },
   contextInput: { minHeight: 126, textAlignVertical: "top" },
   helper: { color: colors.textSubtle, fontSize: 12, lineHeight: 18, textAlign: "center" },
+  explanation: { paddingVertical: 4, gap: 2, width: "100%" },
+  explanationHeading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  explanationKicker: { fontSize: 12, fontWeight: '700' },
+  explanationText: { color: colors.text, fontSize: 14, lineHeight: 21 },
+  explanationStrong: { fontWeight: '700', color: colors.text },
+  explanationAction: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', minHeight: 44, paddingVertical: 6 },
+  explanationActionText: { fontWeight: '700', fontSize: 13 },
+  explanationMore: { gap: spacing.sm, paddingTop: spacing.xs },
+  explanationBody: { color: colors.text, fontSize: 13, lineHeight: 20 },
+  explanationMuted: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
+  explanationNotice: { color: colors.textSubtle, fontSize: 11, lineHeight: 17 },
   pressed: { opacity: 0.78 },
 });
+

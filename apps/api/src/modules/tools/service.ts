@@ -35,10 +35,15 @@ export class ToolService {
  }
  private async assignmentDto(c:pg.PoolClient,row:AssignmentRow){
   const def=(await this.repository.version(c,row.tool_version_id)).definition;
+  // Um vínculo antigo com execução concluída deve aparecer como encerrado,
+  // mesmo que tenha sido criado quando allow_reuse=true.
+  const alreadyCompleted=row.status==='ACTIVE'&&Boolean((await c.query(
+   "SELECT 1 FROM app.tool_sessions WHERE assignment_id=$1 AND status='COMPLETED' LIMIT 1",[row.id]
+  )).rowCount);
   return assignmentView.parse({toolName:def.name,toolCode:def.code,toolVersion:def.version,id:row.id,patientId:row.patient_id,psychologistId:row.psychologist_id,relationshipId:row.relationship_id,toolVersionId:row.tool_version_id,
    customInstruction:row.custom_instruction_encrypted?await this.crypto.decrypt(row.custom_instruction_encrypted,this.binding('tool-assignment',row.patient_id,row.id)):null,
-   configuration:await this.decrypt(row.config_encrypted,'tool-assignment',row.patient_id,row.id+':config'),availableFrom:row.available_from.toISOString(),availableUntil:row.available_until?.toISOString()??null,allowReuse:row.allow_reuse,
-   status:row.status==='ACTIVE'&&row.available_until&&row.available_until.getTime()<=Date.now()?'EXPIRED':row.status,createdAt:row.created_at.toISOString(),updatedAt:row.updated_at.toISOString()});
+   configuration:await this.decrypt(row.config_encrypted,'tool-assignment',row.patient_id,row.id+':config'),availableFrom:row.available_from.toISOString(),availableUntil:row.available_until?.toISOString()??null,allowReuse:false,
+   status:alreadyCompleted?'COMPLETED':row.status==='ACTIVE'&&row.available_until&&row.available_until.getTime()<=Date.now()?'EXPIRED':row.status,createdAt:row.created_at.toISOString(),updatedAt:row.updated_at.toISOString()});
  }
  async assign(identity:Identity,patientId:string,raw:AssignmentCreate,key:string){
   authorize('tools.assign',identity);const input=assignmentCreate.parse(raw);await this.entitlements.ensure(identity);
@@ -56,7 +61,7 @@ export class ToolService {
    const id=v7(),instruction=input.customInstruction?await this.crypto.encrypt(input.customInstruction,this.binding('tool-assignment',patientId,id)):null;
    const from=input.availableFrom??new Date().toISOString();if(input.availableUntil&&Date.parse(input.availableUntil)<=Date.parse(from))throw new AppError('VALIDATION_ERROR',400);
    const row=(await c.query<AssignmentRow>(`INSERT INTO app.patient_tool_assignments(id,patient_id,psychologist_id,relationship_id,tool_version_id,custom_instruction_encrypted,config_encrypted,available_from,available_until,allow_reuse,idempotency_key,request_encrypted)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,[id,patientId,identity.userId,rel!.id,input.toolVersionId,instruction,await this.encrypt(config,'tool-assignment',patientId,id+':config'),from,input.availableUntil??null,input.allowReuse,key,await this.encrypt({patientId,input},'tool-assignment',patientId,id+':request')])).rows[0]!;
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,[id,patientId,identity.userId,rel!.id,input.toolVersionId,instruction,await this.encrypt(config,'tool-assignment',patientId,id+':config'),from,input.availableUntil??null,false,key,await this.encrypt({patientId,input},'tool-assignment',patientId,id+':request')])).rows[0]!;
    await this.event(c,'therapeutic_tool_assigned',id);return this.assignmentDto(c,row);
   });
  }
@@ -79,7 +84,7 @@ export class ToolService {
    const from=input.availableFrom??old.available_from.toISOString(),until=input.availableUntil===undefined?old.available_until?.toISOString()??null:input.availableUntil;
    if(until&&Date.parse(until)<=Date.parse(from))throw new AppError('VALIDATION_ERROR',400);
    const instruction=input.customInstruction===undefined?old.custom_instruction_encrypted:input.customInstruction===null?null:await this.crypto.encrypt(input.customInstruction,this.binding('tool-assignment',old.patient_id,id));
-   const row=(await c.query<AssignmentRow>('UPDATE app.patient_tool_assignments SET custom_instruction_encrypted=$2,config_encrypted=$3,available_from=$4,available_until=$5,allow_reuse=$6,status=$7,updated_at=now() WHERE id=$1 RETURNING *',[id,instruction,config?await this.encrypt(config,'tool-assignment',old.patient_id,id+':config'):old.config_encrypted,from,until,input.allowReuse??old.allow_reuse,input.status??old.status])).rows[0]!;
+   const row=(await c.query<AssignmentRow>('UPDATE app.patient_tool_assignments SET custom_instruction_encrypted=$2,config_encrypted=$3,available_from=$4,available_until=$5,allow_reuse=$6,status=$7,updated_at=now() WHERE id=$1 RETURNING *',[id,instruction,config?await this.encrypt(config,'tool-assignment',old.patient_id,id+':config'):old.config_encrypted,from,until,false,input.status??old.status])).rows[0]!;
    if(input.status==='CANCELLED')await this.event(c,'assignment_cancelled',id);return this.assignmentDto(c,row);
   });
  }
@@ -116,6 +121,8 @@ export class ToolService {
     await c.query('SELECT care_api.lock_tool_assignment($1)',[input.assignmentId]);
     const assignment=await this.repository.assignment(c,input.assignmentId);
     if(assignment.patient_id!==identity.userId||assignment.tool_version_id!==input.toolVersionId)denied();
+    if((await c.query("SELECT 1 FROM app.tool_sessions WHERE assignment_id=$1 AND status='COMPLETED' LIMIT 1",[assignment.id])).rowCount)
+     throw new AppError('TOOL_ASSIGNMENT_ALREADY_COMPLETED',409);
     const dto=await this.assignmentDto(c,assignment);configuration=dto.configuration;customInstruction=dto.customInstruction;
    }else if(input.assignmentId||input.sourceEmotionalRecordId||input.artifactVersionId||input.replaceArtifactId)throw new AppError('INVALID_TOOL_REFERENCE',400);
    if(input.replaceArtifactId){
@@ -130,7 +137,11 @@ export class ToolService {
   });
  }
  async get(identity:Identity,id:string){authorize('tools.read',identity);return this.repository.transaction(identity,async c=>{const row=await this.repository.session(c,id);const result=await this.sessionDto(c,row);if(identity.role==='PATIENT'&&row.status==='IN_PROGRESS'&&result.definition.category==='THERAPEUTIC')await this.event(c,'therapeutic_tool_resumed',id);return result;});}
- async list(identity:Identity,patientId:string,limit=30,offset=0){authorize('tools.read',identity);if(identity.role==='PATIENT'&&identity.userId!==patientId)denied();return this.repository.transaction(identity,async c=>{if(identity.role==='PSYCHOLOGIST'&&!(await c.query('SELECT 1 WHERE app.can_access_patient($1) AND app.tool_professional_access($2)',[patientId,identity.userId])).rowCount)denied();return (await c.query<{id:string;tool_version_id:string;status:SessionRow['status'];started_at:Date;tool_name:string;tool_code:string;tool_version:string}>(`SELECT s.id,s.tool_version_id,s.status,s.started_at,v.definition->>'name' AS tool_name,v.definition->>'code' AS tool_code,v.version AS tool_version FROM app.tool_sessions s JOIN app.tool_versions v ON v.id=s.tool_version_id WHERE s.patient_id=$1 ORDER BY s.started_at DESC,s.id DESC LIMIT $2 OFFSET $3`,[patientId,limit,offset])).rows.map(r=>({id:r.id,toolVersionId:r.tool_version_id,toolName:r.tool_name,toolCode:r.tool_code,toolVersion:r.tool_version,status:r.status,startedAt:r.started_at.toISOString()}));});}
+ async list(identity:Identity,patientId:string,limit=30,offset=0){authorize('tools.read',identity);if(identity.role==='PATIENT'&&identity.userId!==patientId)denied();return this.repository.transaction(identity,async c=>{if(identity.role==='PSYCHOLOGIST'&&!(await c.query('SELECT 1 WHERE app.can_access_patient($1) AND app.tool_professional_access($2)',[patientId,identity.userId])).rowCount)denied();return (await c.query<{id:string;tool_version_id:string;assignment_id:string|null;status:SessionRow['status'];started_at:Date;completed_at:Date|null;has_saved_content:boolean;tool_name:string;tool_code:string;tool_version:string}>(`SELECT s.id,s.tool_version_id,s.assignment_id,s.status,s.started_at,s.completed_at,
+    (s.artifact_version_id IS NOT NULL OR EXISTS (SELECT 1 FROM app.tool_answers answer WHERE answer.session_id=s.id)) AS has_saved_content,
+    v.definition->>'name' AS tool_name,v.definition->>'code' AS tool_code,v.version AS tool_version
+    FROM app.tool_sessions s JOIN app.tool_versions v ON v.id=s.tool_version_id
+    WHERE s.patient_id=$1 ORDER BY s.started_at DESC,s.id DESC LIMIT $2 OFFSET $3`,[patientId,limit,offset])).rows.map(r=>({id:r.id,toolVersionId:r.tool_version_id,toolName:r.tool_name,toolCode:r.tool_code,toolVersion:r.tool_version,status:r.status,startedAt:r.started_at.toISOString(),assignmentId:r.assignment_id,completedAt:r.completed_at?.toISOString()??null,hasSavedContent:r.has_saved_content}));});}
  async save(identity:Identity,id:string,raw:SessionPatch|{revision:number},key:string,complete=false){
   authorize('tools.execute',identity);const input=complete?sessionComplete.parse(raw):sessionPatch.parse(raw);
   return this.repository.transaction(identity,async c=>{
@@ -138,6 +149,17 @@ export class ToolService {
    const previous=(await c.query<{request_encrypted:Envelope}>('SELECT request_encrypted FROM app.tool_session_mutations WHERE session_id=$1 AND idempotency_key=$2',[id,key])).rows[0];
    const request={complete,input};if(previous){if(canonical(await this.decrypt(previous.request_encrypted,'tool-mutation',row.patient_id,id+':'+key))!==canonical(request))throw new AppError('IDEMPOTENCY_CONFLICT',409);return this.sessionDto(c,row);}
    if(row.status!=='IN_PROGRESS')throw new AppError('TOOL_SESSION_CLOSED',409);if(row.revision!==input.revision)throw new AppError('TOOL_REVISION_CONFLICT',409);
+   const closePatch=complete?null:input as SessionPatch;
+   if(closePatch?.status==='ABANDONED'){
+    // Close without resaving or revalidating old answers/drafts. The DB guard
+    // restricts this privileged legacy transition to the patient who owns it.
+    if(closePatch.answers.length!==0||closePatch.draftAnswers!==undefined||closePatch.phase!==undefined)
+     throw new AppError('VALIDATION_ERROR',400);
+    const closed=(await c.query<SessionRow>("UPDATE app.tool_sessions SET status='ABANDONED',revision=revision+1,updated_at=now() WHERE id=$1 RETURNING *",[id])).rows[0];
+    if(!closed)throw new AppError('RESOURCE_NOT_FOUND',404);
+    await c.query('INSERT INTO app.tool_session_mutations(session_id,idempotency_key,request_encrypted,result_revision) VALUES($1,$2,$3,$4)',[id,key,await this.encrypt(request,'tool-mutation',row.patient_id,id+':'+key),closed.revision]);
+    return this.sessionDto(c,closed);
+   }
    await c.query('SELECT care_api.lock_tool_session($1)',[id]);
    if(!(await c.query('SELECT 1 WHERE app.tool_session_write($1)',[id])).rowCount)denied();
    const def=(await this.repository.version(c,row.tool_version_id)).definition,data=await this.context(c,row);

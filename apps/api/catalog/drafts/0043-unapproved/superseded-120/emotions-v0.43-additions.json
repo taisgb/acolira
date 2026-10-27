@@ -1,0 +1,386 @@
+[
+  {
+    "id": "01996c00-0000-7000-8000-000000001003",
+    "code": "FUN",
+    "name": "Diversão",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000001",
+    "previous_order": 4
+  },
+  {
+    "id": "834fd1eb-a8d3-4859-ad86-52ea7ec9ebfd",
+    "code": "V043_ENCANTAMENTO",
+    "name": "Encantamento",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000001",
+    "previous_order": null
+  },
+  {
+    "id": "b721b140-073d-4905-978c-453adf28867c",
+    "code": "V043_PRAZER",
+    "name": "Prazer",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000001",
+    "previous_order": null
+  },
+  {
+    "id": "e0c9911b-6cde-4206-9048-d298e57cf319",
+    "code": "V043_JUBILO",
+    "name": "Júbilo",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000001",
+    "previous_order": null
+  },
+  {
+    "id": "01996c00-0000-7000-8000-000000001103",
+    "code": "PEACE",
+    "name": "Paz",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000012",
+    "previous_order": 4
+  },
+  {
+    "id": "640fd31b-cc37-48ad-b9c5-9219d71bb5c9",
+    "code": "V043_SOSSEGO",
+    "name": "Sossego",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000012",
+    "previous_order": null
+  },
+  {
+    "id": "665efb68-b4e6-4677-b96b-612694bd723d",
+    "code": "V043_HARMONIA",
+    "name": "Harmonia",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000012",
+    "previous_order": null
+  },
+  {
+    "id": "1644de0a-5e17-4dab-aeb8-6272cd99206b",
+    "code": "V043_PLENITUDE",
+    "name": "Plenitude",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000012",
+    "previous_order": null
+  },
+  {
+    "id": "4a3b7c4e-e783-4770-9a6b-05ce0a7dcb41",
+    "code": "V043_AFLICAO",
+    "name": "Aflição",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000005",
+    "previous_order": null
+  },
+  {
+    "id": "a190fb9d-ecba-4889-9473-e7df8edb8093",
+    "code": "V043_ANGUSTIA",
+    "name": "Angústia",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000005",
+    "previous_order": null
+  },
+  {
+    "id": "01996c00-0000-7000-8000-000000001605",
+    "code": "AGITATION",
+    "name": "Agitação",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000005",
+    "previous_order": 6
+  },
+  {
+    "id": "b54aef85-55db-4267-8373-721893d87460",
+    "code": "V043_ANTECIPACAO_ANSIOSA",
+    "name": "Antecipação ansiosa",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000005",
+    "previous_order": null
+  },
+  {
+    "id": "01996c00-0000-7000-8000-000000001702",
+    "code": "SORROW",
+    "name": "Pesar",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000002",
+    "previous_order": 3
+  },
+  {
+    "id": "57c34866-e46b-49ce-8d6e-288b302fe48c",
+    "code": "V043_DESOLACAO",
+    "name": "Desolação",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000002",
+    "previous_order": null
+  },
+  {
+    "id": "2399d98c-747f-47bf-b25e-2a1b184bc741",
+    "code": "V043_MAGOA",
+    "name": "Mágoa",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000002",
+    "previous_order": null
+  },
+  {
+    "id": "6c3959b3-a0c8-4239-9add-020c5dba72c9",
+    "code": "V043_DESESPERANCA",
+    "name": "Desesperança",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000002",
+    "previous_order": null
+  },
+  {
+    "id": "9c82182d-850d-4e04-96e5-131add8400ad",
+    "code": "V043_EXASPERACAO",
+    "name": "Exasperação",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000003",
+    "previous_order": null
+  },
+  {
+    "id": "9d5cceb7-0df1-4095-b4a6-459cc430b512",
+    "code": "V043_AMARGURA",
+    "name": "Amargura",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000003",
+    "previous_order": null
+  },
+  {
+    "id": "e3a86643-c82c-4777-9214-88bdd882e832",
+    "code": "V043_ABORRECIMENTO",
+    "name": "Aborrecimento",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000003",
+    "previous_order": null
+  },
+  {
+    "id": "885e2bdd-5ee0-4be3-8127-b9aa81b7f908",
+    "code": "V043_INCONFORMISMO",
+    "name": "Inconformismo",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000003",
+    "previous_order": null
+  },
+  {
+    "id": "4cf7427f-dfb1-4bd1-8f39-bf5906816d35",
+    "code": "V043_SUSTO",
+    "name": "Susto",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000004",
+    "previous_order": null
+  },
+  {
+    "id": "3890bf32-35f8-4118-9d00-5ad9b46c1cad",
+    "code": "V043_PAVOR",
+    "name": "Pavor",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000004",
+    "previous_order": null
+  },
+  {
+    "id": "b6f9f6ee-2ad5-4b0d-9a86-a9c9bf495518",
+    "code": "V043_DESCONFIANCA",
+    "name": "Desconfiança",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000004",
+    "previous_order": null
+  },
+  {
+    "id": "bb622fc0-e510-4d88-8b79-133d96842dbf",
+    "code": "V043_INTIMIDACAO",
+    "name": "Intimidação",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000004",
+    "previous_order": null
+  },
+  {
+    "id": "958468f7-c607-4e4f-b46f-3fa5cfc692fd",
+    "code": "V043_CULPA_POR_OMISSAO",
+    "name": "Culpa por omissão",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000008",
+    "previous_order": null
+  },
+  {
+    "id": "46fae9a7-9591-4036-af76-3d4d29e88438",
+    "code": "V043_CULPA_ANTECIPADA",
+    "name": "Culpa antecipada",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000008",
+    "previous_order": null
+  },
+  {
+    "id": "e56d45e8-4f83-47ec-9786-226d5840d2c9",
+    "code": "V043_CULPA_APOS_CONFLITO",
+    "name": "Culpa após conflito",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000008",
+    "previous_order": null
+  },
+  {
+    "id": "3a31f718-5e76-47b8-b795-62983c5064e7",
+    "code": "V043_CULPA_POR_ESTABELECER_LIMITES",
+    "name": "Culpa por estabelecer limites",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000008",
+    "previous_order": null
+  },
+  {
+    "id": "01996c00-0000-7000-8000-000000002000",
+    "code": "DISAPPOINTMENT_LEGACY",
+    "name": "Desapontamento",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000007",
+    "previous_order": 1
+  },
+  {
+    "id": "01996c00-0000-7000-8000-000000002004",
+    "code": "DEMOTIVATION",
+    "name": "Desmotivação",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000007",
+    "previous_order": 5
+  },
+  {
+    "id": "e596db31-2390-4faa-8208-4819eccb3958",
+    "code": "V043_DESCONTENTAMENTO",
+    "name": "Descontentamento",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000007",
+    "previous_order": null
+  },
+  {
+    "id": "19e07a12-97b3-4aa5-a610-d4d015f62f5e",
+    "code": "V043_ESTAGNACAO",
+    "name": "Estagnação",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000007",
+    "previous_order": null
+  },
+  {
+    "id": "7066f0a0-caff-4ae3-be87-d9b5f44c0c7a",
+    "code": "V043_ACANHAMENTO",
+    "name": "Acanhamento",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000009",
+    "previous_order": null
+  },
+  {
+    "id": "b3bc52e7-87bd-450b-9023-8bf37ccf996b",
+    "code": "V043_VERGONHA_ANTECIPADA",
+    "name": "Vergonha antecipada",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000009",
+    "previous_order": null
+  },
+  {
+    "id": "37fd2b0e-87e8-43d4-9cbd-4ba61782db4e",
+    "code": "V043_INFERIORIDADE",
+    "name": "Inferioridade",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000009",
+    "previous_order": null
+  },
+  {
+    "id": "103b35ad-5361-49d3-8a56-23ea4c4500e6",
+    "code": "V043_VERGONHA_ALHEIA",
+    "name": "Vergonha alheia",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000009",
+    "previous_order": null
+  },
+  {
+    "id": "6baf56a1-e223-4753-93c6-e0879372a8e5",
+    "code": "V043_DESAMPARO",
+    "name": "Desamparo",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000010",
+    "previous_order": null
+  },
+  {
+    "id": "aa7b21fc-30cb-4519-830a-83141aac5841",
+    "code": "V043_INVISIBILIDADE",
+    "name": "Invisibilidade",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000010",
+    "previous_order": null
+  },
+  {
+    "id": "027bc42d-ef61-4f5f-8b07-94df3e063a2e",
+    "code": "V043_NAO_PERTENCIMENTO",
+    "name": "Não pertencimento",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000010",
+    "previous_order": null
+  },
+  {
+    "id": "934294bf-d823-40d8-b5e9-9435fa748030",
+    "code": "V043_VAZIO_RELACIONAL",
+    "name": "Vazio relacional",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000010",
+    "previous_order": null
+  },
+  {
+    "id": "01996c00-0000-7000-8000-000000001204",
+    "code": "POSITIVE_EXPECTATION",
+    "name": "Expectativa positiva",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000011",
+    "previous_order": 5
+  },
+  {
+    "id": "01996c00-0000-7000-8000-000000001203",
+    "code": "ENCOURAGEMENT",
+    "name": "Encorajamento",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000011",
+    "previous_order": 4
+  },
+  {
+    "id": "0862d289-375c-4490-86a9-1bf804e6867e",
+    "code": "V043_PERSPECTIVA",
+    "name": "Perspectiva",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000011",
+    "previous_order": null
+  },
+  {
+    "id": "35d21e83-1e9d-4f35-b486-764d22b9a5b2",
+    "code": "V043_ESPERANCA_CAUTELOSA",
+    "name": "Esperança cautelosa",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000011",
+    "previous_order": null
+  },
+  {
+    "id": "584995e6-f297-459c-9598-005fd9d5bd0c",
+    "code": "V043_DESPREOCUPACAO",
+    "name": "Despreocupação",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000106",
+    "previous_order": null
+  },
+  {
+    "id": "8b608c9c-0dc6-4b89-ba0a-0fa70a03b7cf",
+    "code": "V043_SEGURANCA_RECUPERADA",
+    "name": "Segurança recuperada",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000106",
+    "previous_order": null
+  },
+  {
+    "id": "3092811b-1be9-4c0f-b237-7b2348dfc6d8",
+    "code": "V043_RESPIRO",
+    "name": "Respiro",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000106",
+    "previous_order": null
+  },
+  {
+    "id": "3914131f-2f8d-4ff9-8593-abb28120114d",
+    "code": "V043_ALIVIO_PARCIAL",
+    "name": "Alívio parcial",
+    "order": 10,
+    "emotion_id": "01996c00-0000-7000-8000-000000000106",
+    "previous_order": null
+  }
+]

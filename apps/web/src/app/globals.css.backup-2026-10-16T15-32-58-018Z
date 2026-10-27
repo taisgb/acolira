@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import "../styles/00-foundations.css";
+@import "../styles/01-layout.css";
+@import "../styles/02-professional-dashboard.css";
+@import "../styles/03-patient-foundations.css";
+@import "../styles/04-account-billing.css";
+@import "../styles/05-layout-responsive.css";
+@import "../styles/06-professional-space.css";
+@import "../styles/07-admin.css";
+@import "../styles/08-auth.css";
+@import "../styles/09-feedback-library.css";
+@import "../styles/10-account-settings.css";
+@import "../styles/11-patient-flows.css";
+@import "../styles/12-professional-patients.css";
+@import "../styles/13-patient-history-tools.css";
+@import "../styles/14-auth-invitations.css";
+@import "../styles/15-shared-states.css";
+@import "../styles/16-accessibility-responsive.css";
+@import "../styles/17-analytics-activity-preview.css";
+@import "../styles/18-patient-professional-brand.css";
+@import "../styles/19-patient-home-featured.css";
+
+@import "../styles/20-patient-reports.css";
+
+@import "../styles/21-professional-patient-profile.css";
+
+@import "../styles/22-professional-records-timeline.css";
+@import "../styles/23-professional-invitations.css";
+@import "../styles/23-professional-space-refresh.css";
+@import "../styles/24-professional-space-no-preview.css";
+@import "../styles/23-library-objectives.css";
+@import "../styles/24-professional-patient-activities.css";

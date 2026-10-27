@@ -1,0 +1,11 @@
+DROP FUNCTION auth_api.claim_professional_push_notification(),auth_api.finish_professional_push_notification(uuid,text,text),auth_api.assert_professional_push_ready();
+DROP FUNCTION auth_api.list_professional_notifications(timestamptz,uuid),auth_api.read_professional_notification(uuid);
+DROP TRIGGER queue_professional_link ON app.invitations;
+DROP TRIGGER queue_professional_completion ON app.tool_sessions;
+DROP TRIGGER queue_professional_checkin ON app.care_goal_observations;
+DROP FUNCTION auth_private.queue_professional_notice();
+DROP FUNCTION auth_private.professional_notice_visible(uuid);
+DROP FUNCTION auth_api.notification_preferences(),auth_api.set_notification_preference(text,boolean);
+DROP TABLE auth_private.professional_push_outbox;
+DROP TABLE auth_private.professional_notifications;
+DROP TABLE auth_private.notification_preferences;

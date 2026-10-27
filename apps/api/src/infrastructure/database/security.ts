@@ -39,7 +39,7 @@ const tables: Record<string, Access> = {
   'app.patient_profiles': { select: true },
   'app.psychologist_profiles': { select: true },
   'app.psychologist_patient_relationships': { select: true },
-  'app.invitations': { select: ['id', 'psychologist_id', 'email', 'status', 'expires_at', 'accepted_at', 'created_at'] },
+  'app.invitations': { select: ['id', 'psychologist_id', 'email', 'status', 'expires_at', 'accepted_at', 'created_at', 'suggested_patient_name', 'updated_at'] },
   'app.consents': { select: true },
   'app.emotions': { select: true },
   'app.emotion_variants': { select: true },
@@ -74,6 +74,13 @@ const unavailable = () => new Error('Unsafe database security configuration');
 export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
   await withSecurityCheck(pool, async (client) => {
     await assertRuntimeRole(client);
+    // Optional during rollout: a known private queue must still satisfy the full RLS/ACL contract.
+    const pushQueue=(await client.query<{present:boolean}>("SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth_private' AND c.relname='push_outbox') AS present")).rows[0]?.present===true;
+    const professionalQueue=(await client.query<{present:boolean}>("SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth_private' AND c.relname='professional_push_outbox') AS present")).rows[0]?.present===true;
+    const privateQueues=[...(pushQueue?['push_outbox']:[]),...(professionalQueue?['notification_preferences','professional_notifications','professional_push_outbox']:[])];
+    const expectedTables:Record<string,Access>={...tables,...Object.fromEntries(privateQueues.map(name=>['auth_private.'+name,{}]))};
+    const expectedPolicies=[...approvedPolicies,...privateQueues.map(tablename=>({schemaname:'auth_private',tablename,policyname:'migration_owner',permissive:'PERMISSIVE',roles:'{acolira_migrator}',cmd:'ALL',qual:'true',with_check:'true'}))].sort(
+      (a,b)=>{const x=[a.schemaname,a.tablename,a.policyname].join('.'),y=[b.schemaname,b.tablename,b.policyname].join('.');return x<y?-1:x>y?1:0;});
     const base = await client.query<{ safe: boolean }>(`
       SELECT current_setting('row_security')='on'
         AND NOT has_database_privilege(current_database(),'CREATE')
@@ -97,14 +104,14 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
         AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND 0=ANY(p.polroles)) AS safe
       FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_roles owner ON owner.oid=c.relowner
       WHERE n.nspname=ANY($1) AND c.relkind IN ('r','p','v','m','f')`, [schemas]);
-    if (relations.rowCount !== Object.keys(tables).length || relations.rows.some(r => !r.safe || !tables[r.name])) throw unavailable();
+    if (relations.rowCount !== Object.keys(expectedTables).length || relations.rows.some(r => !r.safe || !expectedTables[r.name])) throw unavailable();
     // PostgreSQL 17 deparsed predicates from the reviewed, versioned migrations.
     // Detect changed/extra policies, including permissive OR policies for runtime.
     const policies = await client.query(`
       SELECT schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check FROM pg_policies
       WHERE schemaname=ANY($1)
       ORDER BY schemaname COLLATE "C",tablename COLLATE "C",policyname COLLATE "C"`, [schemas]);
-    if (JSON.stringify(policies.rows) !== JSON.stringify(approvedPolicies)) throw unavailable();
+    if (JSON.stringify(policies.rows) !== JSON.stringify(expectedPolicies)) throw unavailable();
     const columns = await client.query<{ name: string; column: string; privilege: 'select'|'insert'|'update'; allowed: boolean; unsafe_acl: boolean }>(`
       SELECT n.nspname||'.'||c.relname AS name, a.attname AS column, p.privilege,
         has_column_privilege(c.oid,a.attnum,p.privilege) AS allowed,
@@ -114,7 +121,7 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       CROSS JOIN (VALUES ('select'),('insert'),('update')) p(privilege)
       WHERE n.nspname=ANY($1) AND c.relkind='r'`, [schemas]);
     for (const row of columns.rows) {
-      const expected = tables[row.name]?.[row.privilege];
+      const expected = expectedTables[row.name]?.[row.privilege];
       if (row.unsafe_acl || row.allowed !== (expected === true || Boolean(expected?.includes(row.column)))) throw unavailable();
     }
     const functions = await client.query<{ unsafe: boolean }>(`
@@ -128,7 +135,7 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
           OR (n.nspname IN ('auth_private','care_private','billing_private') AND has_function_privilege(p.oid,'EXECUTE'))
         )) AS unsafe`, [schemas]);
     if (functions.rows[0]?.unsafe !== false) throw unavailable();
-    const invitations=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.inspect_invitation(text)','care_api.redeem_invitation(text,uuid)','auth_api.register_invitation(text,uuid,text,text,uuid,uuid,text,timestamptz)','admin_api.create_beta_invitation(uuid,text,text,uuid,jsonb)']) AS signature`);
+    const invitations=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.invitation_active_patient(text)','care_api.inspect_invitation(text)','care_api.redeem_invitation(text,uuid)','auth_api.register_invitation(text,uuid,text,text,uuid,uuid,text,timestamptz)','admin_api.create_beta_invitation(uuid,text,text,uuid,jsonb)']) AS signature`);
     if(invitations.rows[0]?.ready!==true)throw unavailable();
     const billing=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.register_worker(uuid,text,boolean,integer)','care_api.pulse_workers(uuid)','care_api.start_worker_cycle(uuid,text,uuid)','care_api.finish_worker_cycle(uuid,text,uuid,text)','care_api.stop_workers(uuid)','admin_api.worker_status(integer,integer)','admin_api.queue_overview()','admin_api.set_beta(uuid,boolean)','admin_api.end_beta()','care_api.stage_storage_orphan(uuid,text,timestamptz)','care_api.claim_storage_cleanup(uuid)','care_api.finish_storage_cleanup(uuid,uuid,boolean)','care_api.issue_verification_mail(text,uuid,jsonb,text)','care_api.create_invitation_mail(uuid,text,text,uuid,jsonb)','care_api.claim_mail(uuid)','care_api.prepare_mail(uuid,uuid,text,text)','care_api.finish_mail(uuid,uuid,boolean)','billing_api.claim_checkout_recovery(uuid)','billing_api.finish_checkout_recovery(uuid,uuid,boolean,text)','billing_api.own_checkout_recovery(uuid)','billing_api.checkout_by_key(uuid)','billing_api.recover_checkout(uuid,text,text,timestamptz,integer,text,text,text)','billing_api.set_professional_space(text,text,text)','billing_api.set_professional_space(text,text,text,boolean,text,text,text,boolean,boolean,text,text,text,text)','billing_api.professional_slug_available(text)','billing_api.set_professional_logo(bytea,text)','billing_api.clear_professional_logo()','care_api.patient_professional_space()','care_api.patient_professional_space_by_slug(text)','care_api.patient_professional_logo()','billing_api.public_professional_space(text)','billing_api.public_professional_logo(text)','billing_api.set_slug(text)','billing_api.clear_slug()']) AS signature`);
     if(billing.rows[0]?.ready!==true)throw unavailable();
@@ -142,7 +149,7 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     if(storage.rows[0]?.ready!==true)throw unavailable();
     const legacyMail=await client.query<{unsafe:boolean}>("SELECT has_function_privilege('care_api.issue_verification(text)','EXECUTE') OR has_function_privilege('care_api.create_invitation(uuid,text,text)','EXECUTE') AS unsafe");
     if(legacyMail.rows[0]?.unsafe!==false)throw unavailable();
-    const goals=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.list_care_goals(uuid)','care_api.export_care_goals()','care_api.create_care_goal(uuid,uuid,jsonb)','care_api.set_care_goal_status(uuid,integer,text)','care_api.observe_care_goal(uuid,uuid,jsonb)']) AS signature`);
+    const goals=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.list_care_goals(uuid)','care_api.export_care_goals()','care_api.create_care_goal(uuid,uuid,jsonb)','care_api.set_care_goal_status(uuid,integer,text)','care_api.observe_care_goal(uuid,uuid,jsonb)','care_api.checkin_care_goal(uuid,uuid,date,jsonb,boolean)']) AS signature`);
     if(goals.rows[0]?.ready!==true)throw unavailable();
     const analytics = await client.query<{ready:boolean}>("SELECT to_regprocedure('care_api.audit_analytics(uuid,boolean)') IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure('care_api.audit_analytics(uuid,boolean)'),'EXECUTE'),false) AS ready");
     if(analytics.rows[0]?.ready!==true)throw unavailable();

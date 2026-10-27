@@ -4,8 +4,6 @@ import Link from "next/link";
 import { ExternalLink, Globe2, ImageIcon, Lock, Palette, Trash2, Upload } from "lucide-react";
 import { api, request } from "@/lib/api";
 import type { AccentTheme, ProfessionalSpace } from "@/lib/types";
-import { ProfessionalSpacePublicFrame } from "./professional-space-public";
-import { PatientProfessionalIdentity } from "./patient-professional-identity";
 import { accentForTheme } from "@/lib/professional-space";
 import { spaceFormErrors, spaceSnapshot } from "@/lib/professional-space-form";
 import { Button } from "./ui/button";
@@ -93,14 +91,11 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [logoRevision, setLogoRevision] = useState(0);
 
   const initialized = useRef(false);
   const actionLock = useRef(false);
   const slugRequest = useRef(0);
   const [section, setSection] = useState("identity");
-  const [surface, setSurface] = useState<"public" | "patient">("public");
-  const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
   const [fieldErrors, setFieldErrors] = useState<Record<string,string>>({});
   const draft = {spaceName,welcomeMessage,publicBio,guidance,registration,showCrp,showBio,active,siteUrl,schedulingUrl,whatsappUrl,instagramUrl,accentTheme,slug};
   const dirty = Boolean(resource.data && initialized.current && spaceSnapshot(draft) !== spaceSnapshot(resource.data));
@@ -225,7 +220,7 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
       const response = await request("/me/professional-space/logo", { method: "POST", body: file, headers: { "Content-Type": file.type } });
       const saved = await response.json() as ProfessionalSpace;
       setMessage("Imagem do espaço atualizada.");
-      setLogoRevision((value) => value + 1);
+
       resource.replace({...resource.data, logoAvailable: saved.logoAvailable});
     } catch (cause) { setError(ErrorText(cause)); }
     finally { actionLock.current = false; setBusy(false); }
@@ -238,18 +233,14 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
     try {
       const saved = await api<ProfessionalSpace>("/me/professional-space/logo", "DELETE");
       setMessage("Imagem removida.");
-      setLogoRevision((value) => value + 1);
+
       resource.replace({...resource.data, logoAvailable: saved.logoAvailable});
     } catch (cause) { setError(ErrorText(cause)); }
     finally { actionLock.current = false; setBusy(false); }
   }
 
-  const previewName = spaceName.trim() || professionalName;
-
-  const logoUrl = `/api/backend/me/professional-space/logo?v=${logoRevision}`;
-  const publicPreview = {professionalName,spaceName:previewName,welcomeMessage:welcomeMessage.trim() || null,publicBio:showBio ? publicBio.trim() || null : null,registration:showCrp ? registration.trim() || null : null,accentTheme,logoAvailable:resource.data?.logoAvailable ?? false,hostname:resource.data?.hostname ?? "",siteUrl:siteUrl || null,schedulingUrl:schedulingUrl || null,whatsappUrl:whatsappUrl || null,instagramUrl:instagramUrl || null};
   return (
-    <>
+    <div className="professional-space-editor">
       <Header
         eyebrow="IDENTIDADE PROFISSIONAL"
         title="Seu espaço profissional no Acolira"
@@ -260,9 +251,15 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
           {!resource.data.enabled && <Message><div className="row spread"><span>Seu plano atual não habilita o Espaço Profissional.</span><Button asChild variant="outline"><Link href="/app/assinatura">Ver planos</Link></Button></div></Message>}
           {error && <Message error>{error}</Message>}
           {message && <Message>{message}</Message>}
+          <nav className="space-editor-tabs" aria-label="Seções da personalização">{[
+    ["identity", "Identidade", "Nome, CRP e apresentação"],
+    ["appearance", "Aparência", "Cores e imagem"],
+    ["messages", "Mensagens", "Textos e orientações"],
+    ["presence", "Presença digital", "Endereço e links"],
+  ].map(([key, label, detail]) => <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key)}><strong>{label}</strong><small>{detail}</small></button>)}</nav>
           <div className="professional-space-layout">
             <form className="stack professional-space-form" onSubmit={save} noValidate>
-              <nav className="space-editor-tabs" aria-label="Seções da personalização">{[["identity","Identidade"],["appearance","Aparência"],["messages","Mensagens"],["presence","Presença digital"]].map(([key,label]) => <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key!)}>{label}</button>)}</nav>
+              
               <Card>
                 <div className="card-title"><h2>Estado do espaço</h2><Globe2 size={19} aria-hidden="true" /></div>
                 <SettingToggleRow
@@ -347,29 +344,10 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
               <div className="professional-space-save"><span role="status">{dirty ? "Alterações não salvas" : "Configurações salvas"}</span><Button disabled={!resource.data.enabled || busy || !dirty}>{busy ? "Salvando…" : "Salvar alterações"}</Button></div>
               {!resource.data.enabled && <div className="locked-help"><Lock size={17} />As configurações permanecem protegidas até que o recurso esteja disponível no plano.</div>}
             </form>
-
-            <aside className="stack professional-space-preview-column" aria-label="Prévia do espaço profissional">
-              <div className="space-preview-controls">
-                <h2>Veja como fica</h2>
-                <p className="hint">A prévia acompanha sua edição. Os textos só mudam para pacientes após salvar.</p>
-                <div className="row" role="group" aria-label="Experiência da prévia">
-                  <Button type="button" variant="outline" aria-pressed={surface === "public"} onClick={() => setSurface("public")}>Página pública</Button>
-                  <Button type="button" variant="outline" aria-pressed={surface === "patient"} onClick={() => setSurface("patient")}>Espaço do paciente</Button>
-                </div>
-                <div className="row" role="group" aria-label="Formato da prévia">
-                  <Button type="button" variant="ghost" aria-pressed={device === "mobile"} onClick={() => setDevice("mobile")}>Celular</Button>
-                  <Button type="button" variant="ghost" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")}>Desktop</Button>
-                </div>
-                {!active && <p className="hint">Espaço desativado. Esta prévia não publica suas alterações.</p>}
-              </div>
-              <div className={`space-live-preview ${device}`} aria-label="Resultado da personalização" onClickCapture={event => { event.preventDefault(); event.stopPropagation(); }}>
-                {surface === "public" ? <ProfessionalSpacePublicFrame space={publicPreview} slug={resource.data.slug ?? "preview"} logoUrl={logoUrl} showWelcome showLinks preview><div className="professional-public-actions"><Button type="button">Entrar no meu espaço</Button></div></ProfessionalSpacePublicFrame> : <PatientProfessionalIdentity space={{...publicPreview,guidance:guidance.trim() || null}} logoUrl={logoUrl} />}
-              </div>
-              <Message>O Espaço Profissional personaliza identidade, contexto e orientações. Ele não altera permissões clínicas, vínculos ou regras de privacidade do Acolira.</Message>
-            </aside>
           </div>
+          <div className="professional-space-privacy-note"><Message>O Espaço Profissional personaliza identidade, contexto e orientações. Ele não altera permissões clínicas, vínculos ou regras de privacidade do Acolira.</Message></div>
         </>}
       </Resource>
-    </>
+    </div>
   );
 }

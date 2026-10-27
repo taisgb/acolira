@@ -20,3 +20,16 @@ docs/
 .next-*/
 /apps/mobile/expo-env.d.ts
 docs/
+/.acolira-backups/
+library-step-files/
+library-update-files/
+cursor/
+tools/backup-biblioteca-objetivos
+tools/backups-auth-password-flows-v2
+tools/backups-cadastro-v2
+tools/backups-login-geral
+
+# Local push configuration; service-account keys belong in EAS credentials only.
+**/google-services.json
+**/*firebase-adminsdk*.json
+**/*service-account*.json

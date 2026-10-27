@@ -1,3 +1,5 @@
+import {useAuth} from "@/providers/auth-provider";
+import {ProfessionalNotificationSettings} from "./professional-notification-settings";
 import { useEffect, useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { SettingsRow } from "./profile-settings";
@@ -15,10 +17,12 @@ function description(status: string, enabled: boolean) {
   if (!notificationRuntimeSupported || status === "unsupported") return "Disponível no aplicativo instalado em Android ou iOS.";
   if (status === "denied") return "A permissão está bloqueada no sistema. Ajuste nas configurações do aparelho para ativar.";
   if (enabled) return "Ativadas neste dispositivo. As mensagens nunca incluem conteúdo clínico.";
-  return "Receba lembretes gerais do Acolira, sem emoção, comentário ou conteúdo de sessão.";
+  return "Receba avisos de novas metas, atividades e convites, sem nomes ou conteúdo clínico.";
 }
 
 export function PushNotificationSetting({ last = false }: { last?: boolean }) {
+  const {user}=useAuth();
+  const professional=user?.role==="PSYCHOLOGIST";
   const [status, setStatus] = useState("undetermined");
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -26,6 +30,7 @@ export function PushNotificationSetting({ last = false }: { last?: boolean }) {
 
   useEffect(() => {
     let active = true;
+    setEnabled(false);setError("");
     void Promise.all([notificationPermissionStatus(), notificationPreferenceEnabled()])
       .then(([permission, preference]) => {
         if (!active) return;
@@ -34,7 +39,7 @@ export function PushNotificationSetting({ last = false }: { last?: boolean }) {
       })
       .catch(() => undefined);
     return () => { active = false; };
-  }, []);
+  }, [user?.id]);
 
   async function change(next: boolean) {
     if (busy || !notificationRuntimeSupported) return;
@@ -70,7 +75,7 @@ export function PushNotificationSetting({ last = false }: { last?: boolean }) {
       <SettingsRow
         icon="notifications-outline"
         title="Notificações"
-        description={description(status, enabled)}
+        description={professional&&!enabled&&notificationRuntimeSupported&&status!=="denied"?"Avisos do acompanhamento, sem nomes ou conteúdo clínico.":description(status, enabled)}
         last={last && !error}
         trailing={
           <Switch
@@ -84,6 +89,7 @@ export function PushNotificationSetting({ last = false }: { last?: boolean }) {
           />
         }
       />
+      {professional?<ProfessionalNotificationSettings key={user?.id}/>:null}
       {error ? (
         <View style={[styles.error, last && styles.errorLast]} accessibilityRole="alert">
           <Text style={styles.errorText}>{error}</Text>

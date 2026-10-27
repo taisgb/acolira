@@ -34,7 +34,7 @@ it('assigns idempotently, isolates patients, starts from an owned record and com
  const assign=await req(f.psych,'POST',`/api/v1/psychologist/patients/${f.patient.id}/tool-assignments`,body,key);expect(assign.statusCode,assign.body).toBe(201);
  const retry=await req(f.psych,'POST',`/api/v1/psychologist/patients/${f.patient.id}/tool-assignments`,body,key);expect(retry.json().id).toBe(assign.json().id);
  expect((await req(f.psych,'POST',`/api/v1/psychologist/patients/${outsider.id}/tool-assignments`,body)).statusCode).toBe(404);
- const record=await care.records.create(f.patient.identity,{emotionId:'01996c00-0000-7000-8000-000000000001',intensity:4,context:'PRIVATE CONTEXT',occurredAt:'2021-01-01T00:00:00Z'});
+ const record=await care.records.create(f.patient.identity,{contextTags:['OTHER'],emotionId:'01996c00-0000-7000-8000-000000000001',intensity:4,context:'PRIVATE CONTEXT',occurredAt:'2021-01-01T00:00:00Z'});
  const started=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:version,assignmentId:assign.json().id,sourceEmotionalRecordId:record.id});expect(started.statusCode,started.body).toBe(201);
  const id=started.json().id;expect(started.json().sourceContext).toMatchObject({status:'AVAILABLE',intensity:4,intensityScale:{min:1,max:5}});expect(started.json().applicableStepKeys).not.toContain('00B');
  expect((await req(outsider,'GET','/api/v1/tool-sessions/'+id)).statusCode).toBe(404);
@@ -60,6 +60,27 @@ async function started(f:Awaited<ReturnType<typeof fixture>>,code:string,configu
 async function saveValues(patient:User,s:{id:string;d:Awaited<ReturnType<typeof definition>>},values:Record<string,unknown>,revision=0){
  return req(patient,'PATCH','/api/v1/tool-sessions/'+s.id,{revision,answers:Object.entries(values).map(([k,value])=>({stepId:s.d.value.steps.find(x=>x.key===k)!.id,value}))});
 }
+it('allows the patient to close an old in-progress session after assignment cancellation without changing clinical answers',async()=>{
+ const f=await fixture(),s=await started(f,'TE-001',{modes:[{id:'test-mode',label:'Mode'}]});
+ const first=await saveValues(f.patient,s,{'01':'PRIVATE DRAFT'});
+ expect(first.statusCode,first.body).toBe(200);
+ const id=s.id;
+ const before=(await db.admin.query('SELECT value_encrypted FROM app.tool_answers WHERE session_id=$1',[id])).rows;
+ const cancel=await req(f.psych,'PATCH','/api/v1/tool-assignments/'+s.assignmentId,{status:'CANCELLED'});
+ expect(cancel.statusCode,cancel.body).toBe(200);
+ expect((await req(f.patient,'PATCH','/api/v1/tool-sessions/'+id,{revision:1,answers:[]})).statusCode).toBe(404);
+ const outsider=await user('PATIENT');
+ expect((await req(outsider,'PATCH','/api/v1/tool-sessions/'+id,{revision:1,answers:[],status:'ABANDONED'})).statusCode).toBe(404);
+ expect((await req(f.patient,'PATCH','/api/v1/tool-sessions/'+id,{revision:1,answers:[{stepId:v7(),value:'FORGED'}],status:'ABANDONED'})).statusCode).toBe(400);
+ const key=v7(),body={revision:1,answers:[],status:'ABANDONED'};
+ const closed=await req(f.patient,'PATCH','/api/v1/tool-sessions/'+id,body,key);
+ expect(closed.statusCode,closed.body).toBe(200);
+ expect(closed.json().status).toBe('ABANDONED');
+ expect((await req(f.patient,'PATCH','/api/v1/tool-sessions/'+id,body,key)).json().status).toBe('ABANDONED');
+ expect((await req(f.patient,'PATCH','/api/v1/tool-sessions/'+id,{revision:2,answers:[]})).statusCode).toBe(409);
+ const after=(await db.admin.query('SELECT value_encrypted FROM app.tool_answers WHERE session_id=$1',[id])).rows;
+ expect(after).toEqual(before);
+});
 it('seeds idempotently and denies runtime publication',async()=>{
  const before=(await db.migrator.query('SELECT id,content_hash,published_at FROM app.tool_versions ORDER BY id')).rows;
  await db.migrator.query('SELECT care_private.seed_tools()');await db.migrator.query('SELECT care_private.seed_tools()');
@@ -73,7 +94,7 @@ it('seeds idempotently and denies runtime publication',async()=>{
 });
 it('requires standalone TCC context and prevents forged source, scale, step and duplicate start',async()=>{
  const f=await fixture(),a=await assigned(f,'TCC-001'),other=await user('PATIENT');
- const r=await care.records.create(other.identity,{emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,occurredAt:'2021-01-01T00:00:00Z'});
+ const r=await care.records.create(other.identity,{contextTags:['OTHER'],emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,occurredAt:'2021-01-01T00:00:00Z'});
  expect((await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:a.d.id,assignmentId:a.assignmentId,sourceEmotionalRecordId:r.id})).statusCode).toBe(404);
  const payload={toolVersionId:a.d.id,assignmentId:a.assignmentId},key=v7();const response=await req(f.patient,'POST','/api/v1/tool-sessions',payload,key),id=response.json().id as string;
  expect(response.statusCode,response.body).toBe(201);expect((await req(f.patient,'POST','/api/v1/tool-sessions',payload,key)).json().id).toBe(id);
@@ -97,7 +118,7 @@ it('checks plan in the backend and keeps self-guided content invisible to the ps
 });
 it('keeps source-context authorization independent and immediately applies history-consent revocation',async()=>{
  const f=await fixture();await db.admin.query("UPDATE app.psychologist_patient_relationships SET started_at='2022-01-01',history_access_from='2022-01-01' WHERE id=$1",[f.relationship]);
- const a=await assigned(f,'TCC-001'),r=await care.records.create(f.patient.identity,{emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,context:'OLD PRIVATE SOURCE',occurredAt:'2021-01-01T00:00:00Z'});
+ const a=await assigned(f,'TCC-001'),r=await care.records.create(f.patient.identity,{contextTags:['OTHER'],emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,context:'OLD PRIVATE SOURCE',occurredAt:'2021-01-01T00:00:00Z'});
  const s=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:a.d.id,assignmentId:a.assignmentId,sourceEmotionalRecordId:r.id}),id=s.json().id;
  expect(s.statusCode,s.body).toBe(201);
  expect((await req(f.psych,'GET','/api/v1/tool-sessions/'+id)).json().sourceContext).toEqual({status:'UNAVAILABLE'});
@@ -113,22 +134,43 @@ it('preserves mode labels after assignment changes and rejects global modes',asy
  expect((await saveValues(f.patient,s,{'04':['global-mode']})).statusCode).toBe(400);
  expect((await saveValues(f.patient,s,{'04':['mode-a']})).statusCode).toBe(200);
 });
-it('retains prior card versions, supports reuse and rejects new use after archival',async()=>{
+it('closes assigned therapeutic tools after completion, keeps immutable history and blocks repeated starts',async()=>{
  const f=await fixture(),s=await started(f,'TE-003');
  expect((await saveValues(f.patient,s,{C01:'When',C04:'Original message',C06:true})).statusCode).toBe(200);
- expect((await req(f.patient,'POST',`/api/v1/tool-sessions/${s.id}/complete`,{revision:1})).statusCode).toBe(200);
- const first=(await req(f.patient,'GET','/api/v1/me/tool-artifacts')).json()[0];expect(first.version).toBe(1);
- const use=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:s.d.id,assignmentId:s.assignmentId,artifactVersionId:first.versionId});expect(use.statusCode,use.body).toBe(201);
- expect((await req(f.patient,'POST',`/api/v1/tool-sessions/${use.json().id}/complete`,{revision:0})).statusCode).toBe(200);
- const edit=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:s.d.id,assignmentId:s.assignmentId,replaceArtifactId:first.id});expect(edit.statusCode,edit.body).toBe(201);
- expect((await saveValues(f.patient,{id:edit.json().id,d:s.d},{C01:'When',C04:'New message',C06:true})).statusCode).toBe(200);
- expect((await req(f.patient,'POST',`/api/v1/tool-sessions/${edit.json().id}/complete`,{revision:1})).statusCode).toBe(200);
- const second=(await req(f.patient,'GET','/api/v1/me/tool-artifacts')).json()[0];expect(second.version).toBe(2);expect(second.id).toBe(first.id);
- expect((await req(f.patient,'GET','/api/v1/tool-sessions/'+use.json().id)).json().artifactVersionId).toBe(first.versionId);
- expect((await req(f.patient,'POST','/api/v1/tool-artifacts/'+first.id+'/archive')).statusCode).toBe(200);
- expect((await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:s.d.id,assignmentId:s.assignmentId,artifactVersionId:second.versionId})).statusCode).toBe(404);
+ const complete=await req(f.patient,'POST',`/api/v1/tool-sessions/${s.id}/complete`,{revision:1});
+ expect(complete.statusCode,complete.body).toBe(200);
+ expect(complete.json().status).toBe('COMPLETED');
+ expect((await req(f.patient,'GET','/api/v1/tool-sessions/'+s.id)).json().status).toBe('COMPLETED');
+ const assignments=(await req(f.patient,'GET','/api/v1/me/tool-assignments')).json();
+ expect(assignments.find((a:{id:string})=>a.id===s.assignmentId)).toMatchObject({status:'COMPLETED',allowReuse:false});
+ const first=(await req(f.patient,'GET','/api/v1/me/tool-artifacts')).json()[0];
+ expect(first.version).toBe(1);
+ // Nova versão ou uso do cartão precisariam de nova indicação, jamais da já concluída.
+ expect((await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:s.d.id,assignmentId:s.assignmentId,artifactVersionId:first.versionId})).statusCode).not.toBe(201);
+ expect((await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:s.d.id,assignmentId:s.assignmentId,replaceArtifactId:first.id})).statusCode).not.toBe(201);
+ expect((await req(f.patient,'PATCH','/api/v1/tool-sessions/'+s.id,{revision:2,answers:[]})).statusCode).toBe(409);
  expect((await req(f.patient,'GET','/api/v1/tool-sessions/'+s.id)).json().answers.find((a:{key:string})=>a.key==='C04').value).toBe('Original message');
+ const historic=(await req(f.patient,'GET','/api/v1/me/tool-sessions')).json();
+ expect(historic.find((r:{id:string})=>r.id===s.id).status).toBe('COMPLETED');
 });
+
+it('ignores clients requesting reuse and starts self-guided activities as separate sessions',async()=>{
+ const f=await fixture();
+ const s=await started(f,'ACT-001');
+ // O gatilho força uso único mesmo quando um cliente antigo tenta ativar reuso.
+ await db.admin.query('UPDATE app.patient_tool_assignments SET allow_reuse=true WHERE id=$1',[s.assignmentId]);
+ const savedAssignment=(await db.admin.query('SELECT allow_reuse FROM app.patient_tool_assignments WHERE id=$1',[s.assignmentId])).rows[0];
+ expect(savedAssignment.allow_reuse).toBe(false);
+ expect((await saveValues(f.patient,s,{'01':'Thought','02':7,'07':5})).statusCode).toBe(200);
+ expect((await req(f.patient,'POST',`/api/v1/tool-sessions/${s.id}/complete`,{revision:1})).statusCode).toBe(200);
+ expect((await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:s.d.id,assignmentId:s.assignmentId})).statusCode).not.toBe(201);
+ const d=await definition('SG-001');
+ const a=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:d.id});
+ const b=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:d.id});
+ expect(a.statusCode).toBe(201);expect(b.statusCode).toBe(201);
+ expect(a.json().id).not.toBe(b.json().id);
+});
+
 it('denies ADMIN and unlinked professionals, and prevents runtime SQL from bypassing closed sessions',async()=>{
  const f=await fixture(),s=await started(f,'ACT-001'),other=await user('PSYCHOLOGIST');
  expect((await req(other,'GET','/api/v1/tool-sessions/'+s.id)).statusCode).toBe(404);
@@ -209,7 +251,7 @@ it.each(['__proto__','constructor','toString'])('rejects missing marker descript
 
 it('preserves a v1 source-linked execution after v2 is published and v1 archived',async()=>{
  const f=await fixture(),a=await assigned(f,'TCC-001');
- const source=await care.records.create(f.patient.identity,{emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,context:'Original context',occurredAt:'2021-01-01T00:00:00Z'});
+ const source=await care.records.create(f.patient.identity,{contextTags:['OTHER'],emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,context:'Original context',occurredAt:'2021-01-01T00:00:00Z'});
  const created=await req(f.patient,'POST','/api/v1/tool-sessions',{toolVersionId:a.d.id,assignmentId:a.assignmentId,sourceEmotionalRecordId:source.id});expect(created.statusCode,created.body).toBe(201);
  const id=created.json().id as string;const values={'01':'Thought','02':80,'06':'Perspective','07':70,'08':4};
  expect((await saveValues(f.patient,{id,d:a.d},values)).statusCode).toBe(200);

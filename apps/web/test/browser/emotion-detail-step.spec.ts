@@ -1,0 +1,41 @@
+import {test,expect} from "@playwright/test";
+for(const width of [390,1440])test(`required emotion detail ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:1000});
+ const id="0199ac11-1000-7000-8000-000000000001",variant="0199ac11-1000-7000-8000-000000000002";
+ const sent:Record<string,unknown>[]=[];
+ await page.route("**/api/backend/**",r=>{
+  const path=new URL(r.request().url()).pathname;
+  if(path.endsWith("/me"))return r.fulfill({json:{id,role:"PATIENT",displayName:"Paciente",email:"patient@example.test",emailVerified:true}});
+  if(path.endsWith("/emotions"))return r.fulfill({json:[{id,code:"ANGER",name:"Raiva",variants:[{id:variant,code:"REVOLT",name:"Revolta"}]}]});
+  if(path.endsWith("professional-space"))return r.fulfill({json:null});
+  if(path.endsWith("/emotional-records")&&r.request().method()==="POST"){sent.push(r.request().postDataJSON());return r.fulfill({status:201,json:{id}});}
+  return r.fulfill({json:[]});
+ });
+ await page.goto("/app/registro");
+ await page.getByRole("button",{name:"Raiva",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Revolta",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Continuar",exact:true}).click();
+ await expect(page.locator(".emotion-flow-progress")).toContainText("Etapa 2 de 5");
+ await expect(page.getByRole("button",{name:"Continuar",exact:true})).toBeDisabled();
+ await expect(page.getByText(/Pular detalhe|Detalhar emoção \(opcional\)/)).toHaveCount(0);
+ await page.getByRole("button",{name:"Revolta",exact:true}).click();
+ await page.getByRole("button",{name:"Continuar",exact:true}).click();
+ await expect(page.locator(".emotion-flow-progress")).toContainText("Etapa 3 de 5");
+ await page.getByRole("button",{name:"Voltar",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Revolta",exact:true})).toHaveAttribute("aria-pressed","true");
+ await page.getByRole("button",{name:"Voltar",exact:true}).click();
+ await page.getByRole("button",{name:"Raiva",exact:true}).click();
+ await page.getByRole("button",{name:"Continuar",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Continuar",exact:true})).toBeDisabled();
+ await page.getByRole("button",{name:"Revolta",exact:true}).click();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:`test-results/emotion-detail-${width}.png`,fullPage:true});
+ await page.getByRole("button",{name:"Continuar",exact:true}).click();
+ await page.getByRole("button",{name:"Continuar",exact:true}).click();
+ await page.getByRole("checkbox",{name:"Trabalho",exact:true}).check();
+ await page.getByRole("button",{name:"Continuar",exact:true}).click();
+ await expect(page.locator(".emotion-review")).toContainText("Raiva · Revolta");
+ await page.getByRole("button",{name:"Salvar registro",exact:true}).click();
+ await expect(page.getByText("Registro salvo.",{exact:true})).toBeVisible();
+ expect(sent).toHaveLength(1);expect(sent[0]).toMatchObject({emotionId:id,emotionVariantId:variant});
+});

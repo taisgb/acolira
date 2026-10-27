@@ -2,8 +2,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowRight, BookOpen, Clock, Play, RotateCcw, Save, Archive, MessageSquareText, ClipboardCheck, Layers3 } from "lucide-react";
+import { ArrowRight, Clock, Play, RotateCcw, Save, Archive, MessageSquareText, ClipboardCheck, Layers3, CalendarDays, CheckCircle2, ListChecks, PencilLine, XCircle, Sprout } from "lucide-react";
 import { remainingDraft } from "@/lib/tool-state";
+import { libraryPresentation } from "@/lib/library-presentation";
+import { PatientToolChooser } from "./patient-tool-chooser";
+import { groupByTool, partitionToolSessions, type PatientToolHistorySession } from "@/lib/patient-tool-history";
+import "../styles/28-patient-tools-tabs.css";
 import { initialValues, visibleSteps as runtimeSteps, mutation, stepValid, reconcile, fieldLabel, referenceOptions, toggleSelection, markerLabel, configuredTitle, patientDescription, timerSettings, formatAnswer, canReview, validValue } from "@/lib/tool-runtime";
 import { ToolTimer, BodyMap, ToolPreview } from "./tool-components";
 import { api } from "@/lib/api";
@@ -29,6 +33,45 @@ function labelForStatus(status: string) {
   return status === "IN_PROGRESS" ? "Em andamento" : status === "COMPLETED" ? "Concluída" : status === "ABANDONED" ? "Encerrada" : status;
 }
 
+type ToolPillOption = { id: string | number; label: string };
+
+/** A seleção é visual, mas preserva os valores originais enviados à API. */
+function ToolPillOptions({
+  options,
+  selected,
+  onSelect,
+  disabled = false,
+  multiple = false,
+}: {
+  options: readonly ToolPillOption[];
+  selected: readonly (string | number)[];
+  onSelect: (id: string | number) => void;
+  disabled?: boolean;
+  multiple?: boolean;
+}) {
+  if (!options.length) return <p className="hint" role="status">Nenhuma opção disponível nesta etapa.</p>;
+  return (
+    <div className="tool-field-pills" role="group" aria-label={multiple ? "Selecione uma ou mais opções" : "Selecione uma opção"}>
+      {options.map((option) => {
+        const active = selected.includes(option.id);
+        return (
+          <button
+            key={String(option.id)}
+            type="button"
+            className={`tool-field-pill${active ? " is-selected" : ""}`}
+            aria-pressed={active}
+            disabled={disabled}
+            onClick={() => onSelect(option.id)}
+          >
+            {active && <CheckCircle2 size={17} strokeWidth={2} aria-hidden="true" />}
+            <span>{option.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function FieldEditor({
   field,
   value,
@@ -50,66 +93,75 @@ export function FieldEditor({
     ) : (
       <input disabled={disabled} value={typeof value === "string" ? value : ""} maxLength={field.max} onChange={(e) => onChange(e.target.value)} />
     );
-  if (field.kind === "number")
+  if (field.kind === "number") {
+    // Escalas curtas e discretas são escolhas, não um campo de digitação.
+    const smallScale = field.integer && Number.isInteger(field.min) && Number.isInteger(field.max) && field.max >= field.min && field.max - field.min <= 10;
+    if (smallScale) {
+      const options = Array.from({ length: field.max - field.min + 1 }, (_, index) => ({ id: field.min + index, label: String(field.min + index) }));
+      return <ToolPillOptions options={options} selected={typeof value === "number" ? [value] : []} disabled={disabled} onSelect={(id) => onChange(value === id ? undefined : Number(id))} />;
+    }
     return <input disabled={disabled} type="number" min={field.min} max={field.max} step={field.integer ? 1 : "any"} value={typeof value === "number" ? value : ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />;
+  }
   if (field.kind === "boolean")
-    return (
-      <label className="checkbox-label">
-        <input disabled={disabled} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-        Sim
-      </label>
-    );
+    return <ToolPillOptions
+      options={[{ id: "true", label: "Sim" }, { id: "false", label: "Não" }]}
+      selected={typeof value === "boolean" ? [String(value)] : []}
+      disabled={disabled}
+      onSelect={(id) => onChange(value === (id === "true") ? undefined : id === "true")}
+    />;
   if (field.kind === "choice")
-    return (
-      <select disabled={disabled} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || undefined)}>
-        <option value="">Selecione</option>
-        {field.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-      </select>
-    );
+    return <ToolPillOptions
+      options={field.options}
+      selected={typeof value === "string" ? [value] : []}
+      disabled={disabled}
+      onSelect={(id) => onChange(value === id ? undefined : String(id))}
+    />;
   if (field.kind === "emotion")
-    return (
-      <select disabled={disabled} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || undefined)}>
-        <option value="">Selecione a emoção</option>
-        {emotions?.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-      </select>
-    );
+    return <ToolPillOptions
+      options={(emotions ?? []).map((emotion) => ({ id: emotion.id, label: emotion.name }))}
+      selected={typeof value === "string" ? [value] : []}
+      disabled={disabled}
+      onSelect={(id) => onChange(value === id ? undefined : String(id))}
+    />;
   if (field.kind === "date_time") {
     const v = typeof value === "string" ? localDateTime(value) : "";
     return <input disabled={disabled} type="datetime-local" value={v} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : undefined)} />;
   }
   if (field.kind === "reference") {
-    const source = context[field.key];
-    const options = referenceOptions(source);
-    return <select disabled={disabled} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || undefined)}><option value="">Selecione</option>{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>;
+    const options = referenceOptions(context[field.key]);
+    return <ToolPillOptions
+      options={options}
+      selected={typeof value === "string" ? [value] : []}
+      disabled={disabled}
+      onSelect={(id) => onChange(value === id ? undefined : String(id))}
+    />;
   }
   if (field.kind === "list" && field.item.kind === "reference") {
-    const source = context[field.item.key];
-    const options = referenceOptions(source);
-    const current = Array.isArray(value) ? value : [];
-    return <div className="stack compact-stack">{options.map((o) => <label className="checkbox-label" key={o.id}><input disabled={disabled} type="checkbox" checked={current.includes(o.id)} onChange={() => onChange(toggleSelection(current.map(String), o.id, field))} />{o.label}</label>)}</div>;
+    const options = referenceOptions(context[field.item.key]);
+    const current = Array.isArray(value) ? value.map(String) : [];
+    return <ToolPillOptions
+      options={options}
+      selected={current}
+      multiple
+      disabled={disabled}
+      onSelect={(id) => onChange(toggleSelection(current, String(id), field))}
+    />;
   }
   if (field.kind === "list" && field.item.kind === "choice") {
-    const current = Array.isArray(value) ? value : [];
-    return (
-      <div className="stack compact-stack">
-        {field.item.options.map((o) => (
-          <label className="checkbox-label" key={o.id}>
-            <input
-              disabled={disabled}
-              type="checkbox"
-              checked={current.includes(o.id)}
-              onChange={(e) => {
-                if (!e.target.checked) { onChange(current.filter((x) => x !== o.id)); return; }
-                if (field.exclusive?.includes(o.id)) { onChange([o.id]); return; }
-                const withoutExclusive = current.filter((x) => !field.exclusive?.includes(String(x)));
-                onChange([...withoutExclusive, o.id].slice(0, field.max));
-              }}
-            />
-            {o.label}
-          </label>
-        ))}
-      </div>
-    );
+    const current = Array.isArray(value) ? value.map(String) : [];
+    return <ToolPillOptions
+      options={field.item.options}
+      selected={current}
+      multiple
+      disabled={disabled}
+      onSelect={(id) => {
+        const optionId = String(id);
+        if (current.includes(optionId)) { onChange(current.filter((item) => item !== optionId)); return; }
+        if (field.exclusive?.includes(optionId)) { onChange([optionId]); return; }
+        const withoutExclusive = current.filter((item) => !field.exclusive?.includes(item));
+        onChange([...withoutExclusive, optionId].slice(0, field.max));
+      }}
+    />;
   }
   if (field.kind === "list" && field.item.kind === "object") {
     const itemFields = field.item.fields;
@@ -135,8 +187,10 @@ export function FieldEditor({
     return (
       <div className="stack nested-field">
         {field.fields.filter((f) => f.key !== "id").map((f) => (
-          <label key={f.key}>
-            {(f.key === "partA" || f.key === "partB") ? String(context[f.key] || fieldLabel(f.key)) : fieldLabel(f.key)} {f.required && <span aria-hidden="true">*</span>}
+          <fieldset className="tool-field-nested-group" key={f.key}>
+            <legend>
+              {(f.key === "partA" || f.key === "partB") ? String(context[f.key] || fieldLabel(f.key)) : fieldLabel(f.key)} {f.required && <span aria-hidden="true">*</span>}
+            </legend>
             <FieldEditor
               field={f.field}
               value={current[f.key]}
@@ -145,7 +199,7 @@ export function FieldEditor({
               disabled={disabled}
               onChange={(next) => { const result = { ...current, [f.key]: next }; if (f.key === "primary" && Array.isArray(result.secondary)) result.secondary = result.secondary.filter(v => v !== next); if (next === undefined || (!f.required && next === "")) delete result[f.key]; onChange(result); }}
             />
-          </label>
+          </fieldset>
         ))}
       </div>
     );
@@ -165,15 +219,66 @@ export function FieldEditor({
   return <Message error>Este campo não pôde ser apresentado. Atualize a página ou procure o suporte.</Message>;
 }
 
+function SessionHistory({ sessions, label }: { sessions: PatientToolHistorySession[]; label: string }) {
+  if (!sessions.length) return null;
+  return (
+    <details className="patient-tools-session-history">
+      <summary>{label} ({sessions.length})</summary>
+      <ul className="patient-tools-session-history-list">
+        {sessions.map((session) => (
+          <li key={session.id}>
+            <Link href={`/app/ferramentas/sessoes/${session.id}`}>
+              <span>{dateTime(session.completedAt ?? session.startedAt)}{session.assignmentId ? " · Indicada" : " · Autoguiada"}</span>
+              <span>{session.hasSavedContent ? "Consultar respostas" : "Ver execução"} <ArrowRight size={14} aria-hidden="true" /></span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 export function PatientTools() {
   const self = useResource<ToolCatalogItem[]>("/tools/self-guided");
   const assignments = useResource<ToolAssignment[]>("/me/tool-assignments?limit=50&offset=0");
-  const sessions = useResource<ToolSessionSummary[]>("/me/tool-sessions?limit=50&offset=0");
+  const sessions = useResource<PatientToolHistorySession[]>("/me/tool-sessions?limit=50&offset=0");
   const artifacts = useResource<ToolArtifact[]>("/me/tool-artifacts?limit=50&offset=0");
-  const [tab, setTab] = useState<"tools" | "sessions" | "artifacts">("tools");
+  const [tab, setTab] = useState<"self" | "assigned" | "completed">("self");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const router = useRouter();
+
+  const { selfProgress, indicatedProgress, completed, abandoned } = partitionToolSessions(sessions.data ?? []);
+  const activeAssignments = (assignments.data ?? []).filter((item) => item.status === "ACTIVE");
+  const previousAssignments = (assignments.data ?? []).filter((item) => item.status !== "ACTIVE");
+  const selfProgressGroups = groupByTool(selfProgress);
+  const abandonedSelfGroups = groupByTool(abandoned.filter((item) => item.assignmentId === null));
+  const completedGroups = groupByTool(completed);
+  const limitedHistory = (sessions.data?.length ?? 0) >= 50;
+  // A indicação é identificada pelo ID persistido da atribuição, não apenas pelo nome da ferramenta.
+  const indicatedByAssignment = new Map<string, PatientToolHistorySession[]>();
+  for (const item of indicatedProgress) {
+    if (!item.assignmentId) continue;
+    const current = indicatedByAssignment.get(item.assignmentId) ?? [];
+    current.push(item);
+    indicatedByAssignment.set(item.assignmentId, current);
+  }
+  const abandonedIndicatedByAssignment = new Map<string, PatientToolHistorySession[]>();
+  for (const item of abandoned) {
+    if (!item.assignmentId) continue;
+    const current = abandonedIndicatedByAssignment.get(item.assignmentId) ?? [];
+    current.push(item);
+    abandonedIndicatedByAssignment.set(item.assignmentId, current);
+  }
+  const completedSelfCounts = new Map<string, number>();
+  for (const item of completed) {
+    if (item.assignmentId !== null) continue;
+    const key = item.toolCode || item.toolVersionId;
+    completedSelfCounts.set(key, (completedSelfCounts.get(key) ?? 0) + 1);
+  }
+  const orphanedIndicatedProgress = indicatedProgress.filter((item) =>
+    !assignments.data?.some((assignment) => assignment.id === item.assignmentId)
+  );
 
   async function start(toolVersionId: string, assignmentId?: string) {
     setBusy(toolVersionId);
@@ -191,147 +296,271 @@ export function PatientTools() {
     }
   }
 
+  const sections = [
+    { id: "self", label: "Práticas autoguiadas", icon: Sprout, count: self.loading || self.error ? null : self.data?.length ?? 0 },
+    { id: "assigned", label: "Atividade indicada", icon: ClipboardCheck, count: assignments.loading || assignments.error ? null : activeAssignments.length },
+    { id: "completed", label: "Concluídas", icon: CheckCircle2, count: sessions.loading || sessions.error ? null : completedGroups.length },
+  ] as const;
+
   return (
-    <div className="patient-tools-page">
+    <div className="patient-tools-page patient-tools-redesign">
       <Header
         eyebrow="FERRAMENTAS"
         title="Práticas e atividades"
-        description="Escolha uma prática para este momento ou retome algo que já começou."
+        description="Escolha uma prática para este momento ou acompanhe o que já foi indicado para você."
       />
 
       <div
-        className="tabs patient-tool-tabs"
+        className="tabs patient-tool-tabs patient-tools-redesign-tabs"
         role="tablist"
-        tabIndex={-1}
-        aria-label="Seções das ferramentas"
+        aria-label="Seções das práticas e atividades"
+        tabIndex={0}
         onKeyDown={(event) => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
-          const currentIndex = tabs.findIndex((item) => item === document.activeElement);
-          if (currentIndex < 0 || !tabs.length) return;
+          const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
+          const index = buttons.findIndex((item) => item === document.activeElement);
+          if (index < 0 || !buttons.length) return;
           event.preventDefault();
-          const nextIndex = event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? tabs.length - 1
-              : event.key === "ArrowRight"
-                ? (currentIndex + 1) % tabs.length
-                : (currentIndex - 1 + tabs.length) % tabs.length;
-          tabs[nextIndex]?.focus();
-          tabs[nextIndex]?.click();
+          const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+            : event.key === "ArrowRight" ? (index + 1) % buttons.length : (index - 1 + buttons.length) % buttons.length;
+          buttons[next]?.focus();
+          buttons[next]?.click();
         }}
       >
-        <Button id="patient-tools-tab-tools" role="tab" aria-controls="patient-tools-panel-tools" aria-selected={tab === "tools"} tabIndex={tab === "tools" ? 0 : -1} variant="ghost" className={tab === "tools" ? "tab-active" : ""} onClick={() => setTab("tools")}>Disponíveis</Button>
-        <Button id="patient-tools-tab-sessions" role="tab" aria-controls="patient-tools-panel-sessions" aria-selected={tab === "sessions"} tabIndex={tab === "sessions" ? 0 : -1} variant="ghost" className={tab === "sessions" ? "tab-active" : ""} onClick={() => setTab("sessions")}>Minhas atividades</Button>
-        <Button id="patient-tools-tab-artifacts" role="tab" aria-controls="patient-tools-panel-artifacts" aria-selected={tab === "artifacts"} tabIndex={tab === "artifacts" ? 0 : -1} variant="ghost" className={tab === "artifacts" ? "tab-active" : ""} onClick={() => setTab("artifacts")}>Cartões</Button>
+        {sections.map((section) => {
+          const Icon = section.icon;
+          return (
+            <button
+              key={section.id}
+              type="button"
+              id={`patient-tools-tab-${section.id}`}
+              role="tab"
+              aria-controls={`patient-tools-panel-${section.id}`}
+              aria-selected={tab === section.id}
+              tabIndex={tab === section.id ? 0 : -1}
+              className={tab === section.id ? "tab-active" : ""}
+              onClick={() => setTab(section.id)}
+            >
+              <Icon size={19} aria-hidden="true" />
+              <span>{section.label}</span>
+              {section.count !== null && <span className="patient-tools-tab-count" aria-label={`${section.count} itens carregados`}>{section.count >= 50 ? "50+" : section.count}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {error && <Message error>{error}</Message>}
 
-      {tab === "tools" && (
-        <div className="patient-tools-sections" id="patient-tools-panel-tools" role="tabpanel" aria-labelledby="patient-tools-tab-tools">
-          <section className="patient-tool-section" aria-labelledby="assigned-tools-title">
+      {tab === "self" && (
+        <div id="patient-tools-panel-self" role="tabpanel" aria-labelledby="patient-tools-tab-self" className="patient-tools-tab-panel">
+          <section className="patient-tool-section" aria-labelledby="self-guided-tools-title">
             <div className="patient-tool-section-heading">
               <div>
-                <div className="eyebrow">INDICADAS PARA VOCÊ</div>
-                <h2 id="assigned-tools-title">Atividades indicadas</h2>
+                <div className="eyebrow">PRÁTICAS AUTOGUIADAS</div>
+                <h2 id="self-guided-tools-title">Práticas para o seu momento</h2>
               </div>
-              <p>Quando o profissional indicar uma atividade, ela ficará organizada aqui.</p>
+              <p>Exercícios que você pode iniciar por conta própria, no seu ritmo.</p>
+            </div>
+            <Resource {...self} loadingVariant="list">
+              {!self.data?.length ? (
+                <Empty title="Nenhuma prática disponível">As práticas disponíveis para sua conta aparecerão aqui.</Empty>
+              ) : (
+                <div className="tool-catalog-grid patient-tools-catalog-grid">
+                  {self.data.map((tool) => {
+                    const Icon = libraryPresentation(tool.definition.code).icon;
+                    const progressGroup = selfProgressGroups.find((group) => group.key === tool.definition.code);
+                    const progress = progressGroup?.items[0];
+                    const ended = abandonedSelfGroups.find((group) => group.key === tool.definition.code);
+                    const completionCount = completedSelfCounts.get(tool.definition.code) ?? 0;
+                    return (
+                      <article className="tool-catalog-item patient-tools-practice" key={tool.id}>
+                        <span className="tool-catalog-icon patient-tools-practice-icon" aria-hidden="true"><Icon size={22} /></span>
+                        <div className="tool-catalog-copy">
+                          <h3>{tool.definition.name}</h3>
+                          <p>{tool.definition.description}</p>
+                          {completionCount > 0 && (
+                            <small className="patient-tools-practice-done"><CheckCircle2 size={14} aria-hidden="true" />
+                              Realizada {completionCount} {completionCount === 1 ? "vez" : "vezes"} neste histórico recente
+                            </small>
+                          )}
+                        </div>
+                        <div className="patient-tools-practice-footer">
+                          <small><Clock size={14} aria-hidden="true" /> {tool.definition.estimatedDuration}</small>
+                          <div className="patient-tools-practice-actions">
+                            {progress && <Link className="patient-tools-grouped-action" href={`/app/ferramentas/sessoes/${progress.id}`}>
+                              Retomar <ArrowRight size={15} aria-hidden="true" />
+                            </Link>}
+                            <Button disabled={busy === tool.toolVersionId} onClick={() => void start(tool.toolVersionId)}>
+                              <Play size={16} aria-hidden="true" /> Iniciar
+                            </Button>
+                          </div>
+                        </div>
+                        {progressGroup && progressGroup.items.length > 1 && (
+                          <SessionHistory sessions={progressGroup.items.slice(1)} label="Outras sessões iniciadas" />
+                        )}
+                        {ended && <SessionHistory sessions={ended.items} label="Sessões encerradas sem conclusão" />}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </Resource>
+          </section>
+        </div>
+      )}
+
+      {tab === "assigned" && (
+        <div id="patient-tools-panel-assigned" role="tabpanel" aria-labelledby="patient-tools-tab-assigned" className="patient-tools-tab-panel">
+          <section className="patient-tool-section" aria-labelledby="assigned-tools-title">
+            <div className="patient-tool-section-heading">
+              <div><div className="eyebrow">INDICADAS PARA VOCÊ</div><h2 id="assigned-tools-title">Atividades indicadas</h2></div>
+              <p>Indicações recebidas e sessões em andamento, sem misturar as práticas autoguiadas.</p>
             </div>
             <Resource {...assignments} loadingVariant="list">
-              {!assignments.data?.length ? (
-                <Empty title="Nenhuma atividade indicada">Quando houver uma indicação, ela aparecerá aqui.</Empty>
+              {!activeAssignments.length ? (
+                <Empty title="Nenhuma indicação ativa">Novas indicações aparecerão aqui. As anteriores continuam disponíveis no histórico abaixo.</Empty>
               ) : (
-                <div className="assigned-tools-list">
-                  {assignments.data.map((a) => (
-                    <article className="assigned-tool-item" key={a.id}>
+                <div className="assigned-tools-list patient-tools-assignments">
+                  {activeAssignments.map((a) => {
+                    const Icon = libraryPresentation(a.toolCode).icon;
+                    const ongoing = indicatedByAssignment.get(a.id) ?? [];
+                    const ended = abandonedIndicatedByAssignment.get(a.id) ?? [];
+                    const latestOngoing = ongoing[0];
+                    return (
+                      <article className="assigned-tool-item" key={a.id}>
+                        <div className="assigned-tool-main">
+                          <span className="tool-catalog-icon assigned-tool-icon" aria-hidden="true"><Icon size={21} /></span>
+                          <div className="assigned-tool-copy">
+                            <div className="assigned-tool-heading"><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
+                            {a.customInstruction && <p className="assigned-tool-guidance">{a.customInstruction}</p>}
+                            <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</small>
+                            {ongoing.length > 0 && <small className="patient-tools-practice-done">{ongoing.length} {ongoing.length === 1 ? "execução" : "execuções"} em andamento</small>}
+                          </div>
+                        </div>
+                        <div className="patient-tools-assignment-actions">
+                          {latestOngoing ? (
+                            <Link className="patient-tools-grouped-action" href={`/app/ferramentas/sessoes/${latestOngoing.id}`}>
+                              Retomar <ArrowRight size={17} aria-hidden="true" />
+                            </Link>
+                          ) : (
+                            <Button disabled={busy === a.toolVersionId} onClick={() => void start(a.toolVersionId, a.id)} className="tool-start-action">
+                              <Play size={16} aria-hidden="true" /> Iniciar atividade
+                            </Button>
+                          )}
+                        </div>
+                        {ongoing.length > 1 && <SessionHistory sessions={ongoing.slice(1)} label="Ver outras execuções em andamento" />}
+                        {ended.length > 0 && <SessionHistory sessions={ended} label="Sessões encerradas sem conclusão" />}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </Resource>
+            {!assignments.loading && !assignments.error && previousAssignments.length > 0 && (
+              <details className="patient-tools-archived-section">
+                <summary>Indicações anteriores ({previousAssignments.length})</summary>
+                <div className="assigned-tools-list patient-tools-assignments">
+                  {previousAssignments.map((item) => (
+                    <article className="assigned-tool-item" key={item.id}>
                       <div className="assigned-tool-main">
-                        <span className="tool-catalog-icon assigned-tool-icon" aria-hidden="true"><ClipboardCheck size={18} /></span>
+                        <span className="tool-catalog-icon assigned-tool-icon" aria-hidden="true"><Archive size={19} /></span>
                         <div className="assigned-tool-copy">
-                          <div className="assigned-tool-heading"><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
-                          {a.customInstruction && <p className="assigned-tool-guidance">{a.customInstruction}</p>}
-                          <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</small>
+                          <div className="assigned-tool-heading"><strong>{item.toolName || "Atividade"}</strong><Status value={item.status} /></div>
+                          <small>Indicada em {dateTime(item.createdAt)}</small>
+                          {(indicatedByAssignment.get(item.id)?.length ?? 0) > 0 && (
+                            <small>{indicatedByAssignment.get(item.id)?.length} sessões iniciadas · consulte o histórico</small>
+                          )}
                         </div>
                       </div>
-                      {a.status === "ACTIVE" && (
-                        <Button disabled={busy === a.toolVersionId} onClick={() => start(a.toolVersionId, a.id)} className="tool-start-action">
-                          <Play /> Iniciar atividade
-                        </Button>
+                      {(indicatedByAssignment.get(item.id)?.length ?? 0) > 0 && (
+                        <SessionHistory sessions={indicatedByAssignment.get(item.id) ?? []} label="Consultar execuções anteriores" />
+                      )}
+                      {(abandonedIndicatedByAssignment.get(item.id)?.length ?? 0) > 0 && (
+                        <SessionHistory sessions={abandonedIndicatedByAssignment.get(item.id) ?? []} label="Sessões encerradas sem conclusão" />
                       )}
                     </article>
                   ))}
                 </div>
-              )}
-            </Resource>
+              </details>
+            )}
+            {!sessions.loading && !sessions.error && !assignments.loading && orphanedIndicatedProgress.length > 0 && (
+              <details className="patient-tools-archived-section">
+                <summary>Execuções de indicações anteriores ({orphanedIndicatedProgress.length})</summary>
+                <SessionHistory sessions={orphanedIndicatedProgress} label="Consultar execuções" />
+              </details>
+            )}
+            {!sessions.loading && !sessions.error && limitedHistory && (
+              <p className="patient-tools-history-note">A consulta apresenta as 50 sessões mais recentes. Algumas execuções anteriores podem não estar incluídas.</p>
+            )}
           </section>
+        </div>
+      )}
 
-
-          <section className="patient-tool-section" aria-labelledby="self-guided-tools-title">
+      {tab === "completed" && (
+        <div id="patient-tools-panel-completed" role="tabpanel" aria-labelledby="patient-tools-tab-completed" className="patient-tools-tab-panel">
+          <section className="patient-tool-section" aria-labelledby="patient-tool-completed-title">
             <div className="patient-tool-section-heading">
-              <div>
-                <div className="eyebrow">PARA USAR QUANDO QUISER</div>
-                <h2 id="self-guided-tools-title">Práticas autoguiadas</h2>
-              </div>
-              <p>Exercícios breves de autorregulação que você pode iniciar por conta própria.</p>
+              <div><div className="eyebrow">SEU HISTÓRICO DE ATIVIDADES</div><h2 id="patient-tool-completed-title">Atividades concluídas</h2></div>
+              <p>Práticas breves ficam no histórico por data. Respostas e materiais gerados continuam disponíveis para consulta.</p>
             </div>
-            <Resource {...self} loadingVariant="list">
-              {self.data?.length === 0 ? (
-                <Empty title="Nenhuma prática disponível">As práticas disponíveis para sua conta aparecerão aqui.</Empty>
+            <Resource {...sessions} loadingVariant="list">
+              {!completed.length ? (
+                <Empty title="Nenhuma atividade concluída">As práticas concluídas aparecerão aqui.</Empty>
               ) : (
-                <div className="tool-catalog-grid">
-                  {self.data?.map((tool) => (
-                    <article className="tool-catalog-item" key={tool.id}>
-                      <span className="tool-catalog-icon" aria-hidden="true"><BookOpen size={20} /></span>
-                      <div className="tool-catalog-copy">
-                        <h3>{tool.definition.name}</h3>
-                        <p>{tool.definition.description}</p>
-                      </div>
-                      <small><Clock size={13} className="inline" /> {tool.definition.estimatedDuration}</small>
-                      <Button disabled={busy === tool.toolVersionId} onClick={() => start(tool.toolVersionId)}>
-                        <Play /> Iniciar
-                      </Button>
-                    </article>
-                  ))}
+                <div className="patient-tools-grouped-list">
+                  {completedGroups.map((group) => {
+                    const latest = group.items[0];
+                    // Só permite refazer quando existe uma versão atualmente disponível.
+                    const guided = self.data?.find((tool) => tool.definition.code === latest.toolCode);
+                    const reusable = activeAssignments.find((item) => item.toolCode === latest.toolCode && item.allowReuse && !(indicatedByAssignment.get(item.id)?.length));
+                    const retryVersionId = guided?.toolVersionId ?? reusable?.toolVersionId;
+                    const recentContent = group.items.find((item) => item.hasSavedContent);
+                    return (
+                      <article className="patient-tools-grouped-card" key={group.key}>
+                        <div className="patient-tools-grouped-main">
+                          <span className="tool-catalog-icon patient-tools-completed-icon" aria-hidden="true"><CheckCircle2 size={19} /></span>
+                          <div className="patient-tools-grouped-text">
+                            <strong>{group.name}</strong>
+                            <small>Última conclusão em {dateTime(latest.completedAt ?? latest.startedAt)}</small>
+                            <span className="patient-tools-grouped-count">{group.items.length} {group.items.length === 1 ? "realização" : "realizações"} nos registros carregados</span>
+                            {group.items.some((item) => item.hasSavedContent) && (
+                              <span className="patient-tools-saved-content"><Save size={13} aria-hidden="true" /> Há respostas ou materiais salvos para consultar</span>
+                            )}
+                          </div>
+                          <div className="patient-tools-grouped-actions">
+                            <Link className="patient-tools-grouped-action" href={`/app/ferramentas/sessoes/${latest.id}`}>
+                              {latest.hasSavedContent ? "Ver respostas" : "Ver última"} <ArrowRight size={17} aria-hidden="true" />
+                            </Link>
+                            {recentContent && recentContent.id !== latest.id && (
+                              <Link className="patient-tools-grouped-action" href={`/app/ferramentas/sessoes/${recentContent.id}`}>
+                                Ver respostas salvas <ArrowRight size={15} aria-hidden="true" />
+                              </Link>
+                            )}
+                            {retryVersionId && (
+                              <Button variant="outline" disabled={busy === retryVersionId}
+                                onClick={() => void start(retryVersionId, guided ? undefined : reusable?.id)}>
+                                <RotateCcw size={15} aria-hidden="true" /> Refazer
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                        <SessionHistory sessions={group.items.slice(1)} label="Consultar outras realizações" />
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </Resource>
-          </section>
-
-        </div>
-      )}
-
-      {tab === "sessions" && (
-        <section className="patient-tool-section" id="patient-tools-panel-sessions" role="tabpanel" aria-labelledby="patient-tools-tab-sessions">
-          <div className="patient-tool-section-heading">
-            <div>
-              <div className="eyebrow">SEU PROGRESSO</div>
-              <h2 id="patient-tool-sessions-title">Minhas atividades</h2>
-            </div>
-            <p>Retome atividades em andamento ou consulte as que já foram concluídas.</p>
-          </div>
-          <Resource {...sessions} loadingVariant="list">
-            {!sessions.data?.length ? (
-              <Empty title="Nenhuma atividade iniciada">Suas atividades em andamento e concluídas aparecerão aqui.</Empty>
-            ) : (
-              <div className="patient-tool-session-list">
-                {sessions.data.map((session) => (
-                  <Link className="patient-tool-session-row" href={`/app/ferramentas/sessoes/${session.id}`} key={session.id}>
-                    <span className="tool-catalog-icon" aria-hidden="true"><RotateCcw size={17} /></span>
-                    <div><strong>{session.toolName || "Atividade"} · {labelForStatus(session.status)}</strong><small>Iniciada em {dateTime(session.startedAt)}</small></div>
-                    <ArrowRight size={17} aria-hidden="true" />
-                  </Link>
-                ))}
-              </div>
+            {!sessions.loading && !sessions.error && limitedHistory && (
+              <p className="patient-tools-history-note">Exibindo até 50 sessões recebidas nesta consulta. Outras execuções podem não estar incluídas.</p>
             )}
-          </Resource>
-        </section>
-      )}
-
-      {tab === "artifacts" && (
-        <div id="patient-tools-panel-artifacts" role="tabpanel" aria-labelledby="patient-tools-tab-artifacts">
-          <ArtifactsList resource={artifacts} canArchive />
+          </section>
+          <section className="patient-tools-materials-section" aria-label="Materiais salvos">
+            <ArtifactsList resource={artifacts} canArchive />
+          </section>
         </div>
       )}
+
     </div>
   );
 }
@@ -348,8 +577,57 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackError, setFeedbackError] = useState("");
+  const feedbackDialogRef = useRef<HTMLElement | null>(null);
+  const feedbackFirstOptionRef = useRef<HTMLButtonElement | null>(null);
   const confirmation = useConfirmDialog();
   const router = useRouter();
+  useEffect(() => {
+    if (!feedbackOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [feedbackOpen]);
+  useEffect(() => {
+    if (!feedbackOpen || busy || feedbackDialogRef.current?.contains(document.activeElement)) return;
+    feedbackFirstOptionRef.current?.focus();
+  }, [feedbackOpen, busy]);
+  // Global keyboard listener: a dialog region must not carry interactive handlers.
+  // Escape dismisses feedback; Tab stays within the modal, including when focus
+  // moves outside it. The listener is registered only while the dialog is open.
+  useEffect(() => {
+    if (!feedbackOpen) return;
+    const handleFeedbackKeys = (event: KeyboardEvent) => {
+      const dialog = feedbackDialogRef.current;
+      if (!dialog) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!busy && !actionRef.current) {
+          setFeedbackOpen(false);
+          if (!readOnly) router.replace("/app/ferramentas");
+        }
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+      )).filter((node) => node.getClientRects().length > 0);
+      if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleFeedbackKeys);
+    return () => document.removeEventListener("keydown", handleFeedbackKeys);
+  }, [feedbackOpen, busy, readOnly, router]);
 
   const values = useMemo(() => {
     const base = session.data ? initialValues(session.data) : {};
@@ -418,6 +696,11 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
         setFinalizing(true);
         const closed = await api<ToolSession>(`/tool-sessions/${id}/complete`, "POST", { revision: saved.revision }, { "idempotency-key": crypto.randomUUID() });
         session.replace(closed);
+        if (!readOnly) {
+          setFeedback("");
+          setFeedbackError("");
+          setFeedbackOpen(true);
+        }
       }
       setMessage(complete ? "Atividade concluída." : "Progresso salvo.");
     } catch (e) { setError(ErrorText(e)); }
@@ -453,14 +736,28 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
   async function sendFeedback(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!feedback) return;
-    setBusy(true); setError("");
+    if (actionRef.current) return;
+    actionRef.current = true;
+    setBusy(true); setFeedbackError("");
     try {
       const form = new FormData(e.currentTarget);
       await api(`/tool-sessions/${id}/feedback`, "PUT", { rating: feedback, comment: session.data?.definition.category === "SELF_GUIDED" ? null : String(form.get("comment") || "") || null });
-      setMessage("Feedback enviado.");
-    } catch (e) { setError(ErrorText(e)); }
-    finally { setBusy(false); }
+      if (readOnly) {
+        setFeedbackOpen(false);
+        setMessage("Feedback enviado.");
+      } else {
+        setFeedbackOpen(false);
+        router.replace("/app/ferramentas");
+      }
+    } catch (error) { setFeedbackError(ErrorText(error)); }
+    finally { actionRef.current = false; setBusy(false); }
   }
+  function dismissFeedback() {
+    if (busy || actionRef.current) return;
+    setFeedbackOpen(false);
+    if (!readOnly) router.replace("/app/ferramentas");
+  }
+
 
   return (
     <>
@@ -556,145 +853,295 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
               </div>
             )}
             {session.data.status === "COMPLETED" && (
-              <div className="tool-feedback"><Card>
-                <h2>{readOnly ? "Avaliação profissional da atividade" : "Como foi realizar esta atividade?"}</h2>
-                {readOnly && <p className="hint">Este feedback descreve a utilidade percebida da atividade e não representa medida de eficácia clínica.</p>}
-                <form className="stack tool-feedback-form" onSubmit={sendFeedback}>
-                  <label>Resposta
-                    <select value={feedback} onChange={(e) => setFeedback(e.target.value)} required>
-                      <option value="">Selecione</option>
-                      {readOnly ? <>
-                        <option value="USEFUL">Útil</option>
-                        <option value="PARTIALLY_USEFUL">Parcialmente útil</option>
-                        <option value="NOT_USEFUL">Não útil</option>
-                      </> : <>
-                        <option value="EASY">Fácil de realizar</option>
-                        <option value="NEUTRAL">Neutra</option>
-                        <option value="DIFFICULT">Difícil de realizar</option>
-                      </>}
-                    </select>
-                  </label>
-                  {session.data.definition.category !== "SELF_GUIDED" && <label>Comentário opcional<textarea name="comment" maxLength={500} /></label>}
-                  <Button disabled={busy}><MessageSquareText /> Enviar feedback</Button>
-                </form>
-              </Card></div>
+              <div className="tool-feedback-entry">
+                <p className="hint">A atividade foi concluída e está salva no seu histórico.</p>
+                <Button variant="outline" type="button" disabled={busy} onClick={() => { setFeedback(""); setFeedbackError(""); setFeedbackOpen(true); }}>
+                  <MessageSquareText size={17} /> {readOnly ? "Avaliar atividade" : "Enviar feedback"}
+                </Button>
+              </div>
             )}
           </>
         )}
       </Resource>
+      {feedbackOpen && session.data?.status === "COMPLETED" && (
+        <div className="dialog-backdrop tool-completion-backdrop" role="presentation">
+          <section
+            ref={feedbackDialogRef}
+            className="tool-completion-dialog"
+            role="dialog"
+            tabIndex={-1}
+            aria-modal="true"
+            aria-labelledby="tool-completion-dialog-heading"
+            aria-describedby="tool-completion-dialog-description"
+          >
+            <div className="tool-completion-dialog-header">
+              <span className="tool-completion-dialog-icon" aria-hidden="true"><CheckCircle2 size={22} /></span>
+              <div>
+                <div className="eyebrow">{readOnly ? "AVALIAÇÃO DA ATIVIDADE" : "ATIVIDADE CONCLUÍDA"}</div>
+                <h2 id="tool-completion-dialog-heading">{readOnly ? "Avaliação profissional" : "Como foi realizar esta atividade?"}</h2>
+              </div>
+            </div>
+            <p id="tool-completion-dialog-description" className="tool-completion-description">
+              {readOnly ? "Registre a utilidade percebida. Isso não constitui uma medida de eficácia clínica." : "Sua atividade já está salva. Se quiser, conte como foi para você."}
+            </p>
+            <form className="tool-completion-form" onSubmit={sendFeedback}>
+              <fieldset className="tool-completion-rating">
+                <legend>Escolha uma opção</legend>
+                <div className="tool-completion-pills">
+                  {(readOnly ? [
+                    { id: "USEFUL", label: "Útil" },
+                    { id: "PARTIALLY_USEFUL", label: "Parcialmente útil" },
+                    { id: "NOT_USEFUL", label: "Não útil" },
+                  ] : [
+                    { id: "EASY", label: "Fácil de realizar" },
+                    { id: "NEUTRAL", label: "Neutra" },
+                    { id: "DIFFICULT", label: "Difícil de realizar" },
+                  ]).map((option, index) => (
+                    <button
+                      key={option.id}
+                      ref={index === 0 ? feedbackFirstOptionRef : undefined}
+                      type="button"
+                      className={`tool-completion-pill ${feedback === option.id ? "is-selected" : ""}`}
+                      aria-pressed={feedback === option.id}
+                      disabled={busy}
+                      onClick={() => setFeedback(option.id)}
+                    >
+                      {feedback === option.id && <CheckCircle2 size={16} aria-hidden="true" />}
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              {session.data.definition.category !== "SELF_GUIDED" && (
+                <label className="tool-completion-comment">Comentário opcional
+                  <textarea name="comment" maxLength={500} disabled={busy} placeholder="Se desejar, escreva algumas palavras sobre a experiência." />
+                </label>
+              )}
+              {feedbackError && <div role="alert" className="tool-completion-error">{feedbackError}</div>}
+              <div className="tool-completion-actions">
+                <Button type="button" variant="ghost" disabled={busy} onClick={dismissFeedback}>{readOnly ? "Fechar" : "Agora não"}</Button>
+                <Button type="submit" disabled={!feedback || busy}>
+                  <MessageSquareText size={17} /> {busy ? "Enviando…" : "Enviar feedback"}
+                </Button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
       {confirmation.dialog}
     </>
   );
+}
+
+function ProfessionalToolIcon({ code }: { code: string }) {
+  const Icon = libraryPresentation(code).icon;
+  return <span className="professional-tool-icon" aria-hidden="true"><Icon size={20} strokeWidth={1.8}/></span>;
+}
+
+function assignmentLabel(status: ToolAssignment["status"]) {
+  switch (status) {
+    case "ACTIVE": return "Ativa";
+    case "COMPLETED": return "Concluída";
+    case "CANCELLED": return "Cancelada";
+    case "EXPIRED": return "Expirada";
+  }
 }
 
 export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
   const assignments = useResource<ToolAssignment[]>(`/psychologist/patients/${patientId}/tool-assignments?limit=50&offset=0`);
   const sessions = useResource<ToolSessionSummary[]>(`/psychologist/patients/${patientId}/tool-sessions?limit=50&offset=0`);
   const artifacts = useResource<ToolArtifact[]>(`/psychologist/patients/${patientId}/tool-artifacts?limit=50&offset=0`);
+  const [assignmentFilter, setAssignmentFilter] = useState<"ALL" | "ACTIVE" | "OTHER">("ALL");
+  const [sessionFilter, setSessionFilter] = useState<"ALL" | ToolSessionSummary["status"]>("ALL");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
   const confirmation = useConfirmDialog();
+  const [selectingTool, setSelectingTool] = useState(false);
+  const [toolToAssign, setToolToAssign] = useState<ToolCatalogItem | null>(null);
+  const visibleAssignments = (assignments.data ?? []).filter((a) =>
+    assignmentFilter === "ALL" || (assignmentFilter === "ACTIVE" ? a.status === "ACTIVE" : a.status !== "ACTIVE")
+  );
+  const visibleSessions = (sessions.data ?? []).filter((s) => sessionFilter === "ALL" || s.status === sessionFilter);
+
   async function cancel(id: string) {
     if (!(await confirmation.confirm({
       title: "Cancelar indicação?",
-      description: "A indicação deixará de ficar ativa para este paciente.",
+      description: "A indicação deixará de ficar ativa para este paciente. As atividades já registradas não serão excluídas.",
       confirmLabel: "Cancelar indicação",
       destructive: true,
     }))) return;
+    setBusy(id); setError("");
     try { await api(`/tool-assignments/${id}`, "PATCH", { status: "CANCELLED" }); assignments.reload(); }
     catch (e) { setError(ErrorText(e)); }
+    finally { setBusy(null); }
   }
+
   async function edit(a: ToolAssignment, e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const availableFrom = String(form.get("availableFrom") || "");
+    const availableUntil = String(form.get("availableUntil") || "");
+    if (availableUntil && availableFrom && new Date(availableUntil) < new Date(availableFrom)) {
+      setError("A data final deve ser posterior à data inicial da indicação.");
+      return;
+    }
+    setBusy(a.id); setError("");
     try {
       await api(`/tool-assignments/${a.id}`, "PATCH", {
         customInstruction: String(form.get("customInstruction") || "").trim() || null,
-        availableFrom: form.get("availableFrom") ? new Date(String(form.get("availableFrom"))).toISOString() : a.availableFrom,
-        availableUntil: form.get("availableUntil") ? new Date(String(form.get("availableUntil"))).toISOString() : null,
+        availableFrom: availableFrom ? new Date(availableFrom).toISOString() : a.availableFrom,
+        availableUntil: availableUntil ? new Date(availableUntil).toISOString() : null,
         allowReuse: form.get("allowReuse") === "on",
       });
       assignments.reload();
     } catch (e) { setError(ErrorText(e)); }
+    finally { setBusy(null); }
   }
+
+    // A ficha do paciente já determina o destinatário. Não solicitar o nome novamente.
+  if (selectingTool) {
+    return (
+      <div className="professional-tools-view patient-activities-v2">
+        {toolToAssign ? (
+          <section aria-label="Configurar ferramenta para este paciente">
+            <div className="patient-tool-assignment-back">
+              <Button variant="ghost" type="button" onClick={() => setToolToAssign(null)}>
+                <ArrowRight size={16} aria-hidden="true" style={{ transform: "rotate(180deg)" }}/> Voltar à seleção
+              </Button>
+            </div>
+            <ToolAssignmentForm tool={toolToAssign} fixedPatientId={patientId} onDone={(saved) => {
+              if (saved) {
+                assignments.reload();
+                setSelectingTool(false);
+              }
+              setToolToAssign(null);
+            }} />
+          </section>
+        ) : (
+          <PatientToolChooser onChoose={setToolToAssign} onCancel={() => setSelectingTool(false)}/>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="professional-tools-view">
+    <div className="professional-tools-view patient-activities-v2">
+      <header className="patient-activities-intro">
+        <div>
+          <div className="eyebrow">ACOMPANHAMENTO TERAPÊUTICO</div>
+          <h2>Atividades do paciente</h2>
+          <p>Consulte as indicações, acompanhe as atividades realizadas e acesse os materiais compartilhados.</p>
+        </div>
+        <Button type="button" onClick={() => { setToolToAssign(null); setSelectingTool(true); }}><ClipboardCheck size={17} aria-hidden="true"/> Indicar ferramenta</Button>
+      </header>
       {error && <Message error>{error}</Message>}
 
       <section className="professional-tool-section" aria-labelledby="professional-assigned-tools-title">
         <div className="professional-tool-section-heading">
-          <div>
-            <div className="eyebrow">INDICAÇÕES</div>
-            <h2 id="professional-assigned-tools-title">Ferramentas indicadas</h2>
-            <p>Gerencie atividades indicadas e as orientações associadas a este acompanhamento.</p>
+          <div className="patient-activities-section-title">
+            <span className="patient-activities-heading-icon" aria-hidden="true"><ListChecks size={19}/></span>
+            <div>
+              <h3 id="professional-assigned-tools-title">Ferramentas indicadas</h3>
+              <p>Indicações realizadas para este acompanhamento e suas condições de disponibilidade.</p>
+            </div>
           </div>
-          <Button asChild variant="outline"><Link href="/app/biblioteca">Indicar ferramenta</Link></Button>
+        </div>
+        <div className="patient-activities-filter" role="group" aria-label="Filtrar indicações">
+          {([
+            ["ALL", "Todas"],
+            ["ACTIVE", "Ativas"],
+            ["OTHER", "Encerradas"],
+          ] as const).map(([id, label]) => (
+            <button type="button" key={id} className={assignmentFilter === id ? "is-selected" : ""} aria-pressed={assignmentFilter === id} onClick={() => setAssignmentFilter(id)}>{label}</button>
+          ))}
         </div>
         <Resource {...assignments} loadingVariant="list">
-          {!assignments.data?.length ? <Empty title="Nenhuma indicação ativa">Use a Biblioteca Terapêutica para indicar uma atividade.</Empty> : (
-            <div className="professional-assignment-list">
-              {assignments.data.map((a) => (
-                <article className="professional-assignment-item" key={a.id}>
-                  <div className="professional-assignment-main">
-                    <span className="professional-tool-icon" aria-hidden="true"><ClipboardCheck size={18} /></span>
-                    <div>
-                      <div className="row professional-assignment-title"><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
-                      {a.customInstruction && <p className="professional-assignment-guidance">{a.customInstruction}</p>}
-                      <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""} · {a.allowReuse ? "pode ser reutilizada" : "uso único"}</small>
+          {!assignments.data?.length ? <Empty title="Nenhuma ferramenta indicada">Indique uma atividade pela Biblioteca Terapêutica para iniciar o acompanhamento.</Empty> :
+            !visibleAssignments.length ? <p className="patient-activities-empty-filter">Não há indicações nesse filtro.</p> : (
+              <div className="professional-assignment-list">
+                {visibleAssignments.map((a) => (
+                  <article className="professional-assignment-item" key={a.id}>
+                    <div className="professional-assignment-main">
+                      <ProfessionalToolIcon code={a.toolCode}/>
+                      <div className="patient-activities-row-content">
+                        <div className="professional-assignment-title">
+                          <strong>{a.toolName || "Atividade indicada"}</strong>
+                          <span className={`patient-activity-status patient-activity-status--${a.status.toLowerCase()}`}>{assignmentLabel(a.status)}</span>
+                        </div>
+                        <p className="patient-activities-dates"><CalendarDays size={13} aria-hidden="true"/> Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</p>
+                        <p className="patient-activities-reuse">{a.allowReuse ? "Pode ser reutilizada" : "Uso único"}</p>
+                        {a.customInstruction && <div className="professional-assignment-guidance"><span>Orientação enviada</span><p>{a.customInstruction}</p></div>}
+                      </div>
                     </div>
-                  </div>
-                  {a.status === "ACTIVE" && (
-                    <div className="professional-assignment-actions">
-                      <details className="assignment-details">
-                        <summary className="text-link">Editar indicação</summary>
-                        <form className="stack assignment-edit-form" onSubmit={(e) => edit(a, e)}>
-                          <label>Orientação<textarea name="customInstruction" defaultValue={a.customInstruction || ""} maxLength={500} /></label>
-                          <div className="grid-two">
-                            <label>Disponível a partir de<input name="availableFrom" type="datetime-local" defaultValue={localDateTime(a.availableFrom)} required /></label>
-                            <label>Disponível até<input name="availableUntil" type="datetime-local" defaultValue={localDateTime(a.availableUntil)} /></label>
-                          </div>
-                          <label className="checkbox-label"><input name="allowReuse" type="checkbox" defaultChecked={a.allowReuse} /> Permitir reutilização</label>
-                          <Button variant="outline" size="sm">Salvar indicação</Button>
-                        </form>
-                      </details>
-                      <Button variant="ghost" size="sm" onClick={() => cancel(a.id)}>Cancelar indicação</Button>
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
+                    {a.status === "ACTIVE" && (
+                      <div className="professional-assignment-actions">
+                        <details className="assignment-details">
+                          <summary><PencilLine size={15} aria-hidden="true"/> Editar indicação</summary>
+                          <form className="stack assignment-edit-form" onSubmit={(e) => void edit(a, e)}>
+                            <label>Orientação para o paciente<textarea name="customInstruction" defaultValue={a.customInstruction || ""} maxLength={500} placeholder="Opcional: orientação breve que acompanha a atividade."/></label>
+                            <div className="grid-two">
+                              <label>Disponível a partir de<input name="availableFrom" type="datetime-local" defaultValue={localDateTime(a.availableFrom)} required /></label>
+                              <label>Disponível até<input name="availableUntil" type="datetime-local" defaultValue={localDateTime(a.availableUntil)} /></label>
+                            </div>
+                            <label className="checkbox-label"><input name="allowReuse" type="checkbox" defaultChecked={a.allowReuse}/> Permitir reutilização</label>
+                            <Button type="submit" variant="outline" size="sm" disabled={busy !== null}>{busy === a.id ? "Salvando…" : "Salvar alterações"}</Button>
+                          </form>
+                        </details>
+                        <Button type="button" variant="ghost" size="sm" className="patient-activities-cancel" disabled={busy !== null} onClick={() => void cancel(a.id)}><XCircle size={15} aria-hidden="true"/> Cancelar indicação</Button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
         </Resource>
       </section>
 
       <section className="professional-tool-section" aria-labelledby="professional-tool-sessions-title">
         <div className="professional-tool-section-heading">
-          <div>
-            <div className="eyebrow">ATIVIDADE</div>
-            <h2 id="professional-tool-sessions-title">Atividades iniciadas</h2>
-            <p>Consulte atividades em andamento ou concluídas pelo paciente.</p>
+          <div className="patient-activities-section-title">
+            <span className="patient-activities-heading-icon" aria-hidden="true"><Play size={18}/></span>
+            <div>
+              <h3 id="professional-tool-sessions-title">Atividades iniciadas</h3>
+              <p>Execuções iniciadas pelo paciente, incluindo atividades em andamento, concluídas ou encerradas.</p>
+            </div>
           </div>
         </div>
+        <div className="patient-activities-filter" role="group" aria-label="Filtrar atividades iniciadas">
+          {([
+            ["ALL", "Todas"],
+            ["IN_PROGRESS", "Em andamento"],
+            ["COMPLETED", "Concluídas"],
+            ["ABANDONED", "Encerradas"],
+          ] as const).map(([id, label]) => (
+            <button type="button" key={id} className={sessionFilter === id ? "is-selected" : ""} aria-pressed={sessionFilter === id} onClick={() => setSessionFilter(id)}>{label}</button>
+          ))}
+        </div>
         <Resource {...sessions} loadingVariant="list">
-          {!sessions.data?.length ? <Empty title="Nenhuma atividade iniciada">Quando o paciente iniciar uma atividade, ela aparecerá aqui.</Empty> : (
-            <div className="professional-tool-session-list">
-              {sessions.data.map((session) => (
-                <Link href={`/app/ferramentas/sessoes/${session.id}?professional=1`} className="professional-tool-session-row" key={session.id}>
-                  <span className="professional-tool-icon" aria-hidden="true"><Play size={16} /></span>
-                  <div><strong>{session.toolName || "Atividade"} · {labelForStatus(session.status)}</strong><small>Iniciada em {dateTime(session.startedAt)}</small></div>
-                  <ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          )}
+          {!sessions.data?.length ? <Empty title="Nenhuma atividade iniciada">Quando o paciente iniciar uma atividade, ela aparecerá aqui.</Empty> :
+            !visibleSessions.length ? <p className="patient-activities-empty-filter">Não há atividades nesse filtro.</p> : (
+              <div className="professional-tool-session-list">
+                {visibleSessions.map((session) => (
+                  <Link href={`/app/ferramentas/sessoes/${session.id}?professional=1`} className="professional-tool-session-row" key={session.id}>
+                    <ProfessionalToolIcon code={session.toolCode}/>
+                    <span className="patient-activities-row-content">
+                      <strong>{session.toolName || "Atividade"}</strong>
+                      <small>Iniciada em {dateTime(session.startedAt)}</small>
+                    </span>
+                    <span className={`patient-activity-status patient-activity-status--${session.status.toLowerCase()}`}>{labelForStatus(session.status)}</span>
+                    <ArrowRight size={18} aria-hidden="true" className="patient-activities-arrow"/>
+                  </Link>
+                ))}
+              </div>
+            )}
         </Resource>
       </section>
-
-      <ArtifactsList resource={artifacts} />
+      <ArtifactsList resource={artifacts}/>
+      <p className="patient-activities-privacy-note"><CheckCircle2 size={15} aria-hidden="true"/> Exibimos somente informações das atividades acessíveis no vínculo com este paciente.</p>
       {confirmation.dialog}
     </div>
   );
 }
-
 function renderArtifactValue(value: unknown): ReactNode {
   if (value === null || value === undefined || value === "") return <span className="artifact-empty-value">—</span>;
   if (typeof value === "boolean") return value ? "Sim" : "Não";
@@ -784,15 +1231,16 @@ function ArtifactsList({ resource, canArchive = false }: { resource: { data: Too
   );
 }
 
-export function ToolAssignmentForm({ tool, onDone }: { tool: ToolCatalogItem; onDone: (saved: boolean) => void }) {
-  const patients = useResource<Patient[]>("/psychologist/patients?limit=100&offset=0");
-  const [patientId, setPatientId] = useState("");
+export function ToolAssignmentForm({ tool, onDone, fixedPatientId }: { tool: ToolCatalogItem; onDone: (saved: boolean) => void; fixedPatientId?: string }) {
+  const patients = useResource<Patient[]>(fixedPatientId ? null : "/psychologist/patients?limit=100&offset=0");
+  const [patientId, setPatientId] = useState(fixedPatientId ?? "");
+  const recipientId = fixedPatientId ?? patientId;
   const [configuration, setConfiguration] = useState<Record<string, unknown>>({ ...tool.definition.defaults });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!patientId) return;
+    if (!recipientId) return;
     const pending = tool.definition.assignmentFields.find(f => (f.required || configuration[f.key] !== undefined) && !validValue(f.field, configuration[f.key], configuration));
     if (pending) { setError(`Revise a configuração “${fieldLabel(pending.key)}” antes de indicar.`); return; }
     if (tool.definition.rules.requiresGuidance && configuration.priorGuidanceConfirmed !== true) { setError("Confirme que a orientação prévia foi realizada com o paciente."); return; }
@@ -800,7 +1248,7 @@ export function ToolAssignmentForm({ tool, onDone }: { tool: ToolCatalogItem; on
     const form = new FormData(e.currentTarget);
     setBusy(true); setError("");
     try {
-      await api(`/psychologist/patients/${patientId}/tool-assignments`, "POST", {
+      await api(`/psychologist/patients/${recipientId}/tool-assignments`, "POST", {
         toolVersionId: tool.toolVersionId,
         customInstruction: String(form.get("customInstruction") || "") || null,
         configuration,
@@ -821,7 +1269,7 @@ export function ToolAssignmentForm({ tool, onDone }: { tool: ToolCatalogItem; on
       {error && <Message error>{error}</Message>}
       <Resource {...patients} loadingVariant="list">
         <form className="stack assignment-create-form" onSubmit={submit}>
-          <label>Paciente<select value={patientId} onChange={(e) => setPatientId(e.target.value)} required><option value="">Selecione</option>{patients.data?.map((p) => <option value={p.id} key={p.id}>{p.displayName}</option>)}</select></label>
+          {fixedPatientId ? <p className="patient-tool-locked-recipient" role="status">Esta indicação será vinculada automaticamente ao paciente desta ficha.</p> : <label>Paciente<select value={patientId} onChange={(e) => setPatientId(e.target.value)} required><option value="">Selecione</option>{patients.data?.map((p) => <option value={p.id} key={p.id}>{p.displayName}</option>)}</select></label>}
           {tool.definition.assignmentFields.map((f) => (
             <fieldset key={f.key}><legend>{fieldLabel(f.key)}{f.required ? " *" : ""}</legend><FieldEditor field={f.field} value={configuration[f.key]} context={configuration} onChange={(value) => setConfiguration((old) => ({ ...old, [f.key]: value }))} /></fieldset>
           ))}

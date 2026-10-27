@@ -1,9 +1,10 @@
+import Constants from "expo-constants";
 const appEnv = process.env.EXPO_PUBLIC_APP_ENV ?? "development";
 const apiOrigin = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") ?? "";
 const linkHost = process.env.EXPO_PUBLIC_LINK_HOST ?? "app.acolira.com.br";
 const spaceDomain = process.env.EXPO_PUBLIC_SPACE_DOMAIN ?? "acolira.com.br";
 const appVersion = process.env.EXPO_PUBLIC_APP_VERSION ?? "0.28.0";
-const easProjectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID ?? "";
+const easProjectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID ?? Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId ?? "";
 const deployed = appEnv === "staging" || appEnv === "production";
 
 if (deployed && (!apiOrigin || !apiOrigin.startsWith("https://"))) throw new Error("EXPO_PUBLIC_API_URL precisa usar HTTPS em staging/production");

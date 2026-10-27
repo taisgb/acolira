@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CircleAlert,
   Leaf,
+  LockKeyhole,
   RotateCcw,
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -19,6 +20,7 @@ export function useResource<T>(path: string | null) {
     path: string | null;
     data: T | null;
     error: string;
+    errorCode?: string;
     loading: boolean;
   }>({ path, data: null, error: "", loading: true });
   const [revision, setRevision] = useState(0);
@@ -35,6 +37,7 @@ export function useResource<T>(path: string | null) {
             path,
             data: null,
             error: ErrorText(e),
+            errorCode: e instanceof ApiError ? e.code : undefined,
             loading: false,
           });
       });
@@ -177,6 +180,7 @@ export function Resource({
   children,
   loadingVariant = "content",
   errorTitle,
+  errorCode,
 }: {
   loading: boolean;
   error: string;
@@ -184,8 +188,19 @@ export function Resource({
   children: ReactNode;
   loadingVariant?: LoadingVariant;
   errorTitle?: string;
+  errorCode?: string;
 }) {
   if (loading) return <Loading variant={loadingVariant} />;
+  if (error && errorCode && ["FEATURE_NOT_AVAILABLE", "RESOURCE_NOT_FOUND", "ACCESS_DENIED"].includes(errorCode))
+    return (
+      <div className="error-state plan-unavailable" role="status">
+        <span className="error-state-icon" aria-hidden="true"><LockKeyhole size={23} /></span>
+        <div className="error-state-copy">
+          <h3>{errorCode === "FEATURE_NOT_AVAILABLE" ? "Este recurso não está disponível no plano atual." : "Este conteúdo não está disponível para sua conta."}</h3>
+          {errorCode === "FEATURE_NOT_AVAILABLE" && <p>Consulte os recursos incluídos no seu plano e as opções disponíveis em Assinatura.</p>}
+        </div>
+      </div>
+    );
   if (error)
     return (
       <ErrorState

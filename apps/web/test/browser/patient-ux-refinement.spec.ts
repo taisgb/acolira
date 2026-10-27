@@ -33,9 +33,10 @@ for(const width of [390,1440]){
   await page.getByRole("button",{name:/Continuar/}).click();
   for(const name of ["Trabalho","Relacionamentos","Família","Saúde"]) await page.getByRole("checkbox",{name,exact:true}).check();
   await expect(page.getByRole("checkbox",{name:"Sono",exact:true})).toBeDisabled();
-  await expect(page.getByRole("checkbox",{name:/Compartilhar categorias/})).not.toBeChecked();
+  await expect(page.getByRole("checkbox",{name:/Compartilhar categorias/})).toHaveCount(0);
+  await expect(page.locator(".context-categories")).toContainText("Selecione de 1 a 4 categorias");
   await expect(page.locator(".context-category-chip").first()).toHaveCSS("flex-direction","row");
-  await expect(page.locator(".context-consent")).toHaveCSS("flex-direction","row");
+  await expect(page.locator(".context-consent")).toHaveCount(0);
   await page.screenshot({path:`test-results/context-${width}.png`,fullPage:true});
  });
  test(`preview contains logo and long text at ${width}`,async({page})=>{

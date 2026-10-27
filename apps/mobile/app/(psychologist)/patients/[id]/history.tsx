@@ -1,3 +1,4 @@
+import { EmotionFace } from "@/components/emotion-face";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -7,6 +8,7 @@ import { dateTime } from "@/lib/psychologist";
 import type { EmotionalRecord, Emotion } from "@/lib/types";
 import { Empty, ErrorText, Loading, Screen, Subtitle, Title } from "@/components/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { emotionLook } from "@/lib/emotion-presentation";
 
 export default function PatientHistory() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,11 +50,12 @@ export default function PatientHistory() {
           {records.map((record) => {
             const emotion = emotionMap.get(record.emotionId);
             const variant = record.emotionVariantId ? variantMap.get(record.emotionVariantId) : null;
+            const look = emotionLook(emotion?.code ?? "");
             return (
               <View key={record.id} style={styles.item}>
-                <View style={styles.dotColumn}><View style={styles.dot} /><View style={styles.line} /></View>
+                <View style={styles.dotColumn}><View style={[styles.dot, { backgroundColor: look.foreground, borderColor: look.background }]} /><View style={styles.line} /></View>
                 <View style={styles.card}>
-                  <View style={styles.row}><View style={styles.copy}><Text style={styles.emotion}>{emotion?.name ?? "Emoção"}{variant ? ` · ${variant}` : ""}</Text><Text style={styles.date}>{dateTime(record.occurredAt)}</Text></View><View style={styles.intensity}><Text style={styles.intensityValue}>{record.intensity}</Text><Text style={styles.intensityScale}>/5</Text></View></View>
+                  <View style={styles.row}><View style={[styles.emotionMark, { backgroundColor: look.background }]}><EmotionFace code={emotion?.code ?? ""} size={20} color={look.foreground} /></View><View style={styles.copy}><Text style={styles.emotion}>{emotion?.name ?? "Emoção"}{variant ? ` · ${variant}` : ""}</Text><Text style={styles.date}>{dateTime(record.occurredAt)}</Text></View><View style={styles.intensity}><Text style={styles.intensityValue}>{record.intensity}</Text><Text style={styles.intensityScale}>/5</Text></View></View>
                   {record.context ? <Text style={styles.context}>{record.context}</Text> : <Text style={styles.noContext}>Sem contexto adicional.</Text>}
                 </View>
               </View>
@@ -80,6 +83,7 @@ const styles = StyleSheet.create({
   line: { flex: 1, width: 1, minHeight: 72, backgroundColor: colors.border },
   card: { flex: 1, marginBottom: spacing.sm, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  emotionMark: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, gap: 2 },
   emotion: { color: colors.text, fontSize: 15, fontWeight: "700" },
   date: { color: colors.textSubtle, fontSize: 11 },

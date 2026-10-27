@@ -44,9 +44,21 @@ async function invite(psych:User,patient:User) {const r=await request(psych,'POS
 async function link(psych:User,patient:User) {const invitation=await invite(psych,patient);const r=await request(patient,'POST','/api/v1/invitations/accept',{token:invitation.token});expect(r.statusCode,r.body).toBe(201);return r.json().id as string;}
 const shared=(psych:User,patient:User,id?:string)=>request(psych,'GET',`/api/v1/psychologist/patients/${patient.id}/emotional-records${id?`/${id}`:''}`);
 const emotionId='01996c00-0000-7000-8000-000000000001';
-async function record(patient:User,occurredAt=new Date(Date.now()+1000).toISOString()) {const r=await request(patient,'POST','/api/v1/emotional-records',{emotionId,intensity:3,occurredAt,context:'PRIVATE-CONTEXT-TEST'});expect(r.statusCode,r.body).toBe(201);return r.json() as {id:string;context:string;occurredAt:string};}
+async function record(patient:User,occurredAt=new Date(Date.now()+1000).toISOString()) {const r=await request(patient,'POST','/api/v1/emotional-records',{emotionId,intensity:3,occurredAt,context:'PRIVATE-CONTEXT-TEST',contextTags:['WORK']});expect(r.statusCode,r.body).toBe(201);return r.json() as {id:string;context:string;occurredAt:string};}
 
 describe.sequential('care domain isolation with real PostgreSQL',()=>{
+  it('requires 1–4 shared categories for new records and rejects opting out',async()=>{
+    const p=await user();
+    const base={emotionId,intensity:3,occurredAt:new Date().toISOString(),context:'Contexto compartilhado'};
+    for (const payload of [base,{...base,contextTags:[]},{...base,contextTags:['WORK','FAMILY','SLEEP','STUDY','OTHER']},{...base,contextTags:['WORK'],contextAnalysisAllowed:false}]) {
+      expect((await request(p,'POST','/api/v1/emotional-records',payload)).statusCode).toBe(400);
+    }
+    const created=await request(p,'POST','/api/v1/emotional-records',{...base,contextTags:['WORK']});
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({contextTags:['WORK'],contextAnalysisAllowed:true,context:'Contexto compartilhado'});
+    expect((await request(p,'PATCH',`/api/v1/emotional-records/${created.json().id}`,{expectedVersion:created.json().version,contextAnalysisAllowed:false})).statusCode).toBe(400);
+    await expect(db.admin.query('INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at) VALUES($1,$2,$3,3,now())',[v7(),p.id,emotionId])).rejects.toMatchObject({code:'23514',constraint:'record_context_required'});
+  });
   it('rejects unauthenticated calls to every declared private route before parsing input',async()=>{
     const publicPaths=new Set(['/api/v1/auth/register-invitation','/api/v1/invitations/resolve','/api/v1/health/live','/api/v1/health/ready','/api/v1/auth/register','/api/v1/auth/login','/api/v1/auth/refresh','/api/v1/auth/password-recovery/request','/api/v1/auth/password-recovery/confirm','/api/v1/admin/auth/login','/api/v1/billing/webhooks/mercadopago','/api/v1/public/professional-spaces/{slug}','/api/v1/public/professional-spaces/{slug}/logo']);
     await app.ready();
@@ -243,7 +255,7 @@ describe.sequential('care domain isolation with real PostgreSQL',()=>{
     expect((await request(a,'POST','/api/v1/session-items',{content:'text',patientId:b.id})).statusCode).toBe(400);
     expect((await request(a,'POST','/api/v1/emotional-records',{emotionId,intensity:2,occurredAt:new Date().toISOString(),patientId:b.id})).statusCode).toBe(400);
     await expect(withIdentity(db.runtime,a.identity,c=>c.query("INSERT INTO app.session_items(id,patient_id,type,text_content_encrypted) VALUES($1,$2,'TEXT',$3)",[v7(),b.id,{}]))).rejects.toMatchObject({code:'42501'});
-    await expect(withIdentity(db.runtime,a.identity,c=>c.query('INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at) VALUES($1,$2,$3,2,now())',[v7(),b.id,emotionId]))).rejects.toMatchObject({code:'42501'});
+    await expect(withIdentity(db.runtime,a.identity,c=>c.query("INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at,context_tags,context_analysis_allowed) VALUES($1,$2,$3,2,now(),ARRAY['OTHER'],true)",[v7(),b.id,emotionId]))).rejects.toMatchObject({code:'42501'});
     await expect(withIdentity(db.runtime,a.identity,c=>c.query('UPDATE app.emotional_records SET patient_id=$1 WHERE id=$2',[b.id,r.id]))).rejects.toMatchObject({code:'42501'});
     expect((await request(a,'PATCH',`/api/v1/emotional-records/${r.id}`,{intensity:5,context:null,expectedVersion:1})).json().context).toBeNull();
   });

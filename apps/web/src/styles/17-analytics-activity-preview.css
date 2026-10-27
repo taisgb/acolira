@@ -88,6 +88,101 @@
 .context-categories .context-consent { display:flex; flex-direction:row; align-items:flex-start; gap:12px; padding:16px; margin:4px 0 0; border:1px solid var(--border); border-radius:12px; font-weight:500; line-height:1.5; }
 .context-consent input { margin-top:3px !important; }
 .context-consent small { display:block; margin-top:5px; color:var(--muted); font-weight:400; }
+
+/* Emotional record, context stage only. No Home or shared card styling is changed. */
+.patient-step-field--context { max-width: none; min-width: 0; }
+.patient-context-input-wrap { position: relative; min-width: 0; }
+.patient-context-input-wrap textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 136px;
+  padding: 17px 16px 17px 52px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: white;
+}
+.patient-context-input-wrap textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.patient-context-input-icon {
+  position: absolute;
+  top: 18px;
+  left: 17px;
+  color: var(--primary);
+  pointer-events: none;
+}
+.patient-context-character-counter {
+  margin: 5px 0 0;
+  text-align: right;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.context-categories--record { gap: 10px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
+.context-categories--record legend { margin-bottom: 4px; font-size: 15px; font-weight: 700; }
+.context-categories-heading-icon {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  margin-right: 9px;
+  place-items: center;
+  vertical-align: middle;
+  border-radius: 50%;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 9%, white);
+}
+.context-categories--record .hint { margin: 0 0 8px; line-height: 1.55; }
+.context-categories--record .context-category-options { gap: 9px; }
+.context-categories--record .context-category-chip {
+  min-height: 52px;
+  padding: 9px 13px;
+  gap: 9px;
+  border-radius: 17px;
+  background: white;
+  font-size: 12px;
+  line-height: 1.2;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.context-categories--record .context-category-chip:hover:not(:has(input:disabled)) {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+}
+.context-categories--record .context-category-chip.is-selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, white);
+}
+.context-categories--record .context-category-icon {
+  --context-icon: #765c76;
+  --context-bg: #f4eaf3;
+  display: inline-grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--context-icon);
+  background: var(--context-bg);
+}
+.context-categories--record .context-category-icon--work { --context-icon: #9b405d; --context-bg: #fae8ee; }
+.context-categories--record .context-category-icon--relationships { --context-icon: #a54358; --context-bg: #fde9ed; }
+.context-categories--record .context-category-icon--family { --context-icon: #287857; --context-bg: #e5f5ed; }
+.context-categories--record .context-category-icon--health { --context-icon: #3576ac; --context-bg: #e5f0fc; }
+.context-categories--record .context-category-icon--sleep { --context-icon: #7850a1; --context-bg: #f1eafb; }
+.context-categories--record .context-category-icon--study { --context-icon: #375eb6; --context-bg: #eaf0ff; }
+.context-categories--record .context-category-icon--leisure { --context-icon: #a66411; --context-bg: #fff0dc; }
+.context-categories--record .context-category-icon--other { --context-icon: #65549b; --context-bg: #eeebfb; }
+.context-categories--record .context-category-selection-note {
+  margin: 7px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 4%, white);
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .context-categories--record .context-category-options { display: flex; flex-wrap: wrap; gap: 7px; }
+  .context-categories--record .context-category-chip { min-width: 0; min-height: 46px; padding: 8px 9px; gap: 6px; }
+  .context-categories--record .context-category-icon { width: 27px; height: 27px; flex-basis: 27px; }
+}
+
 .patient-record .emotional-record-main { grid-template-columns:auto minmax(0,1fr) auto auto; align-items:start; }
 .patient-record .emotional-record-main .record-entry-menu { position:relative; margin:0; align-self:start; grid-column:4; grid-row:1; }
 .record-entry-menu summary { display:grid; place-items:center; width:36px; height:36px; border-radius:10px; }

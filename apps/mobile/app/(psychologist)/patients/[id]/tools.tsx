@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/lib/api";
+import { CareGoals } from "@/components/care-goals";
 import { formatAnswer, fieldLabel } from "@/lib/tool-runtime";
 import { assignmentStatus, dateTime, sessionStatus } from "@/lib/psychologist";
 import type { ToolArtifact, ToolAssignment, ToolCatalogItem, ToolSessionSummary } from "@/lib/types";
@@ -66,8 +67,9 @@ export default function PatientTools() {
   return (
     <Screen>
       <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={18} color={colors.primary} /><Text style={styles.backText}>Acompanhamento</Text></Pressable>
-      <Title>Ferramentas</Title>
-      <Subtitle>Acompanhe indicações, atividades em andamento e materiais gerados para este paciente.</Subtitle>
+      <Title>Ferramentas e metas</Title>
+      <Subtitle>Proponha metas e acompanhe as atividades deste paciente.</Subtitle>
+      {id ? <CareGoals patientId={id} /> : null}
 
       <View style={styles.metrics}>
         <View style={styles.metric}><Text style={styles.metricValue}>{counts.assignments}</Text><Text style={styles.metricLabel}>indicações ativas</Text></View>

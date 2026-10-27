@@ -1,0 +1,474 @@
+/*
+ * Acolira — Sistema visual de metas (web): paciente, psicóloga, detalhes, check-in,
+ * calendário, editor, observações e relatórios.
+ * Importar DEPOIS de 29–32. Não altera dados nem privilégios.
+ * Escopo intencional para impedir regressões em outras ferramentas.
+ */
+:is(.care-goals-panel,.care-goals-summary,.goal-editor,.goal-checkin,.patient-home-goal-details-body),
+:is(.care-goals-panel,.care-goals-summary,.goal-editor,.goal-checkin,.patient-home-goal-details-body) * {
+  box-sizing:border-box;
+}
+:is(.care-goals-panel,.care-goals-summary,.goal-editor,.goal-checkin) {
+  --cg-accent:var(--primary,#365d4c);
+  --cg-ink:var(--ink,#24352e);
+  --cg-muted:var(--muted,#63736b);
+  --cg-line:var(--border,#dce6df);
+  --cg-paper:var(--surface,#fff);
+  --cg-wash:var(--surface-quiet,#f6f9f7);
+  --cg-tint:color-mix(in srgb,var(--cg-accent) 7%,white);
+  color:var(--cg-ink);
+  min-width:0;
+}
+:is(.care-goals-panel,.care-goals-summary,.goal-editor,.goal-checkin) :is(button,input,textarea,select):focus-visible,
+:is(.care-goal-item,.patient-home-goal-item) :is(button,input,textarea,summary):focus-visible {
+  outline:2px solid var(--cg-accent,var(--primary,#365d4c));outline-offset:3px;
+}
+:is(.care-goals-panel,.goal-editor,.goal-checkin) button:not(:disabled) {transition:background-color .16s,border-color .16s,transform .16s;}
+:is(.care-goals-panel,.goal-editor,.goal-checkin) button:disabled {opacity:.55;cursor:not-allowed;}
+:is(.care-goals-panel,.goal-editor,.goal-checkin) :is(input,textarea) {max-width:100%;font:inherit;}
+
+/* Página de gestão/consulta de metas. A coluna de conteúdo nunca cresce além da tela. */
+.care-goals-panel {
+  width:100%;
+  max-width:1100px;
+  margin-inline:auto;
+  padding:clamp(18px,2vw,30px)!important;
+  border:1px solid var(--cg-line)!important;
+  border-radius:22px!important;
+  background:var(--cg-paper)!important;box-shadow:0 4px 26px rgba(31,58,43,.035)!important;
+}
+.care-goals-panel-header {
+  display:flex;
+  align-items:start;
+  justify-content:space-between;
+  gap:20px;
+  flex-wrap:wrap;
+  margin:0 0 4px;
+  padding:0 0 21px;
+  border-bottom:1px solid var(--cg-line);
+}
+.care-goals-panel-intro{flex:1 1 320px;min-width:0;}
+.care-goals-eyebrow{margin:0 0 7px!important;color:var(--cg-accent);font-size:11px;letter-spacing:.12em;font-weight:780;text-transform:uppercase;}
+.care-goals-panel-header h2{margin:0 0 8px!important;font-size:clamp(21px,2vw,27px);font-weight:740;line-height:1.2;letter-spacing:-.032em;color:var(--cg-ink);}
+.care-goals-description{max-width:68ch;margin:0!important;font-size:13px;line-height:1.7;color:var(--cg-muted);}
+.care-goals-panel .care-goals-create{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:9px 17px;border-radius:12px;border:1px solid var(--cg-accent);background:var(--cg-accent);color:white;font-size:13px;font-weight:720;white-space:nowrap;}
+.care-goals-list{display:grid;gap:14px;margin-top:20px;min-width:0;}
+.care-goal-item{display:flex;flex-direction:column;gap:0;min-width:0;padding:clamp(17px,2vw,23px);border:1px solid var(--cg-line,var(--border));border-radius:19px;background:#fff;box-shadow:0 2px 12px rgba(24,53,39,.025);}
+.care-goal-topline{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.care-goal-main{display:flex;align-items:start;gap:12px;min-width:0;flex:1 1 240px;}
+.care-goal-symbol{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:14px;background:var(--cg-tint);color:var(--cg-accent);}
+.care-goal-heading-copy{display:grid;justify-items:start;gap:8px;min-width:0;}
+.care-goal-heading-copy h3{font-size:clamp(15px,1.35vw,18px);line-height:1.34;letter-spacing:-.023em;font-weight:740;margin:0;color:var(--cg-ink);overflow-wrap:anywhere;}
+.care-goals-status{display:inline-flex;align-items:center;max-width:100%;width:max-content;padding:5px 11px;border:1px solid var(--cg-line);border-radius:99px;font-size:11px;line-height:1.4;font-weight:720;white-space:normal;}
+/* Estado em acompanhamento: âmbar suave, coerente com o indicador-resumo correspondente. */
+.care-goals-status--active{background:#fbf2e5;color:#835f2e;border-color:#ead9b9;}
+.care-goals-status--proposed{background:#fff8eb;color:#78562e;border-color:#ead9b9;}
+.care-goals-status--completed{background:#e9f3ed;color:#285e48;border-color:#cee4d5;}
+.care-goals-status--declined,.care-goals-status--withdrawn{background:#f3f5f4;color:#5b6962;border-color:#e3e9e5;}
+.care-goal-edit{flex:none;min-height:41px!important;padding:9px 14px!important;border-radius:12px!important;color:var(--cg-accent);font-size:12px!important;font-weight:680;}
+.care-goal-objective{margin:15px 0 5px!important;color:var(--cg-ink);font-size:14px;line-height:1.58;overflow-wrap:anywhere;}
+.care-goal-tracking{margin:0!important;color:var(--cg-muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere;}
+.care-goal-guidance{margin-top:13px;padding:13px 15px;border:1px solid var(--cg-line);border-radius:13px;background:var(--cg-wash);}
+.care-goal-guidance strong{font-size:12px;color:var(--cg-accent);font-weight:740;}
+.care-goal-guidance p{margin:5px 0 0!important;font-size:13px;line-height:1.65;color:var(--cg-ink);white-space:pre-wrap;overflow-wrap:anywhere;}
+.care-goal-actions,.care-goal-patient-controls{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:10px;margin-top:15px;}
+.care-goal-actions>button,.care-goal-patient-controls>button{min-height:43px;border-radius:12px;padding:10px 15px;font-size:12px;font-weight:680;}
+.care-goal-patient-controls{align-items:stretch;display:grid;justify-items:start;}
+.care-goal-patient-controls>.goal-checkin{width:100%;}
+.care-goal-patient-controls>button:last-child{background:transparent;color:var(--cg-muted);}
+.care-goals-empty{display:flex;align-items:center;gap:13px;margin-top:15px;padding:23px 15px;border:1px dashed var(--cg-line);border-radius:15px;background:var(--cg-wash);color:var(--cg-muted);font-size:13px;}
+
+/* Histórico: não deixar a tabela superar o viewport e não confundir com formulário. */
+.care-goal-history, .care-goal-item > details, .care-goal-item > .analysis-insight {
+  order:30;min-width:0;margin-top:15px;padding:13px 15px;border:1px solid var(--cg-line);border-radius:14px;background:var(--cg-wash);
+}
+.care-goal-history>summary,.care-goal-item>details>summary{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:27px;cursor:pointer;
+  color:var(--cg-accent);font-size:13px;font-weight:720;line-height:1.4;list-style:none;
+}
+.care-goal-history>summary::-webkit-details-marker,.care-goal-item>details>summary::-webkit-details-marker{display:none;}
+.care-goal-history>summary svg{margin-left:auto;transition:transform .18s ease;}
+.care-goal-history[open]>summary svg{transform:rotate(180deg);}
+.care-goal-history .table-scroll,.care-goal-item>details .table-scroll{width:100%;max-height:260px;overflow:auto;margin-top:13px;border:1px solid var(--cg-line);border-radius:10px;background:#fff;}
+.care-goal-history table,.care-goal-item>details table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;}
+.care-goal-history :is(th,td),.care-goal-item>details :is(th,td){padding:12px 14px!important;vertical-align:top;text-align:left;font-size:12px;line-height:1.55;overflow-wrap:anywhere;}
+.care-goal-history th,.care-goal-item>details th{position:sticky;top:0;z-index:1;background:#f3f6f3;color:var(--cg-muted);font-weight:730;}
+.care-goal-history tbody tr+tr td,.care-goal-item>details tbody tr+tr td{border-top:1px solid var(--cg-line);}
+.care-goal-observation-note{max-width:60ch;margin-top:5px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap;}
+/* Check-in deve aparecer ANTES do histórico dentro dos cartões, mesmo se o JSX vier depois. */
+.care-goal-item>.goal-checkin,.care-goal-item>.care-goal-patient-controls{order:10;}
+.care-goal-item>.goal-checkin + .care-goal-history{order:30;}
+
+/* Alternativa de renderização antiga (analysis-insight). */
+section.analysis-insight:has(> .goal-list-heading){display:flex;flex-direction:column;min-width:0;padding:20px 23px!important;border:1px solid var(--cg-line,var(--border))!important;border-radius:19px!important;background:#fff;box-shadow:0 2px 9px rgba(27,49,37,.025);}
+section.analysis-insight:has(> .goal-list-heading)>.goal-list-heading{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+section.analysis-insight:has(> .goal-list-heading)>.goal-list-heading h3{margin:0;flex:1 1 240px;font-size:18px;line-height:1.4;overflow-wrap:anywhere;}
+section.analysis-insight:has(> .goal-list-heading)>p{margin:8px 0 0;color:var(--cg-muted,var(--muted));font-size:13px;line-height:1.6;}
+section.analysis-insight:has(> .goal-list-heading)>details{margin-top:16px;padding:13px 15px;border:1px solid var(--cg-line,var(--border));border-radius:14px;background:#f7faf8;}
+section.analysis-insight:has(> .goal-list-heading)>details>summary{cursor:pointer;color:var(--cg-accent,var(--primary));font-weight:720;font-size:13px;}
+section.analysis-insight:has(> .goal-list-heading)>.goal-checkin{order:10;margin-block:17px;}
+section.analysis-insight:has(> .goal-list-heading)>details{order:20;}
+section.analysis-insight:has(> .goal-list-heading)>button{order:30;}
+
+/* Check-in: grid semanal corrigido, escolhas amplas e legibilidade. */
+.goal-checkin{width:100%;min-width:0;margin:17px 0;padding:clamp(17px,2vw,23px);display:grid;gap:16px;border:1px solid var(--cg-line);border-radius:18px;background:#fff;box-shadow:none;}
+.goal-checkin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+.goal-checkin-heading{display:grid;gap:5px;min-width:0;}
+.goal-checkin-eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--cg-accent);}
+.goal-checkin-title{font-size:clamp(16px,1.35vw,19px);line-height:1.3;font-weight:760;letter-spacing:-.025em;color:var(--cg-ink);}
+.goal-checkin-subtitle{font-size:13px;line-height:1.5;color:var(--cg-muted);}
+.goal-checkin-today{flex:none;border:1px solid var(--cg-line);border-radius:100px;background:var(--cg-wash);padding:7px 12px;color:var(--cg-accent);font-size:11px;font-weight:730;}
+.goal-checkin-week-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:2px;}
+.goal-checkin-week-header strong{font-size:14px;line-height:1.5;font-weight:740;color:var(--cg-ink);}
+.goal-checkin-week-header small{font-size:11px;color:var(--cg-muted);}
+.goal-checkin-progress{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,.7vw,9px);width:100%;min-width:0;}
+/* Especificidade intencional: 31-care-goal-checkin.css usava `.goal-checkin-progress span`, atingindo o ícone filho. */
+.goal-checkin-progress > span{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  min-width:0;min-height:77px;padding:10px 2px 8px;
+  border:1px solid var(--cg-line);border-radius:13px;
+  background:var(--cg-wash);color:var(--cg-muted);font-size:11px;font-weight:630;
+  line-height:1.3;text-align:center;
+}
+.goal-checkin-progress > span[data-today="true"]{border-color:var(--cg-accent);box-shadow:0 0 0 1px var(--cg-accent);}
+.goal-checkin-progress > span[data-state="done"]{background:var(--cg-tint);border-color:color-mix(in srgb,var(--cg-accent) 26%,white);color:var(--cg-ink);}
+.goal-checkin-progress > span[data-state="partial"]{background:#fff9ed;border-color:#e8d6b6;color:#62553b;}
+.goal-checkin-progress .goal-week-mark{
+  display:grid;place-items:center;flex:none;width:30px;height:30px;
+  min-height:0;min-width:0;margin:0;padding:0;border:1px solid #dce5df;
+  border-radius:50%;background:white;color:var(--cg-muted);font-size:18px;font-weight:760;line-height:1;
+}
+.goal-checkin-progress > span[data-state="done"] .goal-week-mark{background:var(--cg-accent);border-color:var(--cg-accent);color:white;}
+.goal-checkin-progress > span[data-state="partial"] .goal-week-mark{background:#f1e4cc;border-color:#dfd1b7;color:#705a38;}
+.goal-checkin-question{font-size:15px;line-height:1.5;font-weight:720;color:var(--cg-ink);margin:4px 0 -2px;}
+.goal-checkin-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;}
+.goal-checkin-choices label{display:flex;align-items:center;gap:12px;min-width:0;min-height:54px;padding:12px 15px;border:1px solid var(--cg-line);border-radius:13px;background:#fff;color:var(--cg-ink);font-size:13px;font-weight:650;cursor:pointer;}
+.goal-checkin-choices label:has(input:checked){border-color:var(--cg-accent);background:var(--cg-tint);box-shadow:0 0 0 1px var(--cg-accent);}
+.goal-checkin-choices label input{flex:none;width:19px;height:19px;min-width:19px;margin:0;accent-color:var(--cg-accent);}
+.goal-checkin-note{display:grid;gap:9px;min-width:0;font-size:13px;font-weight:700;color:var(--cg-ink);}
+.goal-checkin-note textarea{display:block;width:100%;min-height:105px;padding:13px 14px;border:1px solid var(--cg-line);border-radius:13px;background:#fff;color:var(--cg-ink);resize:vertical;font-size:14px;line-height:1.55;}
+.goal-checkin-submit{display:flex;align-items:center;justify-content:center;width:100%;max-width:440px;min-height:48px;padding:12px 20px;border:1px solid var(--cg-accent);border-radius:13px;background:var(--cg-accent);color:white;font-size:14px;font-weight:750;cursor:pointer;}
+.goal-checkin-submit:not(:disabled):hover{filter:brightness(.93);}
+.goal-checkin-done{padding:14px 16px;border:1px solid var(--cg-line);border-radius:13px;background:var(--cg-tint);font-size:13px;font-weight:700;color:var(--cg-ink);}
+.goal-checkin-note-small{font-size:11px;line-height:1.55;color:var(--cg-muted);}
+.goal-checkin-error{padding:12px 13px;border:1px solid #e4bbb5;border-radius:11px;background:#fff4f2;color:#8e3631;font-size:12px;}
+
+/* Editor — escolha por cartões, hierarquia estável e campos fáceis de operar. */
+.goal-editor{width:100%;max-width:1000px;margin-inline:auto;padding:clamp(16px,2.5vw,28px);border:1px solid var(--cg-line);border-radius:22px;background:var(--cg-wash);box-shadow:none;}
+.goal-editor-header{display:flex;align-items:start;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+.goal-editor-header h2{margin:0;font-size:clamp(22px,2.4vw,28px);line-height:1.2;font-weight:760;color:var(--cg-ink);letter-spacing:-.028em;}
+.goal-editor-cancel{min-height:43px;border:1px solid var(--cg-line);border-radius:12px;background:white;color:var(--cg-ink);padding:10px 15px;font-weight:680;}
+.goal-editor-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;margin:25px 0;padding:0;}
+.goal-editor-steps li{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:start;gap:9px;min-width:0;color:var(--cg-muted);font-size:12px;font-weight:670;text-align:center;}
+.goal-editor-steps li:not(:last-child)::after{content:none!important;display:none!important;}
+.goal-editor-steps li>span{display:grid;place-items:center;flex:none;width:39px;height:39px;border:1px solid var(--cg-line);border-radius:50%;background:white;color:var(--cg-muted);}
+.goal-editor-steps li.is-current{color:var(--cg-accent);}
+.goal-editor-steps li.is-current>span{background:var(--cg-accent);border-color:var(--cg-accent);color:white;}
+.goal-editor-fields{display:grid;gap:14px;border:0;margin:0;padding:0;min-width:0;}
+.goal-editor-card{display:grid;gap:17px;min-width:0;margin:0;padding:clamp(16px,2vw,25px);border:1px solid var(--cg-line);border-radius:18px;background:white;box-shadow:none;}
+.goal-editor-heading{display:flex;align-items:center;gap:12px;}
+.goal-editor-heading>span{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:14px;background:var(--cg-tint);color:var(--cg-accent);}
+.goal-editor-heading h3{margin:0 0 4px;font-size:18px;line-height:1.35;font-weight:760;color:var(--cg-ink);}
+.goal-editor-heading p{margin:0;font-size:13px;line-height:1.55;color:var(--cg-muted);}
+.goal-editor-card label{display:grid;gap:8px;min-width:0;font-size:13px;font-weight:680;color:var(--cg-ink);}
+.goal-editor-card :is(input:not([type="radio"]),textarea){display:block;width:100%;min-height:47px;padding:12px 14px;border:1px solid #c8d9ce;border-radius:12px;background:white;color:var(--cg-ink);font-size:14px;line-height:1.5;}
+.goal-editor-card textarea{resize:vertical;min-height:95px;}
+.goal-editor-card small,.goal-editor-help{font-size:12px;line-height:1.5;color:var(--cg-muted);}
+.goal-editor-icons{display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:0;border:none;}
+.goal-editor-icons legend{padding:0;margin-bottom:12px;font-size:13px;font-weight:700;}
+.goal-editor-icons button{display:grid;place-items:center;width:53px;height:53px;border:2px solid transparent;border-radius:13px;}
+.goal-editor-icons button:focus-visible{outline:3px solid var(--cg-accent);outline-offset:3px;}
+.goal-editor-icons button[aria-pressed="true"]{border-color:var(--cg-accent);box-shadow:0 0 0 2px white inset;}
+.goal-editor-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+.goal-editor-modes label{display:grid;grid-template-columns:24px minmax(0,1fr) 20px;align-items:start;gap:12px;min-height:107px;padding:16px;border:1px solid var(--cg-line);border-radius:15px;background:white;cursor:pointer;}
+.goal-editor-modes label svg{width:22px;height:22px;color:var(--cg-accent);}
+.goal-editor-modes label strong{display:block;font-size:14px;line-height:1.4;font-weight:760;color:var(--cg-ink);}
+.goal-editor-modes label p{margin:5px 0 0;font-size:12px;line-height:1.55;color:var(--cg-muted);}
+.goal-editor-modes label input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--cg-accent);}
+.goal-editor-modes label.is-selected{border-color:var(--cg-accent);background:var(--cg-tint);box-shadow:0 0 0 1px var(--cg-accent);}
+.goal-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.goal-editor-frequency{display:grid;gap:11px;padding:17px;border:1px solid var(--cg-line);border-radius:15px;background:var(--cg-wash);}
+.goal-editor-frequency p{font-size:13px;line-height:1.5;font-weight:700;margin:0;}
+.goal-editor-frequency-options{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0;}
+.goal-editor-frequency-options button{min-width:48px;min-height:46px;border:1px solid var(--cg-line);border-radius:11px;background:white;font-size:14px;font-weight:700;color:var(--cg-ink);}
+.goal-editor-frequency-options button[aria-pressed="true"]{border-color:var(--cg-accent);background:var(--cg-accent);color:white;}
+.goal-editor-notice{display:flex;align-items:start;gap:10px;padding:14px 16px;border:1px solid var(--cg-line);border-radius:13px;background:var(--cg-wash);font-size:12px;line-height:1.6;color:var(--cg-muted);}
+.goal-editor-notice svg{flex:none;}
+.goal-editor-footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:11px;margin-top:18px;}
+.goal-editor-footer button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:49px;padding:12px 20px;border:1px solid var(--cg-line);border-radius:12px;font-weight:710;background:white;color:var(--cg-ink);}
+.goal-editor-footer .goal-editor-next{flex:0 1 250px;background:var(--cg-accent);border-color:var(--cg-accent);color:white;}
+
+/* Objetivos na Home e versão somente leitura dos relatórios. */
+.patient-home-goal-item{border:1px solid var(--cg-line,var(--border));border-radius:15px;}
+.patient-home-goal-details-body{min-width:0;overflow-wrap:anywhere;}
+.patient-home-goal-details-body .goal-checkin{margin:15px 0;}
+.report-goals-detail,.care-goals-summary{min-width:0;max-width:100%;}
+.care-goals-summary-list{display:grid;gap:10px;padding:0;margin:12px 0;list-style:none;}
+.care-goals-summary-item{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--cg-line);border-radius:13px;background:white;min-width:0;}
+.care-goals-summary-icon{flex:none;width:39px;height:39px;border-radius:12px;background:var(--cg-tint);color:var(--cg-accent);}
+.care-goals-summary-copy{min-width:0;flex:1;display:grid;gap:5px;}
+.care-goals-summary-copy strong{font-size:14px;line-height:1.35;color:var(--cg-ink);overflow-wrap:anywhere;}
+.care-goals-summary-copy p{margin:0;color:var(--cg-muted);font-size:12px;line-height:1.6;}
+.care-goals-summary-copy small{font-size:11px;color:var(--cg-muted);}
+.care-goals-summary-item>.care-goals-status{flex:none;max-width:190px;}
+
+/* Responsividade real: colunas e controles permanecem usáveis em mobile web. */
+@media(max-width:850px){
+  .goal-editor-modes{grid-template-columns:1fr;}
+  .care-goals-summary-item{flex-wrap:wrap;}
+  .care-goals-summary-item>.care-goals-status{margin-left:51px;}
+}
+@media(max-width:650px){
+  .care-goals-panel{padding:16px!important;border-radius:17px!important;}
+  .care-goals-panel-header{gap:12px;padding-bottom:16px;}
+  .care-goals-panel .care-goals-create{width:100%;}
+  .care-goal-item{padding:15px;border-radius:16px;}
+  .care-goal-topline{gap:10px;}
+  .care-goal-main{flex-basis:100%;}
+  .care-goal-edit{margin-left:58px;}
+  .care-goal-actions>button{flex:1 1 150px;}
+  .care-goal-history,.care-goal-item>details{padding:12px;}
+  .goal-checkin{padding:14px;gap:14px;border-radius:15px;}
+  .goal-checkin-progress{gap:4px;}
+  .goal-checkin-progress>span{min-height:67px;padding:8px 1px 6px;border-radius:11px;font-size:10px;gap:6px;}
+  .goal-checkin-progress .goal-week-mark{width:25px;height:25px;font-size:16px;}
+  .goal-checkin-choices{grid-template-columns:1fr;}
+  .goal-checkin-choices label{min-height:50px;}
+  .goal-editor{padding:14px;border-radius:17px;}
+  .goal-editor-card{padding:16px;}
+  .goal-editor-header h2{font-size:22px;}
+  .goal-editor-grid{grid-template-columns:1fr;}
+  .goal-editor-heading h3{font-size:16px;}
+  .goal-editor-modes label{min-height:82px;padding:13px;}
+  .goal-editor-footer button{flex:1;}
+  .care-goals-summary-item>.care-goals-status{margin-left:0;}
+}
+@media(max-width:360px){
+  .goal-checkin-progress{gap:2px;}
+  .goal-checkin-progress>span{min-height:60px;border-radius:9px;}
+  .goal-checkin-progress .goal-week-mark{width:22px;height:22px;font-size:14px;}
+  .goal-checkin-today{display:none;}
+  .goal-editor-icons button{width:47px;height:47px;}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.care-goals-panel,.goal-editor,.goal-checkin) button,.care-goal-history>summary svg{transition:none!important;animation:none!important;}
+}
+
+/* --------------------------------------------------------------------------
+ * Acabamento de metas — Outubro/2026 · layout legado e subfluxos compartilhados
+ * Mantido no 33 para não introduzir uma nova camada 34 em globals.css.
+ * Não altera estados, valores, histórico nem permissões.
+ * -------------------------------------------------------------------------- */
+
+/* A listagem usada pelo CareGoals atual utiliza .analysis-insight em vez do
+   .care-goal-item novo. Sem este bloco, o cadastro fica visualmente diferente
+   dos cartões do paciente e de outros pontos de entrada. */
+section.analysis-insight:has(> .goal-list-heading) {
+  --cg-accent:var(--primary,#365d4c);
+  --cg-ink:var(--ink,#24352e);
+  --cg-muted:var(--muted,#63736b);
+  --cg-line:var(--border,#dce6df);
+  --cg-tint:color-mix(in srgb,var(--cg-accent) 7%,white);
+  --cg-wash:var(--surface-quiet,#f6f9f7);
+  width:100%; min-width:0;
+  gap:0; overflow-wrap:anywhere;
+  padding:clamp(16px,2vw,25px)!important;
+  margin-block:14px;
+  background:var(--surface,#fff);
+  border-radius:20px;
+}
+section.analysis-insight:has(> .goal-list-heading) > .goal-list-heading {
+  width:100%; min-width:0; gap:12px;
+  align-items:flex-start; padding-bottom:12px;
+  border-bottom:1px solid var(--cg-line);
+}
+section.analysis-insight:has(> .goal-list-heading) > .goal-list-heading h3 {
+  margin:0; font-size:clamp(16px,1.6vw,19px);
+  font-weight:760; line-height:1.36; letter-spacing:-.023em;
+  color:var(--cg-ink); overflow-wrap:anywhere;
+}
+section.analysis-insight:has(> .goal-list-heading) > .goal-list-heading button {
+  min-height:44px; padding:9px 15px; border-radius:12px;
+  white-space:normal; flex-shrink:0;
+}
+section.analysis-insight:has(> .goal-list-heading) > p {
+  max-width:78ch; margin:10px 0 0;
+  color:var(--cg-ink); font-size:13px; line-height:1.65;
+  overflow-wrap:anywhere; white-space:normal;
+}
+section.analysis-insight:has(> .goal-list-heading) > p.hint {
+  color:var(--cg-muted); font-size:12px; line-height:1.6;
+}
+
+/* Formulários quantitativos e qualitativos ainda renderizados diretamente
+   pelo CareGoals; os novos formulários de check-in já têm estilo próprio. */
+section.analysis-insight:has(> .goal-list-heading) > form.stack,
+section.analysis-insight:has(> .goal-list-heading) > form.row {
+  order:10; display:grid; gap:13px; width:100%; min-width:0;
+  margin:18px 0 0; padding:clamp(15px,2vw,21px);
+  border:1px solid var(--cg-line); border-radius:16px;
+  background:var(--cg-wash);
+}
+section.analysis-insight:has(> .goal-list-heading) > form.row {
+  grid-template-columns:minmax(0,1fr) auto; align-items:end;
+}
+section.analysis-insight:has(> .goal-list-heading) > form.stack fieldset {
+  display:grid; gap:10px; min-width:0;
+  padding:0; margin:0; border:none;
+}
+section.analysis-insight:has(> .goal-list-heading) > form.stack legend {
+  padding:0; margin-bottom:10px; color:var(--cg-ink);
+  font-size:14px; line-height:1.45; font-weight:720;
+}
+section.analysis-insight:has(> .goal-list-heading) > form.stack fieldset label {
+  display:flex; align-items:center; gap:11px;
+  min-height:48px; padding:10px 13px;
+  border:1px solid var(--cg-line); border-radius:12px;
+  background:#fff; color:var(--cg-ink);
+  font-size:13px; line-height:1.4; cursor:pointer;
+}
+section.analysis-insight:has(> .goal-list-heading) > form.stack fieldset label:has(input:checked) {
+  border-color:var(--cg-accent); background:var(--cg-tint);
+  box-shadow:0 0 0 1px var(--cg-accent);
+}
+section.analysis-insight:has(> .goal-list-heading) > form.stack input[type="radio"] {
+  width:19px; height:19px; margin:0; flex:none;
+  accent-color:var(--cg-accent);
+}
+section.analysis-insight:has(> .goal-list-heading) > form :is(label,textarea,input) {
+  min-width:0;
+}
+section.analysis-insight:has(> .goal-list-heading) > form > label {
+  display:grid; gap:9px; color:var(--cg-ink);
+  font-size:13px; line-height:1.5; font-weight:680;
+}
+section.analysis-insight:has(> .goal-list-heading) > form :is(textarea,input[type="number"]) {
+  width:100%; min-height:48px; padding:12px 14px;
+  border:1px solid #c6d6cc; border-radius:12px;
+  background:#fff; color:var(--cg-ink);
+  font:inherit; line-height:1.5;
+}
+section.analysis-insight:has(> .goal-list-heading) > form textarea {
+  min-height:95px; resize:vertical;
+}
+section.analysis-insight:has(> .goal-list-heading) > form > button {
+  min-height:48px; padding:12px 19px;
+  border-radius:12px; justify-self:start;
+}
+section.analysis-insight:has(> .goal-list-heading) > form.row > button {
+  min-width:140px; align-self:end;
+}
+section.analysis-insight:has(> .goal-list-heading) > .row {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+  margin-top:14px;
+}
+section.analysis-insight:has(> .goal-list-heading) > .row > button,
+section.analysis-insight:has(> .goal-list-heading) > button {
+  min-height:44px; padding:10px 15px; border-radius:12px;
+  white-space:normal; overflow-wrap:anywhere;
+}
+section.analysis-insight:has(> .goal-list-heading) > details {
+  order:30; margin-top:16px; min-width:0;
+  border:1px solid var(--cg-line); border-radius:14px;
+  background:var(--cg-wash); padding:13px 15px;
+}
+section.analysis-insight:has(> .goal-list-heading) > details > summary {
+  display:list-item; min-height:24px;
+  font-size:13px; line-height:1.6; font-weight:720;
+  color:var(--cg-accent); cursor:pointer;
+}
+section.analysis-insight:has(> .goal-list-heading) > details > .table-scroll {
+  width:100%; max-width:100%; max-height:270px;
+  margin-top:12px; overflow:auto;
+  border:1px solid var(--cg-line); border-radius:11px;
+  background:white; overscroll-behavior:contain;
+}
+section.analysis-insight:has(> .goal-list-heading) > details table {
+  width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums;
+}
+section.analysis-insight:has(> .goal-list-heading) > details :is(th,td) {
+  padding:12px 14px; min-width:0;
+  font-size:12px; line-height:1.55; text-align:left;
+  vertical-align:top; white-space:normal; overflow-wrap:anywhere;
+}
+section.analysis-insight:has(> .goal-list-heading) > details th {
+  position:sticky; top:0; z-index:1;
+  background:#f0f4f1; color:var(--cg-muted); font-weight:740;
+}
+section.analysis-insight:has(> .goal-list-heading) > details tbody tr + tr {
+  border-top:1px solid var(--cg-line);
+}
+section.analysis-insight:has(> .goal-list-heading) > details td p {
+  margin:6px 0 0; overflow-wrap:anywhere;
+  font-size:12px; line-height:1.6; color:var(--cg-muted);
+}
+
+/* Não confundir uma tentativa parcial, um dia não realizado e a ausência de
+   oportunidade: rótulo, forma e símbolo permanecem diferentes sem depender de cor. */
+.goal-checkin-progress > span[data-state="not-done"] {
+  background:#f4f5f4; border-color:#d8ded9; color:#46534c;
+}
+.goal-checkin-progress > span[data-state="no-opportunity"] {
+  background:#f4f7f8; border-color:#d7e0e3; color:#46616a;
+}
+.goal-checkin-progress > span[data-state="not-done"] .goal-week-mark {
+  background:#e7ece8; border-color:#d1dcd4; color:#46534c;
+}
+.goal-checkin-progress > span[data-state="no-opportunity"] .goal-week-mark {
+  background:#e9f0f2; border-color:#d7e0e3; color:#46616a;
+}
+.goal-checkin-progress > span[data-today="true"] {
+  outline:2px solid var(--cg-accent,var(--primary,#365d4c));
+  outline-offset:1px;
+}
+.goal-checkin-progress .goal-week-mark {
+  font-variant-numeric:tabular-nums;
+  font-size:19px;
+}
+.goal-checkin-note-small {display:block;max-width:80ch;line-height:1.65;}
+
+/* Refinamento do mesmo cartão nos detalhes da Home e no relatório em leitura. */
+.patient-home-goal-item {min-width:0; overflow-wrap:anywhere;}
+.patient-home-goal-item .patient-home-goal-main {min-width:0;}
+.patient-home-goal-description {min-width:0;overflow-wrap:anywhere;}
+.patient-home-goal-details-body {display:grid;gap:10px;min-width:0;}
+.patient-home-goal-details-body > p {margin:0;line-height:1.65;overflow-wrap:anywhere;}
+.patient-home-goal-register {min-width:0;}
+.patient-home-goal-register :is(input,textarea) {max-width:100%;}
+.care-goals-summary-item,
+.report-goals-detail {overflow-wrap:anywhere;}
+
+/* Compactação progressiva — evitar overflow e barras horizontais até 320px. */
+@media(max-width:850px) {
+  section.analysis-insight:has(> .goal-list-heading) > form.row {
+    grid-template-columns:minmax(0,1fr);
+  }
+  section.analysis-insight:has(> .goal-list-heading) > form.row > button {
+    width:100%;
+  }
+}
+@media(max-width:650px) {
+  section.analysis-insight:has(> .goal-list-heading) {
+    padding:16px!important; border-radius:16px;
+  }
+  section.analysis-insight:has(> .goal-list-heading) > .goal-list-heading {
+    flex-direction:column; align-items:stretch;
+  }
+  section.analysis-insight:has(> .goal-list-heading) > .goal-list-heading button,
+  section.analysis-insight:has(> .goal-list-heading) > .row > button {
+    width:100%;
+  }
+  section.analysis-insight:has(> .goal-list-heading) > details {padding:12px;}
+  section.analysis-insight:has(> .goal-list-heading) > details :is(th,td) {
+    padding:10px 11px; font-size:11px;
+  }
+  section.analysis-insight:has(> .goal-list-heading) > form > button {
+    justify-self:stretch;
+  }
+  .goal-checkin-progress .goal-week-mark {font-size:17px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  section.analysis-insight:has(> .goal-list-heading) * {
+    scroll-behavior:auto;
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "status": "DRAFT_NOT_PUBLISHED",
+  "baselineCatalogPath": "apps/api/catalog/emotions-v0.23.json",
+  "candidateVariantIds": [
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000001",
+      "variantId": "01996c00-0000-7000-8000-000000001003",
+      "family": "Alegria",
+      "name": "Diversão",
+      "order": 7
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000001",
+      "variantId": "834fd1eb-a8d3-4859-ad86-52ea7ec9ebfd",
+      "family": "Alegria",
+      "name": "Encantamento",
+      "order": 8
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000001",
+      "variantId": "b721b140-073d-4905-978c-453adf28867c",
+      "family": "Alegria",
+      "name": "Prazer",
+      "order": 9
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000005",
+      "variantId": "a190fb9d-ecba-4889-9473-e7df8edb8093",
+      "family": "Ansiedade",
+      "name": "Angústia",
+      "order": 7
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000002",
+      "variantId": "01996c00-0000-7000-8000-000000001702",
+      "family": "Tristeza",
+      "name": "Pesar",
+      "order": 7
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000002",
+      "variantId": "2399d98c-747f-47bf-b25e-2a1b184bc741",
+      "family": "Tristeza",
+      "name": "Mágoa",
+      "order": 8
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000004",
+      "variantId": "4cf7427f-dfb1-4bd1-8f39-bf5906816d35",
+      "family": "Medo",
+      "name": "Susto",
+      "order": 7
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000009",
+      "variantId": "103b35ad-5361-49d3-8a56-23ea4c4500e6",
+      "family": "Vergonha",
+      "name": "Vergonha alheia",
+      "order": 7
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000010",
+      "variantId": "6baf56a1-e223-4753-93c6-e0879372a8e5",
+      "family": "Solidão",
+      "name": "Desamparo",
+      "order": 7
+    },
+    {
+      "emotionId": "01996c00-0000-7000-8000-000000000010",
+      "variantId": "027bc42d-ef61-4f5f-8b07-94df3e063a2e",
+      "family": "Solidão",
+      "name": "Não pertencimento",
+      "order": 8
+    }
+  ],
+  "expectedMainCount": 12,
+  "expectedExistingVariants": 72,
+  "expectedCandidateVariants": 10,
+  "distribution": {
+    "Alegria": 9,
+    "Tranquilidade": 6,
+    "Ansiedade": 7,
+    "Tristeza": 8,
+    "Raiva": 6,
+    "Medo": 7,
+    "Culpa": 6,
+    "Frustração": 6,
+    "Vergonha": 7,
+    "Solidão": 8,
+    "Esperança": 6,
+    "Alívio": 6
+  }
+}

@@ -1,704 +1,264 @@
 "use client";
-import { useState } from "react";
-import type { Analytics, AnalyticsDaily, Emotion } from "@/lib/types";
-import { download } from "@/lib/api";
-import { Button } from "./ui/button";
+
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
-  Card,
-  Empty,
-  ErrorText,
-  Message,
-  Resource,
-  useResource,
-} from "./common";
-import { CareGoals } from "./care-goals";
+  Activity, ArrowUpRight, BarChart3, CalendarDays, ChartNoAxesCombined,
+  ClipboardList, Download, FileText, Info, LockKeyhole, NotebookTabs,
+} from "lucide-react";
+import Link from "next/link";
+import { download } from "@/lib/api";
+import type { Analytics, AnalyticsFrequency } from "@/lib/types";
 import { contextLabels } from "./context-categories";
-const tabs = [
-  "Visão geral",
-  "Evolução",
-  "Padrões",
-  "Contextos e relações",
-  "Preparar sessão",
-] as const;
-const n = (v: number | null | undefined, d = 1) =>
-  v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: d });
-const day = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
-const signed = (v: number | null | undefined) =>
-  v == null ? "—" : `${v > 0 ? "+" : ""}${n(v, 2)}`;
-function preset(days: number) {
-  const end = new Date();
-  end.setUTCHours(0, 0, 0, 0);
+import { emotionColorsByName } from "@/lib/emotion-colors";
+import { Button } from "./ui/button";
+import { CareGoals } from "./care-goals";
+import { Empty, ErrorText, Message, Resource, useResource } from "./common";
+
+// Must match the server-side MAX_ANALYTICS_DAYS constraint.
+const MAX_ANALYTICS_DAYS = 366;
+const colors = ["#759788", "#8eaac6", "#d49b98", "#e3bd79", "#a7c1a1", "#aa9cba"];
+const formatNumber = (value: number | null | undefined, digits = 1) =>
+  value == null ? "—" : value.toLocaleString("pt-BR", { maximumFractionDigits: digits });
+const formatDate = (value: string) => value.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
+
+function recentDays(count: number) {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
   return {
-    from: new Date(end.getTime() - days * 86400000).toISOString().slice(0, 10),
-    to: end.toISOString().slice(0, 10),
+    from: new Date(today.getTime() - count * 86400000).toISOString().slice(0, 10),
+    to: today.toISOString().slice(0, 10),
   };
 }
-export function EmotionTimeline({
-  days,
-  title,
-}: {
-  days: AnalyticsDaily[];
+
+function ChartNote({ children }: { children: ReactNode }) {
+  return <p className="report-chart-note"><Info size={14} aria-hidden="true" />{children}</p>;
+}
+
+function ReportCard({ title, icon: Icon, children, className = "" }: {
   title: string;
+  icon: typeof Activity;
+  children: ReactNode;
+  className?: string;
 }) {
-  const x = (i: number) => 48 + (i * 640) / Math.max(1, days.length - 1),
-    y = (v: number) => 182 - (v - 1) * 38;
   return (
-    <div className="analysis-chart">
-      <h3>{title}</h3>
-      <svg
-        viewBox="0 0 720 232"
-        role="img"
-        aria-label={`${title}. Intensidade de 1 a 5. Dias sem registro interrompem a linha. Consulte os valores na tabela.`}
-      >
-        {[1, 2, 3, 4, 5].map((v) => (
-          <g key={v}>
-            <line
-              x1="48"
-              x2="688"
-              y1={y(v)}
-              y2={y(v)}
-              stroke="currentColor"
-              opacity="0.12"
-            />
-            <text x="24" y={y(v) + 4} fill="currentColor" fontSize="12">
-              {v}
-            </text>
-          </g>
-        ))}
-        {days.map((d, i) => {
-          const prev = days[i - 1];
-          return d.meanIntensity == null ? null : (
-            <g key={d.date}>
-              {prev?.meanIntensity != null ? (
-                <line
-                  x1={x(i - 1)}
-                  y1={y(prev.meanIntensity)}
-                  x2={x(i)}
-                  y2={y(d.meanIntensity)}
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-              ) : null}
-              <circle
-                cx={x(i)}
-                cy={y(d.meanIntensity)}
-                r="3"
-                fill="currentColor"
-              >
-                <title>
-                  {day(d.date)}: {n(d.meanIntensity)} · {d.recordCount}{" "}
-                  registros
-                </title>
-              </circle>
-            </g>
-          );
-        })}
-        <text x="48" y="218" fill="currentColor" fontSize="12">
-          {days[0] ? day(days[0].date) : ""}
-        </text>
-        <text
-          x="688"
-          y="218"
-          fill="currentColor"
-          fontSize="12"
-          textAnchor="end"
-        >
-          {days.at(-1) ? day(days.at(-1)!.date) : ""}
-        </text>
-      </svg>
-      <p className="hint">
-        Médias diárias ponderadas pelo número de registros · UTC · lacunas
-        preservadas.
-      </p>
-      <details>
-        <summary>Consultar valores do gráfico</summary>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Dia</th>
-                <th>Registros</th>
-                <th>Intensidade média</th>
-                <th>Cobertura</th>
-              </tr>
-            </thead>
-            <tbody>
-              {days.map((d) => (
-                <tr key={d.date}>
-                  <td>{day(d.date)}</td>
-                  <td>{d.recordCount}</td>
-                  <td>{n(d.meanIntensity)}</td>
-                  <td>
-                    {d.coverage === "AVAILABLE"
-                      ? "Completo"
-                      : d.coverage === "IN_PROGRESS"
-                        ? "Em andamento"
-                        : d.coverage === "PARTIAL_HISTORY"
-                          ? "Parcial"
-                          : "Fora do histórico autorizado"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </div>
+    <section className={`report-card ${className}`} aria-label={title}>
+      <h3 className="report-card-title"><Icon size={17} aria-hidden="true" />{title}</h3>
+      {children}
+    </section>
   );
 }
+
+function SummaryCard({ title, value, icon: Icon }: {
+  title: string;
+  value: string | number;
+  icon: typeof Activity;
+}) {
+  return <div className="report-stat">
+    <span className="report-stat-icon"><Icon size={21} aria-hidden="true" /></span>
+    <div className="report-stat-text"><span>{title}</span><strong>{value}</strong></div>
+  </div>;
+}
+
+function EmotionBreakdown({ frequencies, recordCount }: { frequencies: AnalyticsFrequency[]; recordCount: number }) {
+  const sorted = [...frequencies].sort((a, b) => b.count - a.count);
+  const top = sorted.slice(0, 5).map((e) => ({ name: e.name ?? "Sem classificação", count: e.count }));
+  const remaining = sorted.slice(5).reduce((sum, e) => sum + e.count, 0);
+  if (remaining) top.push({ name: "Outras emoções", count: remaining });
+  const total = recordCount || 1;
+  let cumulative = 0;
+  const stops = top.map(({ count }, index) => {
+    const start = cumulative;
+    cumulative += count * 100 / total;
+    return `${emotionColorsByName(top[index]?.name).foreground} ${start}% ${cumulative}%`;
+  });
+  const donut = { background: `conic-gradient(${stops.join(", ") || "#eef1ee 0% 100%"})` };
+  return <ReportCard title="Distribuição das emoções" icon={ChartNoAxesCombined} className="report-distribution">
+    {recordCount ? <div className="report-distribution-layout">
+      <div className="report-donut" style={donut} role="img" aria-label={`Distribuição de ${recordCount} registros por emoção`}>
+        <div className="report-donut-center"><strong>{recordCount}</strong><small>registros</small></div>
+      </div>
+      <div className="report-distribution-rows">
+        {top.map((entry) => <div key={entry.name} className="report-distribution-row">
+          <div className="report-distribution-label"><span className="report-color-dot" style={{ backgroundColor: emotionColorsByName(entry.name).foreground }} />{entry.name}</div>
+          <div className="report-progress" role="meter" aria-label={`${entry.name}: registros`} aria-valuenow={entry.count} aria-valuemin={0} aria-valuemax={recordCount}>
+            <span style={{ width: `${entry.count / total * 100}%`, backgroundColor: emotionColorsByName(entry.name).foreground }} />
+          </div>
+          <span className="report-distribution-count">{entry.count} <small>({formatNumber(entry.count / total * 100, 1)}%)</small></span>
+        </div>)}
+      </div>
+    </div> : <Empty title="Sem registros no período">Selecione outro intervalo para consultar os dados.</Empty>}
+    <ChartNote>Os percentuais representam a participação nos registros, não a proporção do tempo vivido.</ChartNote>
+  </ReportCard>;
+}
+
+function IntensityByEmotion({ frequencies }: { frequencies: AnalyticsFrequency[] }) {
+  const sorted = [...frequencies].sort((a, b) => b.count - a.count);
+  return <ReportCard title="Intensidade por emoção" icon={BarChart3} className="report-intensity">
+    {sorted.length ? <div className="report-table-wrap"><table className="report-table">
+      <thead><tr><th scope="col">Emoção</th><th scope="col">Mediana</th><th scope="col">Faixa</th><th scope="col">Registros</th></tr></thead>
+      <tbody>{sorted.map((emotion) => <tr key={emotion.emotionId}>
+        <th scope="row"><span className="report-color-dot" style={{ backgroundColor: emotionColorsByName(emotion.name).foreground }} />{emotion.name ?? "Sem classificação"}</th>
+        <td><span className="report-median">{emotion.medianIntensity == null ? "—" : `${formatNumber(emotion.medianIntensity)}/5`}</span></td>
+        <td>{emotion.minIntensity == null || emotion.maxIntensity == null ? "—" : `${emotion.minIntensity}–${emotion.maxIntensity}`}</td>
+        <td>{emotion.count}</td>
+      </tr>)}</tbody>
+    </table></div> : <p className="report-empty-text">Nenhuma intensidade disponível.</p>}
+    <ChartNote>Mediana e faixa observada de cada emoção; não existe pontuação emocional geral.</ChartNote>
+  </ReportCard>;
+}
+
+function EmotionalEventsChart({ value }: { value: Analytics }) {
+  const observations = value.emotionDays ?? [];
+  const days = value.daily;
+  const valid = observations.filter((e) => e.medianIntensity != null);
+  const frequencies = [...value.summary.frequencies].sort((a, b) => b.count - a.count);
+  const palette = new Map(frequencies.map((e) => [e.emotionId, emotionColorsByName(e.name).foreground]));
+  const x = (date: string) => 54 + Math.max(0, days.findIndex((d) => d.date === date)) * 880 / Math.max(1, days.length - 1);
+  const y = (intensity: number) => 182 - (intensity - 1) * 36;
+  const steps = Math.max(1, Math.ceil(days.length / 6));
+  return <ReportCard title="Linha do tempo dos registros" icon={Activity} className="report-timeline">
+    <div className="report-legend">{frequencies.slice(0, 6).map((e) => <span key={e.emotionId}><i className="report-color-dot" style={{ backgroundColor: palette.get(e.emotionId) }} />{e.name ?? "Emoção"}</span>)}</div>
+    {valid.length ? <div className="report-timeline-scroll"><svg viewBox="0 0 980 225" role="img" aria-label="Registros de intensidade por emoção e dia. Valores detalhados disponíveis na tabela abaixo.">
+      {[1, 2, 3, 4, 5].map((tick) => <g key={tick}>
+        <line x1="54" x2="940" y1={y(tick)} y2={y(tick)} stroke="currentColor" opacity=".12" />
+        <text x="28" y={y(tick) + 4} fill="currentColor" fontSize="12">{tick}</text>
+      </g>)}
+      {days.filter((_, i) => i % steps === 0 || i === days.length - 1).map((d) => <text key={d.date} x={x(d.date)} y="208" fill="currentColor" fontSize="11" textAnchor="middle">{formatDate(d.date)}</text>)}
+      {valid.map((point, index) => <circle key={`${point.date}:${point.emotionId}`} cx={x(point.date)} cy={y(point.medianIntensity!) - (index % 3 - 1) * 2} r="6.5" fill={palette.get(point.emotionId) ?? colors[0]} stroke="#fff" strokeWidth="2">
+        <title>{formatDate(point.date)} · {point.name ?? "Emoção"} · mediana {formatNumber(point.medianIntensity)}/5 · {point.recordCount} registro(s)</title>
+      </circle>)}
+    </svg></div> : <p className="report-empty-text">Ainda não há pontos de intensidade disponíveis para o período.</p>}
+    <details className="report-details"><summary>Consultar valores do gráfico</summary>
+      <div className="report-table-wrap"><table className="report-table"><thead><tr><th>Dia</th><th>Emoção</th><th>Mediana</th><th>Registros</th></tr></thead>
+        <tbody>{observations.map((o) => <tr key={`${o.date}:${o.emotionId}`}><td>{formatDate(o.date)}</td><td>{o.name ?? "Emoção"}</td><td>{formatNumber(o.medianIntensity)}/5</td><td>{o.recordCount}</td></tr>)}</tbody>
+      </table></div>
+    </details>
+    <ChartNote>Os pontos resumem cada emoção por dia, sem ligar emoções diferentes ou preencher dias sem registro. Horário e datas de referência: UTC.</ChartNote>
+  </ReportCard>;
+}
+
+function ContextsCard({ value }: { value: Analytics }) {
+  const entries = value.contextCounts ?? [];
+  const base = value.summary.recordCount;
+  return <ReportCard title="Contextos compartilhados" icon={NotebookTabs} className="report-contexts">
+    {entries.length ? <div className="report-context-list">{entries.slice(0, 6).map((entry, index) => <div className="report-context-row" key={entry.tag}>
+      <span>{contextLabels[entry.tag] ?? entry.tag}</span>
+      <div className="report-progress"><span style={{ width: `${base ? entry.recordCount * 100 / base : 0}%`, backgroundColor: colors[index % colors.length] }} /></div>
+      <strong>{entry.recordCount}</strong>
+    </div>)}</div> : <p className="report-empty-text">Nenhuma categoria compartilhada disponível neste período.</p>}
+    <ChartNote>Somente categorias compartilhadas com a psicóloga entram nesta análise. Um registro pode incluir mais de uma categoria.</ChartNote>
+  </ReportCard>;
+}
+
+function ReviewPoints({ value }: { value: Analytics }) {
+  const first = [...value.summary.frequencies].sort((a, b) => b.count - a.count)[0];
+  const context = value.contextCounts?.[0];
+  const points = [
+    first ? `${first.name ?? "Emoção"} aparece em ${first.count} de ${value.summary.recordCount} registros.` : null,
+    first?.medianIntensity != null ? `Intensidade mediana informada para ${first.name ?? "essa emoção"}: ${formatNumber(first.medianIntensity)}/5.` : null,
+    context ? `${contextLabels[context.tag] ?? context.tag} foi informado em ${context.recordCount} registros compartilhados.` : null,
+  ].filter((p): p is string => p != null);
+  return <ReportCard title="Pontos para revisar na sessão" icon={ClipboardList} className="report-points">
+    {points.length ? <ol className="report-points-list">{points.map((point, i) => <li key={point}><span>{i + 1}</span><p>{point}</p></li>)}</ol> : <p className="report-empty-text">Os registros do período serão apresentados aqui para revisão.</p>}
+    <ChartNote>Observações descritivas, não interpretações clínicas ou recomendações automáticas.</ChartNote>
+  </ReportCard>;
+}
+
+function AdvancedAnalyses({ value, enabled, patientId }: { value: Analytics; enabled: boolean; patientId: string }) {
+  const analyses = ["Comparação entre períodos", "Emoção × contexto", "Distribuição por dia e horário"];
+  if (!enabled) return <ReportCard title="Análises avançadas" icon={ChartNoAxesCombined} className="report-premium">
+    <p className="report-premium-subtitle">Explorações adicionais no plano Avançado.</p>
+    <div className="report-premium-list">{analyses.map((item) => <div key={item}><LockKeyhole size={16} aria-hidden="true" /><span>{item}</span></div>)}</div>
+  </ReportCard>;
+  return <ReportCard title="Análises avançadas" icon={ChartNoAxesCombined} className="report-premium">
+    <p className="report-premium-subtitle">Dados descritivos adicionais, com limites de interpretação.</p>
+    <details className="report-details"><summary>{analyses[0]}</summary>
+      {value.comparison?.status === "COMPARABLE" ? <div className="report-advanced-content">
+        <p>Período anterior: {value.previous ? `${formatDate(value.previous.window.from)} a ${formatDate(value.previous.window.to)} (fim exclusivo)` : "—"}.</p>
+        {value.comparison.emotionShareChanges.map((e) => <p key={e.emotionId}>{value.summary.frequencies.find((f) => f.emotionId === e.emotionId)?.name ?? value.previous?.summary.frequencies.find((f) => f.emotionId === e.emotionId)?.name ?? "Emoção"}: {e.percentagePointDelta > 0 ? "+" : ""}{formatNumber(e.percentagePointDelta)} pontos percentuais nos registros.</p>)}
+      </div> : <p className="hint">Não há dois períodos completos, comparáveis e autorizados com dados suficientes para esta análise.</p>}
+    </details>
+    <details className="report-details"><summary>{analyses[1]}</summary>
+      {value.contexts?.length ? value.contexts.map((c) => <div className="report-advanced-content" key={c.tag}><strong>{contextLabels[c.tag] ?? c.tag} · {c.recordCount} registros</strong>
+        {c.frequencies.length ? c.frequencies.map((f) => <p key={f.emotionId}>{f.name ?? "Emoção"}: {f.count} registros</p>) : <p className="hint">Amostra insuficiente para detalhar.</p>}
+      </div>) : <p className="hint">Sem contextos compartilhados para cruzamento.</p>}
+    </details>
+    <details className="report-details"><summary>{analyses[2]}</summary>
+      <p className="hint">Os horários são derivados da data informada no registro (UTC); não representam tempo de permanência em uma emoção.</p>
+      {value.patterns?.heatmap.filter((h) => h.recordCount).sort((a, b) => b.recordCount - a.recordCount).slice(0, 8).map((h) => <p key={`${h.weekday}-${h.hour}`}>{["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][h.weekday]}, {h.hour}h–{h.hour + 1}h: {h.recordCount} registros</p>) ?? null}
+    </details>
+    <details className="report-details report-goals-detail"><summary>Metas estruturadas</summary><CareGoals patientId={patientId} view="summary" /></details>
+  </ReportCard>;
+}
+
 export function PatientAnalytics({ id }: { id: string }) {
-  const [range, setRange] = useState(() => preset(30)),
-    [draft, setDraft] = useState(range),
-    [advanced, setAdvanced] = useState(false),
-    [error, setError] = useState(""),
-    [exporting, setExporting] = useState(false),
-    [emotionId, setEmotionId] = useState("");
-  const ent = useResource<Record<string, boolean | number>>(
-      "/subscriptions/me/entitlements",
-    ),
-    emotions = useResource<Emotion[]>("/emotions");
-  const query = new URLSearchParams({
-    ...range,
-    ...(emotionId ? { emotionId } : {}),
-  }).toString();
-  async function pdf(mode = "FULL") {
-    setExporting(true);
+  const [period, setPeriod] = useState("30");
+  const [range, setRange] = useState(() => recentDays(30));
+  const [draft, setDraft] = useState(range);
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState("");
+  const entitlements = useResource<Record<string, boolean | number>>("/subscriptions/me/entitlements");
+  const hasReports = entitlements.data?.ADVANCED_ANALYTICS === true;
+  const isAdvanced = entitlements.data?.ADVANCED_REPORTS === true;
+  const query = new URLSearchParams(range).toString();
+  const route = hasReports ? `/psychologist/patients/${id}/analytics/${isAdvanced ? "advanced" : "summary"}?${query}` : null;
+  const report = useResource<Analytics>(route);
+
+  function changePeriod(value: string) {
+    setPeriod(value);
     setError("");
-    try {
-      await download(
-        `/psychologist/patients/${id}/reports.pdf?${query}&mode=${mode}`,
-        "acolira-acompanhamento.pdf",
-      );
-    } catch (e) {
-      setError(ErrorText(e));
-    } finally {
-      setExporting(false);
-    }
+    if (value !== "custom") { const next = recentDays(Number(value)); setRange(next); setDraft(next); }
   }
-  return (
-    <div className="stack">
-      <Card>
-        <div className="row analysis-presets">
-          {[7, 30, 90].map((d) => (
-            <Button
-              key={d}
-              type="button"
-              variant="outline"
-              onClick={() => {
-                const r = preset(d);
-                setRange(r);
-                setDraft(r);
-              }}
-            >
-              {d} dias
-            </Button>
-          ))}
-        </div>
-        <form
-          className="analytics-toolbar"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setRange(draft);
-          }}
-        >
-          <div className="analytics-date-fields">
-            <label>
-              Data inicial
-              <input
-                type="date"
-                value={draft.from}
-                onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-                required
-              />
-            </label>
-            <label>
-              Data final (exclusiva)
-              <input
-                type="date"
-                value={draft.to}
-                onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-                required
-              />
-            </label>
-            <label>
-              Emoção
-              <select
-                value={emotionId}
-                onChange={(e) => setEmotionId(e.target.value)}
-              >
-                <option value="">Todas as emoções</option>
-                {emotions.data?.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="analytics-actions">
-            <Button type="submit">Aplicar período</Button>
-            {ent.data?.ADVANCED_ANALYTICS === true ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAdvanced(!advanced)}
-              >
-                {advanced ? "Indicadores básicos" : "Análises avançadas"}
-              </Button>
-            ) : null}
-            {ent.data?.PDF_REPORTS === true ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void pdf()}
-                disabled={exporting}
-              >
-                {exporting ? "Gerando PDF…" : "Exportar PDF"}
-              </Button>
-            ) : null}
-            {ent.data?.ADVANCED_REPORTS === true && ent.data?.PDF_REPORTS === true && ent.data?.ADVANCED_ANALYTICS === true ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={exporting}
-                onClick={() => void pdf("SESSION")}
-              >
-                PDF para sessão
-              </Button>
-            ) : null}
-          </div>
-        </form>
-        <p className="hint">
-          Até 90 dias · UTC · data final exclusiva. Os atalhos usam dias
-          encerrados. Uma emoção selecionada filtra os dois períodos e o PDF.
-        </p>
-      </Card>
-      {error ? <Message error>{error}</Message> : null}
-      <AnalyticsResult
-        key={id + query + advanced}
-        id={id}
-        path={`/psychologist/patients/${id}/analytics/${advanced ? "advanced" : "summary"}?${query}`}
-        premium={ent.data?.ADVANCED_REPORTS === true}
-      />
+  function applyCustom(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const numberOfDays = (Date.parse(draft.to + "T00:00:00Z") - Date.parse(draft.from + "T00:00:00Z")) / 86400000;
+    if (!(numberOfDays >= 1 && numberOfDays <= MAX_ANALYTICS_DAYS) || Date.parse(draft.to + "T00:00:00Z") > Date.now() + 86400000) {
+      setError("Selecione um intervalo válido de até 366 dias, sem datas futuras."); return;
+    }
+    setError(""); setRange(draft);
+  }
+  async function exportPDF() {
+    setExporting(true); setError("");
+    try { await download(`/psychologist/patients/${id}/reports.pdf?${query}&mode=FULL`, "acolira-relatorio-emocional.pdf"); }
+    catch (e) { setError(ErrorText(e)); }
+    finally { setExporting(false); }
+  }
+
+  if (entitlements.loading) return <p className="hint">Verificando os recursos do plano…</p>;
+  if (entitlements.error) return <Message error>{entitlements.error}</Message>;
+  if (!hasReports) return <div className="report-upgrade-state">
+    <span className="report-upgrade-icon"><LockKeyhole size={28} /></span>
+    <h2>Relatórios disponíveis a partir do plano Profissional</h2>
+    <p>No plano Essencial, você continua acessando o histórico individual e os registros compartilhados do paciente, sem indicadores automáticos.</p>
+    <Link className="text-link" href="/app/assinatura">Consultar planos <ArrowUpRight size={15} /></Link>
+  </div>;
+
+  return <div className="patient-report-page">
+    <div className="report-toolbar">
+      <div><p className="eyebrow">ACOMPANHAMENTO EMOCIONAL</p><h2>Relatório emocional</h2><p className="hint">Síntese dos registros autorizados do paciente no período selecionado.</p></div>
+      <div className="report-toolbar-actions">
+        <label className="report-period-control">Período
+          <select value={period} onChange={(e) => changePeriod(e.target.value)} aria-label="Período do relatório">
+            <option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="365">Últimos 365 dias</option><option value="custom">Personalizado</option>
+          </select>
+        </label>
+        {entitlements.data?.PDF_REPORTS === true ? <Button variant="outline" type="button" onClick={() => void exportPDF()} disabled={exporting}><Download size={16} />{exporting ? "Gerando…" : "Exportar PDF"}</Button> : null}
+      </div>
     </div>
-  );
-}
-function AnalyticsResult({
-  id,
-  path,
-  premium,
-}: {
-  id: string;
-  path: string;
-  premium: boolean;
-}) {
-  const resource = useResource<Analytics>(path),
-    v = resource.data,
-    [tab, setTab] = useState<(typeof tabs)[number]>("Visão geral"),
-    [series, setSeries] = useState("");
-  return (
-    <Resource {...resource} loadingVariant="stats">
-      {v ? (
-        <div className="stack">
-          {!v.window.historyComplete || !v.window.periodComplete ? (
-            <Message>
-              Histórico parcial ou período em andamento. A comparação exige dois
-              períodos completos e autorizados.
-            </Message>
-          ) : null}
-          <div className="analysis-nav" aria-label="Visões da análise">
-            {tabs
-              .filter(
-                (t) => t === "Visão geral" || t === "Evolução" || v.patterns,
-              )
-              .map((t) => (
-                <Button
-                  key={t}
-                  type="button"
-                  variant={tab === t ? "default" : "outline"}
-                  aria-pressed={tab === t}
-                  onClick={() => setTab(t)}
-                >
-                  {t}
-                </Button>
-              ))}
-          </div>
-          {tab === "Visão geral" ? (
-            <>
-              <div className="stats">
-                <Card className="stat">
-                  <span>Registros</span>
-                  <strong>{v.summary.recordCount}</strong>
-                </Card>
-                <Card className="stat">
-                  <span>Dias com registros</span>
-                  <strong>{v.summary.daysWithRecords}</strong>
-                </Card>
-                <Card className="stat">
-                  <span>Intensidade média</span>
-                  <strong>{n(v.summary.meanIntensity)}/5</strong>
-                </Card>
-                <Card className="stat">
-                  <span>Cobertura dos dias completos</span>
-                  <strong>{n(v.quality.coveragePercentage, 0)}%</strong>
-                  <small>
-                    {v.quality.daysWithRecords} de{" "}
-                    {v.quality.completeAccessibleDays} dias
-                  </small>
-                </Card>
-              </div>
-              <Card>
-                <h2>Qualidade dos dados</h2>
-                <p>
-                  {v.quality.recordCount} registros disponíveis ·{" "}
-                  {v.quality.partialDays} dias com cobertura parcial ou em
-                  andamento.
-                </p>
-                <p className="hint">
-                  Padrões e insights exigem ao menos {v.quality.minimumRecords}{" "}
-                  registros em {v.quality.minimumDays} dias completos. É uma
-                  regra de exibição do produto, sem validade clínica atribuída.
-                </p>
-                {!v.quality.sufficientForPatterns ? (
-                  <Message>
-                    A amostra ainda é insuficiente para destacar padrões.
-                  </Message>
-                ) : null}
-                <details>
-                  <summary>
-                    Dias completos sem registro (
-                    {v.quality.daysWithoutRecords.length})
-                  </summary>
-                  <p>
-                    {v.quality.daysWithoutRecords.map(day).join(", ") ||
-                      "Nenhum."}
-                  </p>
-                </details>
-              </Card>
-              <Card>
-                <h2>Emoções e intensidades</h2>
-                {v.summary.frequencies.length ? (
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Emoção</th>
-                          <th>Registros</th>
-                          <th>Participação</th>
-                          <th>Intensidade média</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[...v.summary.frequencies]
-                          .sort(
-                            (a, b) =>
-                              b.count - a.count ||
-                              a.emotionId.localeCompare(b.emotionId),
-                          )
-                          .map((f) => (
-                            <tr key={f.emotionId}>
-                              <td>{f.name ?? "Sem classificação"}</td>
-                              <td>{f.count}</td>
-                              <td>{n(f.percentage)}%</td>
-                              <td>{n(f.meanIntensity)}/5</td>
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <Empty title="Sem registros">
-                    Não há registros autorizados no período.
-                  </Empty>
-                )}
-              </Card>
-              {v.insights?.length ? (
-                <Card>
-                  <h2>Observações do período</h2>
-                  {v.insights.map((i) => (
-                    <div className="analysis-insight" key={i.id}>
-                      <p>{i.text}</p>
-                      <small>
-                        Amostra: {i.sampleSize} registros · {i.days} dias ·
-                        regra {i.rule}
-                      </small>
-                    </div>
-                  ))}
-                </Card>
-              ) : null}
-            </>
-          ) : null}
-          {tab === "Evolução" ? (
-            <>
-              <Card>
-                <label>
-                  Série
-                  <select
-                    value={series}
-                    onChange={(e) => setSeries(e.target.value)}
-                  >
-                    <option value="">Todas as emoções</option>
-                    {v.timeline?.map((f) => (
-                      <option key={f.emotionId} value={f.emotionId}>
-                        {f.name ?? "Sem classificação"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <EmotionTimeline
-                  days={
-                    series
-                      ? (v.timeline?.find((f) => f.emotionId === series)
-                          ?.days ?? [])
-                      : v.daily
-                  }
-                  title={
-                    series
-                      ? (v.timeline?.find((f) => f.emotionId === series)
-                          ?.name ?? "Evolução da emoção")
-                      : "Intensidade dos registros ao longo do tempo"
-                  }
-                />
-              </Card>
-              {v.comparison ? (
-                <Card>
-                  <h2>Comparação com o período anterior</h2>
-                  <p>
-                    {v.previous
-                      ? `${day(v.previous.window.from)} a ${day(v.previous.window.to)} (fim exclusivo)`
-                      : ""}
-                  </p>
-                  {v.comparison.status === "COMPARABLE" ? (
-                    <>
-                      <div className="stats">
-                        <div>
-                          <strong>
-                            {signed(v.comparison.recordCountDelta)}
-                          </strong>
-                          <p>Diferença de registros</p>
-                        </div>
-                        <div>
-                          <strong>
-                            {signed(v.comparison.meanIntensityDelta)}
-                          </strong>
-                          <p>Diferença da intensidade média</p>
-                        </div>
-                      </div>
-                      {v.comparison.emotionShareChanges.map((f) => (
-                        <p key={f.emotionId}>
-                          {v.summary.frequencies.find(
-                            (e) => e.emotionId === f.emotionId,
-                          )?.name ??
-                            v.previous?.summary.frequencies.find(
-                              (e) => e.emotionId === f.emotionId,
-                            )?.name ??
-                            "Emoção"}
-                          : {signed(f.percentagePointDelta)} pontos percentuais
-                        </p>
-                      ))}
-                    </>
-                  ) : (
-                    <Message>
-                      Comparação indisponível:{" "}
-                      {v.comparison.status === "PARTIAL_HISTORY"
-                        ? "histórico parcialmente autorizado"
-                        : v.comparison.status === "INCOMPLETE_PERIOD"
-                          ? "período em andamento"
-                          : "menos de dois registros em um dos períodos"}
-                      .
-                    </Message>
-                  )}
-                  <p>
-                    Variabilidade:{" "}
-                    {n(v.variability?.intensityStandardDeviation, 2)}{" "}
-                    (desvio-padrão populacional).
-                  </p>
-                  <p className="hint">
-                    Diferenças de intensidade não são classificadas como melhora
-                    ou piora.
-                  </p>
-                </Card>
-              ) : null}
-            </>
-          ) : null}
-          {tab === "Padrões" && v.patterns ? (
-            <Card>
-              <h2>Quando os registros acontecem</h2>
-              <p className="hint">
-                Dias e horários em UTC. Cada célula mostra a quantidade de
-                registros, sem inferência sobre a rotina.
-              </p>
-              {v.patterns.status !== "AVAILABLE" ? (
-                <Empty title="Amostra insuficiente">
-                  Registre em mais dias para visualizar o mapa.
-                </Empty>
-              ) : (
-                <>
-                  <div className="table-scroll">
-                    <table className="analysis-heatmap">
-                      <thead>
-                        <tr>
-                          <th>Dia / hora</th>
-                          {Array.from({ length: 24 }, (_, h) => (
-                            <th key={h}>{h}h</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[1, 2, 3, 4, 5, 6, 0].map((w) => (
-                          <tr key={w}>
-                            <th scope="row">
-                              {
-                                [
-                                  "Dom",
-                                  "Seg",
-                                  "Ter",
-                                  "Qua",
-                                  "Qui",
-                                  "Sex",
-                                  "Sáb",
-                                ][w]
-                              }
-                            </th>
-                            {v
-                              .patterns!.heatmap.filter((c) => c.weekday === w)
-                              .map((c) => (
-                                <td
-                                  key={c.hour}
-                                  className={c.recordCount ? "has-records" : ""}
-                                  title={`${c.recordCount} registros · intensidade ${n(c.meanIntensity)} · ${c.accessibleOccurrences} dias completos disponíveis`}
-                                >
-                                  {c.recordCount || "—"}
-                                </td>
-                              ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <h3>Emoções recorrentes em dias distintos</h3>
-                  {v.patterns.recurrences.length ? (
-                    v.patterns.recurrences.map((r) => (
-                      <p key={r.emotionId}>
-                        {r.name ?? "Emoção"}: {r.recordCount} registros em{" "}
-                        {r.daysWithRecords} dias.
-                      </p>
-                    ))
-                  ) : (
-                    <p>Nenhuma emoção atingiu o mínimo para destaque.</p>
-                  )}
-                </>
-              )}
-            </Card>
-          ) : null}
-          {tab === "Contextos e relações" ? (
-            <Card>
-              <h2>Emoções nos contextos compartilhados</h2>
-              {!premium ? (
-                <Message>
-                  Este recurso está disponível no plano Avançado.
-                </Message>
-              ) : !v.contexts?.length ? (
-                <Empty title="Sem categorias compartilhadas">
-                  O paciente pode escolher categorias no registro e autorizar
-                  sua inclusão nas análises.
-                </Empty>
-              ) : (
-                <>
-                  <p>
-                    {v.contextCoverage?.recordsWithSharedTags} de{" "}
-                    {v.contextCoverage?.totalRecords} registros têm categorias
-                    autorizadas. Um registro pode aparecer em várias categorias.
-                  </p>
-                  {v.contexts.map((c) => (
-                    <div key={c.tag} className="analysis-insight">
-                      <h3>{contextLabels[c.tag] ?? c.tag}</h3>
-                      <p>
-                        {c.recordCount} registros em {c.daysWithRecords} dias ·
-                        intensidade média {n(c.meanIntensity)}/5
-                      </p>
-                      {c.status === "AVAILABLE" ? (
-                        c.frequencies.map((f) => (
-                          <p key={f.emotionId}>
-                            {f.name ?? "Emoção"}: {f.count} registros ·{" "}
-                            {n(f.percentage)}% · média {n(f.meanIntensity)}
-                          </p>
-                        ))
-                      ) : (
-                        <p className="hint">
-                          Amostra insuficiente para detalhar relações.
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </>
-              )}
-              <p className="hint">
-                Associações exploratórias, sem causalidade. Comentários livres e
-                notas privadas não são analisados.
-              </p>
-            </Card>
-          ) : null}
-          {tab === "Preparar sessão" ? (
-            <>
-              {!v.preparation ? (
-                <Card>
-                  <Message>
-                    Preparação da sessão e metas personalizadas estão
-                    disponíveis no plano Avançado.
-                  </Message>
-                </Card>
-              ) : (
-                <>
-                  <Card>
-                    <h2>Preparar a próxima conversa</h2>
-                    <p>
-                      {v.preparation.sampleSize} registros autorizados no
-                      período.
-                    </p>
-                    {v.preparation.insights.map((t, i) => (
-                      <p key={i}>{t}</p>
-                    ))}
-                    <h3>Perguntas para explorar em conjunto</h3>
-                    {v.preparation.questions.map((t, i) => (
-                      <p key={i}>{t}</p>
-                    ))}
-                    {v.preparation.activities?.length ? (
-                      <>
-                        <h3>Atividades acessíveis no período</h3>
-                        {v.preparation.activities.map((a) => (
-                          <p key={a.status}>
-                            {a.status === "COMPLETED"
-                              ? "Concluídas"
-                              : a.status === "IN_PROGRESS"
-                                ? "Em andamento"
-                                : "Encerradas sem conclusão"}
-                            : {a.count}
-                          </p>
-                        ))}
-                      </>
-                    ) : null}
-                    <details>
-                      <summary>Limites da síntese</summary>
-                      {v.preparation.limitations.map((t, i) => (
-                        <p className="hint" key={i}>
-                          {t}
-                        </p>
-                      ))}
-                    </details>
-                  </Card>
-                  <CareGoals patientId={id} />
-                </>
-              )}
-            </>
-          ) : null}
-          <p className="hint">
-            Análises descritivas de registros acessíveis. Sem diagnóstico,
-            classificação de risco ou interpretação clínica automática. Dias sem
-            registro não representam intensidade zero.
-          </p>
-        </div>
-      ) : null}
-    </Resource>
-  );
+    {period === "custom" ? <form onSubmit={applyCustom} className="report-custom-period"><label>Data inicial<input required type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label><label>Data final (exclusiva)<input required type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label><Button type="submit">Aplicar</Button></form> : null}
+    {error ? <Message error>{error}</Message> : null}
+    <Resource {...report} loadingVariant="stats">{report.data ? <div className="report-dashboard">
+      {(!report.data.window.historyComplete || !report.data.window.periodComplete) && <Message>Este intervalo inclui histórico parcial ou dias ainda em andamento. A ausência de registros não representa ausência de emoções.</Message>}
+      <div className="report-stats">
+        <SummaryCard icon={FileText} title="Registros" value={report.data.summary.recordCount} />
+        <SummaryCard icon={CalendarDays} title="Dias com registros" value={report.data.summary.daysWithRecords} />
+        <SummaryCard icon={Activity} title="Emoção mais registrada" value={[...report.data.summary.frequencies].sort((a, b) => b.count - a.count)[0]?.name ?? "—"} />
+        <SummaryCard icon={ChartNoAxesCombined} title="Emoções distintas" value={report.data.summary.frequencies.length} />
+      </div>
+      <div className="report-grid-two"><EmotionBreakdown frequencies={report.data.summary.frequencies} recordCount={report.data.summary.recordCount} /><IntensityByEmotion frequencies={report.data.summary.frequencies} /></div>
+      <EmotionalEventsChart value={report.data} />
+      <div className="report-grid-three"><ContextsCard value={report.data} /><ReviewPoints value={report.data} /><AdvancedAnalyses value={report.data} enabled={isAdvanced} patientId={id} /></div>
+      <div className="report-footer-note"><Info size={18} aria-hidden="true" /><p>{report.data.summary.recordCount} registros em {report.data.summary.daysWithRecords} dias. Os percentuais são proporções dos registros, não do tempo vivido; dias sem registro representam ausência de informação. Somente dados autorizados pelo vínculo entram neste relatório.</p></div>
+    </div> : null}</Resource>
+  </div>;
 }

@@ -1,6 +1,9 @@
 import { Button, ErrorText, Screen, Title } from "@/components/ui";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
-import { api, clearSession, publicApi, restoreSession, saveLoginTokens } from "@/lib/api";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
+import { AppState } from "react-native";
+import { api, clearSession, publicApi, restoreSession, saveLoginTokens, setAccessToken } from "@/lib/api";
+import { biometricCanEnable, biometricDisable, biometricEnable, biometricIsEnabled, biometricUnlock } from "@/lib/biometric-gate";
+import { BiometricLockScreen } from "@/components/biometric-lock-screen";
 import type { AuthTokens, User } from "@/lib/types";
 import { syncPushRegistrationIfGranted, unregisterCurrentPushDevice } from "@/lib/notifications";
 
@@ -11,6 +14,9 @@ type AuthContextValue = {
   logout(): Promise<void>;
   logoutAll(): Promise<void>;
   reloadUser(): Promise<void>;
+  biometricEnabled: boolean;
+  enableBiometric(): Promise<void>;
+  disableBiometric(): Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -29,6 +35,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState("");
+  const unlockingRef = useRef(false);
+  const enabledRef = useRef(false);
+  const userRef = useRef<User | null>(null);
+
+  useEffect(() => { enabledRef.current = biometricEnabled; userRef.current = user; }, [biometricEnabled, user]);
+  useEffect(() => {
+    // Ao sair do aplicativo, ocultar imediatamente qualquer conteúdo sensível.
+    const sub = AppState.addEventListener("change", (status) => {
+      if (status === "background" && enabledRef.current && userRef.current) {
+        setAccessToken(null);
+        setLocked(true);
+        setUnlockError("");
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   const reloadUser = useCallback(async () => {
     const me = await api<User>("/me");
@@ -45,6 +71,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setLoading(true);
     void (async () => {
       try {
+        if (await biometricIsEnabled()) {
+          if (active) { setBiometricEnabled(true); setLocked(true); }
+          return;
+        }
         if (await restoreSession()) {
           const me = await api<User>("/me");
           if (!supportsMobile(me)) {
@@ -81,12 +111,69 @@ export function AuthProvider({ children }: PropsWithChildren) {
     void syncPushRegistrationIfGranted().catch(() => undefined);
   }, []);
 
+  const enableBiometric = useCallback(async () => {
+    if (!user) throw new Error("Entre na sua conta antes de ativar a biometria.");
+    if (!await biometricCanEnable()) throw new Error("Não há biometria forte cadastrada neste aparelho.");
+    await biometricEnable(user.id);
+    enabledRef.current = true;
+    setBiometricEnabled(true);
+  }, [user]);
+
+  const disableBiometric = useCallback(async () => {
+    await biometricDisable();
+    enabledRef.current = false;
+    setBiometricEnabled(false);
+  }, []);
+
+  const unlock = useCallback(async () => {
+    if (unlockingRef.current) return;
+    unlockingRef.current = true;
+    setUnlocking(true);
+    setUnlockError("");
+    try {
+      const expectedUser = await biometricUnlock();
+      if (!await restoreSession()) throw new Error("Sua sessão expirou. Entre com e-mail e senha.");
+      const me = await api<User>("/me");
+      if (!supportsMobile(me) || me.id !== expectedUser) {
+        await clearSession();
+        await biometricDisable();
+        enabledRef.current = false;
+        setBiometricEnabled(false);
+        setUser(null);
+        throw new Error("A conta salva não corresponde à biometria. Entre com sua senha.");
+      }
+      setUser(me);
+      setLocked(false);
+      void syncPushRegistrationIfGranted().catch(() => undefined);
+    } catch (cause) {
+      setUnlockError(cause instanceof Error ? cause.message : "Não foi possível desbloquear. Tente novamente.");
+    } finally {
+      unlockingRef.current = false;
+      setUnlocking(false);
+    }
+  }, []);
+
+  const usePassword = useCallback(async () => {
+    try { await biometricDisable(); } finally {
+      await clearSession();
+      enabledRef.current = false;
+      setBiometricEnabled(false);
+      setUser(null);
+      setLocked(false);
+      setUnlockError("");
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       try { await unregisterCurrentPushDevice(); } catch {}
       try { await api<void>("/auth/logout", { method: "POST" }); } catch {}
     } finally {
       await clearSession();
+      await biometricDisable();
+      enabledRef.current = false;
+      setBiometricEnabled(false);
+      setLocked(false);
       setUser(null);
     }
   }, []);
@@ -94,10 +181,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const logoutAll = useCallback(async () => {
     await api<void>("/auth/logout-all", { method: "POST" });
     await clearSession();
+    await biometricDisable();
+    enabledRef.current = false;
+    setBiometricEnabled(false);
+    setLocked(false);
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout, logoutAll, reloadUser }), [user, loading, login, logout, logoutAll, reloadUser]);
+  const value = useMemo(() => ({ user, loading, login, logout, logoutAll, reloadUser, biometricEnabled, enableBiometric, disableBiometric }), [user, loading, login, logout, logoutAll, reloadUser, biometricEnabled, enableBiometric, disableBiometric]);
+  if (locked) return <BiometricLockScreen busy={unlocking} error={unlockError} onUnlock={() => void unlock()} onPassword={() => void usePassword()} />;
   if (unavailable) return <Screen><Title>Acesso temporariamente indisponível</Title><ErrorText message="Não foi possível validar sua sessão. Sua credencial foi preservada com segurança." /><Button disabled={loading} onPress={() => { setUnavailable(false); setRetry(x => x + 1); }}>Tentar novamente</Button><Button variant="secondary" onPress={() => void logout().then(() => setUnavailable(false))}>Sair apenas deste dispositivo</Button></Screen>;
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

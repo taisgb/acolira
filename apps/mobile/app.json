@@ -19,7 +19,8 @@
       [
         "expo-secure-store",
         {
-          "configureAndroidBackup": true
+          "configureAndroidBackup": true,
+          "faceIDPermission": "O Acolira usa Face ID somente quando você ativa a entrada biométrica para proteger seus dados de acompanhamento."
         }
       ],
       [
@@ -39,7 +40,8 @@
         {
           "defaultChannel": "acolira-general"
         }
-      ]
+      ],
+      "./plugins/withAudioWindowsTools.cjs"
     ],
     "ios": {
       "supportsTablet": false,

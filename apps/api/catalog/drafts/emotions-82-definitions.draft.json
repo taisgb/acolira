@@ -1,0 +1,97 @@
+{
+  "status": "DRAFT_PENDING_PROFESSIONAL_REVIEW",
+  "published": false,
+  "source": "User editorial selection, 2026-10-21; not independently clinically validated",
+  "items": [
+    {
+      "id": "01996c00-0000-7000-8000-000000001003",
+      "emotionId": "01996c00-0000-7000-8000-000000000001",
+      "name": "Diversão",
+      "definition": "Alegria ligada ao brincar, rir e se divertir.",
+      "distinction": "Contentamento pode existir sem uma experiência divertida.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "834fd1eb-a8d3-4859-ad86-52ea7ec9ebfd",
+      "emotionId": "01996c00-0000-7000-8000-000000000001",
+      "name": "Encantamento",
+      "definition": "Sensação de maravilhamento diante de algo especial.",
+      "distinction": "Empolgação enfatiza energia; encantamento enfatiza admiração ou fascínio.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "b721b140-073d-4905-978c-453adf28867c",
+      "emotionId": "01996c00-0000-7000-8000-000000000001",
+      "name": "Prazer",
+      "definition": "Sensação agradável vivida no momento.",
+      "distinction": "Satisfação costuma envolver avaliação positiva de algo realizado ou obtido.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "a190fb9d-ecba-4889-9473-e7df8edb8093",
+      "emotionId": "01996c00-0000-7000-8000-000000000005",
+      "name": "Angústia",
+      "definition": "Sofrimento emocional descrito como aperto ou mal-estar, às vezes sem motivo claramente identificado.",
+      "distinction": "Preocupação costuma envolver algo identificável sobre o qual se pensa.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "01996c00-0000-7000-8000-000000001702",
+      "emotionId": "01996c00-0000-7000-8000-000000000002",
+      "name": "Pesar",
+      "definition": "Tristeza ligada à percepção de uma perda.",
+      "distinction": "Saudade enfatiza a falta; pesar enfatiza a dor da perda.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "2399d98c-747f-47bf-b25e-2a1b184bc741",
+      "emotionId": "01996c00-0000-7000-8000-000000000002",
+      "name": "Mágoa",
+      "definition": "Dor emocional ligada a sentir-se ferido em uma relação.",
+      "distinction": "Decepção envolve expectativa frustrada; mágoa enfatiza a ferida relacional.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "4cf7427f-dfb1-4bd1-8f39-bf5906816d35",
+      "emotionId": "01996c00-0000-7000-8000-000000000004",
+      "name": "Susto",
+      "definition": "Experiência repentina de sobressalto diante de algo inesperado.",
+      "distinction": "Alerta descreve vigilância; susto é uma reação súbita.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "103b35ad-5361-49d3-8a56-23ea4c4500e6",
+      "emotionId": "01996c00-0000-7000-8000-000000000009",
+      "name": "Vergonha alheia",
+      "definition": "Constrangimento sentido ao observar outra pessoa.",
+      "distinction": "Diferencia-se do constrangimento por uma situação vivida pela própria pessoa.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "6baf56a1-e223-4753-93c6-e0879372a8e5",
+      "emotionId": "01996c00-0000-7000-8000-000000000010",
+      "name": "Desamparo",
+      "definition": "Sensação de não contar com ajuda quando se precisa.",
+      "distinction": "Abandono enfatiza o afastamento ou a perda de um vínculo.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    },
+    {
+      "id": "027bc42d-ef61-4f5f-8b07-94df3e063a2e",
+      "emotionId": "01996c00-0000-7000-8000-000000000010",
+      "name": "Não pertencimento",
+      "definition": "Sensação de não ter lugar ou não se sentir incluído em um grupo.",
+      "distinction": "Isolamento pode envolver afastamento; não pertencimento pode ser vivido mesmo na companhia de outras pessoas.",
+      "status": "DRAFT",
+      "clinicalApproval": null
+    }
+  ]
+}

@@ -9,8 +9,15 @@ describe('catalog HTTP validators and record contracts',()=>{
   expect(catalogEtag([{code:'JOY',name:'Nova label'}])).not.toBe(tag);
  });
  it('accepts a nullable optional UUID variant without coupling it to intensity',()=>{
-  const body={emotionId:'01996c00-0000-7000-8000-000000000005',intensity:3,occurredAt:'2026-01-01T00:00:00Z'};
+  const body={emotionId:'01996c00-0000-7000-8000-000000000005',intensity:3,occurredAt:'2026-01-01T00:00:00Z',contextTags:['WORK']};
   expect(recordCreate.safeParse(body).success).toBe(true);expect(recordCreate.safeParse({...body,emotionVariantId:null}).success).toBe(true);
-  expect(recordCreate.safeParse({...body,emotionVariantId:'WORRY'}).success).toBe(false);expect(recordUpdate.safeParse({emotionVariantId:null}).success).toBe(true);expect(recordUpdate.safeParse({}).success).toBe(false);
+  expect(recordCreate.safeParse({...body,emotionVariantId:'WORRY'}).success).toBe(false);
+  expect(recordCreate.safeParse({...body,contextTags:[]}).success).toBe(false);
+  expect(recordCreate.safeParse({...body,contextTags:['WORK','FAMILY','STUDY','SLEEP','OTHER']}).success).toBe(false);
+  expect(recordCreate.safeParse({...body,contextAnalysisAllowed:false}).success).toBe(false);
+  expect(recordCreate.safeParse({...body,contextTags:['WORK','WORK']}).success).toBe(false);
+  expect(recordCreate.safeParse({...body,contextTags:['OTHER'],contextAnalysisAllowed:true}).success).toBe(true);
+  expect(recordUpdate.safeParse({contextTags:[],expectedVersion:1}).success).toBe(false);
+  expect(recordUpdate.safeParse({contextAnalysisAllowed:false,expectedVersion:1}).success).toBe(false);expect(recordUpdate.safeParse({emotionVariantId:null}).success).toBe(true);expect(recordUpdate.safeParse({}).success).toBe(false);
  });
 });

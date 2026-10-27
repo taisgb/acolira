@@ -22,3 +22,55 @@ allprojects {
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+
+// @generated begin acolira-audio-windows-tools
+// Scope Git tools to the audio downloader; do not change the machine PATH.
+if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+  // Bound native compiler concurrency to avoid Windows paging-file exhaustion.
+  gradle.startParameter.maxWorkerCount = Math.min(gradle.startParameter.maxWorkerCount, 2)
+  allprojects { nativeProject ->
+    ["com.android.application", "com.android.library"].each { pluginId ->
+      nativeProject.plugins.withId(pluginId) {
+        nativeProject.extensions.getByName("android").defaultConfig.externalNativeBuild.cmake.arguments(
+          "-DCMAKE_JOB_POOLS=acolira_compile=2;acolira_link=1",
+          "-DCMAKE_JOB_POOL_COMPILE=acolira_compile",
+          "-DCMAKE_JOB_POOL_LINK=acolira_link"
+        )
+      }
+    }
+  }
+  subprojects { subproject ->
+    if (subproject.name == "react-native-audio-api") {
+      subproject.tasks.withType(Exec).configureEach { task ->
+        if (task.name == "downloadPrebuiltBinaries") {
+          task.doFirst {
+            def candidates = [
+              System.getenv("GIT_BASH_PATH"),
+              "${System.getenv('ProgramFiles')}/Git/usr/bin/bash.exe",
+              "${System.getenv('LOCALAPPDATA')}/Programs/Git/usr/bin/bash.exe"
+            ]
+            def bash = candidates.find { it && new File(it).isFile() }
+            if (!bash) {
+              throw new GradleException("Git Bash not found. Install Git for Windows or set GIT_BASH_PATH to usr/bin/bash.exe.")
+            }
+            def toolsDir = new File(bash).parentFile
+            ["mkdir.exe", "rm.exe", "unzip.exe"].each { tool ->
+              if (!new File(toolsDir, tool).isFile()) {
+                throw new GradleException("Missing Git tool: ${tool}. Set GIT_BASH_PATH to Git/usr/bin/bash.exe.")
+              }
+            }
+            def processEnv = new LinkedHashMap(task.environment)
+            def pathKeys = processEnv.keySet().findAll { it.equalsIgnoreCase("PATH") }
+            def originalPath = pathKeys.collect { processEnv[it] }.join(File.pathSeparator)
+            pathKeys.each { processEnv.remove(it) }
+            def gitRoot = toolsDir.parentFile.parentFile
+            processEnv["PATH"] = [toolsDir.absolutePath, new File(gitRoot, "mingw64/bin").absolutePath, originalPath].join(File.pathSeparator)
+            task.setEnvironment(processEnv)
+            task.setCommandLine([bash] + task.commandLine.drop(1))
+          }
+        }
+      }
+    }
+  }
+}
+// @generated end acolira-audio-windows-tools

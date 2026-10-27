@@ -92,6 +92,9 @@ describe("browser gateway boundaries", () => {
       "/me/%2e%2e/auth/login",
       "/me\\auth",
       "/me?x=1",
+      "/care-goals/other/route",
+      "/care-goals/0199ac11-1000-7000-8000-000000000099/private",
+      "/care-goals/invalid-id/observations",
     ])
       expect(permittedPath(path), path).toBe(false);
   });
@@ -101,6 +104,10 @@ describe("browser gateway boundaries", () => {
       "/emotions",
       "/emotional-records",
       "/session-items/123/audio-url",
+      "/care-goals",
+      "/care-goals/0199ac11-1000-7000-8000-000000000099",
+      "/care-goals/0199ac11-1000-7000-8000-000000000099/observations",
+      "/psychologist/patients/0199ac11-1000-7000-8000-000000000099/goals",
       "/psychologist/patients/123/analytics/summary",
       "/admin/users",
       "/admin/beta/end",
@@ -129,6 +136,7 @@ describe("browser gateway boundaries", () => {
       "/admin/feedback",
       "/auth/email-verification/confirm",
       "/invitations/accept",
+      "/care-goals",
     ])
       expect(publicPath(path)).toBe(false);
   });

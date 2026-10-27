@@ -1,0 +1,82 @@
+[
+  {
+    "id": "01996c00-0000-7000-8000-000000001003",
+    "code": "FUN",
+    "name": "Diversão",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000001",
+    "previous_order": 4
+  },
+  {
+    "id": "834fd1eb-a8d3-4859-ad86-52ea7ec9ebfd",
+    "code": "V043_ENCANTAMENTO",
+    "name": "Encantamento",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000001",
+    "previous_order": null
+  },
+  {
+    "id": "b721b140-073d-4905-978c-453adf28867c",
+    "code": "V043_PRAZER",
+    "name": "Prazer",
+    "order": 9,
+    "emotion_id": "01996c00-0000-7000-8000-000000000001",
+    "previous_order": null
+  },
+  {
+    "id": "a190fb9d-ecba-4889-9473-e7df8edb8093",
+    "code": "V043_ANGUSTIA",
+    "name": "Angústia",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000005",
+    "previous_order": null
+  },
+  {
+    "id": "01996c00-0000-7000-8000-000000001702",
+    "code": "SORROW",
+    "name": "Pesar",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000002",
+    "previous_order": 3
+  },
+  {
+    "id": "2399d98c-747f-47bf-b25e-2a1b184bc741",
+    "code": "V043_MAGOA",
+    "name": "Mágoa",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000002",
+    "previous_order": null
+  },
+  {
+    "id": "4cf7427f-dfb1-4bd1-8f39-bf5906816d35",
+    "code": "V043_SUSTO",
+    "name": "Susto",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000004",
+    "previous_order": null
+  },
+  {
+    "id": "103b35ad-5361-49d3-8a56-23ea4c4500e6",
+    "code": "V043_VERGONHA_ALHEIA",
+    "name": "Vergonha alheia",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000009",
+    "previous_order": null
+  },
+  {
+    "id": "6baf56a1-e223-4753-93c6-e0879372a8e5",
+    "code": "V043_DESAMPARO",
+    "name": "Desamparo",
+    "order": 7,
+    "emotion_id": "01996c00-0000-7000-8000-000000000010",
+    "previous_order": null
+  },
+  {
+    "id": "027bc42d-ef61-4f5f-8b07-94df3e063a2e",
+    "code": "V043_NAO_PERTENCIMENTO",
+    "name": "Não pertencimento",
+    "order": 8,
+    "emotion_id": "01996c00-0000-7000-8000-000000000010",
+    "previous_order": null
+  }
+]

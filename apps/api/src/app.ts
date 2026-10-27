@@ -1,3 +1,5 @@
+import {professionalNotificationRoutes} from './modules/notifications/routes.js';
+import type {ProfessionalNotificationService} from './modules/notifications/service.js';
 import { goalRoutes } from './modules/goals/routes.js';
 import type { GoalService } from './modules/goals/service.js';
 import {accountRoutes} from './modules/account/routes.js';
@@ -38,7 +40,7 @@ import type { SessionItemService } from './modules/session-items/service.js';
 import { feedbackRoutes } from './modules/feedback/routes.js';
 import type { FeedbackService } from './modules/feedback/service.js';
 
-export async function buildApp(config: Config, dependencies: { checkDatabase: () => Promise<void>; account?:AccountService; tools?:ToolService; reports?:ReportService; auth?: AuthService; recovery?:PasswordRecoveryService; analytics?:AnalyticsService; admin?:AdminService; care?:CareServices; billing?:BillingService; sessionItems?:SessionItemService; pushDevices?:PushDeviceService; feedback?:FeedbackService; goals?:GoalService }) {
+export async function buildApp(config: Config, dependencies: { checkDatabase: () => Promise<void>; account?:AccountService; tools?:ToolService; reports?:ReportService; auth?: AuthService; recovery?:PasswordRecoveryService; analytics?:AnalyticsService; admin?:AdminService; care?:CareServices; billing?:BillingService; sessionItems?:SessionItemService; pushDevices?:PushDeviceService; notifications?:ProfessionalNotificationService; feedback?:FeedbackService; goals?:GoalService }) {
   const app = Fastify({
     logger: loggerOptions(config), logController: new LogController({ disableRequestLogging: true }),
     genReqId: () => randomUUID(), requestIdHeader: false, trustProxy: false,
@@ -109,6 +111,7 @@ export async function buildApp(config: Config, dependencies: { checkDatabase: ()
   billingRoutes(app,dependencies.billing);
   sessionItemRoutes(app,dependencies.sessionItems);
   pushDeviceRoutes(app,dependencies.pushDevices);
+  professionalNotificationRoutes(app,dependencies.notifications);
   feedbackRoutes(app,dependencies.feedback);
   goalRoutes(app,dependencies.goals);
   return app;

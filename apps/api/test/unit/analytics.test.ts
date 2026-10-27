@@ -1,11 +1,21 @@
 import { describe,it,expect } from 'vitest';
-import { calculate,period,summarize,deviation,taxonomySummary,DAY } from '../../src/modules/analytics/calculations.js';
+import { calculate,period,summarize,deviation,taxonomySummary,intensityDistribution,DAY } from '../../src/modules/analytics/calculations.js';
 import { advancedView } from '../../src/modules/analytics/contracts.js';
 import type { AggregateGroup } from '../../src/modules/analytics/repository.js';
 const patient='01996c00-0000-7000-8000-000000000111',relationship='01996c00-0000-7000-8000-000000000112',emotion='01996c00-0000-7000-8000-000000000005';
 const g=(day:string,count:number,sum:number,sumSquares:number):AggregateGroup=>({day,count,sum,sumSquares,emotionId:emotion,emotionVariantId:null,variantCode:null,variantName:null,valence:'NEGATIVE',code:'ANXIETY',name:'Ansiedade',lastAt:day+'T12:00:00Z'});
 const query={from:'2020-01-11',to:'2020-01-21'},now=Date.parse('2020-02-01T00:00:00Z');
 describe('deterministic descriptive analytics',()=>{
+ it('calculates per-emotion medians and ranges from authorized intensity counts, not from averages',()=>{
+  const records=[{...g('2020-01-11',3,10,42),intensityCounts:[1,0,0,1,1]},{...g('2020-01-12',2,5,13),intensityCounts:[0,1,1,0,0]}];
+  const stats=intensityDistribution(records);
+  expect(stats).toEqual({medianIntensity:3,minIntensity:1,maxIntensity:5});
+  const result=summarize(records);
+  expect(result.frequencies[0]).toMatchObject({count:5,medianIntensity:3,minIntensity:1,maxIntensity:5});
+  expect(intensityDistribution([])).toEqual({medianIntensity:null,minIntensity:null,maxIntensity:null});
+  // Never estimate medians from grouped means if the histogram is missing.
+  expect(intensityDistribution([g('2020-01-11',2,6,20)]).medianIntensity).toBeNull();
+ });
  it('uses all records as denominator and keeps records without a variant explicit',()=>{
   const variant='01996c00-0000-7000-8000-000000001600';
   const selected={...g('2020-01-11',2,6,20),emotionVariantId:variant,variantCode:'WORRY',variantName:'Preocupação'};
@@ -50,9 +60,12 @@ describe('deterministic descriptive analytics',()=>{
   const current=Date.parse('2020-01-20T12:00:00Z');const p=period(query,true,current);expect(p.days).toBe(10);expect(p.previousFrom).toBe(Date.parse('2020-01-01T00:00:00Z'));
   const view=advancedView.parse(calculate(patient,relationship,'2019-01-01T00:00:00Z',[g('2020-01-01',2,4,8),g('2020-01-11',2,4,8)],p,true,current));expect(view.daily.at(-1)?.coverage).toBe('IN_PROGRESS');expect(view.comparison.status).toBe('INCOMPLETE_PERIOD');
  });
- it('bounds intervals to 90 days and rejects reversal, future windows and pre-epoch ranges',()=>{
-  for(const q of [{from:'2020-01-21',to:'2020-01-11'},{from:'2020-01-11',to:'2020-01-11'},{from:'2019-01-01',to:'2020-01-11'},{from:'2020-01-11',to:'2021-01-11'},{from:'1969-01-01',to:'1969-01-02'}])expect(()=>period(q,true,now)).toThrow();
+ it('bounds intervals to 366 days and rejects reversal, future windows and pre-epoch ranges',()=>{
+  for(const q of [{from:'2020-01-21',to:'2020-01-11'},{from:'2020-01-11',to:'2020-01-11'},{from:'2019-01-01',to:'2020-01-11'},{from:'2020-01-11',to:'2021-01-12'},{from:'1969-01-01',to:'1969-01-02'}])expect(()=>period(q,true,now)).toThrow();
   expect(period({from:'2020-01-01',to:'2020-03-31'},false,now+100*DAY).days).toBe(90);
+  expect(period({from:'2020-01-01',to:'2021-01-01'},false,Date.parse('2021-02-01T00:00:00Z')).days).toBe(366);
+  expect(period({from:'2026-01-14',to:'2026-10-14'},true,Date.parse('2026-10-14T16:00:00Z')).days).toBe(273);
+  expect(()=>period({from:'2020-01-01',to:'2021-01-02'},false,Date.parse('2021-02-01T00:00:00Z'))).toThrow();
  });
  it('retains totals for unknown catalog labels without asserting an anxiety percentage',()=>{
   const view=advancedView.parse(calculate(patient,relationship,'2019-01-01T00:00:00Z',[{...g('2020-01-11',2,6,20),code:null,name:null}],period(query,true,now),true,now));

@@ -1,0 +1,13 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { applyAudioWindowsTools } = require("../plugins/withAudioWindowsTools.cjs");
+const original = "// Existing project configuration\r\napply plugin: 'expo-root-project'\r\n";
+const patched = applyAudioWindowsTools(original);
+assert.ok(patched.startsWith(original.trimEnd()));
+assert.equal(applyAudioWindowsTools(patched), patched);
+const native = fs.readFileSync(path.join(__dirname, "../android/build.gradle"), "utf8");
+assert.equal(applyAudioWindowsTools(native), native);
+const config = require("../app.json");
+assert.ok(config.expo.plugins.includes("./plugins/withAudioWindowsTools.cjs"));
+console.log("Audio Windows plugin: configuration preserved, idempotent and native build in sync.");

@@ -5,11 +5,16 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "android": "expo run:android",
+    "android": "pnpm android:connect && expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "contracts": "node scripts/validate-contracts.mjs",
-    "tools:validate": "node scripts/validate-tool-renderer.mjs"
+    "tools:validate": "node scripts/validate-tool-renderer.mjs",
+    "android:connect": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/android-local-api.mjs",
+    "start:android": "pnpm android:connect && expo start --android",
+    "push:check": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/validate-push-config.mjs",
+    "android:push:build": "pnpm push:check && expo prebuild --platform android --no-install && expo run:android --device",
+    "push:test": "node --test scripts/test-push-consent.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.16",
@@ -36,6 +41,7 @@
     "react-native-reanimated": "4.5.1",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
+    "react-native-svg": "15.15.4",
     "react-native-web": "^0.21.3",
     "react-native-worklets": "0.10.1"
   },

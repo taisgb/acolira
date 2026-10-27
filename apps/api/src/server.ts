@@ -1,3 +1,8 @@
+import {ProfessionalNotificationService} from './modules/notifications/service.js';
+import { loadPushConfig } from './modules/notifications/config.js';
+import { ExpoPushProvider } from './modules/notifications/provider.js';
+import { PushWorker } from './modules/notifications/worker.js';
+import { startPollingWorker } from './infrastructure/jobs/loop.js';
 import { DatabaseSecurityTimeoutError } from './infrastructure/database/security-check.js';
 import { GoalService } from './modules/goals/service.js';
 import {StorageCleanupWorker} from './infrastructure/storage/cleanup.js';
@@ -33,23 +38,30 @@ import { SessionItemService } from './modules/session-items/service.js';
 import { PushDeviceService } from './modules/push-devices/service.js';
 import { FeedbackService } from './modules/feedback/service.js';
 
+let startupStage = 'configuration';
+
 async function main() {
   const config = loadConfig();
+  const pushConfig = loadPushConfig();
   const authConfig = loadAuthConfig();
   const careConfig=loadCareConfig();
   const billingConfig=loadBillingConfig();
   const storageConfig=loadStorageConfig();
   const pool = createPool(config);
   try {
+    startupStage = 'database-security';
     await assertDatabaseSecurity(pool);
+    startupStage = 'auth-services';
     const auth = await AuthService.create(pool,authConfig);
     const kms=careConfig.CRYPTO_PROVIDER==='aws-kms'?new KMSClient({region:careConfig.AWS_REGION,maxAttempts:2,requestHandler:{connectionTimeout:2000,requestTimeout:5000}}):null;
     const provider=kms?new AwsKmsKeyProvider(kms,careConfig.CRYPTO_KEY_ID,new Set(careConfig.allowedKeys)):new LocalKeyProvider(new Map(Object.entries(careConfig.localKeys).map(([id,key])=>[id,Buffer.from(key,'base64')])),careConfig.CRYPTO_KEY_ID);
     const crypto=new CryptoService(provider);
+    startupStage = 'admin-services';
     const admin=await AdminService.create(pool,crypto,authConfig);
     const email=new SmtpEmailDelivery(careConfig,config.PUBLIC_ROOT_DOMAIN);
     const care=createCareServices(pool,config,crypto,email);
     const account=new AccountService(pool,auth,crypto,email);
+    startupStage = 'recovery-services';
     const recovery=await PasswordRecoveryService.create(pool,crypto,email);
     const tools=new ToolService(new ToolRepository(pool),crypto,care.entitlements);
     const goals=new GoalService(pool,crypto);
@@ -57,14 +69,26 @@ async function main() {
     const analytics=new AnalyticsService(new AnalyticsRepository(pool),care.entitlements);
     const s3=storageConfig.STORAGE_PROVIDER==='s3'?new S3Client({region:storageConfig.S3_REGION,...(storageConfig.S3_ENDPOINT?{endpoint:storageConfig.S3_ENDPOINT}:{}),forcePathStyle:storageConfig.S3_FORCE_PATH_STYLE==='true',maxAttempts:2,requestHandler:{connectionTimeout:2000,requestTimeout:8000}}):null;
     const storage=s3?new S3PrivateStorage(s3,storageConfig.S3_BUCKET):null;
+    startupStage = 'storage-security';
     await storage?.assertPrivate();
     if(storageConfig.STORAGE_CLEANUP_ENABLED)await storage?.assertUnversioned();
     const sessionItems=new SessionItemService(pool,crypto,storage);
-    const pushDevices=new PushDeviceService(pool,crypto);
+    const pushDevices=new PushDeviceService(pool,crypto,pushConfig.enabled,pushConfig.professionalEnabled);
+    const notifications=new ProfessionalNotificationService(pool);
+    const pushWorker=pushConfig.enabled?new PushWorker(pool,crypto,new ExpoPushProvider(pushConfig.accessToken)):null;
+    if(pushWorker){startupStage='push-readiness';await pushWorker.assertReady();}
+    const professionalPushWorker=pushConfig.professionalEnabled?new PushWorker(pool,crypto,new ExpoPushProvider(pushConfig.accessToken),'PSYCHOLOGIST'):null;
+    if(professionalPushWorker){startupStage='professional-push-readiness';await professionalPushWorker.assertReady();}
     const feedback=new FeedbackService(pool,crypto);
     const paymentProvider=billingConfig.BILLING_PROVIDER==='mercadopago'?new MercadoPagoPaymentProvider(billingConfig):null;
     const billing=new BillingService(new BillingRepository(pool),care.entitlements,paymentProvider,config.PUBLIC_ROOT_DOMAIN);
-    const app = await buildApp(config, { auth, account, recovery, admin, analytics, reports, tools, care, billing,sessionItems,pushDevices,feedback,goals, checkDatabase: async () => {await assertDatabaseSecurity(pool);await storage?.assertPrivate();} });
+    const app = await buildApp(config, { auth, account, recovery, admin, analytics, reports, tools, care, billing,sessionItems,pushDevices,notifications,feedback,goals, checkDatabase: async () => {await assertDatabaseSecurity(pool);await storage?.assertPrivate();} });
+    for(const deliveryWorker of [pushWorker,professionalPushWorker]){
+      if(!deliveryWorker)continue;
+      let stopPush:(()=>Promise<void>)|undefined;
+      app.addHook('onListen',async()=>{stopPush=startPollingWorker(async()=>{const result=await deliveryWorker.runOne();if(result==='RETRY'||result==='REVIEW')app.log.warn({code:'PUSH_DELIVERY_REQUIRES_ATTENTION',outcome:result},'push delivery deferred');},5000,()=>app.log.warn({code:'PUSH_DELIVERY_FAILED'},'push delivery unavailable'));});
+      app.addHook('preClose',async()=>{await stopPush?.();});
+    }
     const billingWorker=new BillingRecoveryWorker(pool,billing);
     const storageWorker=storage?new StorageCleanupWorker(pool,storage):null;
     registerMonitoredWorkers(app,new WorkerMonitor(pool),[
@@ -85,12 +109,15 @@ async function main() {
       const timer = setTimeout(() => process.exit(1), 10000).unref();
       void app.close().then(() => { clearTimeout(timer); }).catch(() => process.exit(1));
     });
+    startupStage = 'listen';
     await app.listen({ host: config.HOST, port: config.PORT });
   } catch (error) { await pool.end(); throw error; }
 }
 void main().catch((error: unknown) => {
+  const rawCode = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+  const code = typeof rawCode === 'string' && ['EADDRINUSE', 'EACCES', 'ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', '28P01', '42501'].includes(rawCode) ? rawCode : 'STARTUP_FAILED';
   process.stderr.write(error instanceof DatabaseSecurityTimeoutError
     ? 'API startup failed: database security verification timed out (30s per query, 60s total); check database load and locks\n'
-    : 'API startup failed; verify configuration and database provisioning\n');
+    : `API startup failed [${startupStage}/${code}]; verify configuration and database provisioning\n`);
   process.exitCode = 1;
 });

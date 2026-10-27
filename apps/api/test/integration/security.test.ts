@@ -51,7 +51,7 @@ describe.sequential('database security deployment guard', () => {
     await drift('CREATE POLICY unsafe_runtime ON app.session_items FOR SELECT TO acolira_app USING(true)',
       'DROP POLICY unsafe_runtime ON app.session_items');
     await drift('ALTER POLICY session_items_read ON app.session_items USING(true)',
-      "ALTER POLICY session_items_read ON app.session_items USING(patient_id=app.current_user_id() AND app.is_active_actor('PATIENT'))");
+      "ALTER POLICY session_items_read ON app.session_items USING(app.can_read_record(patient_id,created_at) AND app.can_read_record(patient_id,authored_at) AND (deleted_at IS NULL OR patient_id=app.current_user_id()))");
   });
   it('rejects the obsolete session policy before phase 4 migration is applied', async () => {
     await drift('ALTER POLICY sessions_read_self ON app.sessions USING(user_id=app.current_user_id())',

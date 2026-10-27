@@ -64,6 +64,36 @@ export class SessionItemService {
   if(patientId!==actor.userId)throw new AppError('RESOURCE_NOT_FOUND',404);
   const result=[];for(const row of await this.rows(actor,patientId,null,limit,offset))result.push(await this.view(row));return result;
  }
+ /** Shared content is available to one authorized psychologist only. RLS is the final boundary. */
+ async shared(actor:Identity,patientId:string,limit:number,offset:number) {
+  authorize('session-items.read.shared',actor);
+  const rows=await withIdentity(this.pool,actor,async c=>{
+   const permission=await c.query<{allowed:boolean}>('SELECT app.can_access_patient($1) AS allowed',[patientId]);
+   if(permission.rows[0]?.allowed!==true)throw new AppError('RESOURCE_NOT_FOUND',404);
+   return (await c.query<Item>(`SELECT ${columns} FROM app.session_items
+      WHERE patient_id=$1 AND deleted_at IS NULL
+      ORDER BY authored_at DESC,id DESC LIMIT $2 OFFSET $3`,[patientId,limit,offset])).rows;
+  });
+  const items=[];
+  for(const row of rows) {
+   const item=await this.view(row);
+   items.push({id:item.id,type:item.type,content:item.content,durationSeconds:item.durationSeconds,authoredAt:item.authoredAt,createdAt:item.createdAt});
+  }
+  return items;
+ }
+ /** Audio URLs are short-lived. Revalidate relationship and RLS on each request. */
+ async sharedAudio(actor:Identity,patientId:string,id:string) {
+  authorize('session-items.read.shared',actor);
+  const row=await withIdentity(this.pool,actor,async c=>{
+   const permission=await c.query<{allowed:boolean}>('SELECT app.can_access_patient($1) AS allowed',[patientId]);
+   if(permission.rows[0]?.allowed!==true)throw new AppError('RESOURCE_NOT_FOUND',404);
+   return (await c.query<Item>(`SELECT ${columns} FROM app.session_items
+     WHERE id=$1 AND patient_id=$2 AND deleted_at IS NULL`,[id,patientId])).rows[0];
+  });
+  if(!row?.audio_storage_key)throw new AppError('RESOURCE_NOT_FOUND',404);
+  if(!this.storage)throw new AppError('STORAGE_UNAVAILABLE',503);
+  return {url:await this.storage.download(row.audio_storage_key),expiresIn:60 as const};
+ }
  async get(actor:Identity,id:string) {const row=(await this.rows(actor,null,id,1,0))[0];if(!row)throw new AppError('RESOURCE_NOT_FOUND',404);return this.view(row);}
  async update(actor:Identity,id:string,content:string,input:Mutation={}) {
   authorize('session-items.write',actor);

@@ -234,6 +234,7 @@ export type Analytics = {
  window:{from:string;to:string;timezone:"UTC";days:number;effectiveFrom:string|null;historyComplete:boolean;periodComplete:boolean};
  summary:{dataStatus:"HAS_RECORDS"|"INSUFFICIENT_DATA";recordCount:number;daysWithRecords:number;meanIntensity:number|null;lastRecordedAt:string|null;frequencies:AnalyticsFrequency[]};
  daily:AnalyticsDaily[]; quality:AnalyticsQuality;
+ contextCounts?:{tag:string;recordCount:number}[];
  variability?:{status:string;intensityStandardDeviation:number|null};
  previous?:{window:Analytics["window"];summary:Analytics["summary"]};
  comparison?:{status:string;recordCountDelta:number|null;meanIntensityDelta:number|null;emotionShareChanges:{emotionId:string;percentagePointDelta:number}[]};
@@ -244,10 +245,26 @@ export type Analytics = {
  contextCoverage?:{recordsWithSharedTags:number;totalRecords:number;minimumRecords:number}|null;
  preparation?:{sampleSize:number;insights:string[];questions:string[];limitations:string[];activities?:{status:string;count:number}[]}|null;
 };
-export type CareGoal = {id:string;patientId:string;psychologistId:string;title:string;measurement:string;unit:string;baseline:number|null;target:number|null;status:"PROPOSED"|"ACTIVE"|"DECLINED"|"WITHDRAWN"|"COMPLETED";version:number;createdAt:string;acceptedAt:string|null;observations:{id:string;value:number;createdAt:string}[]};
+export type CareGoalObservation =
+  | { id:string; value:number; createdAt:string }
+  | { id:string; kind:"QUALITATIVE"; outcome:"PRACTICED"|"DIFFICULT"|"NOT_TODAY"; note?:string|null; createdAt:string }
+  | { id:string; kind:"CHECKIN"; date:string; outcome:"DONE"|"PARTIAL"|"NOT_DONE"|"NO_OPPORTUNITY"; note?:string|null; createdAt:string };
+export type CareGoal = {
+  id:string;patientId:string;psychologistId:string;
+  title:string;measurement:string;unit:string;
+  baseline:number|null;target:number|null;
+  trackingType?:"QUALITATIVE"|"QUANTITATIVE"|"FREQUENCY"|"ACTION"|"BEHAVIORAL";
+  frequencyTarget?:number|null;
+  guidance?:string;visual?:"MEDITATION"|"SLEEP"|"ACTIVITY"|"SELF_CARE"|"RELATIONSHIPS"|"STUDIES"|"OTHER";
+  startDate?:string|null;reviewDate?:string|null;
+  status:"PROPOSED"|"ACTIVE"|"DECLINED"|"WITHDRAWN"|"COMPLETED";
+  version:number;createdAt:string;acceptedAt:string|null;observations:CareGoalObservation[];
+};
 
 
 export type Invitation = {
+  updatedAt: string;
+  patientId: string | null;
   id: string;
   email: string;
   status: "PENDING" | "ACCEPTED" | "EXPIRED" | "CANCELED";

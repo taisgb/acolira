@@ -24,7 +24,7 @@ const friendly: Record<string, string> = {
   SLUG_UNAVAILABLE: "Esse endereço já está em uso. Escolha outro identificador.",
   RATE_LIMITED: "Muitas tentativas. Aguarde um pouco e tente novamente.",
   VERSION_CONFLICT: "Este conteúdo mudou. Atualize antes de tentar novamente.",
-  NETWORK_UNAVAILABLE: "Sem conexão com o Acolira. Verifique sua internet e tente novamente.",
+  NETWORK_UNAVAILABLE: "Não foi possível conectar ao Acolira. O serviço pode estar indisponível ou a conexão interrompida. Tente novamente.",
   EMAIL_NOT_VERIFIED: "Confirme seu e-mail para continuar.",
   FEEDBACK_UNAVAILABLE: "O canal de feedback está temporariamente indisponível. Tente novamente mais tarde.",
   FEEDBACK_NOT_CREATED: "Não foi possível registrar seu feedback. Tente novamente.",
@@ -86,4 +86,16 @@ export async function apiPdfBytes(path:string):Promise<Uint8Array<ArrayBuffer>> 
  const bytes=new Uint8Array(await response.arrayBuffer());
  if(!response.headers.get("content-type")?.includes("application/pdf")||bytes.length>2*1024*1024||String.fromCharCode(...bytes.slice(0,5))!=="%PDF-")throw new Error("O relatório recebido não é um PDF válido.");
  return bytes;
+}
+
+/** Authenticated bytes, kept only in memory; native Image requests cannot refresh sessions. */
+export async function professionalLogoDataUri(path: "/patient/professional-space/logo" | "/me/professional-space/logo"): Promise<string> {
+  const response = await authorizedResponse(path);
+  const mime = response.headers.get("content-type")?.split(";")[0]?.trim();
+  if (!mime || !["image/png", "image/jpeg", "image/webp"].includes(mime)) throw new Error("Formato de logo inválido.");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > 524288) throw new Error("Tamanho de logo inválido.");
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+  return `data:${mime};base64,${btoa(binary)}`;
 }

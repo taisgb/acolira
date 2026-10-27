@@ -107,7 +107,7 @@ export function Button({
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.buttonText, variant === "secondary" && styles.secondaryButtonText]}>{children}</Text>
+      <Text style={[styles.buttonText, variant === "secondary" && styles.secondaryButtonText, variant === "secondary" && accentColor ? { color: accentColor } : null]}>{children}</Text>
     </Pressable>
   );
 }
@@ -135,8 +135,8 @@ export function Skeleton({
   useEffect(() => {
     const animation = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.9, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.9, duration: 700, useNativeDriver: Platform.OS !== "web" }),
+        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: Platform.OS !== "web" }),
       ]),
     );
     animation.start();

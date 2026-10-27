@@ -33,6 +33,8 @@ const messages: Record<string, string> = {
     "Confirme seu e-mail em Conta e privacidade para acessar o acompanhamento e enviar convites. O acompanhamento básico está disponível em todos os planos.",
   SUBSCRIPTION_INACTIVE:
     "Sua assinatura ou período de teste não está ativo. Consulte Assinatura para regularizar o acesso.",
+  PATIENT_LIMIT_REACHED:
+    "Você atingiu o limite de pacientes ativos do seu plano. Para enviar outro convite, encerre um vínculo que não está mais em acompanhamento ou revise as condições da assinatura.",
   INVALID_CREDENTIALS: "Não foi possível confirmar suas credenciais.",
   INVALID_IMAGE: "Use uma imagem PNG, JPG ou WebP de até 512 KB.",
   SLUG_UNAVAILABLE: "Esse endereço já está em uso. Escolha outro identificador.",

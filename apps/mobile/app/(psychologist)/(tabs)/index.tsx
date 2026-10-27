@@ -1,3 +1,4 @@
+import { EmotionFace } from "@/components/emotion-face";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -8,6 +9,7 @@ import type { EmotionalRecord, Emotion, PatientSummary, Subscription } from "@/l
 import { Brand, Empty, ErrorText, Screen, SectionHeader, Skeleton, Subtitle, TextButton, Title } from "@/components/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
 import { useAuth } from "@/providers/auth-provider";
+import { emotionLook } from "@/lib/emotion-presentation";
 
 type Recent = { patient: PatientSummary; record?: EmotionalRecord };
 
@@ -21,7 +23,7 @@ export default function PsychologistHome() {
     setRecent(rows.filter((row) => row.record));
   } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar."); } finally { setLoading(false); } }, []);
   useEffect(() => { void load(); }, [load]);
-  const emotionById = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion.name])), [emotions]);
+  const emotionById = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion])), [emotions]);
   const firstName = user?.displayName?.trim().split(" ")[0] || "";
   return <Screen>
     <Brand />
@@ -39,7 +41,8 @@ export default function PsychologistHome() {
     <SectionHeader title="Atividade recente" action="Ver pacientes" onAction={() => router.push("/(psychologist)/(tabs)/patients")} />
     {recent.length === 0 ? <Empty title="Nada novo por aqui" description="Quando houver novos registros emocionais, eles aparecerão nesta visão." /> : <View style={styles.list}>{recent.map((row) => <Pressable key={row.patient.id} onPress={() => router.push({ pathname: "/patients/[id]", params: { id: row.patient.id } })} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.avatar}><Text style={styles.avatarText}>{row.patient.displayName.slice(0, 1).toUpperCase()}</Text></View>
-      <View style={styles.rowCopy}><Text style={styles.rowTitle}>{row.patient.displayName}</Text>{row.record ? <Text style={styles.rowMain}>{emotionById.get(row.record.emotionId) ?? "Emoção"} · intensidade {row.record.intensity}/5</Text> : null}{row.record ? <Text style={styles.rowDate}>{dateTime(row.record.occurredAt)}</Text> : null}</View><Ionicons name="chevron-forward" size={19} color={colors.textSubtle} />
+      {row.record ? <View style={[styles.recentEmotionIcon, { backgroundColor: emotionLook(emotionById.get(row.record.emotionId)?.code ?? "").background }]}><EmotionFace code={emotionById.get(row.record.emotionId)?.code ?? ""} size={18} color={emotionLook(emotionById.get(row.record.emotionId)?.code ?? "").foreground}/></View> : null}
+      <View style={styles.rowCopy}><Text style={styles.rowTitle}>{row.patient.displayName}</Text>{row.record ? <Text style={styles.rowMain}>{emotionById.get(row.record.emotionId)?.name ?? "Emoção"} · intensidade {row.record.intensity}/5</Text> : null}{row.record ? <Text style={styles.rowDate}>{dateTime(row.record.occurredAt)}</Text> : null}</View><Ionicons name="chevron-forward" size={19} color={colors.textSubtle} />
     </Pressable>)}</View>}
     <Text style={styles.disclaimer}>Os indicadores são descritivos e não produzem diagnóstico, risco ou recomendação clínica automática.</Text>
     </>}
@@ -47,5 +50,6 @@ export default function PsychologistHome() {
 }
 
 const styles = StyleSheet.create({
+  recentEmotionIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   heading: { gap: spacing.xs }, metrics: { flexDirection: "row", gap: spacing.sm }, metric: { flex: 1, minHeight: 92, justifyContent: "center", padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.primaryFaint }, metricValue: { color: colors.text, fontSize: 28, fontWeight: "800" }, metricLabel: { color: colors.textMuted, fontSize: 13 }, invite: { flex: 1.2, minHeight: 92, flexDirection: "row", gap: spacing.sm, alignItems: "center", padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, inviteMark: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryFaint }, inviteTitle: { color: colors.text, fontSize: 16, fontWeight: "700" }, inviteLabel: { color: colors.primary, fontSize: 13, fontWeight: "700" }, plan: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceWarm }, planCopy: { flex: 1, gap: 2 }, planTitle: { color: colors.text, fontSize: 14, fontWeight: "700" }, planText: { color: colors.textMuted, fontSize: 12, flexShrink: 1 }, list: { borderTopWidth: 1, borderTopColor: colors.border }, row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border }, avatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft }, avatarText: { color: colors.primary, fontSize: 15, fontWeight: "800" }, rowCopy: { flex: 1, gap: 2 }, rowTitle: { color: colors.text, fontSize: 15, fontWeight: "700" }, rowMain: { color: colors.text, fontSize: 13 }, rowNote: { color: colors.primary, fontSize: 12, fontWeight: "600" }, rowDate: { color: colors.textSubtle, fontSize: 11 }, errorWrap: { gap: 2 }, homeSkeleton: { gap: spacing.md }, skeletonFlex: { flex: 1 }, disclaimer: { color: colors.textSubtle, fontSize: 11, lineHeight: 16, paddingTop: spacing.xs }, pressed: { opacity: 0.7 },
 });

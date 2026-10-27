@@ -6,40 +6,49 @@ export type EmotionLook = {
   foreground: string;
 };
 
-const emotionLooks = [
-  { icon: "sunny-outline", background: "#EEF4E8", foreground: "#4C6944" },
-  { icon: "leaf-outline", background: "#E7F1EF", foreground: "#3F6B64" },
-  { icon: "pulse-outline", background: "#EEF0F5", foreground: "#566173" },
-  { icon: "rainy-outline", background: "#EFF0F2", foreground: "#5F6670" },
-  { icon: "flame-outline", background: "#F4E9E7", foreground: "#84544D" },
-  { icon: "warning-outline", background: "#F2EDE7", foreground: "#745F4B" },
-  { icon: "ellipse-outline", background: "#F0ECEF", foreground: "#705D6B" },
-  { icon: "flash-outline", background: "#F5EEE2", foreground: "#7A633C" },
-  { icon: "eye-off-outline", background: "#EEEAF1", foreground: "#675B72" },
-  { icon: "person-outline", background: "#EAEFF2", foreground: "#536875" },
-  { icon: "trending-up-outline", background: "#E8F1EA", foreground: "#4E6D55" },
-  { icon: "water-outline", background: "#E8F2EF", foreground: "#477066" },
-] as const satisfies readonly EmotionLook[];
+/** Mantém ícones compatíveis com Ionicons e cores consistentes com o web. */
+const looks: Record<string, EmotionLook> = {
+  JOY: { icon: "happy-outline", foreground: "#916000", background: "#FFF2CA" },
+  TRANQUILITY: { icon: "water-outline", foreground: "#2C7863", background: "#E8F5ED" },
+  ANXIETY: { icon: "pulse-outline", foreground: "#A9503F", background: "#FBE8E3" },
+  SADNESS: { icon: "rainy-outline", foreground: "#3F6F9D", background: "#E8F1FA" },
+  ANGER: { icon: "flame-outline", foreground: "#A83C42", background: "#FBE7E7" },
+  FEAR: { icon: "shield-outline", foreground: "#7351A0", background: "#F0E9FA" },
+  GUILT: { icon: "chatbubble-ellipses-outline", foreground: "#866027", background: "#F8F0E1" },
+  FRUSTRATION: { icon: "close-circle-outline", foreground: "#98552C", background: "#FAECE1" },
+  SHAME: { icon: "eye-off-outline", foreground: "#8D5578", background: "#F7EAF2" },
+  LONELINESS: { icon: "person-outline", foreground: "#50678A", background: "#EBF0F8" },
+  HOPE: { icon: "leaf-outline", foreground: "#40733C", background: "#EDF5DF" },
+  RELIEF: { icon: "cloudy-outline", foreground: "#267885", background: "#E4F5F5" },
+};
 
-function normalizedEmotionName(name: string) {
-  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const neutralLook: EmotionLook = { icon: "help-outline", foreground: "#526860", background: "#EDF2EF" };
+
+const codeByName: Record<string, string> = {
+  "alegria": "JOY",
+  "tranquilidade": "TRANQUILITY",
+  "ansiedade": "ANXIETY",
+  "tristeza": "SADNESS",
+  "raiva": "ANGER",
+  "medo": "FEAR",
+  "culpa": "GUILT",
+  "frustracao": "FRUSTRATION",
+  "vergonha": "SHAME",
+  "solidao": "LONELINESS",
+  "esperanca": "HOPE",
+  "alivio": "RELIEF",
+};
+
+/** Preferir código oficial (ex.: JOY), mas aceitar nome onde os históricos não fornecem código. */
+export function emotionCode(nameOrCode: string): string {
+  const normalized = nameOrCode.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+  return looks[nameOrCode] ? nameOrCode : codeByName[normalized] ?? "";
 }
 
-export function emotionLook(name: string, fallbackIndex = 0): EmotionLook {
-  const normalized = normalizedEmotionName(name);
-  if (normalized.includes("alegr")) return emotionLooks[0];
-  if (normalized.includes("tranquil")) return emotionLooks[1];
-  if (normalized.includes("ansied")) return emotionLooks[2];
-  if (normalized.includes("triste")) return emotionLooks[3];
-  if (normalized.includes("raiva")) return emotionLooks[4];
-  if (normalized.includes("medo")) return emotionLooks[5];
-  if (normalized.includes("culpa")) return emotionLooks[6];
-  if (normalized.includes("frustr")) return emotionLooks[7];
-  if (normalized.includes("vergon")) return emotionLooks[8];
-  if (normalized.includes("solid")) return emotionLooks[9];
-  if (normalized.includes("esper")) return emotionLooks[10];
-  if (normalized.includes("aliv")) return emotionLooks[11];
-  return emotionLooks[Math.abs(fallbackIndex) % emotionLooks.length] ?? emotionLooks[0];
+export function emotionLook(nameOrCode: string, _fallbackIndex = 0): EmotionLook {
+  const normalized = nameOrCode.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+  const code = looks[nameOrCode] ? nameOrCode : codeByName[normalized];
+  return (code ? looks[code] : undefined) ?? neutralLook;
 }
 
 export function intensityLabel(intensity: number) {

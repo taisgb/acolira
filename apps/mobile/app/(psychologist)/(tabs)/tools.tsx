@@ -1,20 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { api } from "@/lib/api";
 import type { PatientSummary, ToolCatalogItem } from "@/lib/types";
 import { Empty, ErrorText, Loading, Screen, SectionHeader, Subtitle, Title } from "@/components/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { MOBILE_LIBRARY_OBJECTIVES, libraryMobileIcon, matchesMobileLibraryObjective, mobileLibrarySearch, type MobileObjective } from "@/lib/library-objectives";
 
-function toolIcon(name: string): keyof typeof Ionicons.glyphMap {
-  const value = name.toLocaleLowerCase("pt-BR");
-  if (value.includes("respira")) return "pulse-outline";
-  if (value.includes("ground")) return "footsteps-outline";
-  if (value.includes("pensamento")) return "document-text-outline";
-  if (value.includes("pausa") || value.includes("presente")) return "leaf-outline";
-  return "sparkles-outline";
-}
 
 export default function ProfessionalToolsScreen() {
   const router = useRouter();
@@ -22,6 +15,8 @@ export default function ProfessionalToolsScreen() {
   const [catalog, setCatalog] = useState<ToolCatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [objective, setObjective] = useState<MobileObjective>("todas");
+  const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -36,7 +31,12 @@ export default function ProfessionalToolsScreen() {
   }, []);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
-  const visibleCatalog = useMemo(() => catalog, [catalog]);
+  const visibleCatalog = useMemo(() => catalog.filter(tool => {
+    if (!matchesMobileLibraryObjective(tool.definition.code, objective)) return false;
+    const needle = mobileLibrarySearch(query);
+    const definition = tool.definition;
+    return !needle || mobileLibrarySearch([definition.name, definition.description, ...definition.goals, ...definition.approaches].join(" ")).includes(needle);
+  }), [catalog, objective, query]);
   if (loading) return <Loading />;
 
   return (
@@ -50,12 +50,18 @@ export default function ProfessionalToolsScreen() {
         <View style={styles.summaryCopy}><Text style={styles.summaryValue}>{catalog.length}</Text><Text style={styles.summaryLabel}>{catalog.length === 1 ? "ferramenta disponível" : "ferramentas disponíveis"}</Text></View>
       </View>
 
-      <SectionHeader title="Biblioteca" />
-      {visibleCatalog.length === 0 ? <Empty title="Biblioteca indisponível" description="As ferramentas disponíveis aparecerão aqui." /> : (
+      <SectionHeader title="Biblioteca por objetivo" />
+      <TextInput accessibilityLabel="Buscar ferramenta" placeholder="Buscar por nome ou objetivo" placeholderTextColor={colors.textMuted} value={query} onChangeText={setQuery} style={styles.search} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityLabel="Filtros por objetivo">
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: objective === "todas" }} style={[styles.filter, objective === "todas" && styles.filterSelected]} onPress={() => setObjective("todas")}><Text style={[styles.filterText, objective === "todas" && styles.filterTextSelected]}>Todas</Text></Pressable>
+        {MOBILE_LIBRARY_OBJECTIVES.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: objective === item.id }} style={[styles.filter, objective === item.id && styles.filterSelected]} onPress={() => setObjective(item.id)}><Text style={[styles.filterText, objective === item.id && styles.filterTextSelected]}>{item.label}</Text></Pressable>)}
+      </ScrollView>
+      <Text style={styles.count}>{visibleCatalog.length} {visibleCatalog.length === 1 ? "ferramenta encontrada" : "ferramentas encontradas"}</Text>
+      {visibleCatalog.length === 0 ? <Empty title={catalog.length ? "Nenhuma ferramenta encontrada" : "Biblioteca indisponível"} description={catalog.length ? "Experimente outro objetivo ou busca." : "As ferramentas disponíveis aparecerão aqui."} /> : (
         <View style={styles.catalogGrid}>
           {visibleCatalog.map((tool) => (
             <View key={tool.toolVersionId} style={styles.toolCard}>
-              <View style={styles.toolIcon}><Ionicons name={toolIcon(tool.definition.name)} size={20} color={colors.primary} /></View>
+              <View style={styles.toolIcon}><Ionicons name={libraryMobileIcon(tool.definition.code, tool.definition.name)} size={20} color={colors.primary} /></View>
               <Text style={styles.toolName}>{tool.definition.name}</Text>
               <Text numberOfLines={2} style={styles.toolDescription}>{tool.definition.description}</Text>
               <Text style={styles.toolDuration}>{tool.definition.estimatedDuration}</Text>
@@ -83,6 +89,13 @@ export default function ProfessionalToolsScreen() {
 }
 
 const styles = StyleSheet.create({
+  search: { minHeight: 46, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text },
+  filters: { gap: spacing.sm, paddingVertical: spacing.sm, alignItems: "center" },
+  filter: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface, minHeight: 39, justifyContent: "center" },
+  filterSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  filterText: { color: colors.text, fontSize: 12, fontWeight: "600" },
+  filterTextSelected: { color: "#fff" },
+  count: { fontSize: 12, color: colors.textMuted, marginBottom: spacing.sm },
   summary: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryFaint },
   summaryIcon: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   summaryCopy: { flex: 1 },

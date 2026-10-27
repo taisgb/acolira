@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Linking } from "react-native";
 import { router, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { AuthProvider } from "@/providers/auth-provider";
+import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { observeNotificationNavigation } from "@/lib/notifications";
 import { savePendingInvitation } from "@/lib/pending-actions";
 import { invitationTokenFromUrl } from "@/lib/links";
@@ -27,7 +27,12 @@ function DeepLinkObserver() {
 }
 
 function NotificationNavigationObserver() {
-  useEffect(() => observeNotificationNavigation((route) => router.push(route as never)), []);
+  const { user, loading } = useAuth();
+  useEffect(() => {
+    if(loading || !user)return;
+    const prefix=user.role==='PATIENT'?'/(patient)/':'/(psychologist)/';
+    return observeNotificationNavigation((route)=>{if(route.startsWith(prefix))router.push(route as never);});
+  }, [loading,user?.id,user?.role]);
   return null;
 }
 

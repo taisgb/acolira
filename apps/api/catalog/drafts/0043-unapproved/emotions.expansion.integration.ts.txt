@@ -1,0 +1,153 @@
+import { readFile } from 'node:fs/promises';
+import baseline from '../../catalog/emotions-v0.23.json' with { type:'json' };
+import { randomBytes } from 'node:crypto';
+import { v7 } from 'uuid';
+import { beforeAll,beforeEach,afterEach,afterAll,describe,it,expect } from 'vitest';
+import expected from '../fixtures/official-emotions.json' with { type:'json' };
+import { createTestDatabase } from './helpers/database.js';
+import { buildApp } from '../../src/app.js';
+import { loadConfig } from '../../src/config/env.js';
+import { loadAuthConfig } from '../../src/modules/auth/config.js';
+import { AuthService } from '../../src/modules/auth/service.js';
+import { AdminService } from '../../src/modules/admin/service.js';
+import { provisionAdmin } from '../../src/modules/admin/provision.js';
+import { totp } from '../../src/modules/admin/totp.js';
+import { createCareServices } from '../../src/modules/care/services.js';
+import { CryptoService } from '../../src/infrastructure/crypto/service.js';
+import { LocalKeyProvider } from '../../src/infrastructure/crypto/providers.js';
+import { withIdentity } from '../../src/infrastructure/database/transaction.js';
+const config=loadConfig({NODE_ENV:'test',LOG_LEVEL:'silent',DATABASE_URL:'postgresql://localhost/acolira_test'}),authConfig=loadAuthConfig({JWT_SECRET_BASE64:randomBytes(32).toString('base64')});
+const crypto=new CryptoService(new LocalKeyProvider(new Map([['test',randomBytes(32)]]),'test'));
+let db:Awaited<ReturnType<typeof createTestDatabase>>,auth:AuthService,admin:AdminService,care:ReturnType<typeof createCareServices>,app:Awaited<ReturnType<typeof buildApp>>;
+beforeAll(async()=>{db=await createTestDatabase();auth=await AuthService.create(db.runtime,authConfig);admin=await AdminService.create(db.runtime,crypto,authConfig);care=createCareServices(db.runtime,config,crypto,{send:async()=>{}});});
+beforeEach(async()=>{app=await buildApp(config,{auth,admin,care,checkDatabase:async()=>{}});});
+afterEach(async()=>{await app.close();});afterAll(async()=>{await db.close();});
+async function user(role:'PATIENT'|'PSYCHOLOGIST'='PATIENT'){const email=`${v7()}@example.com`,password=randomBytes(24).toString('hex');await auth.register({email,password,role,displayName:'Pessoa'});const pair=await auth.login(email,password),identity=(await auth.authenticate(`Bearer ${pair.accessToken}`)).identity;return {identity,token:pair.accessToken};}
+type User=Awaited<ReturnType<typeof user>>;
+const headers=(u:User)=>({authorization:`Bearer ${u.token}`});
+const catalog=(u:User,tag?:string)=>app.inject({url:'/api/v1/emotions',headers:{...headers(u),...(tag?{'if-none-match':tag}:{})}});
+const joy=expected.find(e=>e.code==='JOY')!,anxiety=expected.find(e=>e.code==='ANXIETY')!,worry=anxiety.variants.find(v=>v.code==='WORRY')!;
+const create=(u:User,extra:object={})=>app.inject({method:'POST',url:'/api/v1/emotional-records',headers:headers(u),payload:{emotionId:anxiety.id,intensity:3,occurredAt:new Date().toISOString(),contextTags:['WORK'],...extra}});
+const patch=async(u:User,id:string,payload:object)=>{const current=await app.inject({url:`/api/v1/emotional-records/${id}`,headers:headers(u)});return app.inject({method:'PATCH',url:`/api/v1/emotional-records/${id}`,headers:headers(u),payload:{expectedVersion:current.statusCode===200?current.json().version:1,...payload}});};
+describe.sequential('official emotional taxonomy and record integrity',()=>{
+ it.each(['PATIENT','PSYCHOLOGIST'] as const)('serves the exact 12 emotions and 120 neutral variations to %s, ordered by configured position',async role=>{
+  const u=await user(role),r=await catalog(u);expect(r.statusCode,r.body).toBe(200);
+  expect(r.json()).toEqual(expected.map(e=>({id:e.id,code:e.code,name:e.name,valence:e.valence,displayOrder:e.order,variants:e.variants.map(v=>({id:v.id,code:v.code,name:v.name,displayOrder:v.order}))})));
+  expect(r.json().filter((e:{valence:string})=>e.valence==='POSITIVE')).toHaveLength(4);expect(r.json().filter((e:{valence:string})=>e.valence==='NEGATIVE')).toHaveLength(8);
+  expect(r.json().flatMap((e:{variants:unknown[]})=>e.variants)).toHaveLength(120);
+  const names=expected.flatMap(e=>[e.name,...e.variants.map(v=>v.name)]).map(s=>s.toLowerCase());
+  for(const forbidden of ['cansaço','sono','fome','dor','enjoo','fraqueza','disposição física','preocupada','nervosa','tensa','irritada','insegura','animada'])expect(names).not.toContain(forbidden);
+  expect(r.body).not.toMatch(/svg|icon|color|animation/);
+ });
+ it('preserves all 72 original identities and adds four options per parent without duplicates',async()=>{
+  for(const original of baseline){
+   const current=expected.find(e=>e.id===original.id)!;
+   expect(current.variants).toHaveLength(10);
+   expect(current.variants.slice(0,6)).toEqual(original.variants);
+   const rows=(await db.admin.query('SELECT id,code,name,display_order FROM app.emotion_variants WHERE emotion_id=$1 AND is_active ORDER BY display_order',[original.id])).rows;
+   expect(rows).toHaveLength(10);
+   expect(rows.map(r=>r.id)).toEqual(current.variants.map(v=>v.id));
+   expect(new Set(rows.map(r=>r.code)).size).toBe(10);
+  }
+  expect(new Set(expected.flatMap(e=>e.variants.map(v=>v.id))).size).toBe(120);
+ });
+ it('rolls back without deleting new or old records, then reapplies; drift aborts atomically',async()=>{
+  const up=await readFile(new URL('../../migrations/0043_emotion_catalog_expansion.up.sql',import.meta.url),'utf8');
+  const down=await readFile(new URL('../../migrations/0043_emotion_catalog_expansion.down.sql',import.meta.url),'utf8');
+  const u=await user(),added=anxiety.variants[6]!;
+  const oldRecord=await create(u,{emotionVariantId:worry.id});
+  const newRecord=await create(u,{emotionVariantId:added.id});
+  expect(oldRecord.statusCode).toBe(201);expect(newRecord.statusCode).toBe(201);
+  const before=(await db.admin.query('SELECT * FROM app.emotional_records WHERE id=ANY($1::uuid[]) ORDER BY id',[[oldRecord.json().id,newRecord.json().id]])).rows;
+  const execute=async(sql:string)=>{const c=await db.migrator.connect();try{await c.query('BEGIN');await c.query(sql);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}};
+  try{
+   const tag=(await catalog(u)).headers.etag;
+   await execute(down);
+   expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(72);
+   expect((await db.admin.query('SELECT is_active FROM app.emotion_variants WHERE id=$1',[added.id])).rows[0].is_active).toBe(false);
+   expect((await app.inject({url:`/api/v1/emotional-records/${newRecord.json().id}`,headers:headers(u)})).statusCode).toBe(200);
+   expect((await create(u,{emotionVariantId:added.id})).json().code).toBe('INVALID_EMOTION_VARIANT');
+   const c=await db.migrator.connect();
+   try{await c.query('BEGIN');await c.query("UPDATE app.emotion_variants SET name='DRIFT' WHERE id=$1",[worry.id]);await expect(c.query(up)).rejects.toThrow('baseline differs');}
+   finally{await c.query('ROLLBACK');c.release();}
+   await execute(up);
+   expect((await catalog(u)).headers.etag).toBe(tag);
+   expect((await db.admin.query('SELECT * FROM app.emotional_records WHERE id=ANY($1::uuid[]) ORDER BY id',[[oldRecord.json().id,newRecord.json().id]])).rows).toEqual(before);
+   expect((await patch(u,newRecord.json().id,{emotionVariantId:anxiety.variants[7]!.id})).statusCode).toBe(200);
+  }finally{
+   const n=(await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n;
+   if(n===72)await execute(up);
+  }
+ });
+ it('seeds repeatedly without duplicates or timestamp changes and preserves deliberate deactivation',async()=>{
+  const u=await user(),before=await catalog(u),times=(await db.admin.query('SELECT id,updated_at FROM app.emotion_variants ORDER BY id')).rows;
+  for(let i=0;i<3;i++)await db.migrator.query('SELECT care_private.seed_emotions()');
+  expect((await catalog(u)).body).toBe(before.body);expect((await db.admin.query('SELECT id,updated_at FROM app.emotion_variants ORDER BY id')).rows).toEqual(times);
+  expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(120);
+  try {await db.admin.query('UPDATE app.emotion_variants SET is_active=false WHERE id=$1',[worry.id]);await db.migrator.query('SELECT care_private.seed_emotions()');expect((await db.admin.query('SELECT is_active FROM app.emotion_variants WHERE id=$1',[worry.id])).rows[0].is_active).toBe(false);}
+  finally {await db.admin.query('UPDATE app.emotion_variants SET is_active=true WHERE id=$1',[worry.id]);}
+ });
+ it('filters inactive parents and variants and honors explicit display order',async()=>{
+  const u=await user();try {
+   await db.admin.query('UPDATE app.emotions SET is_active=false WHERE id=$1',[joy.id]);await db.admin.query('UPDATE app.emotion_variants SET is_active=false WHERE id=$1',[worry.id]);await db.admin.query('UPDATE app.emotions SET display_order=0 WHERE id=$1',[anxiety.id]);await db.admin.query('UPDATE app.emotion_variants SET display_order=1 WHERE id=$1',[anxiety.variants[5]!.id]);
+   const data=(await catalog(u)).json();expect(data).toHaveLength(11);expect(data[0].code).toBe('ANXIETY');expect(data[0].variants[0].code).toBe('APPREHENSION');expect(data.flatMap((e:{variants:{id:string}[]})=>e.variants.map(v=>v.id))).not.toContain(worry.id);
+  } finally {await db.admin.query('UPDATE app.emotions SET is_active=true WHERE id=$1',[joy.id]);await db.admin.query('UPDATE app.emotion_variants SET is_active=true WHERE id=$1',[worry.id]);await db.migrator.query('SELECT care_private.seed_emotions()');}
+ });
+ it('revalidates private HTTP cache, changes ETag on catalog change and authenticates before 304',async()=>{
+  const u=await user(),first=await catalog(u),tag=first.headers.etag as string;expect(tag).toMatch(/^W\/"[a-f0-9]{64}"$/);expect(first.headers['cache-control']).toBe('private, no-cache');expect(first.headers.vary).toContain('Authorization');
+  const cached=await catalog(u,tag);expect(cached.statusCode).toBe(304);expect(cached.body).toBe('');
+  try {await db.admin.query('UPDATE app.emotion_variants SET is_active=false WHERE id=$1',[worry.id]);const fresh=await catalog(u,tag);expect(fresh.statusCode).toBe(200);expect(fresh.headers.etag).not.toBe(tag);}
+  finally {await db.admin.query('UPDATE app.emotion_variants SET is_active=true WHERE id=$1',[worry.id]);}
+  expect((await app.inject({url:'/api/v1/emotions',headers:{'if-none-match':tag}})).statusCode).toBe(401);
+  await db.admin.query("UPDATE app.users SET status='BLOCKED' WHERE id=$1",[u.identity.userId]);expect((await catalog(u,tag)).statusCode).toBe(401);
+ });
+ it('denies ADMIN with valid MFA, anonymous catalog access and runtime catalog writes',async()=>{
+  const email=`${v7()}@example.com`,password=randomBytes(24).toString('hex'),provisioned=await provisionAdmin(db.migrator,crypto,{mode:'create',email,password,displayName:'Admin'});
+  const secret=new URL(provisioned.otpauthUri).searchParams.get('secret')!,login=await app.inject({method:'POST',url:'/api/v1/admin/auth/login',payload:{email,password,code:totp(secret,Math.floor(Date.now()/30000))}});expect(login.statusCode,login.body).toBe(200);
+  expect((await app.inject({url:'/api/v1/emotions',headers:{authorization:`Bearer ${login.json().accessToken}`,'if-none-match':'*'}})).statusCode).toBe(403);
+  const u=await user();for(const table of ['emotions','emotion_variants']){
+   await expect(withIdentity(db.runtime,u.identity,c=>c.query(`UPDATE app.${table} SET is_active=false`))).rejects.toMatchObject({code:'42501'});
+   expect((await db.runtime.query(`SELECT id FROM app.${table}`)).rowCount).toBe(0);
+  }
+  for(const method of ['POST','DELETE'] as const)expect((await app.inject({method,url:method==='POST'?'/api/v1/emotions':`/api/v1/emotions/${anxiety.id}`,headers:headers(u)})).statusCode).toBe(404);
+ });
+ it.each([1,2,3,4,5])('records intensity %i with a valid optional variation',async intensity=>{
+  const u=await user(),r=await create(u,{intensity,emotionVariantId:worry.id});expect(r.statusCode,r.body).toBe(201);expect(r.json()).toMatchObject({emotionId:anxiety.id,emotionVariantId:worry.id,intensity});
+  const stored=(await db.admin.query('SELECT emotion_id,emotion_variant_id,intensity FROM app.emotional_records WHERE id=$1',[r.json().id])).rows[0];expect(stored).toEqual({emotion_id:anxiety.id,emotion_variant_id:worry.id,intensity});
+ });
+ it('allows no variant or explicit null and denies invalid intensity and cross-parent variants',async()=>{
+  const u=await user();for(const extra of [{},{emotionVariantId:null}]){const r=await create(u,extra);expect(r.statusCode,r.body).toBe(201);expect(r.json().emotionVariantId).toBeNull();}
+  for(const intensity of [0,6,1.5])expect((await create(u,{intensity})).statusCode).toBe(400);
+  for(const emotionVariantId of [joy.variants[0]!.id,v7()]){const r=await create(u,{emotionVariantId});expect(r.statusCode).toBe(400);expect(r.json().code).toBe('INVALID_EMOTION_VARIANT');}
+ });
+ it('blocks inactive options for new records but keeps history and allows independent corrections',async()=>{
+  const u=await user(),r=await create(u,{emotionVariantId:worry.id}),id=r.json().id;
+  try {
+   await db.admin.query('UPDATE app.emotion_variants SET is_active=false WHERE id=$1',[worry.id]);expect((await create(u,{emotionVariantId:worry.id})).json().code).toBe('INVALID_EMOTION_VARIANT');
+   await db.admin.query('UPDATE app.emotions SET is_active=false WHERE id=$1',[anxiety.id]);expect((await create(u)).json().code).toBe('EMOTION_NOT_AVAILABLE');
+   const own=await app.inject({url:`/api/v1/emotional-records/${id}`,headers:headers(u)});expect(own.statusCode).toBe(200);expect(own.json().emotionVariantId).toBe(worry.id);expect((await patch(u,id,{intensity:5})).statusCode).toBe(200);
+  } finally {await db.admin.query('UPDATE app.emotions SET is_active=true WHERE id=$1',[anxiety.id]);await db.admin.query('UPDATE app.emotion_variants SET is_active=true WHERE id=$1',[worry.id]);}
+ });
+ it('validates PATCH relationships, clears an omitted variant on parent change and permits explicit removal',async()=>{
+  const u=await user(),other=await user(),id=(await create(u,{emotionVariantId:worry.id})).json().id;
+  expect((await patch(u,id,{emotionId:joy.id,emotionVariantId:worry.id})).json().code).toBe('INVALID_EMOTION_VARIANT');
+  const changed=await patch(u,id,{emotionId:joy.id});expect(changed.json()).toMatchObject({emotionId:joy.id,emotionVariantId:null});
+  expect((await patch(u,id,{emotionVariantId:joy.variants[0]!.id})).json().emotionVariantId).toBe(joy.variants[0]!.id);expect((await patch(u,id,{emotionVariantId:null})).json().emotionVariantId).toBeNull();
+  expect((await patch(other,id,{emotionVariantId:worry.id})).statusCode).toBe(404);
+ });
+ it('rejects invalid combinations and intensity through direct SQL under runtime RLS',async()=>{
+  const u=await user();const insert=(emotion:string,variant:string|null,intensity:number)=>withIdentity(db.runtime,u.identity,c=>c.query("INSERT INTO app.emotional_records(id,patient_id,emotion_id,emotion_variant_id,intensity,occurred_at,context_tags,context_analysis_allowed) VALUES($1,$2,$3,$4,$5,now(),ARRAY['OTHER'],true)",[v7(),u.identity.userId,emotion,variant,intensity]));
+  await expect(insert(anxiety.id,joy.variants[0]!.id,3)).rejects.toMatchObject({code:'23514',constraint:'record_variant_available'});
+  for(const intensity of [0,6])await expect(insert(anxiety.id,null,intensity)).rejects.toMatchObject({code:'23514'});
+  try {await db.admin.query('UPDATE app.emotion_variants SET is_active=false WHERE id=$1',[worry.id]);await expect(insert(anxiety.id,worry.id,3)).rejects.toMatchObject({code:'23514'});}
+  finally {await db.admin.query('UPDATE app.emotion_variants SET is_active=true WHERE id=$1',[worry.id]);}
+ });
+ it('preserves historical IDs while retiring superseded catalog entries',async()=>{
+  const legacy=(await db.admin.query("SELECT code,is_active FROM app.emotions WHERE code IN ('preocupacao','GRATITUDE','AFFECTION','PRIDE') ORDER BY code")).rows;
+  expect(legacy).toHaveLength(4);expect(legacy.every(r=>r.is_active===false)).toBe(true);
+  expect((await db.admin.query('SELECT id FROM app.emotions WHERE code=$1',['ANXIETY'])).rows[0].id).toBe('01996c00-0000-7000-8000-000000000005');
+  expect((await db.admin.query('SELECT id FROM app.emotions WHERE code=$1',['SHAME'])).rows[0].id).toBe('01996c00-0000-7000-8000-000000000009');
+  expect((await db.admin.query('SELECT id FROM app.emotions WHERE code=$1',['LONELINESS'])).rows[0].id).toBe('01996c00-0000-7000-8000-000000000010');
+  expect((await db.admin.query('SELECT id FROM app.emotions WHERE code=$1',['RELIEF'])).rows[0].id).toBe('01996c00-0000-7000-8000-000000000106');
+ });
+});

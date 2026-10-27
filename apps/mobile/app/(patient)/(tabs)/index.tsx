@@ -1,18 +1,60 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { EmotionFace } from "@/components/emotion-face";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useCallback, useMemo, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions, type ImageSourcePropType,
+
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
+import { emotionLook, formatRelativeRecordDate, intensityLabel } from "@/lib/emotion-presentation";
 import type { Emotion, EmotionalRecord, Relationship, SessionItem } from "@/lib/types";
-import { EmotionHistoryItem } from "@/components/emotion-history-item";
-import { Brand, Empty, ErrorText, Loading, Screen, SectionHeader } from "@/components/ui";
-import { PatientSpaceHero } from "@/components/professional-space-brand";
+import { Empty, ErrorText, Loading } from "@/components/ui";
 import { useAuth } from "@/providers/auth-provider";
+import { PatientSpaceHero } from "@/components/professional-space-brand";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
-import { colors, radius, spacing } from "@/theme/tokens";
+import { colors } from "@/theme/tokens";
+
+const brandImage = require("../../../assets/patient/home/acolira-logo.png") as ImageSourcePropType;
+const botanicalImage = require("../../../assets/patient/home/botanical-top.png") as ImageSourcePropType;
+
+/** The assets use the approved, per-emotion foreground colors and Lucide-style pictograms. */
+
+function sameLocalDay(value: string, reference = new Date()): boolean {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    && date.getFullYear() === reference.getFullYear()
+    && date.getMonth() === reference.getMonth()
+    && date.getDate() === reference.getDate();
+}
+
+function sessionDescription(count: number, linked: boolean): string {
+  if (count === 0) {
+    return linked
+      ? "Adicione o que deseja compartilhar com sua psicóloga."
+      : "Guarde os assuntos que deseja levar para sua sessão.";
+  }
+  if (count >= 10) {
+    return linked ? "Seus itens estão disponíveis para sua psicóloga." : "Seus itens estão disponíveis para a próxima sessão.";
+  }
+  return linked
+    ? `${count} ${count === 1 ? "item" : "itens"} para compartilhar com sua psicóloga.`
+    : `${count} ${count === 1 ? "item salvo" : "itens salvos"} para a próxima sessão.`;
+}
 
 export default function PatientHome() {
   const { user } = useAuth();
   const { space, palette } = useProfessionalSpace();
+  const { width, height } = useWindowDimensions();
+  const compact = width < 390 || height < 740;
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [records, setRecords] = useState<EmotionalRecord[]>([]);
@@ -21,159 +63,235 @@ export default function PatientHome() {
   const [emotions, setEmotions] = useState<Emotion[]>([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [recordRows, relationshipRows, sessionRows, emotionRows] = await Promise.all([
-        api<EmotionalRecord[]>("/emotional-records?limit=3"),
+        api<EmotionalRecord[]>("/emotional-records?limit=50"),
         api<Relationship[]>("/relationships?limit=10"),
-        api<SessionItem[]>("/session-items?limit=3"),
+        api<SessionItem[]>("/session-items?limit=10"),
         api<Emotion[]>("/emotions"),
       ]);
       setRecords(recordRows);
       setRelationships(relationshipRows);
       setItems(sessionRows);
       setEmotions(emotionRows);
+      setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível carregar.");
+      setError(cause instanceof Error ? cause.message : "Não foi possível carregar seus registros.");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  // Recarrega também ao voltar do check-in, sem exigir reinício da Home.
+  useFocusEffect(useCallback(() => {
+    void load();
+  }, [load]));
 
   const byId = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion])), [emotions]);
-  const variants = useMemo(
-    () => new Map(emotions.flatMap((emotion) => emotion.variants.map((variant) => [variant.id, variant.name] as const))),
-    [emotions],
-  );
-  const active = relationships.find((relationship) => relationship.status === "ACTIVE");
+  const variants = useMemo(() => new Map(
+    emotions.flatMap((emotion) => emotion.variants.map((variant) => [variant.id, variant.name] as const)),
+  ), [emotions]);
+
   const firstName = user?.displayName.trim().split(/\s+/)[0] || "";
+  const active = relationships.some((relationship) => relationship.status === "ACTIVE");
+  const latestRecords = records.slice(0, 2);
+  const todayCount = records.filter((record) => sameLocalDay(record.occurredAt)).length;
 
   if (loading) return <Loading />;
 
   return (
-    <Screen>
-      <View style={styles.top}>
-        <Brand />
-        {space ? <PatientSpaceHero /> : null}
-        <View style={styles.greeting}>
-          <Text style={[styles.eyebrow, { color: palette.strong }]}>HOJE</Text>
-          <Text style={styles.title}>{firstName ? `Olá, ${firstName}` : "Olá"}</Text>
-          <Text style={styles.subtitle}>Um registro rápido pode ajudar você a perceber padrões ao longo do tempo.</Text>
-        </View>
-      </View>
-
-      {error ? <ErrorText message={error} /> : null}
-
-      {space?.guidance ? (
-        <View style={[styles.guidanceCard, { borderColor: palette.border, backgroundColor: palette.faint }]}>
-          <Text style={[styles.guidanceLabel, { color: palette.strong }]}>ORIENTAÇÃO PARA VOCÊ</Text>
-          <Text style={styles.guidanceText}>{space.guidance}</Text>
-        </View>
-      ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push("/(patient)/record/new")}
-        style={({ pressed }) => [styles.checkInCard, { backgroundColor: palette.strong, shadowColor: palette.strong }, pressed && styles.pressed]}
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, compact && styles.contentCompact]}
       >
-        <View style={styles.checkInIcon}><Text style={styles.checkInIconText}>✦</Text></View>
-        <View style={styles.checkInCopy}>
-          <Text style={styles.checkInKicker}>CHECK-IN EMOCIONAL</Text>
-          <Text style={styles.checkInTitle}>Como você está agora?</Text>
-          <Text style={styles.checkInText}>Leva menos de um minuto.</Text>
-        </View>
-        <Text style={styles.arrow}>→</Text>
-      </Pressable>
-
-      {!active ? (
-        <View style={styles.notice}>
-          <View style={styles.noticeDot} />
-          <View style={styles.noticeCopy}>
-            <Text style={styles.noticeTitle}>Sem vínculo profissional ativo</Text>
-            <Text style={styles.noticeText}>Seus registros continuam disponíveis para você normalmente.</Text>
+        <View style={styles.intro}>
+          <Image
+            source={botanicalImage}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+            accessible={false}
+            style={styles.botanical}
+          />
+          {space ? <PatientSpaceHero /> : <Image source={brandImage} resizeMode="contain" accessibilityLabel="Acolira" style={styles.brand} />}
+          <View style={[styles.greeting, compact && styles.greetingCompact]}>
+            <Text style={[styles.eyebrow, { color: palette.strong }]}>HOJE</Text>
+            <Text style={styles.title}>{firstName ? `Olá, ${firstName}` : "Olá"}</Text>
+            <Text style={styles.subtitle}>Um registro rápido pode ajudar você a perceber padrões ao longo do tempo.</Text>
           </View>
         </View>
-      ) : null}
 
-      <View style={styles.section}>
-        <SectionHeader title="Últimos registros" action="Ver histórico" accentColor={palette.strong} onAction={() => router.push("/(patient)/(tabs)/history")} />
-        {records.length === 0 ? (
-          <Empty title="Nenhum registro ainda" description="Seu histórico aparecerá aqui depois do primeiro registro." />
+        {error ? <ErrorText message={error} /> : null}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Registrar como estou me sentindo agora"
+          onPress={() => router.push("/(patient)/record/new")}
+          style={({ pressed }) => [styles.checkIn, { backgroundColor: palette.strong }, compact && styles.checkInCompact, pressed && styles.pressed]}
+        >
+          <View pointerEvents="none" style={styles.checkInDecorA} />
+          <View pointerEvents="none" style={styles.checkInDecorB} />
+          <View style={[styles.checkIconCircle, compact && styles.checkIconCompact]}>
+            <Text style={styles.star}>✦</Text>
+          </View>
+          <View style={styles.checkCopy}>
+            <Text numberOfLines={1} style={styles.checkEyebrow}>CHECK-IN EMOCIONAL</Text>
+            <Text style={[styles.checkTitle, compact && styles.checkTitleCompact]}>Como você está agora?</Text>
+            <Text style={styles.checkSubtitle}>Leva menos de um minuto.</Text>
+          </View>
+          <View style={[styles.checkArrowCircle, compact && styles.checkArrowCompact]}>
+            <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+          </View>
+        </Pressable>
+
+        <View style={styles.sectionHeader}>
+          <Text numberOfLines={1} style={[styles.sectionTitle, compact && styles.sectionTitleCompact]}>Últimos registros</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver histórico de emoções"
+            hitSlop={10}
+            style={styles.historyLink}
+            onPress={() => router.push("/(patient)/(tabs)/history")}
+          >
+            <Text numberOfLines={1} style={[styles.historyText, { color: palette.strong }]}>Ver histórico</Text>
+            <Ionicons name="chevron-forward" size={15} color={palette.strong} />
+          </Pressable>
+        </View>
+
+        {latestRecords.length === 0 ? (
+          <Empty title="Nenhum registro ainda" description="Seu histórico aparecerá aqui depois do primeiro check-in emocional." />
         ) : (
-          <View style={styles.recordList}>
-            {records.map((record, index) => {
+          <View style={styles.recordsCard}>
+            {latestRecords.map((record, index) => {
               const emotion = byId.get(record.emotionId);
-              const variantName = record.emotionVariantId ? variants.get(record.emotionVariantId) : null;
+              const look = emotionLook(emotion?.code ?? emotion?.name ?? "");
+              const variant = record.emotionVariantId ? variants.get(record.emotionVariantId) : null;
+              const meta = `${variant ? `${variant} · ` : ""}${formatRelativeRecordDate(record.occurredAt)}`;
               return (
-                <EmotionHistoryItem
+                <Pressable
                   key={record.id}
-                  compact
-                  divider={index !== records.length - 1}
-                  emotionName={emotion?.name ?? "Emoção registrada"}
-                  variantName={variantName}
-                  intensity={record.intensity}
-                  occurredAt={record.occurredAt}
-                  context={record.context}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${emotion?.name ?? "Emoção"}, intensidade ${record.intensity} de 5, ${meta}`}
                   onPress={() => router.push({ pathname: "/record/[id]/edit", params: { id: record.id } })}
-                />
+                  style={({ pressed }) => [styles.record, compact && styles.recordCompact, index > 0 && styles.recordDivider, pressed && styles.recordPressed]}
+                >
+                  <View style={[styles.emotionBadge, { backgroundColor: look.background }]}>
+                    <EmotionFace code={emotion?.code ?? ""} size={28} color={look.foreground} />
+                  </View>
+                  <View style={styles.recordDetails}>
+                    <Text numberOfLines={1} style={styles.recordName}>{emotion?.name ?? "Emoção registrada"}</Text>
+                    <Text numberOfLines={1} style={styles.recordMeta}>{meta}</Text>
+                  </View>
+                  <View style={styles.recordIntensity}>
+                    <Text numberOfLines={1} style={styles.intensityLabel}>{intensityLabel(record.intensity)}</Text>
+                    <Text style={[styles.intensityValue, { color: palette.strong }]}>{record.intensity}/5</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={17} color={colors.textSubtle} />
+                </Pressable>
               );
             })}
           </View>
         )}
-      </View>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push("/(patient)/(tabs)/session")}
-        style={({ pressed }) => [styles.sessionCard, { backgroundColor: palette.faint, borderColor: palette.border }, pressed && styles.pressed]}
-      >
-        <View style={styles.sessionHeader}>
-          <View style={[styles.sessionIcon, { backgroundColor: palette.soft }]}><Text style={[styles.sessionIconText, { color: palette.strong }]}>◇</Text></View>
-          <Text style={styles.sessionTitle}>Para falar na próxima sessão</Text>
-          <Text style={[styles.arrowSmall, { color: palette.strong }]}>→</Text>
+        <View style={[styles.summary, { backgroundColor: palette.faint, borderColor: palette.border }]}>
+          <View style={[styles.summaryIcon, { backgroundColor: palette.soft }]}>
+            <Ionicons name="stats-chart-outline" size={20} color={palette.strong} />
+          </View>
+          <Text style={styles.summaryText}>
+            {todayCount > 0 ? (
+              <>Você registrou emoções <Text style={[styles.summaryStrong, { color: palette.strong }]}>{todayCount} {todayCount === 1 ? "vez" : "vezes"} hoje.</Text></>
+            ) : (
+              "Seu próximo registro emocional aparecerá aqui."
+            )}
+          </Text>
         </View>
-        <Text style={styles.sessionText}>
-          {items.length ? `${items.length} ${items.length === 1 ? "item recente" : "itens recentes"}. ` : "Nenhum item recente. "}
-          Privado para você. Só você pode visualizar este conteúdo.
-        </Text>
-      </Pressable>
-    </Screen>
+
+        {!active ? (
+          <View style={styles.notice}>
+            <Ionicons name="information-circle-outline" size={19} color={colors.warning} />
+            <Text style={styles.noticeText}>Sem vínculo profissional ativo. Seus registros continuam disponíveis para você.</Text>
+          </View>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Abrir para falar na próxima sessão"
+          onPress={() => router.push("/(patient)/(tabs)/session")}
+          style={({ pressed }) => [styles.sessionCard, { backgroundColor: palette.faint, borderColor: palette.border }, pressed && styles.pressed]}
+        >
+          <View style={[styles.sessionIcon, { backgroundColor: palette.soft }]}>
+            <Ionicons name="document-text-outline" size={23} color={palette.strong} />
+          </View>
+          <View style={styles.sessionDetails}>
+            <Text style={styles.sessionTitle}>Para falar na próxima sessão</Text>
+            <Text style={styles.sessionDescription}>{sessionDescription(items.length, active)}</Text>
+          </View>
+          <Ionicons name="arrow-forward" size={20} color={palette.strong} />
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { gap: spacing.lg, paddingBottom: spacing.xs },
-  greeting: { gap: 3 },
-  eyebrow: { color: colors.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1.2 },
-  title: { color: colors.text, fontSize: 30, lineHeight: 35, fontWeight: "700", letterSpacing: -0.9 },
-  subtitle: { color: colors.textMuted, fontSize: 14, lineHeight: 21, maxWidth: 330 },
-  guidanceCard: { gap: 5, borderRadius: radius.md, borderWidth: 1, padding: spacing.md },
-  guidanceLabel: { fontSize: 10, lineHeight: 14, fontWeight: "900", letterSpacing: 0.9 },
-  guidanceText: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
-  checkInCard: { minHeight: 116, flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.md, backgroundColor: colors.primary, shadowColor: colors.primary, shadowOpacity: 0.15, shadowRadius: 14, shadowOffset: { width: 0, height: 7 }, elevation: 4 },
-  checkInIcon: { width: 50, height: 50, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
-  checkInIconText: { color: "#FFFFFF", fontSize: 24 },
-  checkInCopy: { flex: 1, gap: 2 },
-  checkInKicker: { color: "rgba(255,255,255,0.68)", fontSize: 10, fontWeight: "800", letterSpacing: 0.9 },
-  checkInTitle: { color: "#FFFFFF", fontSize: 19, lineHeight: 24, fontWeight: "700" },
-  checkInText: { color: "rgba(255,255,255,0.78)", fontSize: 13 },
-  arrow: { color: "#FFFFFF", fontSize: 24, fontWeight: "400" },
-  notice: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", borderRadius: radius.md, padding: 13, backgroundColor: colors.surfaceWarm },
-  noticeDot: { width: 8, height: 8, borderRadius: radius.pill, backgroundColor: colors.warning, marginTop: 6 },
-  noticeCopy: { flex: 1, gap: 2 },
-  noticeTitle: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  noticeText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
-  section: { gap: spacing.sm },
-  recordList: { borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  sessionCard: { gap: spacing.sm, borderRadius: radius.lg, padding: spacing.md, backgroundColor: colors.primaryFaint, borderWidth: 1, borderColor: colors.primarySoft },
-  sessionHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  sessionIcon: { width: 38, height: 38, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
-  sessionIconText: { color: colors.primary, fontSize: 19 },
-  sessionTitle: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "700" },
-  arrowSmall: { color: colors.primary, fontSize: 20 },
-  sessionText: { color: colors.textMuted, fontSize: 13, lineHeight: 19, paddingLeft: 48 },
-  pressed: { opacity: 0.78 },
+  safe: { flex: 1, backgroundColor: colors.background },
+  content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  contentCompact: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 26 },
+  intro: { position: "relative", minHeight: 163, overflow: "hidden" },
+  botanical: { position: "absolute", right: -44, top: -30, width: 226, height: 205, opacity: 0.8 },
+  brand: { width: 158, height: 52, alignSelf: "flex-start" },
+  greeting: { marginTop: 18, gap: 4, paddingBottom: 14 },
+  greetingCompact: { marginTop: 8, paddingBottom: 12 },
+  eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.7, lineHeight: 16 },
+  title: { fontSize: 29, lineHeight: 36, fontWeight: "800", letterSpacing: -0.8, color: colors.text },
+  subtitle: { fontSize: 14, lineHeight: 21, color: colors.textMuted, maxWidth: 314 },
+  checkIn: {
+    position: "relative", overflow: "hidden", flexDirection: "row", alignItems: "center", gap: 10,
+    minHeight: 108, paddingHorizontal: 14, paddingVertical: 14, borderRadius: 24,
+    backgroundColor: colors.primary, shadowColor: "#1A463A", shadowOpacity: 0.12,
+    shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3,
+  },
+  checkInCompact: { minHeight: 104, paddingHorizontal: 12, paddingVertical: 12, gap: 8 },
+  checkInDecorA: { position: "absolute", right: -60, top: -48, width: 152, height: 152, borderRadius: 76, backgroundColor: "rgba(255,255,255,0.045)" },
+  checkInDecorB: { position: "absolute", right: 12, bottom: -83, width: 164, height: 164, borderRadius: 82, backgroundColor: "rgba(255,255,255,0.035)" },
+  checkIconCircle: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
+  checkIconCompact: { width: 46, height: 46, borderRadius: 23 },
+  star: { color: "#FFFFFF", fontSize: 28, lineHeight: 32 },
+  checkCopy: { flex: 1, minWidth: 0, gap: 3 },
+  checkEyebrow: { color: "rgba(255,255,255,0.8)", fontSize: 9.5, fontWeight: "800", letterSpacing: 0.75 },
+  checkTitle: { color: "#FFFFFF", fontSize: 19, lineHeight: 24, fontWeight: "800", letterSpacing: -0.45 },
+  checkTitleCompact: { fontSize: 18, lineHeight: 23 },
+  checkSubtitle: { color: "rgba(255,255,255,0.87)", fontSize: 12.5, lineHeight: 17 },
+  checkArrowCircle: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.12)", justifyContent: "center", alignItems: "center", flexShrink: 0 },
+  checkArrowCompact: { width: 32, height: 32, borderRadius: 16 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 24, marginBottom: 11 },
+  sectionTitle: { color: colors.text, fontSize: 21, lineHeight: 27, fontWeight: "800", letterSpacing: -0.55, flexShrink: 1 },
+  sectionTitleCompact: { fontSize: 19, lineHeight: 25 },
+  historyLink: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 1, minHeight: 34, flexShrink: 0 },
+  historyText: { fontSize: 12.5, fontWeight: "700", lineHeight: 17 },
+  recordsCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 21, overflow: "hidden" },
+  record: { flexDirection: "row", alignItems: "center", gap: 9, minHeight: 78, paddingHorizontal: 13, paddingVertical: 12, backgroundColor: colors.surface },
+  recordCompact: { minHeight: 73, paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  recordDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  recordPressed: { backgroundColor: colors.primaryFaint },
+  emotionBadge: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  emotionIcon: { width: 24, height: 24 },
+  recordDetails: { flex: 1, minWidth: 0, gap: 3 },
+  recordName: { fontSize: 16, lineHeight: 20, fontWeight: "800", color: colors.text },
+  recordMeta: { fontSize: 11.5, lineHeight: 17, color: colors.textMuted },
+  recordIntensity: { alignItems: "flex-end", minWidth: 44, gap: 1, flexShrink: 0 },
+  intensityLabel: { fontSize: 10, lineHeight: 14, color: colors.textMuted, fontWeight: "600" },
+  intensityValue: { fontSize: 14, lineHeight: 18, fontWeight: "800" },
+  summary: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 20, borderWidth: 1, marginTop: 14, minHeight: 62 },
+  summaryIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  summaryText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.textMuted },
+  summaryStrong: { fontWeight: "800" },
+  notice: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceWarm, borderRadius: 14, marginTop: 13 },
+  noticeText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.textMuted },
+  sessionCard: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 92, borderWidth: 1, borderRadius: 21, paddingHorizontal: 13, paddingVertical: 13, marginTop: 14 },
+  sessionIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  sessionDetails: { flex: 1, gap: 4, minWidth: 0 },
+  sessionTitle: { fontSize: 16, lineHeight: 21, fontWeight: "800", color: colors.text },
+  sessionDescription: { fontSize: 12.5, lineHeight: 17, color: colors.textMuted },
+  pressed: { opacity: 0.85 },
 });

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import type pg from 'pg';
 
-export async function migrate(pool: pg.Pool, directory: string, direction: 'up' | 'down'): Promise<void> {
+export async function migrate(pool: pg.Pool, directory: string, direction: 'up' | 'down', expectedPending?: readonly string[]): Promise<void> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -22,6 +22,7 @@ export async function migrate(pool: pg.Pool, directory: string, direction: 'up' 
       const file = files[index];
       if (!file || file.name !== row.name || file.checksum !== row.checksum) throw new Error('Migration history mismatch');
     }
+    if (expectedPending && JSON.stringify(files.slice(applied.rows.length).map(f=>f.name)) !== JSON.stringify(expectedPending)) throw new Error('Unexpected pending migrations');
     if (direction === 'up') {
       for (const file of files.slice(applied.rows.length)) {
         await client.query(file.sql);

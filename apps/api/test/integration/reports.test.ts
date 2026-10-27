@@ -30,7 +30,7 @@ beforeEach(async()=>{app=await buildApp(config,{auth,admin,care,reports,checkDat
 afterEach(async()=>{vi.restoreAllMocks();await app.close();});afterAll(async()=>{await db?.close();});
 async function user(role:'PATIENT'|'PSYCHOLOGIST'):Promise<User>{const email=`analytics-${v7()}@example.com`;await auth.register({email,password,role,displayName:'Pessoa'});const pair=await auth.login(email,password),verified=await auth.authenticate(`Bearer ${pair.accessToken}`);await db.admin.query('UPDATE app.users SET email_verified_at=now() WHERE id=$1',[verified.identity.userId]);if(role==='PSYCHOLOGIST')await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='PROFESSIONAL'),status='ACTIVE',amount=8990,billing_cycle='MONTHLY',current_period_start=now(),current_period_end=now()+interval '30 days' WHERE psychologist_id=$1",[verified.identity.userId]);return {id:verified.identity.userId,identity:verified.identity,token:pair.accessToken};}
 async function link(psych:User,patient:User){const id=v7();await db.admin.query("INSERT INTO app.psychologist_patient_relationships(id,psychologist_id,patient_id,status,started_at,history_access_from) VALUES($1,$2,$3,'ACTIVE','2020-01-11T00:00:00Z','2020-01-11T00:00:00Z')",[id,psych.id,patient.id]);return id;}
-async function record(patient:User,at:string,intensity:number,emotionId=joy){return care.records.create(patient.identity,{emotionId,intensity,occurredAt:at,context:'PRIVATE CONTEXT '+v7()});}
+async function record(patient:User,at:string,intensity:number,emotionId=joy){return care.records.create(patient.identity,{contextTags:['OTHER'],emotionId,intensity,occurredAt:at,context:'PRIVATE CONTEXT '+v7()});}
 async function fixture(){const psych=await user('PSYCHOLOGIST'),patient=await user('PATIENT'),relationship=await link(psych,patient);const records=[];
  for(const [at,intensity,emotion] of [['2020-01-01T12:00:00Z',2,joy],['2020-01-10T23:59:59Z',4,anxiety],['2020-01-11T00:00:00Z',1,joy],['2020-01-12T12:00:00Z',3,anxiety],['2020-01-20T23:59:59Z',5,anxiety],['2020-01-21T00:00:00Z',5,joy]] as const)records.push(await record(patient,at,intensity,emotion));
  return {psych,patient,relationship,records};}
@@ -44,7 +44,7 @@ describe.sequential('authorized descriptive PDF reports',()=>{
   const response=await request(f.psych,f.patient.id);expect(response.statusCode,response.body).toBe(200);
   expect(response.rawPayload.subarray(0,5).toString()).toBe('%PDF-');expect(response.headers['content-type']).toContain('application/pdf');
   expect(response.headers['cache-control']).toBe('private, no-store');expect(response.headers['content-disposition']).toBe('attachment; filename="acolira-acompanhamento.pdf"');
-  const view=render.mock.calls[0]![0];expect(view.summary).toMatchObject({recordCount:3,meanIntensity:3});expect(view).toHaveProperty('taxonomy');expect(JSON.stringify(view)).not.toContain('PRIVATE CONTEXT');
+  const view=render.mock.calls[0]![0];expect(view.summary).toMatchObject({recordCount:3,meanIntensity:3});if(code==='ADVANCED')expect(view).toHaveProperty('taxonomy');else expect(view).not.toHaveProperty('taxonomy');expect(JSON.stringify(view)).not.toContain('PRIVATE CONTEXT');
   const audit=(await db.admin.query("SELECT action,metadata_safe FROM app.audit_logs WHERE actor_user_id=$1 AND action='PDF_REPORT_DATA_READ'",[f.psych.id])).rows;
   expect(audit).toEqual([{action:'PDF_REPORT_DATA_READ',metadata_safe:{}}]);
  });
@@ -58,7 +58,7 @@ describe.sequential('authorized descriptive PDF reports',()=>{
  it('does not grant advanced analytics through PDF_REPORTS alone',async()=>{
   const f=await fixture();await plan(f.psych,'PROFESSIONAL');const render=vi.spyOn(pdf,'renderReport');
   try {await db.admin.query("UPDATE app.plan_features SET enabled=false WHERE plan_id=(SELECT id FROM app.plans WHERE code='PROFESSIONAL') AND feature='ADVANCED_ANALYTICS'");
-   expect((await request(f.psych,f.patient.id)).statusCode).toBe(200);expect(render.mock.calls[0]![0]).not.toHaveProperty('taxonomy');expect(render.mock.calls[0]![0]).not.toHaveProperty('previous');
+   expect((await request(f.psych,f.patient.id)).statusCode).toBe(403);expect(render).not.toHaveBeenCalled();
   } finally {await db.admin.query("UPDATE app.plan_features SET enabled=true WHERE plan_id=(SELECT id FROM app.plans WHERE code='PROFESSIONAL') AND feature='ADVANCED_ANALYTICS'");}
  });
  it('immediately excludes revoked history and denies ended links, without mixing other patients',async()=>{

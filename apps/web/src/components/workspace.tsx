@@ -2,16 +2,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { PatientProfessionalSpace, PublicProfessionalSpace, User } from "@/lib/types";
 import { professionalSlugFromHostname } from "@/lib/professional-space";
 import { Auth } from "./auth";
 import { Shell } from "./shell";
+import { ProfessionalPatientsPage } from "./professional-patients-page";
 import { PatientHome, EmotionalRecordPage, History, SessionItems } from "./patient";
 import {
   ProfessionalHome,
-  Patients,
   Invitations,
   PatientDetail,
 } from "./professional";
@@ -22,6 +21,7 @@ import { AdminHome, AdminList, Operations, Finance } from "./admin";
 import { AdminFeedback } from "./admin-feedback";
 import { Library } from "./library";
 import { PatientTools, ToolSessionView } from "./tools";
+import { PatientGoalsPage } from "./patient-goals-page";
 import { LinkAction } from "./link-action";
 import { Invitation } from "./invitation";
 import { Button } from "./ui/button";
@@ -194,32 +194,13 @@ export function Workspace() {
         </>
       );
     else if (path === "/app/vinculos") content = <Account user={user} onChanged={load} onLogout={logout} initialPanel="relationships" />;
+    else if (path === "/app/metas") content = <PatientGoalsPage />;
     else if (path === "/app/ferramentas") content = <PatientTools />;
     else if (/^\/app\/ferramentas\/sessoes\/[a-f0-9-]{36}$/.test(path))
       content = <ToolSessionView id={path.split("/")[4]} />;
   } else if (user.role === "PSYCHOLOGIST") {
     if (home) content = <ProfessionalHome user={user} />;
-    else if (path === "/app/pacientes")
-      content = (
-        <>
-          <Header
-            eyebrow="ACOMPANHAMENTO"
-            title="Seus pacientes"
-            description="Cada pessoa, uma história. Acompanhe os vínculos ativos."
-            action={
-              <Button asChild>
-                <Link href="/app/convites">
-                  <Plus />
-                  Convidar paciente
-                </Link>
-              </Button>
-            }
-          />
-          <section className="professional-patient-list-surface" aria-label="Lista de pacientes">
-            <Patients />
-          </section>
-        </>
-      );
+    else if (path === "/app/pacientes") content = <ProfessionalPatientsPage />;
     else if (/^\/app\/pacientes\/[a-f0-9-]{36}$/.test(path))
       content = <PatientDetail id={path.split("/")[3]} />;
     else if (path === "/app/convites") content = <Invitations />;

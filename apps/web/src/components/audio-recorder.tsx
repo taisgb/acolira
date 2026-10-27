@@ -130,8 +130,8 @@ export function AudioRecorder({ onSaved }: { onSaved: () => void }) {
   return (
     <div className="stack">
       <p className="hint">
-        Até 1 minuto. Ao salvar, o profissional com vínculo ativo poderá ouvir o áudio. O
-        plano dela precisa permitir esse recurso.
+        Até 1 minuto. Ao salvar, quem acompanha você com vínculo ativo poderá ouvir o áudio.
+        O recurso precisa estar disponível no plano.
       </p>
       {recording ? (
         <div className="row">

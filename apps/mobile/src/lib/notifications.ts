@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { installationId } from "./installation";
 import { mobileEnvironment } from "./environment";
 import { readDeviceSecret, writeDeviceSecret } from "./device-storage";
@@ -14,7 +14,11 @@ export const SAFE_NOTIFICATION_ROUTES = new Set([
   "/(psychologist)/(tabs)/patients",
 ]);
 
-const PUSH_PREFERENCE_KEY = "acolira_push_notifications_enabled_v1";
+const PUSH_PREFERENCE_KEY = "acolira_push_notifications_enabled_v2";
+async function preferenceKey() {
+  const user=await api<{id:string}>("/me");
+  return PUSH_PREFERENCE_KEY+"_"+user.id;
+}
 
 export const notificationRuntimeSupported =
   Platform.OS === "android" || Platform.OS === "ios";
@@ -67,7 +71,7 @@ export function observeNotificationNavigation(
 
   const redirect = (notification: Notifications.Notification) => {
     const route = safeNotificationRoute(notification.request.content.data?.url);
-    if (route) onRoute(route);
+    if (route) { onRoute(route); void Notifications.clearLastNotificationResponseAsync().catch(()=>undefined); }
   };
 
   try {
@@ -111,28 +115,32 @@ async function registerCurrentInstallation() {
 
 export async function notificationPreferenceEnabled() {
   if (!notificationRuntimeSupported) return false;
-  const stored = await readDeviceSecret(PUSH_PREFERENCE_KEY);
+  const stored = await readDeviceSecret(await preferenceKey());
   if (stored === "false") return false;
   if (stored === "true") return true;
-  return (await notificationPermissionStatus()) === "granted";
+  return false; // OS permission is not consent for this account.
 }
 
 export async function enableRemoteNotifications() {
+  if(!notificationRuntimeSupported)return 'unsupported';
+  const readiness=await api<{enabled:boolean}>("/me/push-device");
+  if(!readiness.enabled)throw new Error("As notificações ainda não estão disponíveis. Tente novamente mais tarde.");
   const status = await requestNotificationPermission();
   if (status !== "granted") {
-    await writeDeviceSecret(PUSH_PREFERENCE_KEY, "false");
+    await writeDeviceSecret(await preferenceKey(), "false");
     return status;
   }
   await registerCurrentInstallation();
-  await writeDeviceSecret(PUSH_PREFERENCE_KEY, "true");
+  await writeDeviceSecret(await preferenceKey(), "true");
   return status;
 }
 
 export async function syncPushRegistrationIfGranted() {
   if (!notificationRuntimeSupported) return;
-  if (!(await notificationPreferenceEnabled())) return;
+  if (!(await notificationPreferenceEnabled())) { await unregisterCurrentPushDevice().catch(()=>undefined); return; }
   const status = await notificationPermissionStatus();
-  if (status !== "granted" || !mobileEnvironment.easProjectId) return;
+  if (status !== "granted") { await unregisterCurrentPushDevice().catch(()=>undefined); return; }
+  if (!mobileEnvironment.easProjectId) return;
   await registerCurrentInstallation();
 }
 
@@ -147,6 +155,11 @@ export async function unregisterCurrentPushDevice() {
 
 export async function disableRemoteNotifications() {
   if (!notificationRuntimeSupported) return;
-  await unregisterCurrentPushDevice();
-  await writeDeviceSecret(PUSH_PREFERENCE_KEY, "false");
+  // Persist the user's choice before a network attempt, so reconnection cannot re-enable push.
+  await writeDeviceSecret(await preferenceKey(), "false");
+  try { await unregisterCurrentPushDevice(); }
+  catch (error) {
+    // The provider/logout may already have revoked this installation.
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+  }
 }

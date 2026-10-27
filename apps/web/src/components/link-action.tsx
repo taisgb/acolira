@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, KeyRound, MailCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { Button } from "./ui/button";
 import { Card, ErrorText, Message } from "./common";
+import { PasswordResetScreen } from "./password-reset-screen";
 export function LinkAction({
   kind,
   authenticated,
@@ -17,13 +18,27 @@ export function LinkAction({
   const [token, setToken] = useState(""),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [tokenReady, setTokenReady] = useState(false);
   useEffect(() => {
     const value =
       new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
-    queueMicrotask(() => setToken(value));
+    queueMicrotask(() => { setToken(value); setTokenReady(true); });
   }, []);
+  const [verificationRejected, setVerificationRejected] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
   const reset = kind === "reset-password";
+  async function resendVerification() {
+    if (busy) return;
+    setBusy(true); setError(""); setResendNotice("");
+    try {
+      await api("/auth/email-verification/request", "POST");
+      setToken("");
+      window.history.replaceState(null, "", window.location.pathname);
+      setResendNotice("Solicitação recebida. Se o e-mail ainda precisa de confirmação, um novo link será enviado para a conta conectada. Abra o e-mail mais recente: o link vale por 30 minutos e substitui o anterior.");
+    } catch (e) { setError(ErrorText(e)); }
+    finally { setBusy(false); }
+  }
   const titles: Record<string, string> = {
     "verify-email": "Confirmar meu e-mail",
     "accept-invitation": "Aceitar convite",
@@ -39,6 +54,7 @@ export function LinkAction({
   const ActionIcon = reset ? KeyRound : MailCheck;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy || !token || message || verificationRejected) return;
     setBusy(true);
     setError("");
     try {
@@ -64,13 +80,26 @@ export function LinkAction({
             ? "Novo e-mail confirmado. Entre novamente com suas credenciais atualizadas."
             : "E-mail confirmado com sucesso.",
       );
-      if (!reset && kind !== "confirm-email-change") await onChanged();
+      if (!reset && kind !== "confirm-email-change") await onChanged().catch(() => undefined);
     } catch (e) {
-      setError(ErrorText(e));
+      if (kind === "verify-email" && e instanceof ApiError && ["INVALID_VERIFICATION_TOKEN", "VALIDATION_ERROR"].includes(e.code)) {
+        setVerificationRejected(true);
+        setError("Este link expirou, já foi utilizado ou não corresponde à conta conectada. Confira se entrou na conta que recebeu o e-mail e use o link mais recente. Se necessário, solicite um novo link abaixo.");
+      } else setError(ErrorText(e));
     } finally {
       setBusy(false);
     }
   }
+  if (reset) return (
+    <PasswordResetScreen
+      token={token}
+      tokenReady={tokenReady}
+      busy={busy}
+      error={error}
+      message={message}
+      onSubmit={submit}
+    />
+  );
   return (
     <main id="conteudo" tabIndex={-1} className="content narrow link-action-page">
       <section className="link-action-shell" aria-labelledby="link-action-title">
@@ -127,16 +156,19 @@ export function LinkAction({
                 </div>
               ) : (
                 <>
-                  <Button disabled={busy || !token} type="submit">
+                  <Button disabled={busy || !token || verificationRejected} type="submit">
                     {busy ? "Confirmando…" : titles[kind]}
                   </Button>
-                  {!token && (
+                  {!token && !resendNotice && (
                     <Message error>
                       Este link está incompleto ou não contém o código necessário. Abra novamente o link recebido por e-mail.
                     </Message>
                   )}
                 </>
               )}
+              {resendNotice && <Message>{resendNotice}</Message>}
+              {kind === "verify-email" && !message && (verificationRejected || !token) && <Button type="button" disabled={busy || !!resendNotice} onClick={() => void resendVerification()}>Solicitar novo link</Button>}
+              {kind === "verify-email" && !message && <Link className="text-link" href="/app/conta">Conferir minha conta e e-mail</Link>}
               <Link className="text-link" href={message ? "/entrar" : "/app"}>
                 {message ? "Ir para o login" : "Voltar ao meu espaço"}
               </Link>

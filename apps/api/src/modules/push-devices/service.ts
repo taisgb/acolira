@@ -9,7 +9,7 @@ import { AppError } from '../../shared/errors.js';
 import type { PushRegistration } from './contracts.js';
 
 export class PushDeviceService {
-  constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService) {}
+  constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,readonly deliveryEnabled=false,readonly professionalDeliveryEnabled=false) {}
   async register(identity:Identity,sessionId:string,input:PushRegistration) {
     authorize('session.manage',identity);
     if(identity.role==='ADMIN')throw new AppError('ACCESS_DENIED',403);

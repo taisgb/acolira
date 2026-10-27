@@ -5,7 +5,7 @@ import { AppError } from '../../shared/errors.js';
 import type { CareMailService } from '../care/mail.js';
 import { hashRefreshToken,newRefreshToken } from '../auth/tokens.js';
 import { CareRepository,outcome } from '../care/repository.js';
-import type { Page } from '../care/contracts.js';
+import type { Page,InvitationQuery } from '../care/contracts.js';
 import { EntitlementService } from '../entitlements/service.js';
 
 export class InvitationService {
@@ -14,6 +14,7 @@ export class InvitationService {
   async redeem(identity:Identity,token:string){authorize('relationship.manage',identity);return {id:outcome(await this.repository.redeemInvitation(identity,hashRefreshToken(token),v7()))};}
   async createBeta(identity:Identity,email:string){authorize('admin.manage',identity);const token=newRefreshToken(),job=v7();const payload=await this.mail.encrypt(identity,job,{to:email,kind:'invitation',token,invitationType:'BETA',expiresAt:new Date(Date.now()+86400000).toISOString()});return {id:outcome(await this.repository.createBetaInvitation(identity,v7(),email,hashRefreshToken(token),job,payload))};}
   async create(identity:Identity,email:string) {
+    email=email.trim().toLowerCase();
     authorize('invitation.manage',identity);
     if(!(await this.repository.user(identity))?.email_verified_at) throw new AppError('EMAIL_NOT_VERIFIED',403);
     await this.entitlements.requireAccess(identity);
@@ -28,6 +29,6 @@ export class InvitationService {
   }
   async accept(identity:Identity,token:string) {authorize('invitation.accept',identity);return {id:outcome(await this.repository.acceptInvitation(identity,hashRefreshToken(token),v7()))};}
   async cancel(identity:Identity,id:string) {authorize('invitation.manage',identity);if(!await this.repository.cancelInvitation(identity,id)) throw new AppError('RESOURCE_NOT_FOUND',404);}
-  async list(identity:Identity,page:Page) {authorize('invitation.manage',identity);return (await this.repository.invitations(identity,page)).map(r=>({id:r.id,email:r.email,status:r.status,expiresAt:r.expires_at.toISOString(),createdAt:r.created_at.toISOString()}));}
+  async list(identity:Identity,page:Page & Partial<InvitationQuery>) {authorize('invitation.manage',identity);return (await this.repository.invitations(identity,page)).map(r=>({id:r.id,email:r.email,status:r.status,updatedAt:r.updated_at.toISOString(),patientId:r.patient_id,expiresAt:r.expires_at.toISOString(),createdAt:r.created_at.toISOString()}));}
 }
 

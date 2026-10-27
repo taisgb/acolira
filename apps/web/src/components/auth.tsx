@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Leaf, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Leaf, ShieldCheck } from "lucide-react";
 import { api, session } from "@/lib/api";
 import type { PublicProfessionalSpace } from "@/lib/types";
 import { accentForTheme, professionalSlugFromHostname } from "@/lib/professional-space";
@@ -20,6 +20,8 @@ export function Auth({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
@@ -30,6 +32,7 @@ export function Auth({
   const register = mode === "cadastro",
     recovery = mode === "recuperar",
     admin = mode === "admin";
+  const generalLogin = !register && !recovery && !admin;
   const authCopy = admin
     ? {
         eyebrow: "ACESSO ADMINISTRATIVO",
@@ -92,10 +95,15 @@ export function Auth({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    if (register && data.password !== data.confirmPassword) {
+      setError("As senhas não coincidem. Confira e tente novamente.");
+      return;
+    }
+    if (register) delete data.confirmPassword;
     setBusy(true);
     setError("");
     setMessage("");
-    const data = Object.fromEntries(new FormData(event.currentTarget));
     try {
       if (register) {
         await api("/auth/register", "POST", data);
@@ -231,7 +239,7 @@ export function Auth({
   }
 
   return (
-    <div className="auth-layout" style={authStyle}>
+    <div className={`auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`} style={authStyle}>
       <aside className="auth-story">
         <Link href="/" className="brand">
           <Leaf />
@@ -293,16 +301,20 @@ export function Auth({
                     placeholder="Seu nome"
                   />
                 </label>
-                <label>
-                  Quero usar o Acolira como
-                  <select name="role" defaultValue="PATIENT">
-                    <option value="PATIENT">Paciente — acesso gratuito</option>
-                    <option value="PSYCHOLOGIST">
-                      Profissional de psicologia — conhecer a plataforma
-                    </option>
-                  </select>
-                  <span className="field-help">Pacientes não possuem cobrança. Planos e assinatura são exclusivos da conta profissional.</span>
-                </label>
+                <fieldset className="auth-register-role">
+                  <legend>Quero usar o Acolira como</legend>
+                  <div className="auth-register-role-options">
+                    <label className="auth-register-role-option" htmlFor="auth-register-role-patient" aria-label="Paciente">
+                      <input id="auth-register-role-patient" type="radio" name="role" value="PATIENT" defaultChecked required />
+                      <span><strong>Paciente</strong><small>Acesso gratuito, sem assinatura</small></span>
+                    </label>
+                    <label className="auth-register-role-option" htmlFor="auth-register-role-psychologist" aria-label="Psicóloga">
+                      <input id="auth-register-role-psychologist" type="radio" name="role" value="PSYCHOLOGIST" required />
+                      <span><strong>Psicóloga(o)</strong><small>Para acompanhar pacientes</small></span>
+                    </label>
+                  </div>
+                  <span className="field-help">Apenas contas profissionais possuem planos e assinatura.</span>
+                </fieldset>
               </>
             )}
             <label>
@@ -316,20 +328,98 @@ export function Auth({
               />
             </label>
             {!recovery && (
-              <label>
-                Senha
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  minLength={register ? 12 : 1}
-                  maxLength={128}
-                  autoComplete={register ? "new-password" : "current-password"}
-                  placeholder={register ? "Pelo menos 12 caracteres" : "Sua senha"}
-                  aria-describedby={register ? "auth-password-help" : undefined}
-                />
-                {register && <span id="auth-password-help" className="field-help">Use pelo menos 12 caracteres.</span>}
-              </label>
+              generalLogin ? (
+                <div className="auth-password-field">
+                  <label htmlFor="auth-general-password">Senha</label>
+                  <div className="auth-password-control">
+                    <input
+                      id="auth-general-password"
+                      name="password"
+                      type={passwordVisible ? "text" : "password"}
+                      required
+                      minLength={1}
+                      maxLength={128}
+                      autoComplete="current-password"
+                      placeholder="Sua senha"
+                    />
+                    <button
+                      type="button"
+                      className="auth-password-toggle"
+                      aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
+                      aria-pressed={passwordVisible}
+                      onClick={() => setPasswordVisible((visible) => !visible)}
+                    >
+                      {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                    </button>
+                  </div>
+                </div>
+              ) : register ? (
+                <div className="auth-register-password-fields">
+                  <div className="auth-password-field">
+                    <label htmlFor="auth-register-password">Criar senha</label>
+                    <div className="auth-password-control">
+                      <input
+                        id="auth-register-password"
+                        name="password"
+                        type={passwordVisible ? "text" : "password"}
+                        required
+                        minLength={12}
+                        maxLength={128}
+                        autoComplete="new-password"
+                        placeholder="Pelo menos 12 caracteres"
+                        aria-describedby="auth-password-help"
+                      />
+                      <button
+                        type="button"
+                        className="auth-password-toggle"
+                        aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
+                        aria-pressed={passwordVisible}
+                        onClick={() => setPasswordVisible((visible) => !visible)}
+                      >
+                        {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                      </button>
+                    </div>
+                    <span id="auth-password-help" className="field-help">Use de 12 a 128 caracteres.</span>
+                  </div>
+                  <div className="auth-password-field">
+                    <label htmlFor="auth-register-confirm-password">Confirmar senha</label>
+                    <div className="auth-password-control">
+                      <input
+                        id="auth-register-confirm-password"
+                        name="confirmPassword"
+                        type={confirmVisible ? "text" : "password"}
+                        required
+                        minLength={12}
+                        maxLength={128}
+                        autoComplete="new-password"
+                        placeholder="Repita a senha escolhida"
+                      />
+                      <button
+                        type="button"
+                        className="auth-password-toggle"
+                        aria-label={confirmVisible ? "Ocultar confirmação da senha" : "Mostrar confirmação da senha"}
+                        aria-pressed={confirmVisible}
+                        onClick={() => setConfirmVisible((visible) => !visible)}
+                      >
+                        {confirmVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <label>
+                  Senha
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    minLength={1}
+                    maxLength={128}
+                    autoComplete="current-password"
+                    placeholder="Sua senha"
+                  />
+                </label>
+              )
             )}
             {admin && (
               <label>

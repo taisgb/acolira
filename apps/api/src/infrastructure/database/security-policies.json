@@ -396,7 +396,7 @@
     "permissive": "PERMISSIVE",
     "roles": "{acolira_app}",
     "cmd": "SELECT",
-    "qual": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))",
+    "qual": "(app.can_read_record(patient_id, created_at) AND app.can_read_record(patient_id, authored_at) AND ((deleted_at IS NULL) OR (patient_id = app.current_user_id())))",
     "with_check": null
   },
   {
@@ -806,8 +806,8 @@
     "permissive": "PERMISSIVE",
     "roles": "{acolira_app}",
     "cmd": "UPDATE",
-    "qual": "app.tool_session_write(id)",
-    "with_check": "((patient_id = app.current_user_id()) AND app.is_active_actor('PATIENT'::text))"
+    "qual": "(app.tool_session_write(id) OR (app.is_active_actor('PATIENT'::text) AND (patient_id = app.current_user_id()) AND (status = 'IN_PROGRESS'::text)))",
+    "with_check": "(app.is_active_actor('PATIENT'::text) AND (patient_id = app.current_user_id()))"
   },
   {
     "schemaname": "app",

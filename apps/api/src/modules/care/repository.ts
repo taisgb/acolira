@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type pg from 'pg';
 import type { Identity } from '../../security/authentication.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
-import type { HistoryScope,Page } from './contracts.js';
+import type { HistoryScope,Page,InvitationQuery } from './contracts.js';
 import { AppError } from '../../shared/errors.js';
 type Outcome={id?:string;code?:string};
 
@@ -17,12 +17,12 @@ const invitationProfessionalSpaceSchema=z.object({
 }).nullable();
 export type InvitationProfessionalSpace=z.infer<typeof invitationProfessionalSpaceSchema>;
 export function outcome(value:Outcome):string {
-  if(value.code) throw new AppError(value.code,value.code==='RESOURCE_NOT_FOUND'?404:value.code==='RELATIONSHIP_ALREADY_ACTIVE'?409:403);
+  if(value.code) throw new AppError(value.code,value.code==='RESOURCE_NOT_FOUND'?404:['RELATIONSHIP_ALREADY_ACTIVE','INVITATION_ALREADY_PENDING'].includes(value.code)?409:403);
   if(!value.id) throw new Error('Missing domain result'); return value.id;
 }
 export class CareRepository {
   constructor(private readonly pool:pg.Pool) {}
-  async inspectInvitation(hash:string) {return (await this.pool.query<{result:{state:string;type?:'PATIENT'|'BETA';email?:string;hasAccount?:boolean;senderName?:string|null;expiresAt?:string}}>('SELECT care_api.inspect_invitation($1) AS result',[hash])).rows[0]!.result;}
+  async inspectInvitation(hash:string) {return (await this.pool.query<{result:{state:string;type?:'PATIENT'|'BETA';email?:string;hasAccount?:boolean;senderName?:string|null;expiresAt?:string}}>("SELECT care_api.inspect_invitation($1) - 'suggestedPatientName' AS result",[hash])).rows[0]!.result;}
   async redeemInvitation(identity:Identity,hash:string,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT care_api.redeem_invitation($1,$2) AS result',[hash,id])).rows[0]!.result);}
   async createBetaInvitation(identity:Identity,id:string,email:string,hash:string,job:string,payload:Envelope) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT admin_api.create_beta_invitation($1,$2,$3,$4,$5) AS result',[id,email,hash,job,payload])).rows[0]!.result);}
   async user(identity:Identity) {return withIdentity(this.pool,identity,async c=>(await c.query<{email:string;display_name:string;email_verified_at:Date|null}>('SELECT email,display_name,email_verified_at FROM app.users WHERE id=$1',[identity.userId])).rows[0]);}
@@ -41,8 +41,23 @@ export class CareRepository {
   async cancelInvitation(identity:Identity,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{changed:boolean}>('SELECT care_api.cancel_invitation($1) AS changed',[id])).rows[0]!.changed);}
   async endRelationship(identity:Identity,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{changed:boolean}>('SELECT care_api.end_relationship($1) AS changed',[id])).rows[0]!.changed);}
   async consent(identity:Identity,relationship:string,id:string,scope:HistoryScope) {return withIdentity(this.pool,identity,async c=>(await c.query<{changed:boolean}>('SELECT care_api.set_history_consent($1,$2,$3) AS changed',[relationship,id,scope])).rows[0]!.changed);}
-  async invitations(identity:Identity,page:Page) {
-    return withIdentity(this.pool,identity,async c=>(await c.query<{id:string;email:string;status:'PENDING'|'ACCEPTED'|'EXPIRED'|'CANCELED';expires_at:Date;created_at:Date}>(`SELECT id,email,CASE WHEN status='PENDING' AND expires_at<=now() THEN 'EXPIRED' ELSE status END AS status,expires_at,created_at FROM app.invitations WHERE psychologist_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`,[identity.userId,page.limit,page.offset])).rows);
+  async invitations(identity:Identity,page:Page & Partial<InvitationQuery>) {
+    return withIdentity(this.pool,identity,async c=>(await c.query<{id:string;email:string;status:'PENDING'|'ACCEPTED'|'EXPIRED'|'CANCELED';expires_at:Date;created_at:Date;updated_at:Date;patient_id:string|null}>(`
+      WITH latest AS MATERIALIZED (
+        SELECT DISTINCT ON (lower(btrim(email))) id,lower(btrim(email)) AS email,status,expires_at,created_at,accepted_at,updated_at
+        FROM app.invitations WHERE psychologist_id=$1
+        ORDER BY lower(btrim(email)),created_at DESC,id DESC
+      ), current_state AS MATERIALIZED (
+        SELECT i.*,care_api.invitation_active_patient(email) AS patient_id FROM latest i
+      ), recipients AS (
+        SELECT id,email,CASE WHEN patient_id IS NOT NULL THEN 'ACCEPTED'
+          WHEN status='PENDING' AND expires_at<=now() THEN 'EXPIRED' ELSE status END AS status,
+          expires_at,created_at,patient_id,
+          GREATEST(created_at,updated_at,accepted_at,CASE WHEN status IN ('PENDING','EXPIRED') AND expires_at<=now() THEN expires_at END) AS updated_at
+        FROM current_state
+      ) SELECT * FROM recipients WHERE ($4='ALL' OR status=$4) AND strpos(email,$5)>0
+      ORDER BY CASE WHEN $6='OLDEST' THEN updated_at END ASC,CASE WHEN $6<>'OLDEST' THEN updated_at END DESC,email ASC,id DESC
+      LIMIT $2 OFFSET $3`,[identity.userId,page.limit,page.offset,page.status??'ALL',(page.search??'').trim().toLowerCase(),page.sort??'RECENT'])).rows);
   }
   async relationships(identity:Identity,page:Page,id:string|null=null) {
     return withIdentity(this.pool,identity,async c=>(await c.query<{id:string;psychologist_id:string;patient_id:string;status:'PENDING'|'ACTIVE'|'ENDED'|'REVOKED';started_at:Date;ended_at:Date|null;history_access_from:Date}>(`SELECT id,psychologist_id,patient_id,status,started_at,ended_at,history_access_from FROM app.psychologist_patient_relationships WHERE (patient_id=$1 OR psychologist_id=$1) AND ($2::uuid IS NULL OR id=$2) ORDER BY created_at DESC,id DESC LIMIT $3 OFFSET $4`,[identity.userId,id,page.limit,page.offset])).rows);

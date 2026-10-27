@@ -34,7 +34,7 @@ async function drain(){for(let n=0;n<20;n++){const outcome=await account.deliver
 async function requestEmail(u:User,email=v7()+'@example.com'){const r=await req(u,'email-change/request',{currentPassword:u.password,newEmail:email});expect(r.statusCode,r.body).toBe(202);await drain();return {email,token:mail.messages.findLast(m=>m.kind==='confirm-email-change'&&m.to===email)!.token};}
 async function link(psych:User,patient:User){const id=v7();await db.admin.query("INSERT INTO app.psychologist_patient_relationships(id,psychologist_id,patient_id,status,started_at,history_access_from) VALUES($1,$2,$3,'ACTIVE','2020-01-01','2020-01-01')",[id,psych.id,patient.id]);return id;}
 const close=(u:User)=>req(u,'close-account',{currentPassword:u.password,confirmDeactivation:true,acknowledgeDataRetention:true});
-const record=(u:User,context='PATIENT PRIVATE CONTEXT')=>care.records.create(u.identity,{emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,occurredAt:new Date().toISOString(),context});
+const record=(u:User,context='PATIENT PRIVATE CONTEXT')=>care.records.create(u.identity,{contextTags:['OTHER'],emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,occurredAt:new Date().toISOString(),context});
 describe.sequential('account privacy and lifecycle',()=>{
  it.each(['PATIENT','PSYCHOLOGIST'] as const)('changes %s email after mailbox proof and invalidates every previous session',async role=>{
   const u=await user(role),second=await auth.login(u.email,u.password),change=await requestEmail(u);
@@ -106,7 +106,7 @@ describe.sequential('account privacy and lifecycle',()=>{
   const u=await user(),r=await record(u);await db.admin.query("UPDATE app.emotional_records SET context_encrypted='{}' WHERE id=$1",[r.id]);const result=await req(u,'data-export',{currentPassword:u.password});expect(result.statusCode).toBe(500);expect(result.body).not.toContain('PATIENT PRIVATE');expect((await db.admin.query("SELECT id FROM app.audit_logs WHERE actor_user_id=$1 AND action='PERSONAL_DATA_EXPORTED'",[u.id])).rowCount).toBe(0);
  });
  it('rejects an oversized export explicitly instead of silently truncating the patient history',async()=>{
-  const u=await user();await db.admin.query("INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at) SELECT ('01990000-0000-7000-8000-'||lpad(i::text,12,'0'))::uuid,$1,'01996c00-0000-7000-8000-000000000001',3,now() FROM generate_series(1,10001) i",[u.id]);
+  const u=await user();await db.admin.query("INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at,context_tags,context_analysis_allowed) SELECT ('01990000-0000-7000-8000-'||lpad(i::text,12,'0'))::uuid,$1,'01996c00-0000-7000-8000-000000000001',3,now(),ARRAY['OTHER'],true FROM generate_series(1,10001) i",[u.id]);
   const result=await req(u,'data-export',{currentPassword:u.password});expect(result.statusCode,result.body).toBe(413);expect(result.json().code).toBe('EXPORT_TOO_LARGE');expect((await db.admin.query("SELECT id FROM app.audit_logs WHERE actor_user_id=$1 AND action='PERSONAL_DATA_EXPORTED'",[u.id])).rowCount).toBe(0);
  },30000);
  it('leases messages exclusively across concurrent worker instances',async()=>{

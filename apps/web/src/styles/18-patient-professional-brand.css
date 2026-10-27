@@ -212,17 +212,6 @@
   overflow: hidden;
   background: linear-gradient(135deg, #fcf9fb, color-mix(in srgb, var(--primary) 5%, white));
 }
-.patient-premium-home .patient-checkin-botanical {
-  position: absolute;
-  z-index: -1;
-  right: 14px;
-  bottom: -16px;
-  width: 158px;
-  height: 208px;
-  color: var(--primary);
-  opacity: .26;
-  pointer-events: none;
-}
 .patient-premium-home .patient-checkin-card h2 { font-size: 27px; }
 .patient-premium-home .patient-checkin-card .hint { max-width: 440px; }
 .patient-premium-home .patient-home-quick-list {

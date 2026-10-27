@@ -253,11 +253,43 @@ describe.sequential('SaaS billing and sessionItems content',()=>{
  it('uses canonical HTTP routes without recipient, share flags, or legacy endpoints',async()=>{
   const patient=await user('PATIENT'),psych=await user(),other=await user(),outsider=await user('PATIENT');await link(psych,patient);
   const created=await req(patient,'POST','/api/v1/session-items',{content:'PRIVATE NEXT SESSION'});expect(created.statusCode,created.body).toBe(201);const id=created.json().id;
-  const listing=await req(psych,'GET',`/api/v1/psychologist/patients/${patient.id}/session-items`);expect(listing.statusCode).toBe(404);expect((await req(psych,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(403);
+  const listing=await req(psych,'GET',`/api/v1/psychologist/patients/${patient.id}/session-items`);expect(listing.statusCode,listing.body).toBe(200);expect(listing.json()).toMatchObject([{id,content:'PRIVATE NEXT SESSION'}]);expect((await req(psych,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(403);
   expect((await req(other,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(403);expect((await req(outsider,'GET',`/api/v1/session-items/${id}`)).statusCode).toBe(404);
   for(const extra of [{is_shared:false},{shared_at:new Date().toISOString()},{share_with_psychologist:false},{psychologistId:psych.id},{relationshipId:v7()},{createdAt:'2000-01-01T00:00:00Z'}])expect((await req(patient,'POST','/api/v1/session-items',{content:'text',...extra})).statusCode).toBe(400);
   for(const url of ['/api/v1/session-notes','/api/v1/shared-session-items/'+id,'/api/v1/relationships/'+v7()+'/shared-session-items/text'])expect((await req(patient,'GET',url)).statusCode).toBe(404);
   expect((await db.admin.query("SELECT to_regclass('app.private_session_notes') AS notes,to_regclass('app.shared_session_items') AS shared")).rows[0]).toEqual({notes:null,shared:null});
+ });
+ it('shares next-session content only with the current authorized professional and respects consent and revocation',async()=>{
+  const psych=await user(),other=await user(),patient=await user('PATIENT');
+  const before=await req(patient,'POST','/api/v1/session-items',{content:'BEFORE LINK'});expect(before.statusCode).toBe(201);
+  const rel=await link(psych,patient);
+  const path=`/api/v1/psychologist/patients/${patient.id}/session-items`;
+  expect((await req(psych,'GET',path)).json()).toEqual([]);
+  expect((await req(other,'GET',path)).statusCode).toBe(404);
+  expect((await req(patient,'GET',path)).statusCode).toBe(403);
+  const now=await req(patient,'POST','/api/v1/session-items',{content:'AFTER LINK'});expect(now.statusCode).toBe(201);
+  const limited=await req(psych,'GET',path);expect(limited.statusCode,limited.body).toBe(200);
+  expect(limited.json().map((x:{content:string})=>x.content)).toEqual(['AFTER LINK']);
+  await care.relationships.setConsent(patient.identity,rel,'ALL_HISTORY');
+  const full=await req(psych,'GET',path);expect(full.statusCode,full.body).toBe(200);
+  expect(full.json().map((x:{content:string})=>x.content)).toEqual(['AFTER LINK','BEFORE LINK']);
+  await care.relationships.end(psych.identity,rel);
+  expect((await req(psych,'GET',path)).statusCode).toBe(404);
+  expect((await req(patient,'GET','/api/v1/session-items')).json().length).toBeGreaterThanOrEqual(2);
+ });
+ it('allows read-only shared audio through the professional route but rejects other patients and linked outsiders',async()=>{
+  const psych=await user(),other=await user(),patient=await user('PATIENT');
+  await activate(psych,'PROFESSIONAL');await link(psych,patient);
+  const upload=await app.inject({method:'POST',url:'/api/v1/session-items/audio',headers:{authorization:`Bearer ${patient.token}`,'content-type':'audio/wav'},payload:wav(1)});
+  expect(upload.statusCode,upload.body).toBe(201);
+  const itemId=upload.json().id as string;
+  const url=`/api/v1/psychologist/patients/${patient.id}/session-items/${itemId}/audio-url`;
+  const good=await req(psych,'POST',url);expect(good.statusCode,good.body).toBe(200);
+  expect(good.json()).toMatchObject({expiresIn:60});
+  expect((await req(other,'POST',url)).statusCode).toBe(404);
+  expect((await req(patient,'POST',url)).statusCode).toBe(403);
+  const second=await user('PATIENT');
+  expect((await req(psych,'POST',`/api/v1/psychologist/patients/${second.id}/session-items/${itemId}/audio-url`)).statusCode).toBe(404);
  });
  it('enforces audio entitlement in SQL and rechecks it after storage upload',async()=>{
   const psych=await user(),patient=await user('PATIENT');await activate(psych,'ESSENTIAL');await link(psych,patient);

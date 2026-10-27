@@ -1,41 +1,35 @@
 "use client";
+import { EmotionFace } from "./emotion-face";
+import { EmotionExplanation } from "./emotion-explanation";
+import { EmotionGlyph } from "./emotion-glyph";
+import { emotionColors } from "@/lib/emotion-colors";
 import { PatientProfessionalIdentity } from "./patient-professional-identity";
-import { ContextCategories, RecordContextCategories } from "./context-categories";
-import { CareGoals } from "./care-goals";
+import { ContextCategories, RecordContextCategories, contextLabels } from "./context-categories";
+import { PatientHomeGoals } from "./care-goals";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ToolAssignment, ToolSession } from "@/lib/types";
 import { AudioRecorder } from "./audio-recorder";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Leaf,
   Plus,
   NotebookPen,
+  Mic,
   Activity,
   CalendarDays,
   Play,
   Trash2,
   Pencil,
-  Smile,
-  Waves,
-  CloudRain,
-  Flame,
-  ShieldAlert,
-  Scale,
-  CircleOff,
-  EyeOff,
-  UserRound,
-  Sprout,
-  Wind,
-  Circle,
   MoreHorizontal,
-  type LucideIcon,
+  BriefcaseBusiness, CalendarRange, Heart, HeartPulse, BookOpen, Moon, Sun, UsersRound, Tag, SlidersHorizontal, RotateCcw, Ellipsis,
 } from "lucide-react";
 import { v7 as uuid } from "uuid";
 import { api, ApiError, request } from "@/lib/api";
 import { patientProfessionalSpaceContext } from "@/lib/professional-space";
 import { dateTime } from "@/lib/utils";
+import type { PsychoeducationResult } from "@/lib/psychoeducation";
 import type {
   User,
   Emotion,
@@ -57,25 +51,6 @@ import {
   useConfirmDialog,
   useResource,
 } from "./common";
-const emotionIcons: Record<string, LucideIcon> = {
-  JOY: Smile,
-  TRANQUILITY: Waves,
-  ANXIETY: Activity,
-  SADNESS: CloudRain,
-  ANGER: Flame,
-  FEAR: ShieldAlert,
-  GUILT: Scale,
-  FRUSTRATION: CircleOff,
-  SHAME: EyeOff,
-  LONELINESS: UserRound,
-  HOPE: Sprout,
-  RELIEF: Wind,
-};
-function EmotionGlyph({ code }: { code: string }) {
-  const Icon = emotionIcons[code] || Circle;
-  return <Icon size={24} strokeWidth={1.7} aria-hidden="true" />;
-}
-
 const intensityLabels: Record<number, string> = {
   1: "Leve",
   2: "Baixa",
@@ -85,12 +60,20 @@ const intensityLabels: Record<number, string> = {
 };
 export function EmotionForm({ onSaved }: { onSaved: () => void }) {
   const emotions = useResource<Emotion[]>("/emotions");
+  const [explanations, setExplanations] = useState<PsychoeducationResult | null>(null);
+  useEffect(() => {
+    let active = true;
+    void api<PsychoeducationResult>("/emotions/psychoeducation")
+      .then(result => { if (active && result.enabled) setExplanations(result); })
+      .catch(() => { /* Optional content must never block emotional registration. */ });
+    return () => { active = false; };
+  }, []);
+
   const [selected, setSelected] = useState("");
   const [variant, setVariant] = useState("");
   const [intensity, setIntensity] = useState(3);
   const [context, setContext] = useState("");
   const [contextTags,setContextTags]=useState<string[]>([]);
-  const [contextAnalysisAllowed,setContextAnalysisAllowed]=useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -99,16 +82,30 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
   const lock = useRef(false);
   const emotion = emotions.data?.find((item) => item.id === selected);
   const variantName = emotion?.variants.find((item) => item.id === variant)?.name;
-  const steps = ["Emoção", "Intensidade", "Contexto", "Confirmar"];
+  const mainExplanation = explanations?.entries.find(entry => entry.kind === "MAIN_EMOTION" && entry.emotionId === selected);
+  const variantExplanation = explanations?.entries.find(entry => entry.kind === "VARIANT" && entry.emotionId === selected && entry.variantId === variant);
+
+  const needsDetail = !!emotion?.variants.length;
+  const steps = ["Emoção", ...(emotion?.variants.length === 0 ? [] : ["Detalhar emoção"]), "Intensidade", "Contexto", "Confirmar"];
   const current = steps[step] ?? "Confirmar";
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if ((current === "Detalhar emoção" || current === "Confirmar") && needsDetail && !variantName) {
+      setError("Escolha uma subemoção para continuar.");
+      return;
+    }
     if (current !== "Confirmar") {
+      if (current === "Contexto" && contextTags.length < 1) {
+        setError("Selecione pelo menos uma categoria para continuar.");
+        return;
+      }
+      setError("");
       if (selected) setStep((value) => value + 1);
       return;
     }
     if (!selected || lock.current) return;
+    if (contextTags.length < 1 || contextTags.length > 4) { setError("Selecione de 1 a 4 categorias."); return; }
     lock.current = true;
     setBusy(true);
     setError("");
@@ -120,7 +117,7 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
           emotionVariantId: variant || null,
           intensity,
           occurredAt: new Date().toISOString(),
-          context: context || null, contextTags, contextAnalysisAllowed,
+          context: context.trim() || null, contextTags,
         },
       };
       setPending(true);
@@ -164,40 +161,48 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
                     key={item.id}
                     type="button"
                     className="emotion-choice"
+                    aria-label={item.name}
+                    style={selected === item.id ? { borderColor: "var(--primary)" } : undefined}
                     aria-pressed={selected === item.id}
                     onClick={() => {
                       setSelected(item.id);
                       setVariant("");
                     }}
                   >
-                    <span className="emotion-choice-icon"><EmotionGlyph code={item.code} /></span>
+                    <span className="emotion-choice-icon" style={{ backgroundColor: emotionColors(item.code).background, color: emotionColors(item.code).foreground }}><EmotionFace code={item.code} selected={selected === item.id} /></span>
                     <span>{item.name}</span>
                   </button>
                 ))}
               </div>
-
-              {selected && !!emotion?.variants.length && (
-                <div className="emotion-variant-panel" aria-live="polite">
-                  <div className="emotion-variant-copy">
-                    <strong>Quer deixar mais específico?</strong>
-                    <p className="hint">Opcional. Se quiser, escolha uma variação de {emotion?.name.toLowerCase()}. Se preferir, você pode continuar apenas com a emoção principal.</p>
-                  </div>
-                  <div className="emotion-variant-grid" role="group" aria-label="Variações da emoção">
-                    {emotion?.variants.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className="emotion-variant-choice"
-                        aria-pressed={variant === item.id}
-                        onClick={() => setVariant((currentVariant) => currentVariant === item.id ? "" : item.id)}
-                      >
-                        {item.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <EmotionExplanation key={selected} definition={mainExplanation} faceCode={emotion?.code} />
             </>
+          )}
+
+          {current === "Detalhar emoção" && emotion && (
+            <div className="emotion-variant-panel">
+              <div className="patient-step-heading">
+                <div className="emotion-review-row">
+                  <span>Emoção escolhida</span>
+                  <strong style={{ color: emotionColors(emotion.code).foreground }}><EmotionGlyph code={emotion.code} /> {emotion.name}</strong>
+                </div>
+                <h2>Qual palavra descreve melhor essa emoção?</h2>
+                <p className="hint">Escolha uma subemoção para continuar.</p>
+              </div>
+              <div className="emotion-variant-grid" role="group" aria-label={`Variações de ${emotion.name}`}>
+                {emotion.variants.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="emotion-variant-choice"
+                    aria-pressed={variant === item.id}
+                    onClick={() => { setVariant(item.id); setError(""); }}
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+              <EmotionExplanation key={variant} definition={variantExplanation} faceCode={emotion.code} />
+            </div>
           )}
 
           {current === "Intensidade" && (
@@ -228,23 +233,26 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
           )}
 
           {current === "Contexto" && (
-            <div className="patient-step-field">
+            <div className="patient-step-field patient-step-field--context">
               <div className="patient-step-heading">
                 <h2>Quer registrar o que estava acontecendo?</h2>
-                <p className="hint">Opcional. Uma frase curta já pode ajudar a lembrar do contexto depois.</p>
+                <p className="hint" id="patient-context-description">O texto é opcional. Se preenchido, será compartilhado com quem acompanha você.</p>
               </div>
-              <label>
-                Contexto
+              <div className="patient-context-input-wrap">
+                <Pencil size={17} className="patient-context-input-icon" aria-hidden="true" />
+                <label className="sr-only" htmlFor="patient-context-description-input">O que estava acontecendo? (opcional)</label>
                 <textarea
-                  aria-label="Quer contar um pouco mais?"
+                  id="patient-context-description-input"
+                  aria-describedby="patient-context-description patient-context-counter"
                   name="context"
                   value={context}
                   onChange={(e) => setContext(e.target.value)}
                   maxLength={4000}
                   placeholder="O que estava acontecendo?"
                 />
-              </label>
-              <ContextCategories tags={contextTags} allowed={contextAnalysisAllowed} onTags={setContextTags} onAllowed={setContextAnalysisAllowed}/>
+              </div>
+              <p id="patient-context-counter" className="patient-context-character-counter">{context.length}/4000 caracteres</p>
+              <ContextCategories tags={contextTags} onTags={setContextTags} appearance="record" />
             </div>
           )}
 
@@ -262,6 +270,11 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
                 <span>Intensidade</span>
                 <strong>{intensityLabels[intensity]} · {intensity}/5</strong>
               </div>
+              <div className="emotion-review-row">
+                <span>Áreas</span>
+                <strong>{contextTags.map((tag) => contextLabels[tag] ?? tag).join(", ")}</strong>
+              </div>
+              <p className="hint">O texto e as categorias deste registro estarão disponíveis para quem acompanha você, conforme o vínculo ativo.</p>
               {context && (
                 <div className="emotion-review-context">
                   <span>Contexto</span>
@@ -273,10 +286,18 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
         </fieldset>
 
         <div className="row spread emotion-flow-actions">
-          <Button type="button" variant="outline" disabled={step === 0 || busy || pending} onClick={() => setStep((value) => value - 1)}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={step === 0 || busy || pending}
+            onClick={() => {
+              setError("");
+              setStep((value) => value - 1);
+            }}
+          >
             Voltar
           </Button>
-          <Button type="submit" disabled={!selected || busy}>
+          <Button type="submit" disabled={!selected || busy || pending || (current === "Detalhar emoção" && !variantName)}>
             {busy ? "Salvando…" : current === "Confirmar" ? pending ? "Tentar salvar novamente" : "Salvar registro" : "Continuar"}
             {current !== "Confirmar" && <ArrowRight />}
           </Button>
@@ -335,10 +356,6 @@ export function PatientHome({ user }: { user: User }) {
           <Button asChild>
             <Link href="/app/registro">Registrar emoção <ArrowRight /></Link>
           </Button>
-          <svg className="patient-checkin-botanical" viewBox="0 0 170 220" fill="none" aria-hidden="true" focusable="false">
-            <path d="M79 221C80 153 89 82 152 13M86 157C49 129 39 92 37 64M101 117C126 97 147 91 169 95M81 196C47 167 25 165 4 164" stroke="currentColor" strokeWidth="2" />
-            <path d="M90 139C89 104 110 91 129 86C134 111 119 131 90 139ZM67 124C35 112 19 88 23 61C53 70 69 89 67 124ZM106 110C127 77 149 75 168 81C162 106 141 117 106 110ZM71 183C37 184 13 172 4 148C40 144 65 155 71 183ZM119 62C116 30 134 12 160 1C169 30 155 51 119 62Z" fill="currentColor" fillOpacity=".31" />
-          </svg>
         </Card>
 
         <nav className="patient-home-quick-list" aria-label="Outros acessos de hoje">
@@ -377,26 +394,37 @@ export function PatientHome({ user }: { user: User }) {
         <Records compact />
       </section>
 
-      <CareGoals/>
-      <p className="hint patient-sharing-note">
-        Seus registros pertencem a você. O profissional com vínculo ativo pode acessá-los conforme as regras de acompanhamento e consentimento.
-      </p>
+      <PatientHomeGoals />
     </div>
   );
 }
+const historyCategoryIcons: Record<string, typeof Tag> = {
+  WORK: BriefcaseBusiness,
+  RELATIONSHIPS: Heart,
+  FAMILY: UsersRound,
+  HEALTH: HeartPulse,
+  SLEEP: Moon,
+  STUDY: BookOpen,
+  LEISURE: Sun,
+  OTHER: Ellipsis,
+};
+
 export function Records({
   patientId,
   compact = false,
+  history = false,
 }: {
   patientId?: string;
   compact?: boolean;
+  history?: boolean;
 }) {
   const [offset, setOffset] = useState(0);
   return (
     <RecordPage
-      key={offset}
+      key={history ? "patient-history" : offset}
       patientId={patientId}
       compact={compact}
+      history={history}
       offset={offset}
       setOffset={setOffset}
     />
@@ -405,17 +433,36 @@ export function Records({
 function RecordPage({
   patientId,
   compact,
+  history,
   offset,
   setOffset,
 }: {
   patientId?: string;
   compact: boolean;
+  history: boolean;
   offset: number;
   setOffset: (v: number) => void;
 }) {
+  const [period, setPeriod] = useState("30");
+  const [emotionFilter, setEmotionFilter] = useState("");
+  const [contextFilter, setContextFilter] = useState("");
+  const [intensityFilter, setIntensityFilter] = useState("");
+  const from = useMemo(() => {
+    if (!history || period === "all") return null;
+    const days = Number(period);
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - days + 1);
+    return start.toISOString();
+  }, [history, period]);
+  const query = new URLSearchParams({limit: String(compact ? 3 : 20),offset: String(offset)});
+  if (history && from) query.set("from", from);
+  if (history && emotionFilter) query.set("emotionId", emotionFilter);
+  if (history && contextFilter) query.set("contextTag", contextFilter);
+  if (history && intensityFilter) query.set("intensity", intensityFilter);
   const result = useResource<RecordItem[]>(
     (patientId ? `/psychologist/patients/${patientId}` : "") +
-      `/emotional-records?limit=${compact ? 3 : 20}&offset=${offset}`,
+      `/emotional-records?${query.toString()}`,
   );
   const emotions = useResource<Emotion[]>("/emotions");
   const assignments = useResource<ToolAssignment[]>(!patientId ? "/me/tool-assignments?limit=100&offset=0" : null);
@@ -433,6 +480,7 @@ function RecordPage({
   async function update(record: RecordItem, e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    if (fd.getAll("contextTags").length < 1) { setError("Selecione pelo menos uma categoria."); return; }
     setSaving(true); setError("");
     try {
       await api(`/emotional-records/${record.id}`, "PATCH", {
@@ -443,7 +491,7 @@ function RecordPage({
         intensity: Number(fd.get("intensity")),
         context: String(fd.get("context") || "") || null,
         contextTags: fd.getAll("contextTags").map(String),
-        contextAnalysisAllowed: fd.get("contextAnalysisAllowed") === "on",
+        contextAnalysisAllowed: true,
       });
       setEditing(null); result.reload();
     } catch (e) { setError(ErrorText(e)); }
@@ -466,13 +514,55 @@ function RecordPage({
       setError(ErrorText(e));
     }
   }
+  const hasHistoryFilters = period !== "30" || !!emotionFilter || !!contextFilter || !!intensityFilter;
+  function updateHistoryFilter(change: () => void) {
+    change();
+    setOffset(0);
+  }
+  function resetHistoryFilters() {
+    updateHistoryFilter(() => {
+      setPeriod("30");
+      setEmotionFilter("");
+      setContextFilter("");
+      setIntensityFilter("");
+    });
+  }
   return (
     <>
+    {history && <div className="patient-history-filters" role="group" aria-label="Filtrar registros do histórico">
+      <label className="patient-history-filter">
+        <CalendarRange size={18} aria-hidden="true" />
+        <span><strong>Período</strong><select value={period} onChange={event => updateHistoryFilter(() => setPeriod(event.target.value))}>
+          <option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="all">Todo o período</option>
+        </select></span>
+      </label>
+      <label className="patient-history-filter">
+        <Activity size={18} aria-hidden="true" />
+        <span><strong>Emoção</strong><select value={emotionFilter} onChange={event => updateHistoryFilter(() => setEmotionFilter(event.target.value))}>
+          <option value="">Todas</option>{emotions.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></span>
+      </label>
+      <label className="patient-history-filter">
+        <Tag size={18} aria-hidden="true" />
+        <span><strong>Contexto</strong><select value={contextFilter} onChange={event => updateHistoryFilter(() => setContextFilter(event.target.value))}>
+          <option value="">Todos</option>{Object.entries(contextLabels).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+        </select></span>
+      </label>
+      <label className="patient-history-filter">
+        <SlidersHorizontal size={18} aria-hidden="true" />
+        <span><strong>Intensidade</strong><select value={intensityFilter} onChange={event => updateHistoryFilter(() => setIntensityFilter(event.target.value))}>
+          <option value="">Todas</option>{[1,2,3,4,5].map(value => <option key={value} value={value}>{intensityLabels[value]} ({value}/5)</option>)}
+        </select></span>
+      </label>
+      <button type="button" className="patient-history-clear" onClick={resetHistoryFilters} disabled={!hasHistoryFilters}>
+        <RotateCcw size={15} aria-hidden="true" /> Limpar filtros
+      </button>
+    </div>}
     <Resource {...result} loadingVariant="list">
       {error && <Message error>{error}</Message>}
       {!result.data?.length ? (
         <Empty
-          title={patientId ? "Ainda não há registros disponíveis" : compact ? "Nenhum registro recente" : "Ainda não há registros por aqui"}
+          title={history ? "Nenhum registro encontrado" : patientId ? "Ainda não há registros disponíveis" : compact ? "Nenhum registro recente" : "Ainda não há registros por aqui"}
           compact={compact}
           action={!patientId && !compact ? (
             <Button asChild>
@@ -480,7 +570,8 @@ function RecordPage({
             </Button>
           ) : undefined}
         >
-          {patientId
+          {history ? "Não há registros que correspondam aos filtros selecionados. Você pode modificar os filtros ou consultar todo o período."
+            : patientId
             ? "Os registros compartilhados por este vínculo aparecerão aqui."
             : compact
               ? "Quando você registrar uma emoção, ela aparecerá neste resumo."
@@ -491,13 +582,44 @@ function RecordPage({
           const recordEmotion = emotions.data?.find((item) => item.id === r.emotionId);
           const recordVariant = recordEmotion?.variants.find((item) => item.id === r.emotionVariantId);
           return (
-            <article className={`entry emotional-record ${patientId ? "professional-record" : "patient-record"} ${compact ? "is-compact" : ""}`} key={r.id}>
+            <article className={`entry emotional-record ${patientId ? "professional-record" : "patient-record"} ${compact ? "is-compact" : ""} ${history ? "patient-history-record" : ""}`} key={r.id}>
               {editing?.id === r.id ? (
                 <RecordEditForm record={r} emotions={emotions.data || []} saving={saving} onCancel={() => setEditing(null)} onSubmit={(e) => update(r, e)} />
+              ) : history ? (
+                <div className="patient-history-record-grid">
+                  <span className="record-emotion-icon" style={{ backgroundColor: emotionColors(recordEmotion?.code).background, color: emotionColors(recordEmotion?.code).foreground }} aria-hidden="true">
+                    <EmotionGlyph code={recordEmotion?.code || ""} />
+                  </span>
+                  <div className="patient-history-record-identity">
+                    <h3>{recordEmotion?.name || "Registro emocional"}</h3>
+                    {recordVariant && <span className="record-variant">{recordVariant.name}</span>}
+                    <time dateTime={r.occurredAt}>{dateTime(r.occurredAt)}</time>
+                  </div>
+                  <div className="patient-history-record-context">
+                    {!!r.contextTags?.length && <ul className="patient-history-context-tags" aria-label="Áreas relacionadas">
+                      {r.contextTags.map(code => {
+                        const CategoryIcon = historyCategoryIcons[code] || Ellipsis;
+                        return <li key={code}><CategoryIcon size={14} aria-hidden="true" /> {contextLabels[code] || code}</li>;
+                      })}
+                    </ul>}
+                    {r.context && <p>{r.context}</p>}
+                  </div>
+                  <span className="intensity-badge" aria-label={`Intensidade ${r.intensity} de 5: ${intensityLabels[r.intensity] || ""}`}>
+                    <span>{intensityLabels[r.intensity] || "Intensidade"}</span><small>{r.intensity}/5</small>
+                  </span>
+                  <details className="entry-menu record-entry-menu">
+                    <summary aria-label={`Ações do registro de ${recordEmotion?.name || "emoção"}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
+                    <div className="entry-menu-popover">
+                      {thoughtAssignment && <Button variant="ghost" size="sm" disabled={Boolean(starting)} onClick={() => startThought(r.id)}>Registrar pensamento a partir desta emoção</Button>}
+                      <Button variant="ghost" size="sm" onClick={() => setEditing(r)}><Pencil />Editar</Button>
+                      <Button variant="ghost" size="sm" onClick={() => remove(r)}><Trash2 />Excluir</Button>
+                    </div>
+                  </details>
+                </div>
               ) : (
                 <>
                   <div className="emotional-record-main">
-                    <span className="record-emotion-icon" aria-hidden="true">
+                    <span className="record-emotion-icon" style={{ backgroundColor: emotionColors(recordEmotion?.code).background, color: emotionColors(recordEmotion?.code).foreground }} aria-hidden="true">
                       <EmotionGlyph code={recordEmotion?.code || ""} />
                     </span>
                     <div className="emotional-record-copy">
@@ -562,6 +684,7 @@ function RecordEditForm({ record, emotions, saving, onCancel, onSubmit }: { reco
               key={emotion.id}
               type="button"
               className="record-edit-emotion"
+              style={{ backgroundColor: emotionId === emotion.id ? emotionColors(emotion.code).background : undefined, borderColor: emotionId === emotion.id ? "var(--primary)" : undefined }}
               aria-pressed={emotionId === emotion.id}
               onClick={() => {
                 setEmotionId(emotion.id);
@@ -610,7 +733,7 @@ function RecordEditForm({ record, emotions, saving, onCancel, onSubmit }: { reco
       </div>
 
       <label>Contexto opcional<textarea name="context" defaultValue={record.context || ""} maxLength={4000} /></label>
-      <RecordContextCategories tags={record.contextTags} allowed={record.contextAnalysisAllowed}/>
+      <RecordContextCategories tags={record.contextTags}/>
       <div className="row record-edit-actions"><Button disabled={saving}>Salvar alterações</Button><Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button></div>
     </form>
   );
@@ -633,13 +756,15 @@ export function History() {
         }
       />
       <section className="patient-history-list" aria-label="Registros emocionais">
-        <Records />
+        <Records history />
       </section>
     </div>
   );
 }
 export function SessionItems() {
   const audioCapabilities = useResource<{ canCreateAudio: boolean }>("/session-items/capabilities");
+  const [entryMode, setEntryMode] = useState<"TEXT" | "AUDIO">("TEXT");
+  const [draft, setDraft] = useState("");
   const [offset, setOffset] = useState(0),
     [revision, setRevision] = useState(0),
     [error, setError] = useState(""),
@@ -666,6 +791,7 @@ export function SessionItems() {
       attempt.current = null;
       setPending(false);
       form.reset();
+      setDraft("");
       setRevision((x) => x + 1);
     } catch (e) {
       setError(ErrorText(e));
@@ -703,7 +829,7 @@ export function SessionItems() {
         <NotebookPen size={18} aria-hidden="true" />
         <div>
           <strong>Para retomar na próxima sessão</strong>
-          <p>Organize situações, pensamentos e assuntos que você quer lembrar. Durante um vínculo ativo, esses conteúdos fazem parte do acompanhamento com o profissional vinculado.</p>
+          <p>Organize situações, pensamentos e assuntos que você quer lembrar. Durante um vínculo ativo, esses conteúdos ficam disponíveis para quem acompanha você.</p>
         </div>
       </aside>
 
@@ -717,20 +843,49 @@ export function SessionItems() {
               <h2 id="session-composer-title">O que você quer lembrar de conversar?</h2>
             </div>
           </div>
-          <form onSubmit={create} className="stack session-composer-form">
-            <label>
-              Anotação
-              <textarea
-                aria-label="O que você quer levar para a próxima sessão?"
-                name="content"
-                required
-                maxLength={10000}
-                disabled={busy || pending}
-                placeholder="Uma situação, uma reflexão ou algo que ficou com você…"
-              />
-            </label>
+          <div className="session-composer-modes" role="group" aria-label="Forma de registrar o assunto">
+            <button
+              type="button"
+              id="session-mode-text"
+              className="session-composer-mode"
+              aria-pressed={entryMode === "TEXT"}
+              onClick={() => setEntryMode("TEXT")}
+            >
+              <NotebookPen size={17} aria-hidden="true" /> Texto
+            </button>
+            <button
+              type="button"
+              id="session-mode-audio"
+              className="session-composer-mode"
+              aria-pressed={entryMode === "AUDIO"}
+              onClick={() => setEntryMode("AUDIO")}
+            >
+              <Mic size={17} aria-hidden="true" /> Áudio
+            </button>
+          </div>
+
+          <form
+            id="session-entry-text"
+            aria-labelledby="session-mode-text"
+            onSubmit={create}
+            className="stack session-composer-form"
+            hidden={entryMode !== "TEXT"}
+          >
+            <label htmlFor="session-new-text">Anotação</label>
+            <textarea
+              id="session-new-text"
+              aria-describedby="session-new-text-counter"
+              name="content"
+              required
+              maxLength={10000}
+              disabled={busy || pending}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Uma situação, uma reflexão ou algo que ficou com você…"
+            />
+            <span id="session-new-text-counter" className="session-text-counter">{draft.length}/10000</span>
             <div className="session-composer-actions">
-              <Button disabled={busy} type="submit">
+              <Button disabled={busy || !draft.trim()} type="submit">
                 {busy
                   ? "Salvando…"
                   : pending
@@ -740,21 +895,38 @@ export function SessionItems() {
             </div>
           </form>
 
-          {audioCapabilities.data?.canCreateAudio === true && (
-            <details className="session-audio-options">
-              <summary className="text-link">Prefere registrar por áudio?</summary>
-              <div className="session-audio-recorder">
-                <AudioRecorder onSaved={() => setRevision((x) => x + 1)} />
-              </div>
-              <form className="stack session-audio-upload" onSubmit={upload}>
-                <p className="hint">Áudios podem ter até 60 segundos.</p>
-                <label>
-                  Arquivo de áudio (WAV)
-                  <input name="audio" type="file" accept="audio/wav,.wav" required />
-                </label>
-                <Button disabled={busy} type="submit" variant="outline">Enviar áudio</Button>
-              </form>
-            </details>
+          {entryMode === "AUDIO" && (
+            <div id="session-entry-audio" role="region" aria-labelledby="session-mode-audio" className="session-audio-panel">
+              {audioCapabilities.loading ? (
+                <p className="hint" role="status">Verificando disponibilidade do recurso de áudio…</p>
+              ) : audioCapabilities.error ? (
+                <div className="session-audio-availability">
+                  <p>Não foi possível verificar se a gravação está disponível.</p>
+                  <button type="button" className="text-link" onClick={audioCapabilities.reload}>Tentar novamente</button>
+                </div>
+              ) : audioCapabilities.data?.canCreateAudio === true ? (
+                <>
+                  <div className="session-audio-recorder">
+                    <AudioRecorder onSaved={() => setRevision((x) => x + 1)} />
+                  </div>
+                  <details className="session-audio-upload-options">
+                    <summary>Ou envie um arquivo de áudio WAV</summary>
+                    <form className="stack session-audio-upload" onSubmit={upload}>
+                      <p className="hint">Arquivo WAV de até 60 segundos e 12 MB.</p>
+                      <label htmlFor="session-upload-audio">Arquivo de áudio</label>
+                      <input id="session-upload-audio" name="audio" type="file" accept="audio/wav,.wav" required />
+                      <Button disabled={busy} type="submit" variant="outline">Enviar áudio</Button>
+                    </form>
+                  </details>
+                </>
+              ) : (
+                <div className="session-audio-availability">
+                  <Mic size={22} aria-hidden="true" />
+                  <strong>Áudio indisponível neste momento</strong>
+                  <p>O envio de áudios depende de um vínculo ativo e de um plano que inclua esse recurso. Você pode continuar registrando por texto.</p>
+                </div>
+              )}
+            </div>
           )}
         </section>
 
@@ -765,7 +937,7 @@ export function SessionItems() {
               <h2 id="saved-session-items-title">Assuntos salvos</h2>
             </div>
           </div>
-          <p className="hint session-saved-description">Revise o que você anotou e edite somente quando precisar.</p>
+          <p className="hint session-saved-description">Revise os textos e áudios que você guardou para conversar depois.</p>
           <ItemList
             key={`${offset}-${revision}`}
             offset={offset}
@@ -871,7 +1043,7 @@ function Item({
       <div className="entry-head session-item-head">
         <div className="session-item-meta">
           <span className="session-item-type-icon" aria-hidden="true">
-            {item.type === "TEXT" ? <NotebookPen size={17} /> : <Play size={16} />}
+            {item.type === "TEXT" ? <NotebookPen size={17} /> : <Mic size={17} />}
           </span>
           <div>
             <strong>{item.type === "TEXT" ? "Anotação" : "Áudio"}</strong>
@@ -1018,3 +1190,5 @@ export function Relationships({ embedded = false }: { embedded?: boolean }) {
     </>
   );
 }
+
+

@@ -28,6 +28,7 @@ export async function createTestDatabase() {
     try {
       if((await admin.query("SELECT to_regclass('app.care_goals') AS tbl")).rows[0].tbl){
         await admin.query('TRUNCATE app.care_goal_observations,app.care_goals');
+        await admin.query('DROP TRIGGER IF EXISTS required_emotional_record_context ON app.emotional_records');
         await admin.query('UPDATE app.emotional_records SET context_tags=ARRAY[]::text[],context_analysis_allowed=false');
       }
       // This helper already requires a dedicated acolira_test database. Remove

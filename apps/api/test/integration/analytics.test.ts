@@ -28,9 +28,9 @@ type User={id:string;identity:Identity;token:string};
 beforeAll(async()=>{db=await createTestDatabase();auth=await AuthService.create(db.runtime,authConfig);admin=await AdminService.create(db.runtime,crypto,authConfig);care=createCareServices(db.runtime,config,crypto,{send:async()=>{}});analytics=new AnalyticsService(new AnalyticsRepository(db.runtime),care.entitlements);});
 beforeEach(async()=>{app=await buildApp(config,{auth,admin,care,analytics,checkDatabase:async()=>{}});});
 afterEach(async()=>{await app.close();});afterAll(async()=>{await db?.close();});
-async function user(role:'PATIENT'|'PSYCHOLOGIST'):Promise<User>{const email=`analytics-${v7()}@example.com`;await auth.register({email,password,role,displayName:'Pessoa'});const pair=await auth.login(email,password),verified=await auth.authenticate(`Bearer ${pair.accessToken}`);await db.admin.query('UPDATE app.users SET email_verified_at=now() WHERE id=$1',[verified.identity.userId]);if(role==='PSYCHOLOGIST')await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='PROFESSIONAL'),status='ACTIVE',amount=8990,billing_cycle='MONTHLY',current_period_start=now(),current_period_end=now()+interval '30 days' WHERE psychologist_id=$1",[verified.identity.userId]);return {id:verified.identity.userId,identity:verified.identity,token:pair.accessToken};}
+async function user(role:'PATIENT'|'PSYCHOLOGIST'):Promise<User>{const email=`analytics-${v7()}@example.com`;await auth.register({email,password,role,displayName:'Pessoa'});const pair=await auth.login(email,password),verified=await auth.authenticate(`Bearer ${pair.accessToken}`);await db.admin.query('UPDATE app.users SET email_verified_at=now() WHERE id=$1',[verified.identity.userId]);if(role==='PSYCHOLOGIST')await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ADVANCED'),status='ACTIVE',amount=14990,billing_cycle='MONTHLY',current_period_start=now(),current_period_end=now()+interval '30 days' WHERE psychologist_id=$1",[verified.identity.userId]);return {id:verified.identity.userId,identity:verified.identity,token:pair.accessToken};}
 async function link(psych:User,patient:User){const id=v7();await db.admin.query("INSERT INTO app.psychologist_patient_relationships(id,psychologist_id,patient_id,status,started_at,history_access_from) VALUES($1,$2,$3,'ACTIVE','2020-01-11T00:00:00Z','2020-01-11T00:00:00Z')",[id,psych.id,patient.id]);return id;}
-async function record(patient:User,at:string,intensity:number,emotionId=joy){return care.records.create(patient.identity,{emotionId,intensity,occurredAt:at,context:'PRIVATE CONTEXT '+v7()});}
+async function record(patient:User,at:string,intensity:number,emotionId=joy){return care.records.create(patient.identity,{contextTags:['OTHER'],emotionId,intensity,occurredAt:at,context:'PRIVATE CONTEXT '+v7()});}
 async function fixture(){const psych=await user('PSYCHOLOGIST'),patient=await user('PATIENT'),relationship=await link(psych,patient);const records=[];
  for(const [at,intensity,emotion] of [['2020-01-01T12:00:00Z',2,joy],['2020-01-10T23:59:59Z',4,anxiety],['2020-01-11T00:00:00Z',1,joy],['2020-01-12T12:00:00Z',3,anxiety],['2020-01-20T23:59:59Z',5,anxiety],['2020-01-21T00:00:00Z',5,joy]] as const)records.push(await record(patient,at,intensity,emotion));
  return {psych,patient,relationship,records};}
@@ -40,7 +40,7 @@ describe.sequential('analytics never bypasses individual authorization',()=>{
  it('computes variant and valence distributions from the exact authorized records, without merging equal variant codes',async()=>{
   const psych=await user('PSYCHOLOGIST'),patient=await user('PATIENT');await link(psych,patient);
   const selections=[['JOY','CONTENTMENT',1],['JOY','CONTENTMENT',5],['ANXIETY',null,2],['ANXIETY','WORRY',4],['SADNESS','DISAPPOINTMENT',3],['FRUSTRATION','DISAPPOINTMENT',5]] as const;
-  for(const [code,variant,intensity] of selections){const parent=taxonomy.find(e=>e.code===code)!;await care.records.create(patient.identity,{emotionId:parent.id,emotionVariantId:parent.variants.find(v=>v.code===variant)?.id??null,intensity,occurredAt:'2020-01-12T12:00:00Z'});}
+  for(const [code,variant,intensity] of selections){const parent=taxonomy.find(e=>e.code===code)!;await care.records.create(patient.identity,{contextTags:['OTHER'],emotionId:parent.id,emotionVariantId:parent.variants.find(v=>v.code===variant)?.id??null,intensity,occurredAt:'2020-01-12T12:00:00Z'});}
   const result=await request(psych,patient.id,true);expect(result.statusCode,result.body).toBe(200);const view=result.json(),detail=view.taxonomy;
   const individual=await care.records.shared(psych.identity,patient.id,{limit:100,offset:0});expect(detail.recordCount).toBe(individual.length);expect(detail.recordCount).toBe(6);expect(view.summary.recordCount).toBe(6);expect(view.summary.meanIntensity).toBe(3.3333);
   expect(detail.withoutVariantCount).toBe(1);expect(detail.variantFrequencies).toHaveLength(4);
@@ -52,7 +52,7 @@ describe.sequential('analytics never bypasses individual authorization',()=>{
  it('removes historical variant data after consent revocation, excludes other patients, and denies ended links',async()=>{
   const psych=await user('PSYCHOLOGIST'),patient=await user('PATIENT'),other=await user('PSYCHOLOGIST'),outsider=await user('PATIENT'),rel=await link(psych,patient);await link(other,outsider);
   const parent=taxonomy.find(e=>e.code==='ANXIETY')!,variant=parent.variants.find(v=>v.code==='WORRY')!;
-  for(const [actor,at] of [[patient,'2020-01-01T12:00:00Z'],[patient,'2020-01-12T12:00:00Z'],[outsider,'2020-01-12T12:00:00Z']] as const)await care.records.create(actor.identity,{emotionId:parent.id,emotionVariantId:variant.id,intensity:4,occurredAt:at});
+  for(const [actor,at] of [[patient,'2020-01-01T12:00:00Z'],[patient,'2020-01-12T12:00:00Z'],[outsider,'2020-01-12T12:00:00Z']] as const)await care.records.create(actor.identity,{contextTags:['OTHER'],emotionId:parent.id,emotionVariantId:variant.id,intensity:4,occurredAt:at});
   const range={from:'2020-01-01',to:'2020-01-21'},read=()=>request(psych,patient.id,true,range);
   expect((await read()).json().taxonomy.variantFrequencies[0].recordCount).toBe(1);await allowHistory(patient,rel);expect((await read()).json().taxonomy.variantFrequencies[0].recordCount).toBe(2);
   await care.relationships.setConsent(patient.identity,rel,'NONE');expect((await read()).json().taxonomy.variantFrequencies[0].recordCount).toBe(1);
@@ -61,7 +61,7 @@ describe.sequential('analytics never bypasses individual authorization',()=>{
  });
  it('keeps retired variants in historical aggregates and removes edited or deleted records immediately',async()=>{
   const psych=await user('PSYCHOLOGIST'),patient=await user('PATIENT');await link(psych,patient);const parent=taxonomy.find(e=>e.code==='ANXIETY')!,variant=parent.variants.find(v=>v.code==='WORRY')!;
-  const item=await care.records.create(patient.identity,{emotionId:parent.id,emotionVariantId:variant.id,intensity:5,occurredAt:'2020-01-12T12:00:00Z'});
+  const item=await care.records.create(patient.identity,{contextTags:['OTHER'],emotionId:parent.id,emotionVariantId:variant.id,intensity:5,occurredAt:'2020-01-12T12:00:00Z'});
   try {
    await db.admin.query('UPDATE app.emotion_variants SET is_active=false WHERE id=$1',[variant.id]);
    const retired=(await request(psych,patient.id,true)).json().taxonomy;expect(retired.dataStatus).toBe('HAS_RECORDS');expect(retired.variantFrequencies[0]).toMatchObject({code:'WORRY',recordCount:1,meanIntensity:5});
@@ -101,9 +101,16 @@ describe.sequential('analytics never bypasses individual authorization',()=>{
   const next=await user('PSYCHOLOGIST');await link(next,f.patient);expect((await request(next,f.patient.id,false,{from:'2020-01-01',to:'2020-01-21'})).json().summary.recordCount).toBe(3);
   expect((await request(f.psych,f.patient.id,true)).statusCode).toBe(404);
  });
- it('allows Essential summaries but denies advanced analytics through backend entitlements',async()=>{
-  const f=await fixture();expect((await request(f.psych,f.patient.id,true)).statusCode).toBe(200);await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ESSENTIAL'),status='ACTIVE',amount=4990,billing_cycle='MONTHLY',current_period_start=now(),current_period_end=now()+interval '30 days' WHERE id=$1",[f.psych.id]);
-  expect((await request(f.psych,f.patient.id)).statusCode).toBe(200);const advanced=await request(f.psych,f.patient.id,true);expect(advanced.statusCode).toBe(403);expect(advanced.json().code).toBe('FEATURE_NOT_AVAILABLE');
+ it('restricts all reports to Professional+, and advanced exploration to Advanced+',async()=>{
+  const f=await fixture();
+  expect((await request(f.psych,f.patient.id,true)).statusCode).toBe(200);
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='PROFESSIONAL'),amount=8990 WHERE id=$1",[f.psych.id]);
+  expect((await request(f.psych,f.patient.id)).statusCode).toBe(200);
+  expect((await request(f.psych,f.patient.id,true)).statusCode).toBe(403);
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ESSENTIAL'),amount=4990 WHERE id=$1",[f.psych.id]);
+  const basic=await request(f.psych,f.patient.id),advanced=await request(f.psych,f.patient.id,true);
+  expect(basic.statusCode).toBe(403);expect(basic.json().code).toBe('FEATURE_NOT_AVAILABLE');
+  expect(advanced.statusCode).toBe(403);expect(advanced.json().code).toBe('FEATURE_NOT_AVAILABLE');
   await expect(analytics.get(f.psych.identity,f.patient.id,query,true)).rejects.toMatchObject({statusCode:403});
   expect((await withIdentity(db.runtime,f.psych.identity,c=>c.query('SELECT care_api.audit_analytics($1,true) AS allowed',[f.patient.id]))).rows[0].allowed).toBe(false);
  });
@@ -117,7 +124,7 @@ describe.sequential('analytics never bypasses individual authorization',()=>{
   const f=await fixture();expect((await request(f.patient,f.patient.id,true)).statusCode).toBe(403);
   const email=`admin-${v7()}@example.com`,enrollment=await provisionAdmin(db.migrator,crypto,{mode:'create',email,password,displayName:'Admin'}),secret=new URL(enrollment.otpauthUri).searchParams.get('secret')!;
   const pair=await admin.login(email,password,totp(secret,Math.floor(Date.now()/30000)));const verified=await auth.authenticate(`Bearer ${pair.accessToken}`);const actor={id:enrollment.userId,identity:verified.identity,token:pair.accessToken};
-  expect((await request(actor,f.patient.id)).statusCode).toBe(403);expect((await request(actor,f.patient.id,true)).statusCode).toBe(403);
+  expect((await overviewRequest(actor,f.patient.id)).statusCode).toBe(403);expect((await request(actor,f.patient.id)).statusCode).toBe(403);expect((await request(actor,f.patient.id,true)).statusCode).toBe(403);
   expect((await withIdentity(db.runtime,actor.identity,c=>c.query('SELECT count(*)::int AS n FROM app.emotional_records WHERE patient_id=$1',[f.patient.id]))).rows[0].n).toBe(0);
   expect((await withIdentity(db.runtime,actor.identity,c=>c.query('SELECT care_api.audit_analytics($1,true) AS allowed',[f.patient.id]))).rows[0].allowed).toBe(false);
  });
@@ -139,7 +146,7 @@ describe.sequential('analytics never bypasses individual authorization',()=>{
  });
  it('validates dates, duration, unknown fields and identity spoofing',async()=>{
   const f=await fixture(),path=`/api/v1/psychologist/patients/${f.patient.id}/analytics/summary`;
-  for(const params of ['from=2020-02-30&to=2020-03-03','from=2020-01-11&to=2020-01-11','from=2020-01-01&to=2020-06-01','from=2020-01-01&to=2099-01-01','from=2020-01-01&to=2020-01-11&patientId='+v7(),'from=2020-01-01T00:00:00Z&to=2020-01-11'])expect((await app.inject({url:path+'?'+params,headers:{authorization:`Bearer ${f.psych.token}`}})).statusCode).toBe(400);
+  for(const params of ['from=2020-02-30&to=2020-03-03','from=2020-01-11&to=2020-01-11','from=2020-01-01&to=2021-01-02','from=2020-01-01&to=2099-01-01','from=2020-01-01&to=2020-01-11&patientId='+v7(),'from=2020-01-01T00:00:00Z&to=2020-01-11'])expect((await app.inject({url:path+'?'+params,headers:{authorization:`Bearer ${f.psych.token}`}})).statusCode).toBe(400);
   expect((await app.inject({url:path+'?from=2020-01-11&to=2020-01-21',headers:{'x-user-id':f.psych.id,'x-role':'PSYCHOLOGIST'}})).statusCode).toBe(401);
  });
  it('retains record totals when a historical emotion label is retired',async()=>{
@@ -165,18 +172,23 @@ describe('expanded analytics and consensual goals',()=>{
  it('gates structured contexts by premium plan and explicit revocable record authorization',async()=>{
   const f=await fixture();
   const record=await care.records.create(f.patient.identity,{emotionId:anxiety,intensity:4,occurredAt:'2020-01-13T15:00:00Z',context:'Do not infer anything from this text',contextTags:['WORK','SLEEP'],contextAnalysisAllowed:true});
-  expect((await analytics.get(f.psych.identity,f.patient.id,query,true))).toMatchObject({contexts:null,preparation:null});
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='PROFESSIONAL') WHERE psychologist_id=$1",[f.psych.id]);
+  const professional=await analytics.get(f.psych.identity,f.patient.id,query,false);
+  expect(professional.contextCounts).toMatchObject([{tag:'OTHER',recordCount:3},{tag:'SLEEP',recordCount:1},{tag:'WORK',recordCount:1}]);
+  await expect(analytics.get(f.psych.identity,f.patient.id,query,true)).rejects.toMatchObject({statusCode:403});
   await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ADVANCED') WHERE psychologist_id=$1",[f.psych.id]);
   const expanded=await analytics.get(f.psych.identity,f.patient.id,query,true);
-  expect(expanded).toMatchObject({contextCoverage:{recordsWithSharedTags:1}});
+  expect(expanded).toMatchObject({contextCoverage:{recordsWithSharedTags:4}});
   if(!('contexts' in expanded))throw new Error('Advanced result required');
-  expect(expanded.contexts?.map(c=>c.tag)).toEqual(['SLEEP','WORK']);
-  const updated=await care.records.update(f.patient.identity,record.id,{expectedVersion:record.version,contextAnalysisAllowed:false});
-  expect(updated.contextTags).toEqual(['WORK','SLEEP']);
+  expect(expanded.contexts?.map(c=>c.tag)).toEqual(['OTHER','SLEEP','WORK']);
+  // Historical revocations must not be overwritten by the new default,
+  // but new edits cannot disable sharing of mandatory categories.
+  const updated=await care.records.update(f.patient.identity,record.id,{expectedVersion:record.version,contextTags:['FAMILY']});
+  expect(updated.contextTags).toEqual(['FAMILY']);
   const shared=await care.records.shared(f.psych.identity,f.patient.id,{limit:100,offset:0},record.id);
-  expect(shared[0]?.contextTags).toEqual([]);
+  expect(shared[0]?.contextTags).toEqual(['FAMILY']);
   const after=await analytics.get(f.psych.identity,f.patient.id,query,true);
-  expect(after).toMatchObject({contexts:[],contextCoverage:{recordsWithSharedTags:0}});
+  expect(after).toMatchObject({contextCoverage:{recordsWithSharedTags:4}});
  });
  it('requires patient acceptance, encrypts goals, isolates people and retains patient ownership after withdrawal or plan expiry',async()=>{
   const f=await fixture(),other=await user('PATIENT');
@@ -189,16 +201,36 @@ describe('expanded analytics and consensual goals',()=>{
   await goals.status(f.patient.identity,id,{status:'ACTIVE',expectedVersion:1});
   await expect(goals.status(f.patient.identity,id,{status:'WITHDRAWN',expectedVersion:1})).rejects.toMatchObject({code:'VERSION_CONFLICT'});
   await goals.observe(f.patient.identity,id,{value:10});
-  expect((await goals.list(f.psych.identity,f.patient.id))[0]?.observations[0]?.value).toBe(10);
+  expect((await goals.list(f.psych.identity,f.patient.id))[0]?.observations[0]).toMatchObject({value:10});
   expect(JSON.stringify((await db.admin.query('SELECT definition_encrypted FROM app.care_goals WHERE id=$1',[id])).rows)).not.toContain('Objetivo combinado');
   await expect(withIdentity(db.runtime,f.patient.identity,c=>c.query('SELECT * FROM app.care_goals'))).rejects.toMatchObject({code:'42501'});
   await goals.status(f.patient.identity,id,{status:'WITHDRAWN',expectedVersion:2});
   expect((await goals.list(f.psych.identity,f.patient.id))[0]?.observations).toEqual([]);
-  expect((await goals.list(f.patient.identity))[0]?.observations[0]?.value).toBe(10);
+  expect((await goals.list(f.patient.identity))[0]?.observations[0]).toMatchObject({value:10});
   await db.admin.query("UPDATE app.subscriptions SET status='EXPIRED' WHERE psychologist_id=$1",[f.psych.id]);
   await expect(goals.list(f.psych.identity,f.patient.id)).rejects.toMatchObject({code:'ACCESS_DENIED'});
-  expect((await goals.list(f.patient.identity))[0]?.observations[0]?.value).toBe(10);
-  expect((await goals.list(f.patient.identity,null,true))[0]?.observations[0]?.value).toBe(10);
+  expect((await goals.list(f.patient.identity))[0]?.observations[0]).toMatchObject({value:10});
+  expect((await goals.list(f.patient.identity,null,true))[0]?.observations[0]).toMatchObject({value:10});
   await expect(goals.list({...f.psych.identity,role:'ADMIN'},f.patient.id)).rejects.toMatchObject({code:'ACCESS_DENIED'});
  });
+});
+
+const overviewRequest=(actor:User,patientId:string,q=query)=>app.inject({url:`/api/v1/psychologist/patients/${patientId}/analytics/overview?${new URLSearchParams(q)}`,headers:{authorization:`Bearer ${actor.token}`}});
+it('serves the basic overview for all plans without exposing paid analytics and preserves isolation',async()=>{
+ const f=await fixture(),other=await user('PSYCHOLOGIST');
+ for(const code of ['ESSENTIAL','PROFESSIONAL','ADVANCED','TRIAL','GUEST','BETA']){
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code=$2),status='ACTIVE' WHERE psychologist_id=$1",[f.psych.id,code]);
+  const r=await overviewRequest(f.psych,f.patient.id);expect(r.statusCode,r.body).toBe(200);
+  expect(r.json().summary.recordCount).toBe(3);expect(r.headers['cache-control']).toBe('no-store');
+  for(const key of ['meanIntensity','quality','contextCounts','patterns','taxonomy','variability','preparation'])expect(r.body).not.toContain(key);
+  if(code==='ESSENTIAL'){expect((await request(f.psych,f.patient.id)).statusCode).toBe(403);expect((await request(f.psych,f.patient.id,true)).statusCode).toBe(403);}
+ }
+ expect((await overviewRequest(other,f.patient.id)).statusCode).toBe(404);
+ expect((await overviewRequest(f.patient,f.patient.id)).statusCode).toBe(403);
+ await allowHistory(f.patient,f.relationship);
+ expect((await overviewRequest(f.psych,f.patient.id,{from:'2020-01-01',to:query.to})).json().summary.recordCount).toBe(5);
+ await care.relationships.setConsent(f.patient.identity,f.relationship,'NONE');
+ expect((await overviewRequest(f.psych,f.patient.id,{from:'2020-01-01',to:query.to})).json().summary.recordCount).toBe(3);
+ await care.relationships.end(f.psych.identity,f.relationship);
+ expect((await overviewRequest(f.psych,f.patient.id)).statusCode).toBe(404);
 });

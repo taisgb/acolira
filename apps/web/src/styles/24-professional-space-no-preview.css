@@ -1,0 +1,56 @@
+/* Acolira — editor do Espaço Profissional sem prévia simulada.
+   A aplicação real do paciente deve ser validada em uma conta de teste,
+   não representada por componentes parciais do editor. */
+.professional-space-editor .space-editor-tabs,
+.professional-space-editor .professional-space-layout,
+.professional-space-editor .professional-space-privacy-note {
+  width: 100%;
+  max-width: 980px;
+}
+
+.professional-space-editor .professional-space-layout {
+  display: block;
+  grid-template-columns: none;
+  margin: 0;
+}
+
+.professional-space-editor .professional-space-form {
+  max-width: none;
+  min-width: 0;
+  width: 100%;
+}
+
+.professional-space-editor .professional-space-form .card {
+  width: 100%;
+}
+
+.professional-space-editor .professional-space-privacy-note {
+  margin-top: 18px;
+}
+
+.professional-space-editor .professional-space-privacy-note .notice {
+  max-width: 100%;
+}
+
+.professional-space-editor .professional-space-save {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  max-width: 980px;
+}
+
+@media (max-width: 800px) {
+  .professional-space-editor .professional-space-save {
+    position: static;
+  }
+}
+
+@media (max-width: 520px) {
+  .professional-space-editor .space-editor-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .professional-space-editor .professional-space-layout,
+  .professional-space-editor .professional-space-privacy-note {
+    min-width: 0;
+  }
+}

@@ -1,5 +1,10 @@
 "use client";
 import { useState } from "react";
+import {
+  BookOpen, BriefcaseBusiness, Heart, HeartPulse, LayoutGrid,
+  Moon, MoreHorizontal, Star, UsersRound,
+  type LucideIcon,
+} from "lucide-react";
 export const contextLabels: Record<string, string> = {
   WORK: "Trabalho",
   RELATIONSHIPS: "Relacionamentos",
@@ -10,75 +15,78 @@ export const contextLabels: Record<string, string> = {
   LEISURE: "Lazer",
   OTHER: "Outro",
 };
+const contextIcons: Record<string, LucideIcon> = {
+  WORK: BriefcaseBusiness,
+  RELATIONSHIPS: Heart,
+  FAMILY: UsersRound,
+  HEALTH: HeartPulse,
+  SLEEP: Moon,
+  STUDY: BookOpen,
+  LEISURE: Star,
+  OTHER: MoreHorizontal,
+};
+
 export function ContextCategories({
   tags,
-  allowed,
   onTags,
-  onAllowed,
+  appearance = "default",
 }: {
   tags: string[];
-  allowed: boolean;
   onTags: (v: string[]) => void;
-  onAllowed: (v: boolean) => void;
+  appearance?: "default" | "record";
 }) {
   return (
-    <fieldset className="context-categories">
-      <legend>Quais áreas fizeram parte deste momento?</legend>
-      <p className="hint">Opcional · escolha até 4 categorias.</p>
+    <fieldset className={`context-categories ${appearance === "record" ? "context-categories--record" : ""}`}>
+      <legend>
+        {appearance === "record" && <span className="context-categories-heading-icon" aria-hidden="true"><LayoutGrid size={19} /></span>}
+        Quais áreas fizeram parte deste momento?
+      </legend>
+      <p className="hint">Selecione de 1 a 4 categorias. Essas informações serão compartilhadas com quem acompanha você.</p>
       <div className="context-category-options">
-        {Object.entries(contextLabels).map(([code, label]) => (
-          <label key={code} className={`context-category-chip ${tags.includes(code) ? "is-selected" : ""}`}>
-            <input
-              name="contextTags"
-              type="checkbox"
-              value={code}
-              checked={tags.includes(code)}
-              disabled={!tags.includes(code) && tags.length >= 4}
-              onChange={(e) =>
-                onTags(
-                  e.target.checked
-                    ? [...tags, code]
-                    : tags.filter((t) => t !== code),
-                )
-              }
-            />
-            {label}
-          </label>
-        ))}
+        {Object.entries(contextLabels).map(([code, label]) => {
+          const Icon = contextIcons[code];
+          return (
+            <label key={code} className={`context-category-chip ${tags.includes(code) ? "is-selected" : ""}`}>
+              <input
+                name="contextTags"
+                type="checkbox"
+                value={code}
+                checked={tags.includes(code)}
+                disabled={!tags.includes(code) && tags.length >= 4}
+                onChange={(e) =>
+                  onTags(
+                    e.target.checked
+                      ? [...tags, code]
+                      : tags.filter((t) => t !== code),
+                  )
+                }
+              />
+              {appearance === "record" && <span className={`context-category-icon context-category-icon--${code.toLowerCase()}`} aria-hidden="true"><Icon size={17} strokeWidth={1.9} /></span>}
+              <span>{label}</span>
+            </label>
+          );
+        })}
       </div>
-      <label className="context-consent">
-        <input
-          type="checkbox"
-          name="contextAnalysisAllowed"
-          checked={allowed}
-          onChange={(e) => onAllowed(e.target.checked)}
-        />
-        <span>Compartilhar categorias com meu profissional
-          <small>Autorizo o uso destas categorias nas análises do meu acompanhamento.</small>
-        </span>
-      </label>
-      <p className="hint">
-        Opcional. Você pode desmarcar esta autorização ao editar o registro. Os
-        comentários livres não entram nas análises.
-      </p>
+      {appearance === "record" && (
+        <p className="context-category-selection-note" role="status">
+          {tags.length === 0
+            ? "Escolha pelo menos uma área para continuar."
+            : `${tags.length} de 4 áreas selecionadas.`}
+        </p>
+      )}
     </fieldset>
   );
 }
 export function RecordContextCategories({
   tags = [],
-  allowed = false,
 }: {
   tags?: string[];
-  allowed?: boolean;
 }) {
-  const [value, setValue] = useState(tags),
-    [shared, setShared] = useState(allowed);
+  const [value, setValue] = useState(tags);
   return (
     <ContextCategories
       tags={value}
-      allowed={shared}
       onTags={setValue}
-      onAllowed={setShared}
     />
   );
 }

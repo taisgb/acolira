@@ -1,4 +1,3 @@
-import { CareGoals } from "@/components/care-goals";
 import { useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -6,6 +5,8 @@ import { Card, Screen, SectionHeader, Subtitle, Title, uiStyles } from "@/compon
 import { PatientSpaceBar, ProfessionalSpaceMark } from "@/components/professional-space-brand";
 import { ProductFeedbackSheet } from "@/components/product-feedback";
 import { SettingsList, SettingsRow } from "@/components/profile-settings";
+import { BiometricSetting } from "@/components/biometric-setting";
+import { useOnboarding } from "@/providers/onboarding-provider";
 import { PushNotificationSetting } from "@/components/push-notification-card";
 import { useAuth } from "@/providers/auth-provider";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
@@ -14,6 +15,7 @@ import { colors, radius, spacing } from "@/theme/tokens";
 export default function ProfileScreen() {
   const { user, logout, logoutAll } = useAuth();
   const { space, palette } = useProfessionalSpace();
+  const { openIntro, openGuidance, hasGuidance } = useOnboarding();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   return (
@@ -59,6 +61,28 @@ export default function ProfileScreen() {
         />
       </SettingsList>
 
+      <SectionHeader title="Orientações" />
+      <SettingsList>
+        <SettingsRow
+          icon="book-outline"
+          title="Como usar o Acolira"
+          description="Rever a apresentação dos recursos do aplicativo"
+          accentColor={palette.strong}
+          onPress={openIntro}
+          last={!hasGuidance}
+        />
+        {hasGuidance ? (
+          <SettingsRow
+            icon="chatbubble-ellipses-outline"
+            title="Orientação da psicóloga"
+            description="Rever a mensagem do seu espaço profissional"
+            accentColor={palette.strong}
+            onPress={openGuidance}
+            last
+          />
+        ) : null}
+      </SettingsList>
+
       <SectionHeader title="Preferências" />
       <SettingsList>
         <PushNotificationSetting last />
@@ -78,6 +102,7 @@ export default function ProfileScreen() {
 
       <SectionHeader title="Segurança" />
       <SettingsList>
+        <BiometricSetting />
         <SettingsRow
           icon="log-out-outline"
           title="Sair deste dispositivo"
@@ -104,7 +129,6 @@ export default function ProfileScreen() {
         route="/(patient)/(tabs)/profile"
         accentColor={palette.strong}
       />
-      <CareGoals/>
     </Screen>
   );
 }

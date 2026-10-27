@@ -118,7 +118,7 @@ export default function PatientAnalytics() {
         ))}
       </View>
 
-      {entitlements.ADVANCED_ANALYTICS === true ? (
+      {entitlements.ADVANCED_ANALYTICS === true && entitlements.ADVANCED_REPORTS === true ? (
         <Pressable
           accessibilityRole="button"
           onPress={() => setAdvanced((value) => !value)}

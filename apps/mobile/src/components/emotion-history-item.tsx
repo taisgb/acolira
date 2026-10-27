@@ -1,8 +1,10 @@
+import { EmotionFace } from "@/components/emotion-face";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import { emotionLook, formatRelativeRecordDate, intensityLabel } from "@/lib/emotion-presentation";
 import { hapticSelection } from "@/lib/haptics";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { contextLabels } from "./context-categories";
 
 export function EmotionHistoryItem({
   emotionName,
@@ -10,6 +12,7 @@ export function EmotionHistoryItem({
   intensity,
   occurredAt,
   context,
+  contextTags = [],
   dateLabel,
   compact = false,
   divider = false,
@@ -21,6 +24,7 @@ export function EmotionHistoryItem({
   intensity: number;
   occurredAt: string;
   context?: string | null;
+  contextTags?: string[];
   dateLabel?: string;
   compact?: boolean;
   divider?: boolean;
@@ -31,6 +35,7 @@ export function EmotionHistoryItem({
   const strength = intensityLabel(intensity);
   const meta = dateLabel ?? formatRelativeRecordDate(occurredAt);
   const hasContext = Boolean(context?.trim());
+  const categoryNames = contextTags.map(tag => contextLabels[tag] ?? tag);
 
   function open() {
     hapticSelection();
@@ -46,7 +51,7 @@ export function EmotionHistoryItem({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${emotionName}, intensidade ${strength}, ${intensity} de 5, ${meta}${hasContext ? ", com comentário" : ""}`}
+      accessibilityLabel={`${emotionName}, intensidade ${strength}, ${intensity} de 5, ${meta}${hasContext ? ", com comentário" : ""}${categoryNames.length ? `, áreas relacionadas: ${categoryNames.join(", ")}` : ""}`}
       accessibilityHint="Abre este registro emocional"
       onPress={open}
       style={({ pressed }) => [
@@ -57,7 +62,7 @@ export function EmotionHistoryItem({
       ]}
     >
       <View style={[styles.icon, { backgroundColor: look.background }]}>
-        <Ionicons name={look.icon} size={compact ? 19 : 20} color={look.foreground} />
+        <EmotionFace code={emotionName} size={compact ? 19 : 20} color={look.foreground} />
       </View>
 
       <View style={styles.copy}>
@@ -71,6 +76,11 @@ export function EmotionHistoryItem({
             <Text style={styles.commentText}>Com comentário</Text>
           </View>
         ) : null}
+        {!compact && categoryNames.length > 0 && (
+          <View style={styles.contextTags} accessibilityLabel={`Áreas relacionadas: ${categoryNames.join(", ")}`}>
+            {categoryNames.map((label, index) => <Text key={`${contextTags[index]}-${index}`} style={styles.contextTag}>{label}</Text>)}
+          </View>
+        )}
       </View>
 
       <View style={styles.trailing}>
@@ -121,6 +131,8 @@ const styles = StyleSheet.create({
   meta: { color: colors.textSubtle, fontSize: 11, lineHeight: 16 },
   commentMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
   commentText: { color: colors.textMuted, fontSize: 11, lineHeight: 15 },
+  contextTags: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 6 },
+  contextTag: { color: colors.primary, fontSize: 10, fontWeight: "600", backgroundColor: colors.primaryFaint, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, overflow: "hidden" },
   trailing: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   intensity: { minWidth: 58, alignItems: "flex-end", gap: 1 },
   intensityLabel: { maxWidth: 72, color: colors.textMuted, fontSize: 10, lineHeight: 14, fontWeight: "700" },

@@ -1,30 +1,12 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing } from "@/theme/tokens";
-import { authenticatedAssetSource } from "@/lib/api";
+import { SecureProfessionalLogo } from "./secure-professional-logo";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
-
-function initials(value: string) {
-  const parts = value.trim().split(/\s+/).filter(Boolean);
-  const first = parts[0];
-  if (!first) return "AC";
-  if (parts.length === 1) return first.slice(0, 2).toUpperCase();
-  const last = parts.at(-1) ?? first;
-  return `${first[0] ?? ""}${last[0] ?? ""}`.toUpperCase();
-}
 
 export function ProfessionalSpaceMark({ size = 44 }: { size?: number }) {
   const { space, palette } = useProfessionalSpace();
-  const logoSource = space?.logoAvailable ? authenticatedAssetSource("/patient/professional-space/logo") : null;
   if (!space) return null;
-  return (
-    <View style={[styles.mark, { width: size, height: size, borderRadius: size / 2, borderColor: palette.border, backgroundColor: palette.faint }]}> 
-      {logoSource ? (
-        <Image source={logoSource} resizeMode="contain" style={{ width: "100%", height: "100%", borderRadius: size / 2 }} accessibilityLabel={`Identidade visual de ${space.spaceName}`} />
-      ) : (
-        <Text style={[styles.initials, { color: palette.strong, fontSize: Math.max(11, Math.round(size * 0.29)) }]}>{initials(space.spaceName)}</Text>
-      )}
-    </View>
-  );
+  return <SecureProfessionalLogo path="/patient/professional-space/logo" name={space.professionalName || space.spaceName} available={space.logoAvailable} accent={palette.strong} border={palette.border} soft={palette.faint} size={size} />;
 }
 
 export function PatientSpaceBar() {

@@ -1,0 +1,107 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Leaf, ShieldCheck } from "lucide-react";
+import { Button } from "./ui/button";
+import { Message } from "./common";
+
+type ResetScreenProps = {
+  token: string;
+  tokenReady: boolean;
+  busy: boolean;
+  error: string;
+  message: string;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+};
+
+/** Reuses the general-login visual language; token confirmation remains in LinkAction. */
+export function PasswordResetScreen({ token, tokenReady, busy, error, message, onSubmit }: ResetScreenProps) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [confirmationVisible, setConfirmationVisible] = useState(false);
+  const [mismatch, setMismatch] = useState("");
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const values = new FormData(event.currentTarget);
+    const password = values.get("newPassword");
+    const confirmation = values.get("passwordConfirmation");
+    if (password !== confirmation) {
+      event.preventDefault();
+      setMismatch("As senhas não coincidem. Confira e tente novamente.");
+      return;
+    }
+    setMismatch("");
+    void onSubmit(event);
+  }
+
+  return (
+    <div className="auth-layout auth-layout--general-login auth-layout--password-reset">
+      <aside className="auth-story">
+        <Link href="/" className="brand" aria-label="Acolira — início">
+          <Leaf aria-hidden="true" />
+          acolira<span>•</span>
+        </Link>
+        <div className="story-body">
+          <div className="eyebrow">UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
+          <h1>Pequenos registros.<br />Novas perspectivas.</h1>
+          <p>Entre uma sessão e outra, há uma vida acontecendo. Acolha suas emoções e leve o que importa para a conversa.</p>
+          <div className="botanical" aria-hidden="true"><div /><div /><div /><span /></div>
+        </div>
+        <div className="story-footer"><ShieldCheck size={18} aria-hidden="true" /> Cuidado começa com privacidade.</div>
+      </aside>
+      <main className="auth-main" id="conteudo" tabIndex={-1}>
+        <section className="auth-form" aria-labelledby="reset-password-title">
+          <div className="auth-heading">
+            <span className="badge">NOVA SENHA</span>
+            <h2 id="reset-password-title">Crie sua nova senha</h2>
+            <p>Defina uma senha para voltar a acessar sua conta com segurança.</p>
+          </div>
+          {message ? (
+            <div className="auth-password-flow-success" role="status">
+              <CheckCircle2 size={24} aria-hidden="true" />
+              <div><strong>Senha atualizada</strong><p>{message}</p></div>
+              <Button asChild><Link href="/entrar">Entrar na conta <ArrowRight aria-hidden="true" size={16} /></Link></Button>
+            </div>
+          ) : !tokenReady ? (
+            <p className="auth-password-flow-check" role="status">Verificando link de recuperação…</p>
+          ) : !token ? (
+            <div className="auth-password-flow-unavailable">
+              <Message error>Este link está incompleto, expirou ou não contém o código necessário. Abra novamente o e-mail de recuperação ou solicite outro link.</Message>
+              <Button asChild><Link href="/recuperar">Solicitar novo link <ArrowRight aria-hidden="true" size={16} /></Link></Button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="stack auth-fields" noValidate={false}>
+              <div className="auth-password-field">
+                <label htmlFor="new-password">Nova senha</label>
+                <div className="auth-password-control">
+                  <input id="new-password" name="newPassword" type={passwordVisible ? "text" : "password"} autoComplete="new-password" minLength={12} maxLength={128} required placeholder="Pelo menos 12 caracteres" aria-describedby="new-password-help" />
+                  <button type="button" className="auth-password-toggle" onClick={() => setPasswordVisible((value) => !value)} aria-label={passwordVisible ? "Ocultar nova senha" : "Mostrar nova senha"} aria-pressed={passwordVisible}>
+                    {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                  </button>
+                </div>
+                <span id="new-password-help" className="field-help">Use de 12 a 128 caracteres.</span>
+              </div>
+              <div className="auth-password-field">
+                <label htmlFor="confirm-new-password">Confirme a nova senha</label>
+                <div className="auth-password-control">
+                  <input id="confirm-new-password" name="passwordConfirmation" type={confirmationVisible ? "text" : "password"} autoComplete="new-password" minLength={12} maxLength={128} required placeholder="Digite novamente sua senha" />
+                  <button type="button" className="auth-password-toggle" onClick={() => setConfirmationVisible((value) => !value)} aria-label={confirmationVisible ? "Ocultar confirmação de senha" : "Mostrar confirmação de senha"} aria-pressed={confirmationVisible}>
+                    {confirmationVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+              {mismatch && <Message error>{mismatch}</Message>}
+              {error && <Message error>{error}</Message>}
+              <Button disabled={busy} type="submit">{busy ? "Salvando…" : "Salvar nova senha"} <ArrowRight size={18} aria-hidden="true" /></Button>
+            </form>
+          )}
+          {!message && (
+            <div className="auth-switch"><Link href="/recuperar"><ArrowLeft size={15} aria-hidden="true" /> Solicitar outro link</Link></div>
+          )}
+          <div className="auth-note">Seus dados de acesso são pessoais e não devem ser compartilhados.</div>
+        </section>
+        <footer>Acolira · Um cuidado que continua.</footer>
+      </main>
+    </div>
+  );
+}

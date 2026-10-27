@@ -6,6 +6,8 @@ import type { Subscription } from "@/lib/types";
 import { Card, ErrorText, Screen, SectionHeader, Subtitle, Title, uiStyles } from "@/components/ui";
 import { ProductFeedbackSheet } from "@/components/product-feedback";
 import { SettingsList, SettingsRow } from "@/components/profile-settings";
+import { BiometricSetting } from "@/components/biometric-setting";
+import { useOnboarding } from "@/providers/onboarding-provider";
 import { PushNotificationSetting } from "@/components/push-notification-card";
 import { useAuth } from "@/providers/auth-provider";
 import { colors, spacing } from "@/theme/tokens";
@@ -25,6 +27,7 @@ function statusLabel(status: string) {
 export default function PsychologistProfile() {
   const router = useRouter();
   const { user, logout, logoutAll } = useAuth();
+  const { openIntro } = useOnboarding();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [error, setError] = useState("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -74,6 +77,17 @@ export default function PsychologistProfile() {
         />
       </SettingsList>
 
+      <SectionHeader title="Orientações" />
+      <SettingsList>
+        <SettingsRow
+          icon="book-outline"
+          title="Como usar o Acolira"
+          description="Rever a apresentação dos recursos profissionais"
+          onPress={openIntro}
+          last
+        />
+      </SettingsList>
+
       <SectionHeader title="Preferências" />
       <SettingsList>
         <PushNotificationSetting last />
@@ -92,6 +106,7 @@ export default function PsychologistProfile() {
 
       <SectionHeader title="Segurança" />
       <SettingsList>
+        <BiometricSetting />
         <SettingsRow
           icon="log-out-outline"
           title="Sair deste dispositivo"

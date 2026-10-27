@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="350" height="700" viewBox="250 125 350 700">
+<defs>
+<linearGradient id="leaf1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#729E83" stop-opacity=".13"/><stop offset=".65" stop-color="#759F84" stop-opacity=".30"/><stop offset="1" stop-color="#507864" stop-opacity=".12"/></linearGradient>
+<linearGradient id="leaf2" x1="0" y1="0" x2=".95" y2="1"><stop offset="0" stop-color="#8AAC99" stop-opacity=".09"/><stop offset=".55" stop-color="#83AA91" stop-opacity=".29"/><stop offset="1" stop-color="#517F69" stop-opacity=".10"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#CBDDD0" stop-opacity=".27"/><stop offset="1" stop-color="#CBDDD0" stop-opacity="0"/></radialGradient>
+</defs>
+
+<g fill="none" stroke="#799F8A" stroke-opacity=".31" stroke-width="3" stroke-linecap="round">
+<path d="M581 821 C554 750 555 653 503 576 C467 520 425 470 432 398 C438 315 468 239 509 135"/>
+<path d="M504 579 C441 573 366 540 277 471"/>
+<path d="M451 467 C401 457 345 447 260 403"/>
+<path d="M432 395 C485 360 532 343 576 301"/>
+<path d="M468 261 C411 242 378 194 357 142"/>
+<path d="M521 650 C472 629 421 627 359 603"/>
+</g>
+<g fill="url(#leaf1)">
+<path d="M506 578 C433 555 346 505 277 471 C301 550 378 594 506 578Z"/>
+<path d="M452 465 C374 425 316 386 260 403 C300 465 372 489 452 465Z"/>
+<path d="M433 396 C470 329 508 309 576 301 C561 369 506 401 433 396Z"/>
+<path d="M470 262 C415 226 372 180 357 142 C419 152 483 185 470 262Z"/>
+<path d="M519 649 C465 605 398 592 359 603 C402 672 467 684 519 649Z"/>
+</g>
+<g fill="url(#leaf2)">
+<path d="M514 550 C523 455 561 403 597 380 C600 452 579 521 514 550Z"/>
+<path d="M449 338 C437 264 453 218 503 166 C523 241 506 305 449 338Z"/>
+<path d="M545 717 C482 709 410 710 363 747 C439 778 507 761 545 717Z"/>
+</g>
+<g fill="none" stroke="#719780" stroke-width="1.6" stroke-opacity=".16" stroke-linecap="round">
+<path d="M277 471 Q397 550 506 578"/><path d="M260 403 Q360 455 452 465"/><path d="M433 396 Q508 348 576 301"/><path d="M357 142 Q419 196 470 262"/><path d="M359 603 Q446 639 519 649"/><path d="M514 550 Q570 455 597 380"/>
+</g>
+</svg>

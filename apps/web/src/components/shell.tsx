@@ -8,13 +8,13 @@ import {
   Home,
   BookOpen,
   Sparkles,
+  Target,
   NotebookPen,
   Users,
   HeartHandshake,
   CreditCard,
   Settings,
   LogOut,
-  ShieldCheck,
   Menu,
   X,
   Activity,
@@ -29,6 +29,7 @@ import { Button } from "./ui/button";
 import { api, session } from "@/lib/api";
 import { accentForTheme, patientProfessionalSpaceContext } from "@/lib/professional-space";
 import { ErrorText } from "./common";
+import "../styles/34-patient-goals-navigation.css";
 
 export function Shell({
   user,
@@ -134,6 +135,7 @@ export function Shell({
         ["/app", "Hoje", Home],
         ["/app/historico", "Histórico", Activity],
         ["/app/sessao", "Sessão", NotebookPen],
+        ["/app/metas", "Metas", Target],
         ["/app/ferramentas", "Ferramentas", Sparkles],
       ] as const);
 
@@ -169,6 +171,7 @@ export function Shell({
     ["/app", "Hoje", Home],
     ["/app/historico", "Histórico", Activity],
     ["/app/sessao", "Sessão", NotebookPen],
+    ["/app/metas", "Metas", Target],
     ["/app/ferramentas", "Ferramentas", Sparkles],
     ["/app/conta", "Perfil", UserRound],
   ] as const;
@@ -324,14 +327,6 @@ export function Shell({
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="privacy-note">
-            <ShieldCheck size={18} aria-hidden="true" />
-            <span>
-              {admin
-                ? "Acesso operacional. Conteúdo clínico protegido."
-                : "Seus dados merecem cuidado. Seu acesso é protegido."}
-            </span>
-          </div>
           {brandedPatient && (
             <div className="patient-sidebar-powered-by"><span>Tecnologia</span><strong><Leaf size={16} aria-hidden="true" /> acolira</strong></div>
           )}

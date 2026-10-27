@@ -1,7 +1,14 @@
+
+
 import { randomBytes } from 'node:crypto';
 import { v7 } from 'uuid';
 import { beforeAll,beforeEach,afterEach,afterAll,describe,it,expect } from 'vitest';
 import expected from '../fixtures/official-emotions.json' with { type:'json' };
+import baseline from '../../catalog/emotions-v0.23.json' with { type:'json' };
+import additions from '../../catalog/emotions-v0.43-additions.json' with { type:'json' };
+import { assertDatabaseSecurity } from '../../src/infrastructure/database/security.js';
+import { migrate } from '../../src/infrastructure/database/migrate.js';
+import { migrationDirectory } from './helpers/database.js';
 import { createTestDatabase } from './helpers/database.js';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config/env.js';
@@ -25,14 +32,14 @@ type User=Awaited<ReturnType<typeof user>>;
 const headers=(u:User)=>({authorization:`Bearer ${u.token}`});
 const catalog=(u:User,tag?:string)=>app.inject({url:'/api/v1/emotions',headers:{...headers(u),...(tag?{'if-none-match':tag}:{})}});
 const joy=expected.find(e=>e.code==='JOY')!,anxiety=expected.find(e=>e.code==='ANXIETY')!,worry=anxiety.variants.find(v=>v.code==='WORRY')!;
-const create=(u:User,extra:object={})=>app.inject({method:'POST',url:'/api/v1/emotional-records',headers:headers(u),payload:{emotionId:anxiety.id,intensity:3,occurredAt:new Date().toISOString(),...extra}});
+const create=(u:User,extra:object={})=>app.inject({method:'POST',url:'/api/v1/emotional-records',headers:headers(u),payload:{emotionId:anxiety.id,intensity:3,occurredAt:new Date().toISOString(),contextTags:['WORK'],...extra}});
 const patch=async(u:User,id:string,payload:object)=>{const current=await app.inject({url:`/api/v1/emotional-records/${id}`,headers:headers(u)});return app.inject({method:'PATCH',url:`/api/v1/emotional-records/${id}`,headers:headers(u),payload:{expectedVersion:current.statusCode===200?current.json().version:1,...payload}});};
 describe.sequential('official emotional taxonomy and record integrity',()=>{
- it.each(['PATIENT','PSYCHOLOGIST'] as const)('serves the exact 12 emotions and 72 neutral variations to %s, ordered by configured position',async role=>{
+ it.each(['PATIENT','PSYCHOLOGIST'] as const)('serves the exact 12 emotions and 82 neutral variations to %s, ordered by configured position',async role=>{
   const u=await user(role),r=await catalog(u);expect(r.statusCode,r.body).toBe(200);
   expect(r.json()).toEqual(expected.map(e=>({id:e.id,code:e.code,name:e.name,valence:e.valence,displayOrder:e.order,variants:e.variants.map(v=>({id:v.id,code:v.code,name:v.name,displayOrder:v.order}))})));
   expect(r.json().filter((e:{valence:string})=>e.valence==='POSITIVE')).toHaveLength(4);expect(r.json().filter((e:{valence:string})=>e.valence==='NEGATIVE')).toHaveLength(8);
-  expect(r.json().flatMap((e:{variants:unknown[]})=>e.variants)).toHaveLength(72);
+  expect(r.json().flatMap((e:{variants:unknown[]})=>e.variants)).toHaveLength(82);
   const names=expected.flatMap(e=>[e.name,...e.variants.map(v=>v.name)]).map(s=>s.toLowerCase());
   for(const forbidden of ['cansaço','sono','fome','dor','enjoo','fraqueza','disposição física','preocupada','nervosa','tensa','irritada','insegura','animada'])expect(names).not.toContain(forbidden);
   expect(r.body).not.toMatch(/svg|icon|color|animation/);
@@ -41,7 +48,7 @@ describe.sequential('official emotional taxonomy and record integrity',()=>{
   const u=await user(),before=await catalog(u),times=(await db.admin.query('SELECT id,updated_at FROM app.emotion_variants ORDER BY id')).rows;
   for(let i=0;i<3;i++)await db.migrator.query('SELECT care_private.seed_emotions()');
   expect((await catalog(u)).body).toBe(before.body);expect((await db.admin.query('SELECT id,updated_at FROM app.emotion_variants ORDER BY id')).rows).toEqual(times);
-  expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(72);
+  expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(82);
   try {await db.admin.query('UPDATE app.emotion_variants SET is_active=false WHERE id=$1',[worry.id]);await db.migrator.query('SELECT care_private.seed_emotions()');expect((await db.admin.query('SELECT is_active FROM app.emotion_variants WHERE id=$1',[worry.id])).rows[0].is_active).toBe(false);}
   finally {await db.admin.query('UPDATE app.emotion_variants SET is_active=true WHERE id=$1',[worry.id]);}
  });
@@ -94,7 +101,7 @@ describe.sequential('official emotional taxonomy and record integrity',()=>{
   expect((await patch(other,id,{emotionVariantId:worry.id})).statusCode).toBe(404);
  });
  it('rejects invalid combinations and intensity through direct SQL under runtime RLS',async()=>{
-  const u=await user();const insert=(emotion:string,variant:string|null,intensity:number)=>withIdentity(db.runtime,u.identity,c=>c.query('INSERT INTO app.emotional_records(id,patient_id,emotion_id,emotion_variant_id,intensity,occurred_at) VALUES($1,$2,$3,$4,$5,now())',[v7(),u.identity.userId,emotion,variant,intensity]));
+  const u=await user();const insert=(emotion:string,variant:string|null,intensity:number)=>withIdentity(db.runtime,u.identity,c=>c.query("INSERT INTO app.emotional_records(id,patient_id,emotion_id,emotion_variant_id,intensity,occurred_at,context_tags,context_analysis_allowed) VALUES($1,$2,$3,$4,$5,now(),ARRAY['OTHER'],true)",[v7(),u.identity.userId,emotion,variant,intensity]));
   await expect(insert(anxiety.id,joy.variants[0]!.id,3)).rejects.toMatchObject({code:'23514',constraint:'record_variant_available'});
   for(const intensity of [0,6])await expect(insert(anxiety.id,null,intensity)).rejects.toMatchObject({code:'23514'});
   try {await db.admin.query('UPDATE app.emotion_variants SET is_active=false WHERE id=$1',[worry.id]);await expect(insert(anxiety.id,worry.id,3)).rejects.toMatchObject({code:'23514'});}
@@ -108,4 +115,42 @@ describe.sequential('official emotional taxonomy and record integrity',()=>{
   expect((await db.admin.query('SELECT id FROM app.emotions WHERE code=$1',['LONELINESS'])).rows[0].id).toBe('01996c00-0000-7000-8000-000000000010');
   expect((await db.admin.query('SELECT id FROM app.emotions WHERE code=$1',['RELIEF'])).rows[0].id).toBe('01996c00-0000-7000-8000-000000000106');
  });
+
+ it('accepts all ten new options with the correct parent while preserving the 72 original UUIDs',async()=>{
+  const u=await user();
+  for(const group of baseline){
+   const current=expected.find(e=>e.id===group.id)!;
+   expect(current.variants.slice(0,6)).toEqual(group.variants);
+  }
+  for(const variant of additions){
+   const r=await create(u,{emotionId:variant.emotion_id,emotionVariantId:variant.id});
+   expect(r.statusCode,r.body).toBe(201);
+   expect(r.json()).toMatchObject({emotionId:variant.emotion_id,emotionVariantId:variant.id});
+  }
+ });
+ it('rolls back to 72 without deleting referenced UUIDs, and reapplies 82 without duplication',async()=>{
+  const patient=await user();
+  const v=additions.find(x=>x.name==='Encantamento')!;
+  const r=await create(patient,{emotionId:v.emotion_id,emotionVariantId:v.id});
+  expect(r.statusCode).toBe(201);
+  // Reverse dependent notifications first; never assume the catalog is the latest migration.
+  for(const name of ['0045_professional_notifications.up.sql','0044_generic_push_notifications.up.sql','0043_emotion_catalog_expansion.up.sql']) {
+   expect((await db.migrator.query('SELECT name FROM migrations.applied ORDER BY name DESC LIMIT 1')).rows[0].name).toBe(name);
+   await migrate(db.migrator,migrationDirectory,'down');
+  }
+  await assertDatabaseSecurity(db.runtime);
+  try {
+   expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(72);
+   const archived=(await db.admin.query('SELECT id, name, is_active FROM app.emotion_variants WHERE id=$1',[v.id])).rows[0];
+   expect(archived).toMatchObject({id:v.id,name:v.name,is_active:false});
+   expect((await app.inject({url:`/api/v1/emotional-records/${r.json().id}`,headers:headers(patient)})).json().emotionVariantId).toBe(v.id);
+  } finally {
+   await migrate(db.migrator,migrationDirectory,'up',['0043_emotion_catalog_expansion.up.sql','0044_generic_push_notifications.up.sql','0045_professional_notifications.up.sql']);
+   await assertDatabaseSecurity(db.runtime);
+  }
+  expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(82);
+  expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE id=$1',[v.id])).rows[0].n).toBe(1);
+ });
+
 });
+

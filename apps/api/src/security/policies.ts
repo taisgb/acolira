@@ -30,6 +30,7 @@ const permissions = {
   'billing.manage': ['PSYCHOLOGIST'],
   'session-items.write': ['PATIENT'],
   'session-items.read': ['PATIENT'],
+  'session-items.read.shared': ['PSYCHOLOGIST'],
 } as const satisfies Record<string, readonly Identity['role'][]>;
 export type Action = keyof typeof permissions;
 export function permits(action: Action, identity: Identity): boolean {

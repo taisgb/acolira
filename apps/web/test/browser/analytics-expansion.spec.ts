@@ -8,6 +8,7 @@ const frequency = {
   count: 6,
   percentage: 100,
   meanIntensity: 3,
+  medianIntensity: 3, minIntensity: 1, maxIntensity: 5,
 };
 const daily = Array.from({ length: 7 }, (_, i) => ({
   date: `2020-01-${11 + i}`,
@@ -39,6 +40,10 @@ const basic = {
   window,
   summary,
   daily,
+  emotionDays: [{date:'2020-01-11',emotionId:emotion,name:'Ansiedade',recordCount:2,medianIntensity:3},
+    {date:'2020-01-12',emotionId:emotion,name:'Ansiedade',recordCount:2,medianIntensity:3},
+    {date:'2020-01-13',emotionId:emotion,name:'Ansiedade',recordCount:2,medianIntensity:3}],
+  contextCounts:[{tag:'WORK',recordCount:6}],
   quality: {
     recordCount: 6,
     completeAccessibleDays: 7,
@@ -173,81 +178,52 @@ async function mock(page: Page, premium = true) {
   });
 }
 for (const width of [390, 1280])
-  test(`analytics views, missing days and layout at ${width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
+  test(`relatório integrado ao paciente em ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height:900});
     await mock(page);
     await page.goto(`/app/pacientes/${id}`);
-    await page.getByRole("tab", { name: "Indicadores", exact: true }).click();
-    await page
-      .getByRole("button", { name: "Análises avançadas", exact: true })
-      .click();
-    await expect(
-      page.getByRole("heading", { name: "Qualidade dos dados" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Evolução", exact: true }).click();
-    await expect(
-      page.getByRole("img", { name: /Intensidade dos registros/ }),
-    ).toBeVisible();
-    await page
-      .getByText("Consultar valores do gráfico", { exact: true })
-      .click();
-    await expect(
-      page.getByRole("cell", { name: "14/01/2020", exact: true }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Padrões", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: "Quando os registros acontecem" }),
-    ).toBeVisible();
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth + 1,
-        ),
-      )
-      .toBeTruthy();
-    await page
-      .getByRole("button", { name: "Contextos e relações", exact: true })
-      .click();
-    await expect(
-      page.getByRole("heading", { name: "Trabalho", exact: true }),
-    ).toBeVisible();
-    await page
-      .getByRole("button", { name: "Preparar sessão", exact: true })
-      .click();
-    await expect(
-      page.getByRole("heading", {
-        name: "Perguntas para explorar em conjunto",
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Propor meta ao paciente" }),
-    ).toBeVisible();
-    if (process.env.ANALYTICS_QA_OUTPUT)
-      await page.screenshot({
-        path: `${process.env.ANALYTICS_QA_OUTPUT}/analytics-${width}.png`,
-        fullPage: true,
-      });
+    await expect(page.getByRole('tab',{name:'Visão geral'})).toBeVisible();
+    await page.getByRole('tab',{name:'Relatórios',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Relatório emocional'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Distribuição das emoções'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Intensidade por emoção'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Linha do tempo dos registros'})).toBeVisible();
+    await expect(page.getByRole('img',{name:/Registros de intensidade por emoção/})).toBeVisible();
+    await page.getByText('Consultar valores do gráfico',{exact:true}).click();
+    await expect(page.getByRole('cell',{name:'11/01',exact:true})).toBeVisible();
+    await page.getByText('Comparação entre períodos',{exact:true}).click();
+    await expect(page.getByText(/Diferença na quantidade de registros/)).toBeVisible();
+    await page.getByText('Emoção × contexto',{exact:true}).click();
+    await expect(page.getByText('Trabalho · 6 registros')).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+    if(process.env.ANALYTICS_QA_OUTPUT)await page.screenshot({path:`${process.env.ANALYTICS_QA_OUTPUT}/patient-report-${width}.png`,fullPage:true});
   });
-test("professional plan does not display premium context data", async ({
-  page,
-}) => {
-  await mock(page, false);
+
+test('Profissional tem relatório básico sem análises avançadas',async ({page})=>{
+  await mock(page,false);
   await page.goto(`/app/pacientes/${id}`);
-  await page.getByRole("tab", { name: "Indicadores", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Análises avançadas", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Contextos e relações", exact: true })
-    .click();
-  await expect(
-    page.getByText("Este recurso está disponível no plano Avançado.", {
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Trabalho", exact: true }),
-  ).toHaveCount(0);
+  await page.getByRole('tab',{name:'Relatórios',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Relatório emocional'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Contextos compartilhados'})).toBeVisible();
+  await expect(page.getByText('Comparação entre períodos',{exact:true})).toBeVisible();
+  await expect(page.locator('.report-premium-list')).toBeVisible();
+  await expect(page.locator('.report-premium details')).toHaveCount(0);
+});
+
+test('período personalizado admite mais de 90 dias e mantém o limite anual', async ({page}) => {
+  await mock(page);
+  await page.goto(`/app/pacientes/${id}`);
+  await page.getByRole('tab', {name:'Relatórios', exact:true}).click();
+  await page.getByRole('combobox', {name:'Período do relatório'}).selectOption('custom');
+  await page.getByLabel('Data inicial').fill('2020-01-01');
+  await page.getByLabel('Data final (exclusiva)').fill('2020-10-01');
+  await Promise.all([
+    page.waitForRequest(request => request.url().includes('/analytics/advanced?') && request.url().includes('from=2020-01-01') && request.url().includes('to=2020-10-01')),
+    page.getByRole('button', {name:'Aplicar'}).click(),
+  ]);
+  await expect(page.getByText(/Selecione um intervalo válido/)).toHaveCount(0);
+
+  await page.getByLabel('Data final (exclusiva)').fill('2021-01-02');
+  await page.getByRole('button', {name:'Aplicar'}).click();
+  await expect(page.getByText('Selecione um intervalo válido de até 366 dias, sem datas futuras.')).toBeVisible();
 });
