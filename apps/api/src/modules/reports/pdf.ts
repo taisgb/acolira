@@ -5,7 +5,6 @@ import type { advancedView, basicView } from '../analytics/contracts.js';
 import { AppError } from '../../shared/errors.js';
 
 export type ReportView = z.infer<typeof basicView> | z.infer<typeof advancedView>;
-type Frequency = ReportView['summary']['frequencies'][number];
 type Goal = {
   title: string; measurement: string; unit: string; status: string;
   baseline: number | null; target: number | null;
@@ -43,7 +42,10 @@ const fmt = (value:number|null|undefined, digits=1) => value == null
 const date = (value:string) => value.slice(0,10).split('-').reverse().join('/');
 const safe = (value:string|null|undefined, fallback='Não informado', maxLength=1000) => (value ?? fallback)
   .normalize('NFC')
-  .replace(/[\x00-\x1f\x7f]/g, ' ')
+  .replace(/\p{Cc}/gu, (character) => {
+    const code = character.charCodeAt(0);
+    return code <= 0x1f || code === 0x7f ? ' ' : character;
+  })
   // PDFKit's built-in Helvetica is WinAnsi. Preserve Portuguese accents and
   // replace unsupported scripts/emoji without passing raw glyphs to the font.
   .replace(/[–—−]/g, '-')

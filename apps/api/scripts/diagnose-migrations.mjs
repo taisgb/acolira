@@ -1,4 +1,7 @@
 import pg from 'pg';
+import process from 'node:process';
+import console from 'node:console';
+import { URL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';

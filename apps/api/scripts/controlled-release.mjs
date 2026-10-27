@@ -1,3 +1,6 @@
+import process from 'node:process';
+import console from 'node:console';
+import { URL } from 'node:url';
 import {randomBytes} from 'node:crypto';
 import {mkdir,writeFile,unlink} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
