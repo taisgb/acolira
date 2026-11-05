@@ -24,12 +24,13 @@ import {
   UserRound,
   MessageSquareText,
 } from "lucide-react";
-import type { PatientProfessionalSpace, User } from "@/lib/types";
+import type { User } from "@/lib/types";
 import { Button } from "@/shared/ui/Button/Button";
-import { api, session } from "@/lib/api";
-import { accentForTheme, patientProfessionalSpaceContext } from "@/features/professional-space/model/professional-space";
+import { session } from "@/lib/api";
+import { accentForTheme } from "@/features/professional-space/model/professional-space";
 import { ErrorText } from "@/shared/lib/error-text";
 import "@/styles/34-patient-goals-navigation.css";
+import { usePatientIdentity } from "@/features/professional-space/hooks/usePatientIdentity";
 
 export function Shell({
   user,
@@ -41,32 +42,11 @@ export function Shell({
   children: ReactNode;
 }) {
   const path = usePathname();
-  const patientSpaceContext = patientProfessionalSpaceContext(
-    typeof window === "undefined" ? null : window.location.hostname,
-    process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br",
-  );
+  const identity = usePatientIdentity();
+  const patientSpace = identity.data;
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false),
-    [error, setError] = useState(""),
-    [patientSpace, setPatientSpace] = useState<PatientProfessionalSpace | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    if (user.role !== "PATIENT") {
-      setPatientSpace(null);
-      return;
-    }
-    void api<PatientProfessionalSpace | null>(patientSpaceContext.dataPath)
-      .then((value) => {
-        if (active) setPatientSpace(value);
-      })
-      .catch(() => {
-        if (active) setPatientSpace(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [user.id, user.role, patientSpaceContext.dataPath]);
+    [error, setError] = useState("");
 
   useEffect(() => {
     setOpen(false);
@@ -212,7 +192,7 @@ export function Shell({
                   <span
                     className="space-image"
                     style={{
-                      backgroundImage: `url('/api/backend${patientSpaceContext.logoPath}')`,
+                      backgroundImage: `url('/api/backend${identity.logoPath}')`,
                     }}
                     aria-hidden
                   />
@@ -263,7 +243,7 @@ export function Shell({
           <Link href="/app" className="patient-home-sidebar-brand" aria-label={`Início do espaço ${patientSpace.spaceName}, com ${patientSpace.professionalName}`}>
             <span className="patient-home-sidebar-logo" aria-hidden="true">
               {patientSpace.logoAvailable ? (
-                <span className="space-image" style={{ backgroundImage: `url('/api/backend${patientSpaceContext.logoPath}')` }} />
+                <span className="space-image" style={{ backgroundImage: `url('/api/backend${identity.logoPath}')` }} />
               ) : (
                 professionalInitials
               )}

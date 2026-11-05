@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
-import type { PatientProfessionalSpace, PublicProfessionalSpace, User } from "@/lib/types";
-import { professionalSlugFromHostname } from "@/features/professional-space/model/professional-space";
+import type { User } from "@/lib/types";
+import { PatientIdentityContext, usePatientIdentitySource } from "@/features/professional-space/hooks/usePatientIdentity";
 import { Auth } from "@/features/auth/screens/Auth";
 import { Shell } from "@/app/_components/Shell";
 import { ProfessionalPatientsPage } from "@/features/professional/patients/screens/ProfessionalPatientsPage";
@@ -38,8 +38,8 @@ export function Workspace() {
     router = useRouter();
   const [user, setUser] = useState<User | null>(null),
     [loading, setLoading] = useState(true),
-    [error, setError] = useState(""),
-    [hostSpace, setHostSpace] = useState<{ slug: string; access: "loading" | "allowed" | "denied"; publicSpace: PublicProfessionalSpace | null } | null>(null);
+    [error, setError] = useState("");
+  const identity = usePatientIdentitySource(user, path);
   const load = useCallback(async () => {
     try {
       setUser(await api<User>("/me"));
@@ -81,20 +81,6 @@ export function Workspace() {
     window.addEventListener("acolira:signed-out", logout);
     return () => window.removeEventListener("acolira:signed-out", logout);
   }, [user, logout]);
-  useEffect(() => {
-    if (!user || user.role !== "PATIENT") { setHostSpace(null); return; }
-    const slug = professionalSlugFromHostname(window.location.hostname, process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br");
-    if (!slug) { setHostSpace(null); return; }
-    let active = true;
-    setHostSpace({ slug, access: "loading", publicSpace: null });
-    void Promise.all([
-      api<PatientProfessionalSpace | null>(`/patient/professional-spaces/${slug}`),
-      api<PublicProfessionalSpace | null>(`/public/professional-spaces/${slug}`).catch(() => null),
-    ]).then(([patientSpace, publicSpace]) => {
-      if (active) setHostSpace({ slug, access: patientSpace ? "allowed" : "denied", publicSpace });
-    }).catch(() => { if (active) setHostSpace({ slug, access: "denied", publicSpace: null }); });
-    return () => { active = false; };
-  }, [user]);
   const action = [
     "verify-email",
     "accept-invitation",
@@ -111,18 +97,17 @@ export function Workspace() {
         onChanged={load}
       />
     );
-  if (user?.role === "PATIENT" && hostSpace?.access === "loading") return <main className="workspace-bootstrap-state"><Loading variant="content" /></main>;
-  if (user?.role === "PATIENT" && hostSpace?.access === "denied") {
-    const name = hostSpace.publicSpace?.professionalName;
+  if (user?.role === "PATIENT" && identity.status === "loading") return <main className="workspace-bootstrap-state"><Loading variant="content" /></main>;
+  if (user?.role === "PATIENT" && identity.slug && !identity.data && identity.status === "empty") {
     return (
       <main id="conteudo" tabIndex={-1} className="content narrow">
         <Header
           eyebrow="ESPAÇO PROFISSIONAL"
-          title={name ? `Sua conta ainda não está vinculada a ${name}` : "Sua conta ainda não está vinculada a este espaço"}
+          title="Sua conta ainda não está vinculada a este espaço"
           description="Você entrou com uma conta que não possui vínculo ativo com este Espaço Profissional."
         />
         <Card>
-          <p>{name ? `Se você recebeu um convite de ${name}, utilize o link enviado para o seu e-mail para criar ou confirmar o vínculo.` : "Se você recebeu um convite para este espaço, utilize o link enviado para o seu e-mail para criar ou confirmar o vínculo."}</p>
+          <p>Se você recebeu um convite para este espaço, utilize o link enviado para o seu e-mail para criar ou confirmar o vínculo.</p>
           <p className="hint">O endereço do Espaço Profissional identifica o ambiente, mas não concede acesso sem um vínculo válido.</p>
           <div className="row">
             <Button asChild><Link href="/accept-invitation">Usar convite</Link></Button>
@@ -132,6 +117,7 @@ export function Workspace() {
       </main>
     );
   }
+  if (user?.role === "PATIENT" && identity.status === "error" && !identity.data) return <main className="content narrow"><ErrorState title="Não foi possível abrir seu espaço" description="Tente novamente para confirmar a identidade do seu acompanhamento." onRetry={() => window.dispatchEvent(new Event("acolira:relationship-changed"))} /></main>;
   if (!user) {
     if (error && path.startsWith("/app"))
       return (
@@ -218,6 +204,7 @@ export function Workspace() {
       content = <ToolSessionView id={path.split("/")[4]} readOnly />;
   }
   return (
+    <PatientIdentityContext.Provider value={identity}>
     <Shell user={user} onLogout={logout}>
       <div key={`${path}-${user.id}`}>
         {content || (
@@ -236,5 +223,6 @@ export function Workspace() {
         )}
       </div>
     </Shell>
+    </PatientIdentityContext.Provider>
   );
 }

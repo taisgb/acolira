@@ -2,7 +2,7 @@ import { Loading } from "@/shared/ui/Loading";
 import { Workspace } from "@/app/_components/Workspace";
 import { Suspense } from "react";
 
-export default function Page() {
+export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
       fallback={
@@ -12,6 +12,7 @@ export default function Page() {
       }
     >
       <Workspace />
+      {children}
     </Suspense>
   );
 }

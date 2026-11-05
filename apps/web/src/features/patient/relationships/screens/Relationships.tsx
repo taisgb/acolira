@@ -46,6 +46,7 @@ export function Relationships({ embedded = false }: { embedded?: boolean }) {
     }))) return;
     try {
       await api(`/relationships/${id}/end`, "POST");
+      window.dispatchEvent(new Event("acolira:relationship-changed"));
       data.reload();
     } catch (e) {
       setError(ErrorText(e));

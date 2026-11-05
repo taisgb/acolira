@@ -3,26 +3,22 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Activity, ArrowRight, Leaf, NotebookPen } from "lucide-react";
-import type { User, PatientProfessionalSpace } from "@/lib/types";
+import type { User } from "@/lib/types";
 import { PatientProfessionalIdentity } from "@/features/professional-space/components/PatientProfessionalIdentity";
 import { PatientHomeGoals } from "@/features/goals/screens/CareGoals";
-import { patientProfessionalSpaceContext } from "@/features/professional-space/model/professional-space";
+import { usePatientIdentity } from "@/features/professional-space/hooks/usePatientIdentity";
 import { Button } from "@/shared/ui/Button/Button";
 import { Card } from "@/shared/ui/Card";
 import { Header } from "@/shared/ui/Header";
-import { useResource } from "@/shared/hooks/useResource";
+
 
 export function PatientHomeScreen({ user, recentRecords }: { user: User; recentRecords: ReactNode }) {
-  const professionalSpaceContext = patientProfessionalSpaceContext(
-    typeof window === "undefined" ? null : window.location.hostname,
-    process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br",
-  );
-  const professionalSpace = useResource<PatientProfessionalSpace | null>(professionalSpaceContext.dataPath);
+  const professionalSpace = usePatientIdentity();
 
   return (
     <div className="patient-home-page patient-premium-home">
       {professionalSpace.data && (
-        <PatientProfessionalIdentity space={professionalSpace.data} logoUrl={`/api/backend${professionalSpaceContext.logoPath}`} featured />
+        <PatientProfessionalIdentity space={professionalSpace.data} logoUrl={`/api/backend${professionalSpace.logoPath}`} featured />
       )}
 
       <Header
