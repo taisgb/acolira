@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
-import { professionalSlugFromHostname } from "./professional-space";
+import { professionalSlugFromHostname } from "@/features/professional-space/model/professional-space";
 // The browser cannot select a host, inject Authorization or read authentication tokens.
 export function sameOrigin(request: Request): boolean {
   const expected =

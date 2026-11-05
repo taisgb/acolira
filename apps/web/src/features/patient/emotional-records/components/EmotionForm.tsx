@@ -3,17 +3,20 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Pencil } from "lucide-react";
 import { v7 as uuid } from "uuid";
-import { EmotionFace } from "@/components/emotion-face";
-import { EmotionExplanation } from "@/components/emotion-explanation";
-import { EmotionGlyph } from "@/components/emotion-glyph";
-import { ContextCategories, contextLabels } from "@/components/context-categories";
-import { emotionColors } from "@/lib/emotion-colors";
+import { EmotionFace } from "@/features/emotions/components/EmotionFace";
+import { EmotionExplanation } from "@/features/emotions/components/EmotionExplanation";
+import { EmotionGlyph } from "@/features/emotions/components/EmotionGlyph";
+import { ContextCategories, contextLabels } from "@/features/emotions/components/ContextCategories";
+import { emotionColors } from "@/features/emotions/model/emotion-colors";
 import { api, ApiError } from "@/lib/api";
-import type { PsychoeducationResult } from "@/lib/psychoeducation";
+import type { PsychoeducationResult } from "@/features/emotions/model/psychoeducation";
 import type { Emotion } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { ErrorText, Message, Resource, useResource } from "@/components/common";
-import { intensityLabels } from "../model/intensityLabels";
+import { Button } from "@/shared/ui/Button/Button";
+import { ErrorText } from "@/shared/lib/error-text";
+import { Message } from "@/shared/ui/Message";
+import { Resource } from "@/shared/feedback/Resource";
+import { useResource } from "@/shared/hooks/useResource";
+import { intensityLabels } from "@/features/patient/emotional-records/model/intensityLabels";
 
 export function EmotionForm({ onSaved }: { onSaved: () => void }) {
   const emotions = useResource<Emotion[]>("/emotions");

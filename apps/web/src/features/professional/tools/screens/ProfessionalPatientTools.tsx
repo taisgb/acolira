@@ -3,16 +3,21 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Play, ClipboardCheck, CalendarDays, CheckCircle2, ListChecks, PencilLine, XCircle } from "lucide-react";
-import { libraryPresentation } from "@/lib/library-presentation";
-import { PatientToolChooser } from "@/components/patient-tool-chooser";
+import { libraryPresentation } from "@/features/therapeutic-tools/model/library-presentation";
+import { PatientToolChooser } from "@/features/professional/tools/components/PatientToolChooser";
 import { api } from "@/lib/api";
-import { dateTime } from "@/lib/utils";
+import { dateTime } from "@/shared/lib/utils";
 import type { ToolArtifact, ToolAssignment, ToolCatalogItem, ToolSessionSummary } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { Empty, ErrorText, Message, Resource, useConfirmDialog, useResource } from "@/components/common";
+import { Button } from "@/shared/ui/Button/Button";
+import { Empty } from "@/shared/ui/Empty";
+import { ErrorText } from "@/shared/lib/error-text";
+import { Message } from "@/shared/ui/Message";
+import { Resource } from "@/shared/feedback/Resource";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { useResource } from "@/shared/hooks/useResource";
 import { ArtifactsList } from "@/features/therapeutic-tools/components/ArtifactsList";
 import { localDateTime } from "@/features/therapeutic-tools/lib/localDateTime";
-import { ToolAssignmentForm } from "../components/ToolAssignmentForm";
+import { ToolAssignmentForm } from "@/features/professional/tools/components/ToolAssignmentForm";
 
 function labelForStatus(status: string) {
   return status === "IN_PROGRESS" ? "Em andamento" : status === "COMPLETED" ? "Concluída" : status === "ABANDONED" ? "Encerrada" : status;

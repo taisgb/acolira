@@ -19,7 +19,7 @@ O Acolira reúne registros emocionais, histórico, ferramentas terapêuticas, me
 - Pacientes **não pagam** pelo uso da plataforma; as assinaturas pertencem às profissionais.
 - Cada psicóloga acessa **somente** dados de pacientes vinculados a sua conta, conforme autorizações e consentimentos aplicáveis.
 - Um paciente pode registrar emoções antes de se vincular; o acesso profissional ao histórico anterior depende de consentimento específico e revogável.
-- A área **“Para falar na próxima sessão”** deve seguir a **regra de privacidade vigente do produto**, inclusive no backend, RLS, relatórios e exportações. **Atenção:** há divergência entre diretrizes de produto que a classificam como estritamente privada e documentação técnica histórica que descreve itens de sessão compartilhados. **Não presumir privacidade nem compartilhamento sem confirmar e alinhar a implementação, a política de consentimento e os textos de interface antes do beta.**
+- A área **“Para falar na próxima sessão”** é compartilhada com a psicóloga vinculada, respeitando os limites vigentes de consentimento e autorização. Web, mobile e backend devem preservar esse comportamento.
 - Administradores não devem consultar conteúdo clínico sem necessidade operacional e autorização legítima.
 - Na interface, utilizar **“Psicóloga + nome”** ou apenas o nome; nunca o tratamento automático “Dra.”.
 
@@ -221,7 +221,7 @@ Os arquivos históricos `ROUND-4-MOBILE-FOUNDATION.md`, `ROUND-5-MOBILE-ACTIVITY
 
 ## Critérios mínimos antes do beta com dados reais
 
-- [ ] Resolver e testar a política efetiva de acesso aos itens “Para falar na próxima sessão”, inclusive RLS, API, web, mobile e exportação.
+- [ ] Homologar a política de compartilhamento autorizado dos itens “Para falar na próxima sessão”, inclusive RLS, API, web, mobile e exportação.
 - [ ] Executar testes de autorização cruzada entre psicólogas e revogação de vínculo/consentimento.
 - [ ] Validar migrations e catálogo em banco de homologação, com restauração comprovada.
 - [ ] Homologar HTTPS, gestão de segredos, SMTP, storage privado, criptografia, logs e backups.
@@ -233,3 +233,7 @@ Os arquivos históricos `ROUND-4-MOBILE-FOUNDATION.md`, `ROUND-5-MOBILE-ACTIVITY
 ---
 
 **Acolira** — tecnologia para apoiar o acompanhamento emocional, sem substituir o cuidado ou a avaliação profissional.
+
+### Organização Web
+
+A Web utiliza `apps/web/src/features/` para funcionalidades, `shared/` para infraestrutura de interface e `app/_components/` para composição. Os caminhos antigos permanecem como exports de compatibilidade; novas implementações devem importar os módulos canônicos. Consulte o estado e os limites da refatoração em [ARCHITECTURE.md](ARCHITECTURE.md).

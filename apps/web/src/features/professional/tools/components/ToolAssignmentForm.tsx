@@ -1,11 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { fieldLabel, validValue } from "@/lib/tool-runtime";
+import { fieldLabel, validValue } from "@/features/therapeutic-tools/model/tool-runtime";
 import { api } from "@/lib/api";
 import type { Patient, ToolCatalogItem } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { Card, ErrorText, Message, Resource, useResource } from "@/components/common";
+import { Button } from "@/shared/ui/Button/Button";
+import { Card } from "@/shared/ui/Card";
+import { ErrorText } from "@/shared/lib/error-text";
+import { Message } from "@/shared/ui/Message";
+import { Resource } from "@/shared/feedback/Resource";
+import { useResource } from "@/shared/hooks/useResource";
 import { FieldEditor } from "@/features/therapeutic-tools/components/FieldEditor";
 
 export function ToolAssignmentForm({ tool, onDone, fixedPatientId }: { tool: ToolCatalogItem; onDone: (saved: boolean) => void; fixedPatientId?: string }) {

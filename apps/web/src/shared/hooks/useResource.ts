@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { ErrorText } from "../lib/error-text";
+import { ErrorText } from "@/shared/lib/error-text";
 
 export function useResource<T>(path: string | null) {
   const [state, setState] = useState<{

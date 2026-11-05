@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/Button/Button";
 
 export function Pager({
   offset,

@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { dateTime } from "@/lib/utils";
-import type { PatientToolHistorySession } from "@/lib/patient-tool-history";
+import { dateTime } from "@/shared/lib/utils";
+import type { PatientToolHistorySession } from "@/features/therapeutic-tools/model/patient-tool-history";
 
 export function SessionHistory({ sessions, label }: { sessions: PatientToolHistorySession[]; label: string }) {
   if (!sessions.length) return null;

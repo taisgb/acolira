@@ -3,10 +3,14 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Layers3, Play } from "lucide-react";
 import { api } from "@/lib/api";
-import { fieldLabel } from "@/lib/tool-runtime";
+import { fieldLabel } from "@/features/therapeutic-tools/model/tool-runtime";
 import type { ToolArtifact, ToolSession } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { Empty, ErrorText, Message, Resource, Status } from "@/components/common";
+import { Button } from "@/shared/ui/Button/Button";
+import { Empty } from "@/shared/ui/Empty";
+import { ErrorText } from "@/shared/lib/error-text";
+import { Message } from "@/shared/ui/Message";
+import { Resource } from "@/shared/feedback/Resource";
+import { Status } from "@/shared/ui/Status";
 
 function renderArtifactValue(value: unknown): ReactNode {
   if (value === null || value === undefined || value === "") return <span className="artifact-empty-value">—</span>;

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, CircleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/Button/Button";
 
 export type ConfirmDialogOptions = {
   title: string;

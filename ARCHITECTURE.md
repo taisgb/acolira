@@ -2,7 +2,7 @@
 
 **Atualização:** 05/11/2026
 **Fontes:** snapshot `arq.zip`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `.gitignore` e resultados locais da Etapa 00 relatados no PowerShell.
-**Status:** documento normativo da arquitetura-alvo; a migração para `features/` e `shared/` **ainda não foi aplicada** aos componentes. Somente os diretórios iniciais e o arquivo `ARCHITECTURE.md` foram preparados no repositório local.
+**Status:** organização Feature-First da Web aplicada em 05/11/2026. Implementações em `features/` e `shared/`; composição de rotas em `app/_components/`; caminhos antigos mantidos como exports de compatibilidade. Mobile e API não foram refatorados nesta fase.
 **Regra de interpretação:** `EXISTENTE` corresponde à evidência do snapshot/relatórios; `PROPOSTO` corresponde à organização futura. Nem todo arquivo apresentado como exemplo já existe.
 **Escopo:** código-fonte. Segredos, backups, `dist/`, `.next/`, arquivos de build e ambientes locais não pertencem à árvore de arquitetura.
 
@@ -79,7 +79,7 @@ As versões específicas devem ser lidas dos `package.json` e do lockfile local 
 - **Compartilhamento seletivo:** extrair tipos, lógica pura e tokens; não compartilhar componentes DOM com React Native.
 - **Rotas estáveis:** manter a rota coringa do Next.js (`app/[[...screen]]/page.tsx`) e as rotas do Expo Router até uma migração específica de navegação aprovada.
 - **CSS incremental:** preservar `globals.css` e a ordem dos imports existentes durante a transição; migrar telas para CSS Modules somente com comparação visual e de acessibilidade.
-- **Segurança por padrão:** profissional acessa somente pacientes e informações autorizados; notas da próxima sessão são privativas do paciente conforme os requisitos do produto; administração sem acesso desnecessário ao conteúdo clínico.
+- **Segurança por padrão:** profissional acessa somente pacientes e informações autorizados; itens da próxima sessão são compartilhados com a psicóloga vinculada, respeitando consentimento e autorização; administração sem acesso desnecessário ao conteúdo clínico.
 - **Mudança controlada:** nenhum endpoint, DTO, validação, regra de negócio, política RLS, migração SQL, plano ou direito de acesso deve mudar nesta refatoração.
 
 ## 2. Monorepo — visão global
@@ -149,7 +149,7 @@ apps/web/
 │   │   │   │   ├── components/              # EmotionHistoryItem, filtros, timeline
 │   │   │   │   └── model/
 │   │   │   ├── session-notes/
-│   │   │   │   ├── components/              # Itens privados e composer
+│   │   │   │   ├── components/              # Itens compartilhados sob autorização e composer
 │   │   │   │   ├── hooks/
 │   │   │   │   └── screens/
 │   │   │   ├── goals/
@@ -539,7 +539,7 @@ apps/web/src/
 | `web/src/lib/patient-tool-history.ts` | `web/src/features/patient/tools/model/` | Função pura, teste mantido |
 | `web/src/lib/api.ts` | Manter `web/src/lib/api.ts` inicialmente | Não alterar comportamento de rede |
 | `mobile/src/components/ui.tsx` | `mobile/src/shared/ui/` | Quebrar o arquivo em exports compatíveis |
-| `mobile/src/components/session.tsx` | `mobile/src/features/patient/session-notes/` | Preservar fluxo privativo e áudio |
+| `mobile/src/components/session.tsx` | `mobile/src/features/patient/session-notes/` | Preservar compartilhamento autorizado e áudio |
 | `mobile/src/components/tool-field.tsx` | `mobile/src/features/patient/tools/components/` | Renderização dos campos |
 | `mobile/src/lib/tool-engine.ts` | `mobile/src/features/patient/tools/model/` ou `packages/domain/` | Sem alterar motor de execução |
 | `mobile/src/components/remote-audio.native.tsx` | `mobile/src/shared/media/` | Preservar resolução de plataforma |
@@ -635,7 +635,7 @@ O objetivo é fazer PRs/commits pequenos e reversíveis. A ordem poderá ser ref
 - **Paciente:** não contrata plano; registros emocionais, intensidade, contexto e histórico seguem contratos atuais.
 - **Psicóloga:** usa Web e Mobile; acessa apenas pacientes vinculados e dados autorizados pelo backend, respeitando consentimento e janelas temporais quando aplicáveis.
 - **Administrador:** não recebe acesso clínico por efeito de reutilização de componentes, DTOs ou consultas.
-- **Notas “Para falar na próxima sessão”:** o requisito vigente é exclusividade do paciente. A estrutura-alvo não pode expor essas notas a psicólogas ou administradores. **Antes de afirmar conformidade do estado atual, validar API, RLS, respostas e testes**, pois o inventário arquitetural não constitui auditoria completa das permissões.
+- **Notas “Para falar na próxima sessão”:** compartilhadas com a psicóloga vinculada nos limites do consentimento e da autorização vigentes. A reorganização não altera endpoints, permissões, RLS ou textos funcionais desse fluxo.
 - **Áudio e anexos:** nenhuma URL pública, credencial em logs ou exposição de buffers sensíveis. Fluxos de storage e transcodificação existentes ficam intocados até análise específica.
 - **Ferramentas e planos:** exibição premium é apresentação; a autorização real permanece no backend. Preservar indicações, versões históricas, salvamento, retomada e expiração.
 - **Experiência:** Quiet Clinical; não usar “Dra.” para psicólogas; utilizar o tema escolhido pela profissional, com foco e hover contrastantes e adequados.
@@ -673,3 +673,12 @@ Cada mudança estrutural deve ser reversível pelo commit/PR correspondente. Mig
 ## 16. Próxima ação aprovada
 
 A Etapa 01 começou apenas com a criação de diretórios e deste documento; **a reorganização de `common.tsx`, `ui.tsx` ou `tools.tsx` ainda não ocorreu**. Antes da primeira extração real: verificar diff do `ARCHITECTURE.md`, registrar dependências/imports de `common.tsx`, `apps/web/src/components/ui/button.tsx` e `apps/mobile/src/components/ui.tsx`, e criar testes que cubram exports antigos e novos. Documentar os arquivos efetivamente alterados ao final de cada etapa.
+
+## Web — organização implementada em 05/11/2026
+
+- Features dos perfis paciente, profissional e administração, além de autenticação, conta, convites e feedback. Administração separada em dashboard, listagens, financeiro, operações e componentes internos.
+- Domínios usados por mais de um perfil ficam em `features/emotions`, `features/goals`, `features/therapeutic-tools` e `features/professional-space`; não são UI genérica.
+- `shared/` contém UI, acessibilidade, feedback de carregamento, hooks e utilitários sem dependência das features. `Shell` e `Workspace` ficam em `app/_components`, pois compõem funcionalidades.
+- Imports novos apontam para implementações canônicas. Exports antigos em `components/` e `lib/` preservam compatibilidade; lint e testes de fronteiras impedem reintroduzir dependência de componentes legados.
+- CSS global, ordem de imports e conteúdo dos CSS Modules foram preservados. Conversão adicional de estilos e decomposição de componentes internos grandes são incrementais, não pré-requisitos para esta organização.
+- Próximas fases: Mobile e API, somente após apresentação e aprovação desta entrega Web. As árvores e a matriz anteriores representam o plano de referência, não um inventário atualizado arquivo a arquivo.

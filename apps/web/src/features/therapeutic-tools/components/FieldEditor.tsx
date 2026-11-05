@@ -1,9 +1,9 @@
 "use client";
 import { CheckCircle2 } from "lucide-react";
 import type { Emotion, ToolField } from "@/lib/types";
-import { fieldLabel, referenceOptions, toggleSelection } from "@/lib/tool-runtime";
-import { Button } from "@/components/ui/button";
-import { Message } from "@/components/common";
+import { fieldLabel, referenceOptions, toggleSelection } from "@/features/therapeutic-tools/model/tool-runtime";
+import { Button } from "@/shared/ui/Button/Button";
+import { Message } from "@/shared/ui/Message";
 import { localDateTime } from "@/features/therapeutic-tools/lib/localDateTime";
 
 type ToolPillOption = { id: string | number; label: string };

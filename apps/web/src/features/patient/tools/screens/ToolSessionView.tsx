@@ -2,13 +2,19 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Save, MessageSquareText, CheckCircle2 } from "lucide-react";
-import { remainingDraft } from "@/lib/tool-state";
-import { initialValues, visibleSteps as runtimeSteps, mutation, stepValid, reconcile, markerLabel, configuredTitle, patientDescription, timerSettings, formatAnswer, canReview } from "@/lib/tool-runtime";
-import { ToolTimer, BodyMap, ToolPreview } from "@/components/tool-components";
+import { remainingDraft } from "@/features/therapeutic-tools/model/tool-state";
+import { initialValues, visibleSteps as runtimeSteps, mutation, stepValid, reconcile, markerLabel, configuredTitle, patientDescription, timerSettings, formatAnswer, canReview } from "@/features/therapeutic-tools/model/tool-runtime";
+import { ToolTimer, BodyMap, ToolPreview } from "@/features/therapeutic-tools/components/ToolComponents";
 import { api } from "@/lib/api";
 import type { Emotion, ToolSession } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { Card, ErrorText, Header, Message, Resource, useConfirmDialog, useResource } from "@/components/common";
+import { Button } from "@/shared/ui/Button/Button";
+import { Card } from "@/shared/ui/Card";
+import { ErrorText } from "@/shared/lib/error-text";
+import { Header } from "@/shared/ui/Header";
+import { Message } from "@/shared/ui/Message";
+import { Resource } from "@/shared/feedback/Resource";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { useResource } from "@/shared/hooks/useResource";
 import { FieldEditor } from "@/features/therapeutic-tools/components/FieldEditor";
 
 // Memory only: preserves pending edits across SPA back/forward navigation.

@@ -1,6 +1,6 @@
 "use client";
 import { CircleAlert, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/Button/Button";
 
 export function ErrorState({
   title = "Não foi possível carregar os dados",

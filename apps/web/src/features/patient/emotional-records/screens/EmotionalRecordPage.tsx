@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, Header, Message } from "@/components/common";
-import { EmotionForm } from "../components/EmotionForm";
+import { Button } from "@/shared/ui/Button/Button";
+import { Card } from "@/shared/ui/Card";
+import { Header } from "@/shared/ui/Header";
+import { Message } from "@/shared/ui/Message";
+import { EmotionForm } from "@/features/patient/emotional-records/components/EmotionForm";
 
 export function EmotionalRecordPage() {
   const [saved, setSaved] = useState(false);

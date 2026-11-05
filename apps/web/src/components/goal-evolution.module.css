@@ -1,17 +1,2 @@
-/* CSS Module: isolamento contra estilos antigos de metas. */
-.panel{border:1px solid #dce6df;background:#fff;border-radius:18px;padding:18px;min-width:0;color:#22332d}
-.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.head h3{font-size:16px;font-weight:700;line-height:1.4;margin:0}
-.head p{font-size:12px;color:#60746c;margin:4px 0 0}
-.target{font-size:11px;color:#345f4f;background:#edf4ef;border-radius:999px;padding:7px 10px;white-space:nowrap}
-.weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.week{min-width:0;background:#f9fbf9;border:1px solid #e8ede9;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px}
-.label{font-size:11px;color:#62746b;min-height:16px}
-.track{height:7px;background:#e1e9e3;border-radius:99px;overflow:hidden}
-.fill{display:block;height:100%;border-radius:99px;background:var(--professional-accent,#3d705a);max-width:100%}
-.count{font-weight:700;font-size:12px;line-height:1.35}
-.meta{font-size:11px;color:#6a7a71}
-.footnote{font-size:11px;line-height:1.5;color:#6a7a71;margin:12px 0 0}
-@media(max-width:700px){.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}}
-@media(max-width:350px){.weeks{grid-template-columns:1fr}.target{white-space:normal}}
-@media(prefers-reduced-motion:no-preference){.fill{transition:width .25s ease}}
+/* Compatibility import; canonical feature stylesheet. */
+@import "../features/goals/components/goal-evolution.module.css";
