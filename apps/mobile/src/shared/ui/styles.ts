@@ -1,0 +1,50 @@
+import { StyleSheet } from "react-native";
+import { colors, radius, spacing } from "@/theme/tokens";
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl + 12, gap: spacing.md },
+  brand: { fontSize: 24, fontWeight: "700", color: colors.primary, letterSpacing: -0.8 },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: "700", color: colors.text, letterSpacing: -0.7 },
+  subtitle: { fontSize: 15, lineHeight: 22, color: colors.textMuted },
+  card: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: spacing.sm,
+    shadowColor: "#15352E",
+    shadowOpacity: 0.035,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
+  },
+  cardMuted: { backgroundColor: colors.surfaceMuted, borderColor: "transparent", shadowOpacity: 0, elevation: 0 },
+  cardTitle: { fontSize: 16, lineHeight: 21, fontWeight: "600", color: colors.text },
+  muted: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, marginTop: spacing.xs },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "700", letterSpacing: -0.25 },
+  sectionAction: { color: colors.primary, fontSize: 13, fontWeight: "700" },
+  fieldWrap: { gap: spacing.xs },
+  label: { fontSize: 13, fontWeight: "600", color: colors.text },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: colors.surface, color: colors.text, fontSize: 16 },
+  button: { minHeight: 48, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md, backgroundColor: colors.primary },
+  buttonCompact: { alignSelf: "flex-start", minHeight: 42, paddingHorizontal: spacing.lg },
+  secondaryButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  dangerButton: { backgroundColor: colors.danger },
+  buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
+  secondaryButtonText: { color: colors.primary },
+  textButton: { minHeight: 36, justifyContent: "center", alignSelf: "flex-start" },
+  textButtonText: { color: colors.primary, fontWeight: "700", fontSize: 14 },
+  textButtonDanger: { color: colors.danger },
+  pressed: { opacity: 0.84, transform: [{ scale: 0.985 }] },
+  disabled: { opacity: 0.42 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.lg },
+  skeleton: { borderRadius: radius.sm, backgroundColor: colors.surfaceMuted },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
+});
+
+export const uiStyles = styles;
+export { styles };
