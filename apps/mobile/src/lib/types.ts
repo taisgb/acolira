@@ -26,6 +26,7 @@ export type AuthTokens = {
 };
 
 export type EmotionVariant = {
+  isActive?: boolean;
   id: string;
   code: string;
   name: string;
@@ -33,6 +34,7 @@ export type EmotionVariant = {
 };
 
 export type Emotion = {
+  isActive?: boolean;
   id: string;
   code: string;
   name: string;

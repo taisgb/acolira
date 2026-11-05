@@ -33,3 +33,20 @@ tools/backups-login-geral
 **/google-services.json
 **/*firebase-adminsdk*.json
 **/*service-account*.json
+
+# Docker docker-compose override files
+docker-compose.override.yml
+compose.dev.yaml
+compose.api.yaml
+compose.web.yaml
+compose.yaml
+.Dockerfile.api
+.Dockerfile.mobile
+.Dockerfile.web
+.dockerignore
+
+.cursor/
+.github/
+.vscode/
+mobile-backup/
+

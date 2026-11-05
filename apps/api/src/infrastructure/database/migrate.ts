@@ -2,7 +2,39 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import type pg from 'pg';
 
-export async function migrate(pool: pg.Pool, directory: string, direction: 'up' | 'down', expectedPending?: readonly string[]): Promise<void> {
+/**
+ * Pick only the explicitly approved migrations, with an optional *exact* known
+ * trailing migration still pending. A missing later migration is acceptable;
+ * an unknown extra migration is never accepted, even if it appears after preflight.
+ * Without this explicit option every caller retains the original strict rule.
+ */
+export function selectPendingMigrations(
+  pending: readonly string[],
+  expectedPending?: readonly string[],
+  options: { allowedLaterPending?: readonly string[] } = {},
+): readonly string[] {
+  const later = options.allowedLaterPending;
+  if (later && (!expectedPending?.length || !later.length)) {
+    throw new Error('Explicit migration batches required');
+  }
+  if (!expectedPending) return pending;
+  const actual = JSON.stringify(pending);
+  const exact = actual === JSON.stringify(expectedPending);
+  const withApprovedLater = later && actual === JSON.stringify([...expectedPending, ...later]);
+  if (!exact && !withApprovedLater) throw new Error('Unexpected pending migrations');
+  return later ? pending.slice(0, expectedPending.length) : pending;
+}
+
+export async function migrate(
+  pool: pg.Pool,
+  directory: string,
+  direction: 'up' | 'down',
+  expectedPending?: readonly string[],
+  options: { allowedLaterPending?: readonly string[] } = {},
+): Promise<void> {
+  if (options.allowedLaterPending && direction !== 'up') {
+    throw new Error('Approved trailing migrations apply only to forward releases');
+  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -22,9 +54,10 @@ export async function migrate(pool: pg.Pool, directory: string, direction: 'up' 
       const file = files[index];
       if (!file || file.name !== row.name || file.checksum !== row.checksum) throw new Error('Migration history mismatch');
     }
-    if (expectedPending && JSON.stringify(files.slice(applied.rows.length).map(f=>f.name)) !== JSON.stringify(expectedPending)) throw new Error('Unexpected pending migrations');
+    const pending = files.slice(applied.rows.length);
+    const selected = selectPendingMigrations(pending.map(f => f.name), expectedPending, options);
     if (direction === 'up') {
-      for (const file of files.slice(applied.rows.length)) {
+      for (const file of pending.slice(0, selected.length)) {
         await client.query(file.sql);
         await client.query('INSERT INTO migrations.applied(name, checksum) VALUES ($1, $2)', [file.name, file.checksum]);
       }

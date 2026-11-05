@@ -8,7 +8,7 @@ import { AppError } from '../../shared/errors.js';
 import { authorize } from '../../security/policies.js';
 import { emailSchema,errorResponses } from '../auth/contracts.js';
 import type { CareServices } from './services.js';
-import { accepted,consentView,createdId,emotionView,historyScope,idParams,invitationView,invitationQuery,pageQuery,ownRecordHistoryQuery,patientParams,patientView,psychoeducationResponse,recordCreate,recordUpdate,recordView,relationshipView,sharedRecordParams,tokenBody } from './contracts.js';
+import { accepted,consentView,createdId,emotionView,historicalEmotionView,historyScope,idParams,invitationView,invitationQuery,pageQuery,ownRecordHistoryQuery,patientParams,patientView,psychoeducationResponse,recordCreate,recordUpdate,recordView,relationshipView,sharedRecordParams,tokenBody } from './contracts.js';
 
 const identity=(request:FastifyRequest)=>{if(!request.identity)throw new AppError('AUTHENTICATION_REQUIRED',401);return request.identity;};
 export function careRoutes(instance:FastifyInstance,care:CareServices|undefined):void {
@@ -25,6 +25,11 @@ export function careRoutes(instance:FastifyInstance,care:CareServices|undefined)
     reply.header('ETag',etag).header('Cache-Control','private, no-cache').header('Vary','Authorization, Origin');
     if(matchesEtag(req.headers['if-none-match'],etag))return reply.code(304).send(undefined);
     return catalog;
+  });
+  app.get('/api/v1/emotions/history',{schema:{tags:['Emotions'],summary:'Authenticated catalog metadata including retired identities; never use for new choices',response:{200:z.array(historicalEmotionView),...errorResponses}}},async(req,reply)=>{
+    const actor=identity(req);authorize('emotions.read',actor);
+    reply.header('Cache-Control','private, no-store').header('Vary','Authorization, Origin');
+    return service().repository.historicalEmotions(actor);
   });
   app.get('/api/v1/emotions/psychoeducation',{
     config:{rateLimit:{max:60,timeWindow:'1 minute'}},

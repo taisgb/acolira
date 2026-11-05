@@ -1,0 +1,44 @@
+{
+  "version": "0.46",
+  "historicalFamilyId": "01996c00-0000-7000-8000-000000000106",
+  "selectableFamilyId": "01996c00-0000-7000-8000-000000000012",
+  "neverRewriteRecords": true,
+  "mappings": [
+    {
+      "historicalVariantId": "01996c00-0000-7000-8000-000000002231",
+      "historicalName": "Descompressão",
+      "selectableVariantId": "8f952a90-9732-4f52-a846-335ace08c701",
+      "kind": "new-identity-same-concept"
+    },
+    {
+      "historicalVariantId": "01996c00-0000-7000-8000-000000002232",
+      "historicalName": "Desaperto",
+      "selectableVariantId": "01996c00-0000-7000-8000-000000001102",
+      "kind": "editorial-equivalence-not-a-record-conversion"
+    },
+    {
+      "historicalVariantId": "01996c00-0000-7000-8000-000000002233",
+      "historicalName": "Soltura",
+      "selectableVariantId": "01996c00-0000-7000-8000-000000001102",
+      "kind": "editorial-equivalence-not-a-record-conversion"
+    },
+    {
+      "historicalVariantId": "01996c00-0000-7000-8000-000000002234",
+      "historicalName": "Conforto",
+      "selectableVariantId": "d20f3f3e-f516-43a2-8977-335ace08c702",
+      "kind": "new-identity-same-concept"
+    },
+    {
+      "historicalVariantId": "01996c00-0000-7000-8000-000000002235",
+      "historicalName": "Descontração",
+      "selectableVariantId": "01996c00-0000-7000-8000-000000002203",
+      "kind": "editorial-equivalence-not-a-record-conversion"
+    },
+    {
+      "historicalVariantId": "01996c00-0000-7000-8000-000000002236",
+      "historicalName": "Liberação",
+      "selectableVariantId": "01996c00-0000-7000-8000-000000001102",
+      "kind": "editorial-equivalence-not-a-record-conversion"
+    }
+  ]
+}

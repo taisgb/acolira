@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import type { Emotion, ToolField } from "@/lib/types";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { useProfessionalSpace } from "@/providers/professional-space-provider";
+import type { SpacePalette } from "@/lib/professional-space";
 import { hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { useImmersiveNavigation } from "@/hooks/use-immersive-navigation";
 import { fieldLabel, referenceOptions, toggleSelection, bodyRegions, markerLabel, record, type Values } from "@/lib/tool-runtime";
@@ -10,11 +12,17 @@ function objectValue(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
+/** O tema do espaço define somente a apresentação; não interfere nas respostas ou permissões. */
+function selectedPillStyle(palette: SpacePalette) {
+  return { backgroundColor: palette.soft, borderColor: palette.strong };
+}
+
 function ChoicePills({ options, value, onChange, disabled }: { options: { id: string; label: string }[]; value: unknown; onChange(value: unknown): void; disabled?: boolean }) {
+  const { palette } = useProfessionalSpace();
   return <View style={styles.pills}>{options.map((option) => {
     const selected = value === option.id;
-    return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} key={option.id} onPress={() => { hapticSelection(); onChange(option.id); }} style={[styles.pill, selected && styles.pillSelected, disabled && styles.disabled]}>
-      <Text style={[styles.pillText, selected && styles.pillTextSelected]}>{option.label}</Text>
+    return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} key={option.id} onPress={() => { hapticSelection(); onChange(option.id); }} style={({ pressed }) => [styles.pill, selected && selectedPillStyle(palette), pressed && !selected && { backgroundColor: palette.faint }, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Text style={[styles.pillText, selected && { color: palette.strong }]}>{option.label}</Text>
     </Pressable>;
   })}</View>;
 }
@@ -42,6 +50,7 @@ function DateTimeField({ value, onChange, disabled }: { value: unknown; onChange
 }
 
 export function ToolFieldEditor({ field, value, onChange, emotions = [], context = {}, disabled = false }: { field: ToolField; value: unknown; onChange(value: unknown): void; emotions?: Emotion[]; context?: Record<string, unknown>; disabled?: boolean }) {
+  const { palette } = useProfessionalSpace();
   if (field.kind === "text") {
     return <TextInput editable={!disabled} multiline={field.max > 220} value={typeof value === "string" ? value : ""} maxLength={field.max} placeholderTextColor={colors.textMuted} onChangeText={onChange} style={[styles.input, field.max > 220 && styles.multiline, disabled && styles.disabled]} />;
   }
@@ -56,7 +65,7 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
     </View>;
   }
   if (field.kind === "boolean") {
-    return <View style={styles.switchRow}><Text style={styles.optionText}>{value === true ? "Sim" : "Não"}</Text><Switch disabled={disabled} value={value === true} onValueChange={onChange} trackColor={{ false: colors.border, true: colors.primarySoft }} thumbColor={value === true ? colors.primary : colors.surface} /></View>;
+    return <View style={styles.switchRow}><Text style={styles.optionText}>{value === true ? "Sim" : "Não"}</Text><Switch disabled={disabled} value={value === true} onValueChange={onChange} trackColor={{ false: colors.border, true: palette.soft }} thumbColor={value === true ? palette.strong : colors.surface} /></View>;
   }
   if (field.kind === "choice") return <ChoicePills options={field.options} value={value} onChange={onChange} disabled={disabled} />;
   if (field.kind === "emotion") return <ChoicePills options={emotions.map((emotion) => ({ id: emotion.id, label: emotion.name }))} value={value} onChange={onChange} disabled={disabled} />;
@@ -73,19 +82,19 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
         if (field.exclusive?.includes(option.id)) { onChange([option.id]); return; }
         const next = current.filter((item) => !field.exclusive?.includes(item));
         onChange([...next, option.id].slice(0, field.max));
-      }} style={[styles.pill, selected && styles.pillSelected, disabled && styles.disabled]}><Text style={[styles.pillText, selected && styles.pillTextSelected]}>{option.label}</Text></Pressable>;
+      }} style={({ pressed }) => [styles.pill, selected && selectedPillStyle(palette), pressed && !selected && { backgroundColor: palette.faint }, pressed && styles.pressed, disabled && styles.disabled]}><Text style={[styles.pillText, selected && { color: palette.strong }]}>{option.label}</Text></Pressable>;
     })}</View>;
   }
   if (field.kind === "list" && field.item.kind === "emotion") {
     const current = Array.isArray(value) ? value.map(String) : [];
-    return <View style={styles.pills}>{emotions.map(e => <Pressable key={e.id} disabled={disabled || (!current.includes(e.id) && current.length >= field.max)} accessibilityRole="checkbox" accessibilityState={{ checked: current.includes(e.id), disabled }} onPress={() => onChange(toggleSelection(current, e.id, field))} style={[styles.pill, current.includes(e.id) && styles.pillSelected]}><Text style={styles.pillText}>{e.name}</Text></Pressable>)}</View>;
+    return <View style={styles.pills}>{emotions.map(e => <Pressable key={e.id} disabled={disabled || (!current.includes(e.id) && current.length >= field.max)} accessibilityRole="checkbox" accessibilityState={{ checked: current.includes(e.id), disabled }} onPress={() => onChange(toggleSelection(current, e.id, field))} style={({ pressed }) => [styles.pill, current.includes(e.id) && selectedPillStyle(palette), pressed && !current.includes(e.id) && { backgroundColor: palette.faint }, pressed && styles.pressed, (disabled || (!current.includes(e.id) && current.length >= field.max)) && styles.disabled]}><Text style={[styles.pillText, current.includes(e.id) && { color: palette.strong }]}>{e.name}</Text></Pressable>)}</View>;
   }
   if (field.kind === "list" && field.item.kind === "reference") {
     const current = Array.isArray(value) ? value.map(String) : [];
     const options = referenceOptions(context[field.item.key]);
     return <View style={styles.pills}>{options.map((option) => {
       const selected = current.includes(option.id);
-      return <Pressable disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled }} key={option.id} onPress={() => onChange(toggleSelection(current, option.id, field))} style={[styles.pill, selected && styles.pillSelected, disabled && styles.disabled]}><Text style={[styles.pillText, selected && styles.pillTextSelected]}>{option.label}</Text></Pressable>;
+      return <Pressable disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled }} key={option.id} onPress={() => onChange(toggleSelection(current, option.id, field))} style={({ pressed }) => [styles.pill, selected && selectedPillStyle(palette), pressed && !selected && { backgroundColor: palette.faint }, pressed && styles.pressed, disabled && styles.disabled]}><Text style={[styles.pillText, selected && { color: palette.strong }]}>{option.label}</Text></Pressable>;
     })}</View>;
   }
   if (field.kind === "list" && field.item.kind === "text") {
@@ -95,7 +104,7 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
   if (field.kind === "list" && field.item.kind === "object") {
     const itemFields = field.item.fields;
     const current = Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object" && !Array.isArray(item)) : [];
-    return <View style={styles.stack}>{current.map((item, index) => <View key={String(item.id ?? index)} style={styles.nested}>
+    return <View style={styles.stack}>{current.map((item, index) => <View key={String(item.id ?? index)} style={[styles.nested, { borderLeftColor: palette.soft }]}>
       <ToolFieldEditor field={field.item} value={item} onChange={(next) => onChange(current.map((row, rowIndex) => rowIndex === index ? next : row))} emotions={emotions} context={context} disabled={disabled} />
       {!disabled ? <Pressable onPress={() => onChange(current.filter((_, rowIndex) => rowIndex !== index))}><Text style={styles.linkDanger}>Remover item</Text></Pressable> : null}
     </View>)}
@@ -103,7 +112,7 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
       const next: Record<string, unknown> = {};
       if (itemFields.some((item) => item.key === "id")) next.id = `item-${Date.now()}-${current.length + 1}`;
       onChange([...current, next]);
-    }} style={styles.addButton}><Text style={styles.addButtonText}>+ Adicionar item</Text></Pressable> : null}</View>;
+    }} style={[styles.addButton, { borderColor: palette.strong }]}><Text style={[styles.addButtonText, { color: palette.strong }]}>+ Adicionar item</Text></Pressable> : null}</View>;
   }
   if (field.kind === "object") {
     const current = objectValue(value);
@@ -113,6 +122,7 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
 }
 
 export function ToolTimer({ seconds, disabled = false, breathing = false }: { seconds: number[]; disabled?: boolean; breathing?: boolean }) {
+  const { palette } = useProfessionalSpace();
   const choices = useMemo(() => seconds.filter((item) => item >= 0), [seconds]);
   const [duration, setDuration] = useState(choices[0] ?? 60);
   const [remaining, setRemaining] = useState(duration);
@@ -177,30 +187,31 @@ export function ToolTimer({ seconds, disabled = false, breathing = false }: { se
   }
 
   if (duration === 0) return <View style={styles.timer}><Text style={styles.optionText}>Sem cronômetro. Siga no seu ritmo.</Text></View>;
-  return <View style={[styles.timer, isBreathing && styles.timerImmersive]}>
+  return <View style={[styles.timer, isBreathing && styles.timerImmersive, isBreathing && { backgroundColor: palette.faint }]}>
     {isBreathing ? <View style={styles.breathingArea}>
-      <Animated.View style={[styles.breathingHalo, { opacity: haloOpacity, transform: [{ scale: breathScale }] }]} />
+      <Animated.View style={[styles.breathingHalo, { backgroundColor: palette.soft, opacity: haloOpacity, transform: [{ scale: breathScale }] }]} />
       <Animated.View style={[styles.breathingOrb, { transform: [{ scale: breathScale }] }]}>
-        <Text style={styles.breathingPhase}>{running ? breathPhase === "INHALE" ? "Inspire" : "Expire" : "Respire"}</Text>
+        <Text style={[styles.breathingPhase, { color: palette.strong }]}>{running ? breathPhase === "INHALE" ? "Inspire" : "Expire" : "Respire"}</Text>
         <Text style={styles.breathingPhaseHint}>{running ? "acompanhe o ritmo" : "no seu tempo"}</Text>
       </Animated.View>
     </View> : null}
 
     <Text accessibilityLiveRegion="polite" style={styles.timerValue}>{mm}:{ss}</Text>
-    <View style={styles.timerProgressTrack}><View style={[styles.timerProgressFill, { width: `${elapsed * 100}%` as `${number}%` }]} /></View>
+    <View style={styles.timerProgressTrack}><View style={[styles.timerProgressFill, { width: `${elapsed * 100}%` as `${number}%`, backgroundColor: palette.strong }]} /></View>
 
-    {choices.length > 1 ? <View style={styles.pills}>{choices.map((choice) => <Pressable key={choice} disabled={running || disabled} onPress={() => { hapticSelection(); setDuration(choice); setRemaining(choice); }} style={({ pressed }) => [styles.pill, duration === choice && styles.pillSelected, pressed && styles.pressed, (running || disabled) && styles.disabled]}><Text style={[styles.pillText, duration === choice && styles.pillTextSelected]}>{choice < 60 ? `${choice}s` : `${choice / 60} min`}</Text></Pressable>)}</View> : null}
+    {choices.length > 1 ? <View style={styles.pills}>{choices.map((choice) => <Pressable key={choice} disabled={running || disabled} onPress={() => { hapticSelection(); setDuration(choice); setRemaining(choice); }} style={({ pressed }) => [styles.pill, duration === choice && selectedPillStyle(palette), pressed && duration !== choice && { backgroundColor: palette.faint }, pressed && styles.pressed, (running || disabled) && styles.disabled]}><Text style={[styles.pillText, duration === choice && { color: palette.strong }]}>{choice < 60 ? `${choice}s` : `${choice / 60} min`}</Text></Pressable>)}</View> : null}
 
-    <Pressable disabled={disabled} onPress={toggleTimer} style={({ pressed }) => [styles.timerControl, pressed && styles.timerControlPressed, disabled && styles.disabled]}>
+    <Pressable disabled={disabled} onPress={toggleTimer} style={({ pressed }) => [styles.timerControl, { backgroundColor: pressed ? palette.pressed : palette.strong }, pressed && styles.timerControlPressed, disabled && styles.disabled]}>
       <Text style={styles.timerControlText}>{remaining === 0 ? "Recomeçar" : running ? "Pausar" : "Começar / retomar"}</Text>
     </Pressable>
-    <Pressable disabled={disabled} onPress={() => setRunning(false)} accessibilityRole="button"><Text style={styles.addButtonText}>Interromper prática</Text></Pressable>
+    <Pressable disabled={disabled} onPress={() => setRunning(false)} accessibilityRole="button"><Text style={[styles.addButtonText, { color: palette.strong }]}>Interromper prática</Text></Pressable>
     {breathing && <View style={styles.switchRow}><Text style={styles.optionText}>Respirar naturalmente, sem animação</Text><Switch value={natural} onValueChange={setNatural} /></View>}
     <Text style={styles.hint}>{remaining === 0 ? "Tempo sugerido encerrado. " : ""}O tempo é orientador. Você pode pular esta etapa ou encerrar sem concluir.</Text>
   </View>;
 }
 
 export function BodyMap({ value, config, disabled, onChange }: { value: unknown; config: Values; disabled: boolean; onChange(value: unknown): void }) {
+  const { palette } = useProfessionalSpace();
   const views = Array.isArray(config.views) ? config.views.map(String).filter(v => ["front", "back"].includes(v)) : ["front", "back"];
   const [view, setView] = useState(views[0] || "front");
   const selected = Array.isArray(value) ? value.filter(record) : [];
@@ -209,15 +220,15 @@ export function BodyMap({ value, config, disabled, onChange }: { value: unknown;
   return <View style={styles.stack}>
     <ChoicePills options={views.map(v => ({ id:v, label:fieldLabel(v) }))} value={view} onChange={v => setView(String(v))} />
     <View style={{ width:220, height:396, alignSelf:"center" }}>
-      <View pointerEvents="none" style={{ position:"absolute", top:8, left:87, width:46, height:46, borderRadius:23, backgroundColor:colors.primarySoft }} />
-      <View pointerEvents="none" style={{ position:"absolute", top:50, left:98, width:24, height:25, backgroundColor:colors.primarySoft }} />
-      <View pointerEvents="none" style={{ position:"absolute", top:73, left:70, width:80, height:144, borderRadius:25, backgroundColor:colors.primarySoft }} />
-      {[{left:49,rotate:"18deg"},{left:146,rotate:"-18deg"}].map((a,i) => <View pointerEvents="none" key={i} style={{ position:"absolute", top:86, left:a.left, width:25, height:126, borderRadius:15, backgroundColor:colors.primarySoft, transform:[{rotate:a.rotate}] }} />)}
-      {[79,116].map(left => <View pointerEvents="none" key={left} style={{ position:"absolute", top:196, left, width:26, height:174, borderRadius:15, backgroundColor:colors.primarySoft }} />)}
-      {regions.map(r => { const checked = selected.some(s => s.bodyRegionId === r.id && s.view === view); return <Pressable key={r.id} accessibilityRole="checkbox" accessibilityLabel={`${fieldLabel(r.id)} · ${fieldLabel(view)}`} accessibilityState={{ checked, disabled }} disabled={disabled || (!checked && selected.length >= 8)} onPress={() => toggle(r.id)} style={{ position:"absolute", left:(view === "back" ? 100-r.x : r.x)*2.2-16, top:r.y*3.96-16, width:32, height:32, borderRadius:16, alignItems:"center", justifyContent:"center", backgroundColor:checked ? colors.primary : colors.surface, borderWidth:1, borderColor:colors.primary }}><Text style={{ color:checked ? "white" : colors.primary }}>{checked ? "●" : "+"}</Text></Pressable>; })}
+      <View pointerEvents="none" style={{ position:"absolute", top:8, left:87, width:46, height:46, borderRadius:23, backgroundColor:palette.soft }} />
+      <View pointerEvents="none" style={{ position:"absolute", top:50, left:98, width:24, height:25, backgroundColor:palette.soft }} />
+      <View pointerEvents="none" style={{ position:"absolute", top:73, left:70, width:80, height:144, borderRadius:25, backgroundColor:palette.soft }} />
+      {[{left:49,rotate:"18deg"},{left:146,rotate:"-18deg"}].map((a,i) => <View pointerEvents="none" key={i} style={{ position:"absolute", top:86, left:a.left, width:25, height:126, borderRadius:15, backgroundColor:palette.soft, transform:[{rotate:a.rotate}] }} />)}
+      {[79,116].map(left => <View pointerEvents="none" key={left} style={{ position:"absolute", top:196, left, width:26, height:174, borderRadius:15, backgroundColor:palette.soft }} />)}
+      {regions.map(r => { const checked = selected.some(s => s.bodyRegionId === r.id && s.view === view); return <Pressable key={r.id} accessibilityRole="checkbox" accessibilityLabel={`${fieldLabel(r.id)} · ${fieldLabel(view)}`} accessibilityState={{ checked, disabled }} disabled={disabled || (!checked && selected.length >= 8)} onPress={() => toggle(r.id)} style={{ position:"absolute", left:(view === "back" ? 100-r.x : r.x)*2.2-16, top:r.y*3.96-16, width:32, height:32, borderRadius:16, alignItems:"center", justifyContent:"center", backgroundColor:checked ? palette.strong : colors.surface, borderWidth:1, borderColor:palette.strong }}><Text style={{ color:checked ? "white" : palette.strong }}>{checked ? "●" : "+"}</Text></Pressable>; })}
     </View>
     <Text style={styles.label}>Seleção por texto — até 8 regiões</Text>
-    {regions.map(r => { const checked = selected.some(s => s.bodyRegionId === r.id && s.view === view); return <Pressable key={r.id} accessibilityRole="checkbox" accessibilityState={{ checked, disabled }} disabled={disabled || (!checked && selected.length >= 8)} onPress={() => toggle(r.id)} style={[styles.pill, checked && styles.pillSelected, {minHeight:44}]}><Text style={styles.pillText}>{checked ? "✓ " : ""}{fieldLabel(r.id)}</Text></Pressable>; })}
+    {regions.map(r => { const checked = selected.some(s => s.bodyRegionId === r.id && s.view === view); return <Pressable key={r.id} accessibilityRole="checkbox" accessibilityState={{ checked, disabled }} disabled={disabled || (!checked && selected.length >= 8)} onPress={() => toggle(r.id)} style={[styles.pill, checked && selectedPillStyle(palette), {minHeight:44}]}><Text style={[styles.pillText, checked && { color: palette.strong }]}>{checked ? "✓ " : ""}{fieldLabel(r.id)}</Text></Pressable>; })}
     {selected.map((m,i) => <View style={styles.stack} key={String(m.id)}><Text style={styles.label}>{markerLabel(m,i)}</Text>{!disabled && <Pressable accessibilityRole="button" onPress={() => onChange(selected.filter(s => s.id !== m.id))}><Text style={styles.linkDanger}>Remover</Text></Pressable>}</View>)}
   </View>;
 }

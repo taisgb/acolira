@@ -60,13 +60,42 @@ function AnimatedEmotionFace({ code, selected = false, color, size = 48 }: { cod
   );
 }
 
+
 /** Static list items never subscribe to accessibility events or start animation frames. */
-export function EmotionFace(props: {code: string; selected?: boolean; color: string; size?: number}) {
+export function EmotionFace(props: {
+  code: string;
+  selected?: boolean;
+  color: string;
+  size?: number;
+}) {
   const code = emotionCode(props.code);
-  if (props.selected) return <AnimatedEmotionFace {...props} code={code} />;
-  const face = faces[code as keyof typeof faces];
-  return <Svg width={props.size ?? 48} height={props.size ?? 48} viewBox="0 0 56 56" fill="none" stroke={props.color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" accessible={false} importantForAccessibility="no-hide-descendants">
-    <Circle cx={28} cy={28} r={22} strokeWidth={1.35} />
-    {face ? <><Path d={face.brows}/><Path d={face.eyes}/><Path d={face.mouth}/>{face.detail ? <Path d={face.detail} opacity={0.65}/> : null}</> : null}
-  </Svg>;
+
+  if (props.selected) {
+    return <AnimatedEmotionFace {...props} code={code} />;
+  }
+
+  const face = faces[code as keyof typeof faces] ?? faces.TRANQUILITY;
+
+  return (
+    <Svg
+      width={props.size ?? 48}
+      height={props.size ?? 48}
+      viewBox="0 0 56 56"
+      fill="none"
+      stroke={props.color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Circle cx={28} cy={28} r={22} strokeWidth={1.35} />
+      <Path d={face.brows} />
+      <Path d={face.eyes} />
+      <Path d={face.mouth} />
+      {face.detail ? (
+        <Path d={face.detail} opacity={0.65} />
+      ) : null}
+    </Svg>
+  );
 }

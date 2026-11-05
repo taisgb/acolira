@@ -9,6 +9,8 @@ const messages: Record<string, string> = {
   TOOL_REQUIRED_ANSWER_MISSING: "Uma pergunta obrigatória está pendente. Revise as etapas ou salve como rascunho.",
   INVALID_TOOL_ANSWER: "Uma resposta ou referência precisa ser revista. O rascunho não foi confirmado como salvo.",
   TOOL_REVISION_CONFLICT: "Esta atividade mudou em outra sessão. Seu rascunho continua nesta tela; atualize antes de salvar novamente.",
+  EMOTION_NOT_AVAILABLE: "O catálogo foi atualizado. Reabra a seleção e escolha uma emoção disponível. Seus registros anteriores foram preservados.",
+  INVALID_EMOTION_VARIANT: "Revise a subemoção escolhida para esta emoção antes de continuar.",
   TOOL_SESSION_CLOSED: "Esta atividade já foi encerrada e suas respostas foram preservadas.",
 
   GLOBAL_LOGOUT_FAILED: "Não foi possível encerrar as outras sessões. Tente novamente ou saia apenas deste dispositivo.",
@@ -144,4 +146,21 @@ export async function download(path: string, name: string, body?: unknown) {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Downloads private legacy WAV or new AAC/M4A audio using the authenticated BFF. */
+export async function authenticatedAudioBlobUrl(path:string):Promise<string> {
+ const response=await request(path,{headers:{Accept:'audio/mp4, audio/wav'}});
+ const type=response.headers.get('content-type')?.split(';')[0]?.trim();
+ const length=Number(response.headers.get('content-length')??0);
+ if(!['audio/wav','audio/mp4'].includes(type??'')||length>12582912)throw new Error('Áudio indisponível.');
+ const bytes=await response.arrayBuffer();
+ if(bytes.byteLength<44||bytes.byteLength>12582912)throw new Error('Áudio inválido.');
+ const header=new Uint8Array(bytes,0,Math.min(16,bytes.byteLength));
+ const ascii=(a:number,b:number)=>String.fromCharCode(...header.slice(a,b));
+ const valid=type==='audio/wav'
+  ? ascii(0,4)==='RIFF' && ascii(8,12)==='WAVE'
+  : ascii(4,8)==='ftyp' && header[0]===0 && header[1]===0 && header[2]===0 && (header[3]??0)>=16;
+ if(!valid)throw new Error('Áudio inválido.');
+ return URL.createObjectURL(new Blob([bytes],{type}));
 }

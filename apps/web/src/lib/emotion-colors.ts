@@ -16,6 +16,7 @@ export const EMOTION_COLORS = {
   SHAME: { foreground: "#8D5578", background: "#F7EAF2", family: "autoavaliacao" },
   LONELINESS: { foreground: "#50678A", background: "#EBF0F8", family: "recolhimento" },
   HOPE: { foreground: "#40733C", background: "#EDF5DF", family: "expansao" },
+  AFFECTION: { foreground: "#B76E79", background: "#F8ECEF", family: "vinculo" },
   RELIEF: { foreground: "#267885", background: "#E4F5F5", family: "serenidade" },
 } as const satisfies Record<string, EmotionColors>;
 
@@ -46,4 +47,5 @@ const emotionCodeByName: Record<string, keyof typeof EMOTION_COLORS> = {
   "solidao": "LONELINESS",
   "esperanca": "HOPE",
   "alivio": "RELIEF",
+  "afeto": "AFFECTION",
 };

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, Modal, Platform, Pressable,
-  ScrollView, StyleSheet, Text, TextInput, View,
+  ScrollView, StyleSheet, Text, TextInput, View, Image, useWindowDimensions,
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,17 +10,91 @@ import { api } from "@/lib/api";
 import { idempotencyKey } from "@/lib/id";
 import { formatAnswer, fieldLabel } from "@/lib/tool-runtime";
 import type { ToolArtifact, ToolAssignment, ToolCatalogItem, ToolSession, ToolSessionSummary } from "@/lib/types";
-import { ErrorText, Loading, Screen, TextButton } from "@/components/ui";
+import { ErrorText, Loading, TextButton } from "@/components/ui";
 import { PatientGoalsPanel } from "@/components/patient-goals-panel";
 import { LibraryToolIcon } from "@/components/library-tool-icon";
-import { PatientSpaceBar } from "@/components/professional-space-brand";
+import { LibraryLoadError } from "@/components/library-load-error";
+import { PatientEditorialSpaceHeader } from "@/components/patient-editorial-space-header";
 import { colors, radius } from "@/theme/tokens";
 import { hapticSelection } from "@/lib/haptics";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import {
-  MOBILE_LIBRARY_OBJECTIVES, matchesMobileLibraryObjective, mobileLibraryPrimaryObjective, mobileLibrarySearch,
-  type MobileObjective,
+  MOBILE_LIBRARY_OBJECTIVES, mobileLibraryPrimaryObjective, mobileLibrarySearch,
 } from "@/lib/library-objectives";
+
+
+/** Ilustrações decorativas locais. Ferramentas não mapeadas mantêm o ícone existente. */
+const TOOL_ILLUSTRATIONS = {
+  pause: require("../../../assets/tool-illustrations/pausa_consciente.png"),
+  body: require("../../../assets/tool-illustrations/escaneamento_corporal.png"),
+  thought: require("../../../assets/tool-illustrations/registro_pensamento.png"),
+  plan: require("../../../assets/tool-illustrations/planejamento_acao.png"),
+  rest: require("../../../assets/tool-illustrations/ritual_relaxamento.png"),
+  mindfulness: require("../../../assets/tool-illustrations/atencao_plena.png"),
+  grounding: require("../../../assets/tool-illustrations/grounding_54321.png"),
+  breathing: require("../../../assets/tool-illustrations/respiracao_guiada.png"),
+} as const;
+/** Imagens locais das etapas autoguiadas (SG-001 a SG-005).
+ * O título evita aplicar uma ilustração incorreta a versões futuras do catálogo.
+ * Imagens decorativas: os textos terapêuticos e a ordem das etapas vêm da API.
+ */
+const SELF_GUIDED_STEP_ILLUSTRATIONS: Record<string, Record<string, { title: string; source: number }>> = {
+  "SG-001": {
+    "01": { title: "Quanto tempo você quer praticar?", source: require("../../../assets/tool-illustrations/pause_step_time.png") },
+    "02": { title: "Antes de começar", source: require("../../../assets/tool-illustrations/pause_step_stop.png") },
+    "03": { title: "Acompanhe no seu ritmo", source: require("../../../assets/tool-illustrations/step_breath.png") },
+    "04": { title: "Prática concluída", source: require("../../../assets/tool-illustrations/step_complete.png") },
+  },
+  "SG-002": {
+    "01": { title: "Olhe ao seu redor", source: require("../../../assets/tool-illustrations/step_eye.png") },
+    "02": { title: "Perceba o contato", source: require("../../../assets/tool-illustrations/step_touch.png") },
+    "03": { title: "Escute", source: require("../../../assets/tool-illustrations/step_hear.png") },
+    "04": { title: "Perceba cheiros", source: require("../../../assets/tool-illustrations/step_scent.png") },
+    "05": { title: "Perceba um sabor ou sensação", source: require("../../../assets/tool-illustrations/step_taste.png") },
+    "06": { title: "Volte ao ambiente", source: require("../../../assets/tool-illustrations/pause_step_next.png") },
+  },
+  "SG-003": {
+    "01": { title: "Escolha a duração", source: require("../../../assets/tool-illustrations/pause_step_time.png") },
+    "02": { title: "Encontre uma posição possível", source: require("../../../assets/tool-illustrations/step_posture.png") },
+    "03": { title: "Observe a respiração", source: require("../../../assets/tool-illustrations/step_breath.png") },
+    "04": { title: "Perceba sons e sensações", source: require("../../../assets/tool-illustrations/step_hear.png") },
+    "05": { title: "Quando um pensamento aparecer", source: require("../../../assets/tool-illustrations/step_thought.png") },
+    "06": { title: "Encerrar", source: require("../../../assets/tool-illustrations/pause_step_next.png") },
+  },
+  "SG-004": {
+    "01": { title: "Escolha a duração", source: require("../../../assets/tool-illustrations/pause_step_time.png") },
+    "02": { title: "Antes de começar", source: require("../../../assets/tool-illustrations/step_posture.png") },
+    "03": { title: "Pés e pernas", source: require("../../../assets/tool-illustrations/step_feet.png") },
+    "04": { title: "Tronco e mãos", source: require("../../../assets/tool-illustrations/step_torso.png") },
+    "05": { title: "Ombros, rosto e cabeça", source: require("../../../assets/tool-illustrations/step_head.png") },
+    "06": { title: "Corpo como um todo", source: require("../../../assets/tool-illustrations/step_wholebody.png") },
+  },
+  "SG-005": {
+    "01": { title: "Quanto tempo você tem?", source: require("../../../assets/tool-illustrations/pause_step_time.png") },
+    "02": { title: "Pare por um instante", source: require("../../../assets/tool-illustrations/pause_step_stop.png") },
+    "03": { title: "Perceba", source: require("../../../assets/tool-illustrations/pause_step_notice.png") },
+    "04": { title: "Pergunte a si", source: require("../../../assets/tool-illustrations/pause_step_ask.png") },
+    "05": { title: "Escolha o próximo passo", source: require("../../../assets/tool-illustrations/pause_step_next.png") },
+  },
+};
+
+function stepIllustration(code: string, key: string, title: string): number | null {
+  const mapping = SELF_GUIDED_STEP_ILLUSTRATIONS[code]?.[key];
+  return mapping?.title === title ? mapping.source : null;
+}
+
+function illustrationKey(label: string): keyof typeof TOOL_ILLUSTRATIONS | null {
+  const name = label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (name.includes("pausa consciente")) return "pause";
+  if (name.includes("escaneamento corporal")) return "body";
+  if (name.includes("pensamento automatico")) return "thought";
+  if (name.includes("planejamento de acao")) return "plan";
+  if (name.includes("ritual de relaxamento")) return "rest";
+  if (name.includes("atencao plena")) return "mindfulness";
+  if (name.includes("grounding") && (name.includes("5-4-3-2-1") || name.includes("54321"))) return "grounding";
+  if (name.includes("respiracao guiada")) return "breathing";
+  return null;
+}
 
 type MainTab = "goals" | "library";
 type LibraryTab = "self" | "assigned" | "in_progress" | "completed" | "artifacts";
@@ -90,14 +164,14 @@ function Heading({ title, subtitle, count }: { title: string; subtitle: string; 
 export default function ToolsScreen() {
   const router = useRouter();
   const { palette } = useProfessionalSpace();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 375;
   const reduced = useReducedMotion();
-  const [mainTab, setMainTab] = useState<MainTab>("goals");
+  const [mainTab, setMainTab] = useState<MainTab>("library");
   const [libraryTab, setLibraryTab] = useState<LibraryTab>("self");
-  const [objective, setObjective] = useState<MobileObjective>("todas");
   const [search, setSearch] = useState("");
   const [preview, setPreview] = useState<ToolPreview | null>(null);
   const [selfGuided, setSelfGuided] = useState<ToolCatalogItem[]>([]);
-  const [therapeutic, setTherapeutic] = useState<ToolCatalogItem[]>([]);
   const [assignments, setAssignments] = useState<ToolAssignment[]>([]);
   const [artifacts, setArtifacts] = useState<ToolArtifact[]>([]);
   const [artifactLoading, setArtifactLoading] = useState(false);
@@ -105,30 +179,39 @@ export default function ToolsScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [selfLoadError, setSelfLoadError] = useState(false);
+  const [assignmentsLoadError, setAssignmentsLoadError] = useState(false);
   const serial = useRef(0);
   const active = useRef(false);
   const operation = useRef(false);
-  const entrance = useSoftEntrance(`${mainTab}:${libraryTab}:${objective}`, reduced);
+  const entrance = useSoftEntrance(`${mainTab}:${libraryTab}`, reduced);
 
   const load = useCallback(async () => {
     const request = ++serial.current;
     setLoading(true);
     setError("");
-    setSelfGuided([]); setTherapeutic([]); setAssignments([]);
+    setSelfLoadError(false);
+    setAssignmentsLoadError(false);
+    // Limpar o estado anterior antes de mudar de paciente ou refazer a consulta.
+    setSelfGuided([]);
+    setAssignments([]);
     try {
-      const [self, assigned] = await Promise.all([
+      // Falhas de atividades indicadas não podem esconder recursos autoguiados.
+      const [selfResult, assignmentsResult] = await Promise.allSettled([
         api<ToolCatalogItem[]>("/tools/self-guided"),
         api<ToolAssignment[]>("/me/tool-assignments?limit=100&offset=0"),
       ]);
-      const availableAssignments = assigned.some((row) => row.status === "ACTIVE");
-      const clinicianTools = availableAssignments
-        ? await api<ToolCatalogItem[]>("/therapeutic-tools").catch(() => [] as ToolCatalogItem[])
-        : [];
       if (!active.current || serial.current !== request) return;
-      setSelfGuided(self); setTherapeutic(clinicianTools); setAssignments(assigned);
+      if (selfResult.status === "fulfilled") setSelfGuided(selfResult.value);
+      else setSelfLoadError(true);
+      if (assignmentsResult.status === "fulfilled") setAssignments(assignmentsResult.value);
+      else setAssignmentsLoadError(true);
+      // NÃO consultar /therapeutic-tools no perfil paciente: rota reservada
+      // à psicóloga. As atividades indicadas usam dados autorizados da API.
     } catch {
       if (active.current && serial.current === request) {
-        setError("Não foi possível carregar a biblioteca. Tente novamente.");
+        setSelfLoadError(true);
+        setAssignmentsLoadError(true);
       }
     } finally {
       if (active.current && serial.current === request) setLoading(false);
@@ -143,9 +226,9 @@ export default function ToolsScreen() {
     return () => {
       active.current = false;
       serial.current++;
-      setSelfGuided([]); setTherapeutic([]); setAssignments([]);
+      setSelfGuided([]); setAssignments([]);
       setArtifacts([]); setSearch(""); setPreview(null);
-      setBusy(""); setError("");
+      setBusy(""); setError(""); setSelfLoadError(false); setAssignmentsLoadError(false);
     };
   }, [load, mainTab]));
 
@@ -173,28 +256,28 @@ export default function ToolsScreen() {
   }, [mainTab, libraryTab]);
 
   const toolByVersion = useMemo(
-    () => new Map([...selfGuided, ...therapeutic].map((tool) => [tool.toolVersionId, tool])),
-    [selfGuided, therapeutic],
+    () => new Map(selfGuided.map((tool) => [tool.toolVersionId, tool])),
+    [selfGuided],
   );
   const activeAssignments = useMemo(() => assignments.filter((item) => item.status === "ACTIVE"), [assignments]);
   const needle = mobileLibrarySearch(search);
   const visibleTool = useCallback((tool: ToolCatalogItem) => {
     const definition = tool.definition;
-    if (!matchesMobileLibraryObjective(definition.code, objective)) return false;
     return !needle || mobileLibrarySearch([
       definition.name, definition.description, ...definition.approaches,
       ...definition.goals, ...definition.topics, objectiveLabel(definition.code),
     ].join(" ")).includes(needle);
-  }, [needle, objective]);
+  }, [needle]);
   const filteredAssignments = useMemo(
     () => activeAssignments.filter((assignment) => {
       const tool = toolByVersion.get(assignment.toolVersionId);
       if (tool) return visibleTool(tool);
-      return matchesMobileLibraryObjective(assignment.toolCode, objective) && (!needle || mobileLibrarySearch(assignment.toolName).includes(needle));
-    }), [activeAssignments, toolByVersion, visibleTool, needle, objective],
+      return !needle || mobileLibrarySearch(assignment.toolName).includes(needle);
+    }), [activeAssignments, toolByVersion, visibleTool, needle],
   );
   const filteredSelf = useMemo(() => selfGuided.filter(visibleTool), [selfGuided, visibleTool]);
   const resultCount = libraryTab === "self" ? filteredSelf.length : filteredAssignments.length;
+  const libraryDataError = libraryTab === "self" ? selfLoadError : libraryTab === "assigned" ? assignmentsLoadError : false;
 
   async function start(toolVersionId: string, assignmentId?: string, extra?: { artifactVersionId?: string; replaceArtifactId?: string }) {
     if (operation.current) return;
@@ -240,20 +323,21 @@ export default function ToolsScreen() {
   }
   function chooseLibrary(next: LibraryTab) {
     if (libraryTab === next) return;
-    hapticSelection(); setSearch(""); setObjective("todas"); setLibraryTab(next);
+    hapticSelection(); setSearch(""); setLibraryTab(next);
   }
   function showTool(tool: ToolCatalogItem, assignment?: ToolAssignment) {
     hapticSelection(); setPreview({ tool, assignment });
   }
 
   return (
-    <Screen>
-      <PatientSpaceBar />
-      <View style={styles.header}>
-        <Text style={[styles.eyebrow, { color: palette.strong }]}>RECURSOS PARA O SEU ACOMPANHAMENTO</Text>
-        <Text style={styles.heading} accessibilityRole="header">Ferramentas</Text>
-        <Text style={styles.subtitle}>Atividades e metas para apoiar seu acompanhamento entre as sessões.</Text>
-      </View>
+    <SafeAreaView style={styles.pageSafe} edges={["top", "left", "right"]}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.pageContent, isCompact && styles.pageCompact]}>
+        <PatientEditorialSpaceHeader />
+        <View style={styles.header}>
+          <Text style={[styles.heading, isCompact && styles.headingCompact]} accessibilityRole="header">Ferramentas</Text>
+          <Text style={styles.subtitle}>Atividades e metas para apoiar seu acompanhamento entre as sessões.</Text>
+        </View>
 
       <View style={[styles.primaryTabs, { borderColor: palette.border, backgroundColor: palette.faint }]} accessibilityRole="tablist">
         {([
@@ -275,15 +359,6 @@ export default function ToolsScreen() {
           </View>
         ) : (
           <View style={styles.libraryArea}>
-            <View style={styles.introRow}>
-              <View style={[styles.introIcon, { backgroundColor: palette.soft }]}>
-                <Ionicons name="library-outline" size={24} color={palette.strong} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.introTitle}>Biblioteca terapêutica</Text>
-                <Text style={styles.introSubtitle}>Explore atividades disponíveis para o seu momento.</Text>
-              </View>
-            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
               contentContainerStyle={styles.secondaryTabs} accessibilityLabel="Áreas da biblioteca terapêutica">
               {([
@@ -297,16 +372,21 @@ export default function ToolsScreen() {
                 return (
                   <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected }}
                     style={[styles.secondaryChip, { borderColor: selected ? palette.strong : palette.border,
-                      backgroundColor: selected ? palette.soft : colors.surface }]}
+                      backgroundColor: selected ? palette.strong : colors.surface }]}
                     onPress={() => chooseLibrary(item.id)}>
-                    <Ionicons name={item.icon} size={15} color={selected ? palette.strong : colors.textMuted} />
-                    <Text style={[styles.secondaryLabel, { color: selected ? palette.strong : colors.textMuted }]}>{item.label}</Text>
+                    <Ionicons name={item.icon} size={16} color={selected ? "#FFFFFF" : colors.textMuted} />
+                    <Text style={[styles.secondaryLabel, { color: selected ? "#FFFFFF" : colors.textMuted }]}>{item.label}</Text>
                   </Pressable>
                 );
               })}
             </ScrollView>
 
-            {libraryTab === "self" || libraryTab === "assigned" ? (
+            {!loading && libraryDataError ? (
+              <LibraryLoadError palette={palette} onRetry={() => void load()} />
+            ) : (
+              <>
+            {!loading && (libraryTab === "self" || libraryTab === "assigned") &&
+              (selfGuided.length > 0 || activeAssignments.length > 0) ? (
               <View style={styles.toolbar}>
                 <View style={[styles.searchBox, { borderColor: palette.border }]}>
                   <Ionicons name="search-outline" size={20} color={colors.textMuted} />
@@ -316,19 +396,7 @@ export default function ToolsScreen() {
                   {search ? <Pressable accessibilityRole="button" accessibilityLabel="Limpar busca" onPress={() => setSearch("")}
                     hitSlop={10}><Ionicons name="close-circle" size={19} color={colors.textMuted} /></Pressable> : null}
                 </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
-                  contentContainerStyle={styles.filters} accessibilityLabel="Filtrar ferramentas por objetivo">
-                  {([{ id: "todas", label: "Todas" }, ...MOBILE_LIBRARY_OBJECTIVES] as const).map((item) => {
-                    const selected = objective === item.id;
-                    return (
-                      <Pressable accessibilityRole="button" accessibilityState={{ selected }} key={item.id}
-                        onPress={() => { hapticSelection(); setObjective(item.id); }}
-                        style={[styles.filter, { borderColor: selected ? palette.strong : palette.border, backgroundColor: selected ? palette.strong : colors.surface }]}>
-                        <Text style={[styles.filterText, { color: selected ? "#FFFFFF" : colors.text }]}>{item.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
+
               </View>
             ) : null}
 
@@ -375,10 +443,10 @@ export default function ToolsScreen() {
                       ? "Nenhuma atividade indicada pela psicóloga neste momento."
                       : libraryTab === "self" && selfGuided.length === 0
                         ? "Nenhuma ferramenta autoguiada disponível neste momento."
-                        : "Altere o filtro ou a busca para explorar outras opções."}</Text>
-                    {(search || objective !== "todas") ? (
-                      <Pressable accessibilityRole="button" onPress={() => { setSearch(""); setObjective("todas"); }}>
-                        <Text style={[styles.retry, { color: palette.strong }]}>Limpar filtros</Text>
+                        : "Tente buscar por outro termo."}</Text>
+                    {Boolean(search) ? (
+                      <Pressable accessibilityRole="button" onPress={() => setSearch("")}>
+                        <Text style={[styles.retry, { color: palette.strong }]}>Limpar busca</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -394,14 +462,14 @@ export default function ToolsScreen() {
             {!loading && libraryTab === "artifacts" ? (
               artifactLoading ? <Loading /> : (
               <View style={styles.section}>
-                <Heading title="Seus cartões" subtitle="Materiais salvos para consulta, sem reabrir atividades concluídas" count={artifacts.length} />
+                <Heading title="Seus cartões" subtitle="Conteúdos reutilizáveis de atividades anteriores" count={artifacts.length} />
                 {artifacts.length ? artifacts.map((artifact) => (
                   <View key={artifact.id} style={[styles.artifact, { borderColor: palette.border }]}>
                     <View style={styles.artifactHeading}>
                       <LibraryToolIcon code={artifact.session.definition.code} color={palette.strong} background={palette.soft} />
                       <View style={{ flex: 1 }}>
                         <Text style={styles.cardTitle}>{artifact.session.definition.name}</Text>
-                        <Text style={styles.cardMeta}>{artifact.status === "ACTIVE" ? "Cartão salvo · somente leitura" : "Arquivado"} · Versão {artifact.version}</Text>
+                        <Text style={styles.cardMeta}>{artifact.status === "ACTIVE" ? "Cartão ativo" : "Arquivado"} · Versão {artifact.version}</Text>
                       </View>
                     </View>
                     {artifact.session.artifactContent ? (
@@ -416,7 +484,8 @@ export default function ToolsScreen() {
                     ) : null}
                     {artifact.status === "ACTIVE" ? (
                       <View style={styles.artifactActions}>
-
+                        <TextButton accentColor={palette.strong} disabled={Boolean(busy)} onPress={() => void start(artifact.session.toolVersionId, artifact.session.assignmentId ?? undefined, { artifactVersionId: artifact.versionId })}>Usar cartão</TextButton>
+                        <TextButton accentColor={palette.strong} disabled={Boolean(busy)} onPress={() => void start(artifact.session.toolVersionId, artifact.session.assignmentId ?? undefined, { replaceArtifactId: artifact.id })}>Nova versão</TextButton>
                         <TextButton danger disabled={Boolean(busy)} onPress={() => archive(artifact)}>Arquivar</TextButton>
                       </View>
                     ) : null}
@@ -424,15 +493,18 @@ export default function ToolsScreen() {
                 )) : <EmptyLibrary palette={palette} icon="albums-outline" label="Nenhum cartão salvo até agora." />}
               </View>)
             ) : null}
+              </>
+            )}
           </View>
         )}
       </Animated.View>
+      </ScrollView>
 
       <Modal visible={Boolean(preview)} transparent animationType={reduced ? "none" : "fade"} onRequestClose={() => setPreview(null)}>
         <SafeAreaView style={styles.modalSafe}>
           <Pressable style={styles.backdrop} accessibilityLabel="Fechar detalhes da ferramenta" accessibilityRole="button" onPress={() => setPreview(null)} />
           <View style={styles.modalSurface}>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalContent}>
+            <ScrollView key={preview?.tool.toolVersionId ?? "closed"} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalContent}>
               <View style={styles.modalTop}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Voltar para biblioteca" onPress={() => setPreview(null)}
                   style={[styles.backButton, { borderColor: palette.border }]}>
@@ -443,7 +515,17 @@ export default function ToolsScreen() {
               {preview ? (
                 <>
                   <View style={styles.detailIdentity}>
-                    <LibraryToolIcon code={preview.tool.definition.code} color={palette.strong} background={palette.soft} size={65} />
+                    {illustrationKey(preview.tool.definition.name) ? (
+                      <Image
+                        source={TOOL_ILLUSTRATIONS[illustrationKey(preview.tool.definition.name)!]}
+                        style={styles.detailIllustration}
+                        resizeMode="contain"
+                        accessible={false}
+                        accessibilityIgnoresInvertColors
+                      />
+                    ) : (
+                      <LibraryToolIcon code={preview.tool.definition.code} color={palette.strong} background={palette.soft} size={65} />
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.modalTitle}>{preview.tool.definition.name}</Text>
                       <View style={[styles.objectiveTag, { backgroundColor: palette.faint, alignSelf: "flex-start" }]}>
@@ -487,17 +569,29 @@ export default function ToolsScreen() {
                   {preview.tool.definition.steps.length > 0 ? (
                     <View style={styles.detailsSection}>
                       <Text style={styles.detailsHeading}>Como funciona</Text>
-                      {preview.tool.definition.steps.map((step, index) => (
+                      {preview.tool.definition.steps.map((step, index) => {
+                        const stepImage = stepIllustration(preview.tool.definition.code, step.key, step.title);
+                        return (
                         <View key={step.id} style={styles.stepRow}>
                           <View style={[styles.stepNumber, { backgroundColor: palette.soft }]}>
                             <Text style={[styles.stepNumberText, { color: palette.strong }]}>{index + 1}</Text>
                           </View>
+                          {stepImage ? (
+                            <Image
+                              source={stepImage}
+                              style={styles.stepIllustration}
+                              resizeMode="contain"
+                              accessible={false}
+                              accessibilityIgnoresInvertColors
+                            />
+                          ) : null}
                           <View style={{ flex: 1, gap: 3 }}>
                             <Text style={styles.stepTitle}>{step.title}</Text>
                             <Text style={styles.stepDescription}>{step.description}</Text>
                           </View>
                         </View>
-                      ))}
+                        );
+                      })}
                     </View>
                   ) : null}
                   {preview.tool.definition.rules.requiresGuidance ? (
@@ -521,7 +615,7 @@ export default function ToolsScreen() {
           </View>
         </SafeAreaView>
       </Modal>
-    </Screen>
+    </SafeAreaView>
   );
 }
 
@@ -694,6 +788,7 @@ function ToolCard({ title, description, code, objective, time, palette, reduced,
   palette: Palette; reduced: boolean; onPress(): void;
 }) {
   const scale = useRef(new Animated.Value(1)).current;
+  const illustration = illustrationKey(title);
   const animatePress = (toValue: number) => {
     if (reduced) return;
     scale.stopAnimation();
@@ -701,21 +796,26 @@ function ToolCard({ title, description, code, objective, time, palette, reduced,
   };
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <Pressable accessibilityRole="button" onPress={onPress}
-        onPressIn={() => animatePress(0.987)} onPressOut={() => animatePress(1)}
+      <Pressable accessibilityRole="button" accessibilityLabel={`Ver atividade ${title}`}
+        onPress={onPress} onPressIn={() => animatePress(0.987)} onPressOut={() => animatePress(1)}
         style={({ pressed }) => [styles.card, { borderColor: palette.border }, pressed && reduced && styles.pressed]}>
-      <LibraryToolIcon code={code} color={palette.strong} background={palette.soft} size={51} />
-      <View style={styles.cardBody}>
-        <Text style={styles.cardTitle} numberOfLines={3}>{title}</Text>
-        <Text style={styles.cardDescription} numberOfLines={3}>{description}</Text>
-        <View style={styles.cardFooter}>
-          <View style={[styles.objectiveTag, { backgroundColor: palette.faint }]}>
-            <Text style={[styles.objectiveText, { color: palette.strong }]}>{objective}</Text>
+        {illustration ? (
+          <Image source={TOOL_ILLUSTRATIONS[illustration]} style={styles.cardIllustration} resizeMode="contain"
+            accessibilityIgnoresInvertColors />
+        ) : <LibraryToolIcon code={code} color={palette.strong} background={palette.soft} size={76} />}
+        <View style={styles.cardBody}>
+          <Text style={styles.cardTitle} numberOfLines={3}>{title}</Text>
+          <Text style={styles.cardDescription} numberOfLines={4}>{description}</Text>
+          <View style={styles.cardFooter}>
+            {time ? <View style={[styles.durationPill, { backgroundColor: palette.faint }]}>
+              <Ionicons name="time-outline" size={13} color={palette.strong} />
+              <Text style={[styles.cardTime, { color: palette.strong }]}>{time}</Text>
+            </View> : <Text style={styles.cardTime}>No seu ritmo</Text>}
+            <View style={[styles.cardPlay, { backgroundColor: palette.strong }]}>
+              <Ionicons name="play" size={19} color="#FFFFFF" style={{ marginLeft: 2 }} />
+            </View>
           </View>
-          {time ? <Text style={styles.cardTime}>{time}</Text> : null}
         </View>
-      </View>
-      <Ionicons name="chevron-forward" size={19} color={colors.textSubtle} />
       </Pressable>
     </Animated.View>
   );
@@ -731,27 +831,30 @@ function EmptyLibrary({ palette, icon, label }: { palette: Palette; icon: keyof 
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 14, paddingBottom: 6, gap: 7 },
-  eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.4 },
-  heading: { fontSize: 31, lineHeight: 38, fontWeight: "800", letterSpacing: -1, color: colors.text },
-  subtitle: { fontSize: 14, lineHeight: 21, color: colors.textMuted },
-  primaryTabs: { borderRadius: 17, borderWidth: 1, padding: 5, flexDirection: "row", gap: 5, marginTop: 15 },
-  primaryTab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", borderRadius: 13, minHeight: 46, gap: 7, paddingHorizontal: 6 },
-  primaryTabLabel: { fontWeight: "700", fontSize: 13 },
-  goalsArea: { paddingTop: 22, paddingBottom: 12 },
-  libraryArea: { paddingTop: 17, paddingBottom: 18, gap: 15 },
+  pageSafe: { flex: 1, backgroundColor: colors.background },
+  pageContent: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 44 },
+  pageCompact: { paddingHorizontal: 15 },
+  header: { paddingTop: 23, paddingBottom: 8, gap: 6 },
+  heading: { fontSize: 32, lineHeight: 39, fontWeight: "800", letterSpacing: -1.1, color: colors.text },
+  headingCompact: { fontSize: 29, lineHeight: 36 },
+  subtitle: { fontSize: 13.5, lineHeight: 20, color: colors.textMuted },
+  primaryTabs: { borderRadius: 999, borderWidth: 1, padding: 5, flexDirection: "row", gap: 5, marginTop: 22 },
+  primaryTab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", borderRadius: 999, minHeight: 48, gap: 7, paddingHorizontal: 6 },
+  primaryTabLabel: { fontWeight: "800", fontSize: 13 },
+  goalsArea: { paddingTop: 19, paddingBottom: 12 },
+  libraryArea: { paddingTop: 23, paddingBottom: 18, gap: 20 },
   introRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   introIcon: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   introTitle: { fontSize: 18, color: colors.text, fontWeight: "800", letterSpacing: -0.45 },
   introSubtitle: { fontSize: 12, color: colors.textMuted, lineHeight: 18, marginTop: 3 },
-  secondaryTabs: { flexDirection: "row", gap: 8, paddingVertical: 3, paddingRight: 12 },
-  secondaryChip: { flexDirection: "row", alignItems: "center", borderRadius: 16, borderWidth: 1, gap: 6, paddingHorizontal: 13, minHeight: 42 },
-  secondaryLabel: { fontSize: 12, fontWeight: "700" },
+  secondaryTabs: { flexDirection: "row", gap: 10, paddingVertical: 5, paddingRight: 18 },
+  secondaryChip: { flexDirection: "row", alignItems: "center", borderRadius: 999, borderWidth: 1, gap: 8, paddingHorizontal: 17, minHeight: 46 },
+  secondaryLabel: { fontSize: 13, fontWeight: "700" },
   toolbar: { gap: 13 },
   searchBox: { backgroundColor: colors.surface, minHeight: 49, borderWidth: 1, borderRadius: 14, alignItems: "center", flexDirection: "row", paddingHorizontal: 14, gap: 10 },
   searchInput: { flex: 1, minWidth: 0, fontSize: 14, color: colors.text, paddingVertical: Platform.OS === "android" ? 9 : 12 },
   filters: { gap: 8, paddingRight: 14, paddingVertical: 3 },
-  filter: { minHeight: 40, borderWidth: 1, borderRadius: 12, justifyContent: "center", paddingHorizontal: 13 },
+  filter: { minHeight: 40, borderWidth: 1, borderRadius: 999, justifyContent: "center", paddingHorizontal: 13 },
   filterText: { fontSize: 12, fontWeight: "700" },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
   sectionTitle: { fontSize: 17, color: colors.text, fontWeight: "800" },
@@ -768,11 +871,14 @@ const styles = StyleSheet.create({
   pageButton: { borderWidth: 1, backgroundColor: colors.surface, borderRadius: 13, minHeight: 42, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 4 },
   pageButtonText: { fontSize: 12, fontWeight: "700" },
   resultCount: { color: colors.textMuted, fontSize: 12 },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderRadius: radius.lg, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, minHeight: 105 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderRadius: 23, flexDirection: "row", alignItems: "center", gap: 12, padding: 11, minHeight: 126 },
+  cardIllustration: { width: 88, height: 88, borderRadius: 17, flexShrink: 0 },
+  cardPlay: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", marginLeft: "auto" },
+  durationPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 99 },
   cardBody: { flex: 1, gap: 5, minWidth: 0 },
   cardTitle: { fontSize: 15, fontWeight: "800", color: colors.text, lineHeight: 20 },
   cardDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
-  cardFooter: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, paddingTop: 2 },
+  cardFooter: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", minHeight: 38, gap: 6, paddingTop: 2 },
   objectiveTag: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
   objectiveText: { fontWeight: "700", fontSize: 10 },
   cardTime: { fontSize: 11, color: colors.textMuted },
@@ -797,6 +903,7 @@ const styles = StyleSheet.create({
   backButton: { borderRadius: 24, borderWidth: 1, width: 42, height: 42, justifyContent: "center", alignItems: "center" },
   modalOverline: { fontSize: 10, fontWeight: "800", letterSpacing: 1.3 },
   detailIdentity: { flexDirection: "row", gap: 15, alignItems: "center" },
+  detailIllustration: { width: 76, height: 76, borderRadius: 17, flexShrink: 0 },
   modalTitle: { fontSize: 23, lineHeight: 29, color: colors.text, fontWeight: "800", letterSpacing: -0.7, marginBottom: 9 },
   modalDescription: { fontSize: 15, lineHeight: 23, color: colors.textMuted },
   instruction: { flexDirection: "row", gap: 12, borderWidth: 1, padding: 14, borderRadius: 15 },
@@ -808,6 +915,7 @@ const styles = StyleSheet.create({
   goalLine: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   goalLineText: { flex: 1, color: colors.textMuted, fontSize: 13, lineHeight: 20 },
   stepRow: { flexDirection: "row", gap: 13, alignItems: "flex-start" },
+  stepIllustration: { width: 50, height: 50, borderRadius: 12, flexShrink: 0 },
   stepNumber: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 17 },
   stepNumberText: { fontSize: 13, fontWeight: "800" },
   stepTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
@@ -815,6 +923,6 @@ const styles = StyleSheet.create({
   ruleNotice: { flexDirection: "row", padding: 13, borderRadius: 13, alignItems: "center", gap: 10 },
   ruleText: { flex: 1, color: colors.textMuted, lineHeight: 19, fontSize: 12 },
   modalFooter: { paddingHorizontal: 20, paddingTop: 13, paddingBottom: 16, borderTopColor: colors.border, borderTopWidth: 1 },
-  beginButton: { borderRadius: 16, minHeight: 53, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
+  beginButton: { borderRadius: 999, minHeight: 53, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   beginText: { fontWeight: "800", fontSize: 15, color: "#FFFFFF" },
 });

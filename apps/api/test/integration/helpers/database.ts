@@ -11,6 +11,19 @@ export function isolatedTestUrl() {
   if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||!/^\/acolira_test(?:_[a-z0-9]+)?$/.test(url.pathname))throw new Error('Dedicated local acolira_test database required');
   return url;
 }
+export async function rollbackThroughMigration(migrator: pg.Pool, target: string) {
+  isolatedTestUrl();
+  const names = (await migrator.query<{name:string}>('SELECT name FROM migrations.applied ORDER BY name DESC')).rows.map(row=>row.name);
+  const end = names.indexOf(target);
+  if(end < 0) throw new Error('Requested rollback boundary is not applied');
+  const removed = names.slice(0,end+1);
+  for(const name of removed){
+    const current = (await migrator.query<{name:string}>('SELECT name FROM migrations.applied ORDER BY name DESC LIMIT 1')).rows[0]?.name;
+    if(current !== name) throw new Error('Rollback migration order changed');
+    await migrate(migrator,migrationDirectory,'down');
+  }
+  return removed.reverse();
+}
 export async function createTestDatabase() {
   const url = isolatedTestUrl().toString();
   if (!url || !/^\/acolira_test(?:_[a-z0-9]+)?$/.test(new URL(url).pathname)) throw new Error('Dedicated TEST_DATABASE_ADMIN_URL with database acolira_test[_suffix] required');
@@ -56,6 +69,9 @@ export async function createTestDatabase() {
       if((await admin.query("SELECT to_regclass('care_private.mail_outbox') AS tbl")).rows[0].tbl)await admin.query('TRUNCATE care_private.mail_outbox');
       if((await admin.query("SELECT to_regclass('care_private.storage_cleanup') AS tbl")).rows[0].tbl)await admin.query('TRUNCATE care_private.storage_cleanup');
       if((await admin.query("SELECT to_regclass('care_private.worker_heartbeats') AS tbl")).rows[0].tbl)await admin.query('TRUNCATE care_private.worker_heartbeats');
+      // Remove synthetic AAC fixtures only in the guarded disposable test database.
+      // Keep the production 0047 rollback refusal intact.
+      await admin.query("DELETE FROM app.session_items WHERE audio_storage_key LIKE 'session-audio/%.m4a'");
       await migrator.query('DROP TABLE IF EXISTS app.rls_probe');
       while ((await migrator.query('SELECT name FROM migrations.applied')).rowCount) await migrate(migrator,migrationDirectory,'down');
     } finally { await Promise.all([admin.end(),migrator.end(),runtime.end()]); }

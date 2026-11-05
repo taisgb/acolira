@@ -34,9 +34,9 @@ it('backs up all accounts with an administrative identity and verifies every res
   expect(manifest.tables['public.backup_rls_probe'].count).toBe(2);
   restored=new pg.Pool({connectionString:destination});
   expect((await restored.query('SELECT count(*)::int AS n FROM app.users WHERE id=ANY($1)',[[id,other]])).rows[0].n).toBe(2);
-  const history=(await restored.query("SELECT name FROM migrations.applied WHERE name = '0043_emotion_catalog_expansion.up.sql' OR name LIKE '0044%' OR name LIKE '0045%' ORDER BY name")).rows.map(r=>r.name);
-  expect(history).toEqual(['0043_emotion_catalog_expansion.up.sql','0044_generic_push_notifications.up.sql','0045_professional_notifications.up.sql']);
-  expect((await restored.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(82);
+  const history=(await restored.query("SELECT name FROM migrations.applied WHERE name = '0043_emotion_catalog_expansion.up.sql' OR name LIKE '0044%' OR name LIKE '0045%' OR name LIKE '0046%' ORDER BY name")).rows.map(r=>r.name);
+  expect(history).toEqual(['0043_emotion_catalog_expansion.up.sql','0044_generic_push_notifications.up.sql','0045_professional_notifications.up.sql','0046_emotion_affection_reorganization.up.sql']);
+  expect((await restored.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(84);
   expect((await restored.query('SELECT count(*)::int AS n FROM app.emotions WHERE is_active')).rows[0].n).toBe(12);
   const policies=(await restored.query("SELECT relrowsecurity,relforcerowsecurity FROM pg_class WHERE oid IN ('auth_private.push_outbox'::regclass,'auth_private.professional_push_outbox'::regclass,'auth_private.notification_preferences'::regclass,'auth_private.professional_notifications'::regclass)")).rows;
   expect(policies).toHaveLength(4);expect(policies.every(r=>r.relrowsecurity&&r.relforcerowsecurity)).toBe(true);
@@ -48,3 +48,4 @@ it('backs up all accounts with an administrative identity and verifies every res
 it('rejects migration and runtime identities for full backups',async()=>{
  for(const pool of [db.migrator,db.runtime]){const client=await pool.connect();try{await expect(assertBackupIdentity(client)).rejects.toThrow('DEDICATED_BACKUP_ADMIN_REQUIRED');}finally{client.release();}}
 });
+

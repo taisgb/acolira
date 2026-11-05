@@ -32,7 +32,7 @@ export default function PatientOverview() {
         api<ToolAssignment[]>(`/psychologist/patients/${id}/tool-assignments?limit=20&offset=0`).catch(() => []),
         api<ToolSessionSummary[]>(`/psychologist/patients/${id}/tool-sessions?limit=20&offset=0`).catch(() => []),
         api<Analytics>(`/psychologist/patients/${id}/analytics/summary?from=${range.from}&to=${range.to}`).catch(() => null),
-        api<Emotion[]>("/emotions"),
+        api<Emotion[]>("/emotions/history"),
       ]);
       setPatient(patients.find((row) => row.id === id) ?? null);
       setRecords(recordRows); setAssignments(assignmentRows); setSessions(sessionRows); setAnalytics(analyticRows); setEmotions(emotionRows);

@@ -41,7 +41,7 @@ export default function PatientTabs() {
         tabBarItemStyle: { paddingTop: 1 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Hoje", tabBarIcon: icon("home-outline", "home") }} />
+      <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: icon("home-outline", "home") }} />
       <Tabs.Screen name="history" options={{ title: "Histórico", tabBarIcon: icon("time-outline", "time") }} />
       <Tabs.Screen name="session" options={{ title: "Sessão", tabBarIcon: icon("chatbubble-ellipses-outline", "chatbubble-ellipses") }} />
       <Tabs.Screen name="tools" options={{ title: "Ferramentas", tabBarIcon: icon("sparkles-outline", "sparkles") }} />

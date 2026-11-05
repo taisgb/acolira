@@ -826,3 +826,267 @@
 @media (prefers-reduced-motion: reduce) {
   .tool-completion-pill { transition: none; }
 }
+
+/* Acolira — biblioteca web: refinamento APENAS dos cards.
+   Preserva a página, as abas, as imagens do mobile e os estados da API. */
+.patient-tools-redesign .patient-tools-search-area { margin: 18px 0 24px; max-width: 680px; }
+.patient-tools-redesign .patient-tools-search-label { display: block; font-size: 13px; font-weight: 650; margin-bottom: 8px; color: var(--ink); }
+.patient-tools-redesign .patient-tools-search-area input { width: 100%; min-height: 52px; border: 1px solid var(--tools-divider); border-radius: 17px; background: var(--surface); padding: 12px 17px; font: inherit; color: var(--ink); }
+.patient-tools-redesign .patient-tools-search-area input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.patient-tools-redesign .patient-tools-catalog-grid,
+.patient-tools-redesign .patient-tools-assignments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+.patient-tools-redesign .patient-tools-practice,
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-item.patient-tools-indicated-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 0 16px;
+  align-items: start;
+  min-width: 0;
+  min-height: 188px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--primary) 19%, var(--border));
+  border-radius: 23px;
+  background: var(--surface);
+  box-shadow: 0 5px 15px rgba(53, 33, 53, .035);
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+.patient-tools-redesign .patient-tools-practice:hover,
+.patient-tools-redesign .patient-tools-indicated-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  box-shadow: 0 9px 24px rgba(53, 33, 53, .075);
+}
+.patient-tools-redesign .patient-tool-illustration,
+.patient-tools-redesign .patient-tools-practice-icon,
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-icon {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  display: block;
+  width: 118px;
+  height: 118px;
+  max-width: 100%;
+  border: 0;
+  border-radius: 19px;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--primary) 8%, white);
+  color: var(--primary);
+  flex: 0 0 auto;
+}
+.patient-tools-redesign .patient-tools-practice-icon,
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-icon {
+  display: grid;
+  place-items: center;
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy,
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-copy {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding-right: 10px;
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy h3,
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-heading strong {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy p,
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-guidance {
+  display: -webkit-box;
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.48;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.patient-tools-redesign .patient-tools-practice .patient-tools-practice-done,
+.patient-tools-redesign .patient-tools-indicated-card .patient-tools-practice-done {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.45;
+}
+.patient-tools-redesign .patient-tools-practice-done svg { width: 13px; height: 13px; flex-shrink: 0; }
+.patient-tools-redesign .patient-tools-practice-footer,
+.patient-tools-redesign .patient-tools-indicated-card .patient-tools-assignment-actions {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+.patient-tools-redesign .patient-tools-practice-footer .patient-tools-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.patient-tools-redesign .patient-tools-practice-actions { gap: 7px; margin-left: auto; }
+.patient-tools-redesign .patient-tools-primary-pill,
+.patient-tools-redesign .patient-tools-practice-actions [data-slot="button"].patient-tools-primary-pill,
+.patient-tools-redesign .patient-tools-assignment-actions [data-slot="button"].patient-tools-primary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 104px;
+  min-height: 42px;
+  padding: 9px 19px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: #fff;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 160ms ease;
+}
+.patient-tools-redesign .patient-tools-primary-pill:hover { filter: brightness(.94); }
+.patient-tools-redesign .patient-tools-secondary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 13px;
+  border: 1px solid color-mix(in srgb, var(--primary) 15%, var(--border));
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.patient-tools-redesign .patient-tools-primary-pill:focus-visible,
+.patient-tools-redesign .patient-tools-secondary-pill:focus-visible,
+.patient-tools-redesign .patient-tools-card-history > summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-copy > small {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.patient-tools-redesign .patient-tools-indicated-card .patient-tools-assignment-actions {
+  justify-content: flex-end;
+}
+/* Execuções antigas continuam acessíveis no menu discreto, sem crescer o card. */
+.patient-tools-redesign .patient-tools-card-history {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+}
+.patient-tools-redesign .patient-tools-card-history > summary {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.patient-tools-redesign .patient-tools-card-history > summary::-webkit-details-marker { display: none; }
+.patient-tools-redesign .patient-tools-card-history > summary:hover { background: var(--tools-soft); color: var(--primary); }
+.patient-tools-redesign .patient-tools-card-history[open] { z-index: 5; }
+.patient-tools-redesign .patient-tools-card-history-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  width: min(345px, calc(100vw - 64px));
+  max-height: 310px;
+  overflow: auto;
+  padding: 8px 13px;
+  border: 1px solid var(--tools-divider);
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgba(37, 27, 37, .14);
+}
+.patient-tools-redesign .patient-tools-card-history .patient-tools-session-history {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+}
+.patient-tools-redesign .patient-tools-card-history .patient-tools-session-history + .patient-tools-session-history {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--tools-divider);
+}
+@media (max-width: 1050px) {
+  .patient-tools-redesign .patient-tools-catalog-grid,
+  .patient-tools-redesign .patient-tools-assignments { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .patient-tools-redesign .patient-tools-practice,
+  .patient-tools-redesign .patient-tools-assignments .assigned-tool-item.patient-tools-indicated-card {
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 0 12px;
+    min-height: 148px;
+    padding: 12px;
+    border-radius: 19px;
+  }
+  .patient-tools-redesign .patient-tool-illustration,
+  .patient-tools-redesign .patient-tools-practice-icon,
+  .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-icon {
+    width: 86px;
+    height: 86px;
+    border-radius: 15px;
+  }
+  .patient-tools-redesign .patient-tools-practice .tool-catalog-copy h3,
+  .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-heading strong { font-size: 14px; }
+  .patient-tools-redesign .patient-tools-practice .tool-catalog-copy p { -webkit-line-clamp: 2; line-clamp: 2; }
+  .patient-tools-redesign .patient-tools-practice-footer { align-items: flex-end; }
+  .patient-tools-redesign .patient-tools-primary-pill { min-height: 40px; min-width: 100px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patient-tools-redesign .patient-tools-practice,
+  .patient-tools-redesign .patient-tools-indicated-card,
+  .patient-tools-redesign .patient-tools-primary-pill { transition: none; }
+}

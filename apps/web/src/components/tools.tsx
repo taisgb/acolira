@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowRight, Clock, Play, RotateCcw, Save, Archive, MessageSquareText, ClipboardCheck, Layers3, CalendarDays, CheckCircle2, ListChecks, PencilLine, XCircle, Sprout } from "lucide-react";
+import { ArrowRight, Clock, Play, RotateCcw, Save, Archive, MessageSquareText, ClipboardCheck, Layers3, CalendarDays, CheckCircle2, ListChecks, PencilLine, XCircle, Sprout, MoreHorizontal } from "lucide-react";
 import { remainingDraft } from "@/lib/tool-state";
 import { libraryPresentation } from "@/lib/library-presentation";
 import { PatientToolChooser } from "./patient-tool-chooser";
 import { groupByTool, partitionToolSessions, type PatientToolHistorySession } from "@/lib/patient-tool-history";
-import "../styles/28-patient-tools-tabs.css";
 import { initialValues, visibleSteps as runtimeSteps, mutation, stepValid, reconcile, fieldLabel, referenceOptions, toggleSelection, markerLabel, configuredTitle, patientDescription, timerSettings, formatAnswer, canReview, validValue } from "@/lib/tool-runtime";
 import { ToolTimer, BodyMap, ToolPreview } from "./tool-components";
 import { api } from "@/lib/api";
@@ -238,18 +238,36 @@ function SessionHistory({ sessions, label }: { sessions: PatientToolHistorySessi
   );
 }
 
+/** Ilustrações não clínicas, com fallback para as demais ferramentas do catálogo. */
+function toolIllustration(label: string): string | null {
+  const text = label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (text.includes("pausa consciente")) return "/tool-illustrations/pausa_consciente.png";
+  if (text.includes("escaneamento corporal")) return "/tool-illustrations/escaneamento_corporal.png";
+  if (text.includes("pensamento automatico")) return "/tool-illustrations/registro_pensamento.png";
+  if (text.includes("planejamento de acao")) return "/tool-illustrations/planejamento_acao.png";
+  if (text.includes("ritual de relaxamento")) return "/tool-illustrations/ritual_relaxamento.png";
+  if (text.includes("atencao plena")) return "/tool-illustrations/atencao_plena.png";
+  if (text.includes("grounding") && (text.includes("5-4-3-2-1") || text.includes("54321"))) return "/tool-illustrations/grounding_54321.png";
+  if (text.includes("respiracao guiada")) return "/tool-illustrations/respiracao_guiada.png";
+  return null;
+}
+
 export function PatientTools() {
   const self = useResource<ToolCatalogItem[]>("/tools/self-guided");
   const assignments = useResource<ToolAssignment[]>("/me/tool-assignments?limit=50&offset=0");
   const sessions = useResource<PatientToolHistorySession[]>("/me/tool-sessions?limit=50&offset=0");
   const artifacts = useResource<ToolArtifact[]>("/me/tool-artifacts?limit=50&offset=0");
   const [tab, setTab] = useState<"self" | "assigned" | "completed">("self");
+  const [toolSearch, setToolSearch] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const router = useRouter();
 
   const { selfProgress, indicatedProgress, completed, abandoned } = partitionToolSessions(sessions.data ?? []);
   const activeAssignments = (assignments.data ?? []).filter((item) => item.status === "ACTIVE");
+  const searchTerm = toolSearch.trim().toLocaleLowerCase("pt-BR");
+  const matchingSelf = (self.data ?? []).filter((tool) => `${tool.definition.name} ${tool.definition.description}`.toLocaleLowerCase("pt-BR").includes(searchTerm));
+  const matchingAssignments = activeAssignments.filter((item) => `${item.toolName} ${item.customInstruction ?? ""}`.toLocaleLowerCase("pt-BR").includes(searchTerm));
   const previousAssignments = (assignments.data ?? []).filter((item) => item.status !== "ACTIVE");
   const selfProgressGroups = groupByTool(selfProgress);
   const abandonedSelfGroups = groupByTool(abandoned.filter((item) => item.assignmentId === null));
@@ -269,6 +287,12 @@ export function PatientTools() {
     const current = abandonedIndicatedByAssignment.get(item.assignmentId) ?? [];
     current.push(item);
     abandonedIndicatedByAssignment.set(item.assignmentId, current);
+  }
+  // O contador exibe apenas execuções concluídas presentes no histórico carregado.
+  const completedAssignmentCounts = new Map<string, number>();
+  for (const item of completed) {
+    if (!item.assignmentId) continue;
+    completedAssignmentCounts.set(item.assignmentId, (completedAssignmentCounts.get(item.assignmentId) ?? 0) + 1);
   }
   const completedSelfCounts = new Map<string, number>();
   for (const item of completed) {
@@ -349,6 +373,14 @@ export function PatientTools() {
         })}
       </div>
 
+      {(tab === "self" || tab === "assigned") && (
+        <div className="patient-tools-search-area">
+          <label htmlFor="patient-tool-search" className="patient-tools-search-label">Buscar atividades</label>
+          <input id="patient-tool-search" type="search" value={toolSearch} maxLength={100}
+            placeholder="Buscar ferramentas ou objetivos" onChange={(event) => setToolSearch(event.target.value)} />
+        </div>
+      )}
+
       {error && <Message error>{error}</Message>}
 
       {tab === "self" && (
@@ -362,11 +394,11 @@ export function PatientTools() {
               <p>Exercícios que você pode iniciar por conta própria, no seu ritmo.</p>
             </div>
             <Resource {...self} loadingVariant="list">
-              {!self.data?.length ? (
+              {!matchingSelf.length ? (
                 <Empty title="Nenhuma prática disponível">As práticas disponíveis para sua conta aparecerão aqui.</Empty>
               ) : (
                 <div className="tool-catalog-grid patient-tools-catalog-grid">
-                  {self.data.map((tool) => {
+                  {matchingSelf.map((tool) => {
                     const Icon = libraryPresentation(tool.definition.code).icon;
                     const progressGroup = selfProgressGroups.find((group) => group.key === tool.definition.code);
                     const progress = progressGroup?.items[0];
@@ -374,31 +406,49 @@ export function PatientTools() {
                     const completionCount = completedSelfCounts.get(tool.definition.code) ?? 0;
                     return (
                       <article className="tool-catalog-item patient-tools-practice" key={tool.id}>
-                        <span className="tool-catalog-icon patient-tools-practice-icon" aria-hidden="true"><Icon size={22} /></span>
+                        {toolIllustration(tool.definition.name) ? (
+                          <Image className="patient-tool-illustration" src={toolIllustration(tool.definition.name)!} alt="" width={120} height={120} />
+                        ) : <span className="tool-catalog-icon patient-tools-practice-icon" aria-hidden="true"><Icon size={28} /></span>}
                         <div className="tool-catalog-copy">
                           <h3>{tool.definition.name}</h3>
-                          <p>{tool.definition.description}</p>
+                          <p title={tool.definition.description}>{tool.definition.description}</p>
                           {completionCount > 0 && (
-                            <small className="patient-tools-practice-done"><CheckCircle2 size={14} aria-hidden="true" />
-                              Realizada {completionCount} {completionCount === 1 ? "vez" : "vezes"} neste histórico recente
+                            <small className="patient-tools-practice-done" title="Contagem de conclusões no histórico carregado (até 50 execuções recentes)">
+                              <CheckCircle2 size={13} aria-hidden="true" />
+                              Realizada {completionCount} {completionCount === 1 ? "vez" : "vezes"}
                             </small>
                           )}
                         </div>
                         <div className="patient-tools-practice-footer">
-                          <small><Clock size={14} aria-hidden="true" /> {tool.definition.estimatedDuration}</small>
+                          <span className="patient-tools-duration"><Clock size={14} aria-hidden="true" /> {tool.definition.estimatedDuration}</span>
                           <div className="patient-tools-practice-actions">
-                            {progress && <Link className="patient-tools-grouped-action" href={`/app/ferramentas/sessoes/${progress.id}`}>
-                              Retomar <ArrowRight size={15} aria-hidden="true" />
-                            </Link>}
-                            <Button disabled={busy === tool.toolVersionId} onClick={() => void start(tool.toolVersionId)}>
-                              <Play size={16} aria-hidden="true" /> Iniciar
-                            </Button>
+                            {progress ? (
+                              <>
+                                <Button variant="outline" className="patient-tools-secondary-pill" disabled={busy === tool.toolVersionId} onClick={() => void start(tool.toolVersionId)}>
+                                  Nova prática
+                                </Button>
+                                <Link className="patient-tools-primary-pill" href={`/app/ferramentas/sessoes/${progress.id}`}>
+                                  <Play size={16} aria-hidden="true" /> Retomar
+                                </Link>
+                              </>
+                            ) : (
+                              <Button className="patient-tools-primary-pill" disabled={busy === tool.toolVersionId} onClick={() => void start(tool.toolVersionId)}>
+                                <Play size={16} aria-hidden="true" /> Iniciar
+                              </Button>
+                            )}
                           </div>
                         </div>
-                        {progressGroup && progressGroup.items.length > 1 && (
-                          <SessionHistory sessions={progressGroup.items.slice(1)} label="Outras sessões iniciadas" />
+                        {(progressGroup && progressGroup.items.length > 1 || ended) && (
+                          <details className="patient-tools-card-history">
+                            <summary title="Outras execuções" aria-label={`Outras execuções de ${tool.definition.name}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
+                            <div className="patient-tools-card-history-panel">
+                              {progressGroup && progressGroup.items.length > 1 && (
+                                <SessionHistory sessions={progressGroup.items.slice(1)} label="Outras sessões iniciadas" />
+                              )}
+                              {ended && <SessionHistory sessions={ended.items} label="Sessões encerradas sem conclusão" />}
+                            </div>
+                          </details>
                         )}
-                        {ended && <SessionHistory sessions={ended.items} label="Sessões encerradas sem conclusão" />}
                       </article>
                     );
                   })}
@@ -417,39 +467,51 @@ export function PatientTools() {
               <p>Indicações recebidas e sessões em andamento, sem misturar as práticas autoguiadas.</p>
             </div>
             <Resource {...assignments} loadingVariant="list">
-              {!activeAssignments.length ? (
+              {!matchingAssignments.length ? (
                 <Empty title="Nenhuma indicação ativa">Novas indicações aparecerão aqui. As anteriores continuam disponíveis no histórico abaixo.</Empty>
               ) : (
                 <div className="assigned-tools-list patient-tools-assignments">
-                  {activeAssignments.map((a) => {
+                  {matchingAssignments.map((a) => {
                     const Icon = libraryPresentation(a.toolCode).icon;
                     const ongoing = indicatedByAssignment.get(a.id) ?? [];
                     const ended = abandonedIndicatedByAssignment.get(a.id) ?? [];
                     const latestOngoing = ongoing[0];
                     return (
-                      <article className="assigned-tool-item" key={a.id}>
-                        <div className="assigned-tool-main">
-                          <span className="tool-catalog-icon assigned-tool-icon" aria-hidden="true"><Icon size={21} /></span>
-                          <div className="assigned-tool-copy">
-                            <div className="assigned-tool-heading"><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
-                            {a.customInstruction && <p className="assigned-tool-guidance">{a.customInstruction}</p>}
-                            <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</small>
-                            {ongoing.length > 0 && <small className="patient-tools-practice-done">{ongoing.length} {ongoing.length === 1 ? "execução" : "execuções"} em andamento</small>}
-                          </div>
+                      <article className="assigned-tool-item patient-tools-indicated-card" key={a.id}>
+                        {toolIllustration(a.toolName) ? (
+                          <Image className="patient-tool-illustration" src={toolIllustration(a.toolName)!} alt="" width={120} height={120} />
+                        ) : <span className="tool-catalog-icon assigned-tool-icon" aria-hidden="true"><Icon size={28} /></span>}
+                        <div className="assigned-tool-copy">
+                          <div className="assigned-tool-heading"><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
+                          {a.customInstruction && <p className="assigned-tool-guidance">{a.customInstruction}</p>}
+                          <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</small>
+                          {(completedAssignmentCounts.get(a.id) ?? 0) > 0 && (
+                            <small className="patient-tools-practice-done" title="Contagem de conclusões no histórico carregado (até 50 execuções recentes)">
+                              <CheckCircle2 size={13} aria-hidden="true" /> Realizada {completedAssignmentCounts.get(a.id)} {completedAssignmentCounts.get(a.id) === 1 ? "vez" : "vezes"}
+                            </small>
+                          )}
+                          {ongoing.length > 0 && <small className="patient-tools-practice-done">{ongoing.length} {ongoing.length === 1 ? "execução" : "execuções"} em andamento</small>}
                         </div>
                         <div className="patient-tools-assignment-actions">
                           {latestOngoing ? (
-                            <Link className="patient-tools-grouped-action" href={`/app/ferramentas/sessoes/${latestOngoing.id}`}>
-                              Retomar <ArrowRight size={17} aria-hidden="true" />
+                            <Link className="patient-tools-primary-pill" href={`/app/ferramentas/sessoes/${latestOngoing.id}`}>
+                              <Play size={16} aria-hidden="true" /> Retomar
                             </Link>
                           ) : (
-                            <Button disabled={busy === a.toolVersionId} onClick={() => void start(a.toolVersionId, a.id)} className="tool-start-action">
-                              <Play size={16} aria-hidden="true" /> Iniciar atividade
+                            <Button disabled={busy === a.toolVersionId} onClick={() => void start(a.toolVersionId, a.id)} className="patient-tools-primary-pill tool-start-action">
+                              <Play size={16} aria-hidden="true" /> Iniciar
                             </Button>
                           )}
                         </div>
-                        {ongoing.length > 1 && <SessionHistory sessions={ongoing.slice(1)} label="Ver outras execuções em andamento" />}
-                        {ended.length > 0 && <SessionHistory sessions={ended} label="Sessões encerradas sem conclusão" />}
+                        {(ongoing.length > 1 || ended.length > 0) && (
+                          <details className="patient-tools-card-history">
+                            <summary title="Outras execuções" aria-label={`Outras execuções de ${a.toolName || "atividade indicada"}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
+                            <div className="patient-tools-card-history-panel">
+                              {ongoing.length > 1 && <SessionHistory sessions={ongoing.slice(1)} label="Outras execuções em andamento" />}
+                              {ended.length > 0 && <SessionHistory sessions={ended} label="Sessões encerradas sem conclusão" />}
+                            </div>
+                          </details>
+                        )}
                       </article>
                     );
                   })}
@@ -568,6 +630,7 @@ export function PatientTools() {
 export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly?: boolean }) {
   const session = useResource<ToolSession>(`/tool-sessions/${id}`);
   const emotions = useResource<Emotion[]>("/emotions");
+  const historicalEmotions = useResource<Emotion[]>("/emotions/history");
   const [stepIndex, setStepIndex] = useState(0);
   const [finalizing, setFinalizing] = useState(false);
   const actionRef = useRef(false);
@@ -778,7 +841,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
               </div>
             )}
             {session.data.definition.version === "1.0" && <Message>Esta sessão usa a versão anterior da ferramenta. As respostas e escalas originais foram preservadas.</Message>}
-            {session.data.phase === "REVIEW" && <Card><h2>Plano salvo</h2><dl className="artifact-fields">{session.data.definition.steps.filter(s => (s.config.phase === "PLAN" || (session.data!.definition.version === "1.0" && s.order < (session.data!.definition.code === "DBT-002" ? 10 : 9))) && values[s.key] !== undefined).map(s => <div key={s.id}><dt>{s.title}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{formatAnswer(s.config.answer, values[s.key], { ...session.data!.configuration, ...values }, emotions.data || [])}</dd></div>)}</dl></Card>}
+            {session.data.phase === "REVIEW" && <Card><h2>Plano salvo</h2><dl className="artifact-fields">{session.data.definition.steps.filter(s => (s.config.phase === "PLAN" || (session.data!.definition.version === "1.0" && s.order < (session.data!.definition.code === "DBT-002" ? 10 : 9))) && values[s.key] !== undefined).map(s => <div key={s.id}><dt>{s.title}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{formatAnswer(s.config.answer, values[s.key], { ...session.data!.configuration, ...values }, historicalEmotions.data || emotions.data || [])}</dd></div>)}</dl></Card>}
             {session.data.sourceContext?.status === "UNAVAILABLE" && <Message>O registro de origem está indisponível. Na versão 1.1, preencha o contexto e a intensidade inicial desta prática separadamente.</Message>}
             {session.data.definition.code === "GES-003" && <Message>Você pode interromper a reflexão sem produzir uma síntese. Observe o ambiente e retome o apoio combinado no acompanhamento.</Message>}
             {session.data.customInstruction && <Message><strong>Orientação do profissional:</strong> {session.data.customInstruction}</Message>}
@@ -813,7 +876,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
                     {patientDescription(step) && <p className="hint tool-step-description">{patientDescription(step)}</p>}
                     {step.type === "source_context" && <p className="hint">As informações acima vêm do registro emocional autorizado e são somente leitura.</p>}
                     {timerSettings(step, values, session.data!.configuration).seconds.length > 0 && <ToolTimer key={`${step.id}:${timerSettings(step, values, session.data!.configuration).seconds.join(",")}`} {...timerSettings(step, values, session.data!.configuration)} disabled={readOnly || busy || session.data?.status !== "IN_PROGRESS"} />}
-                    <ToolPreview step={step} session={session.data!} values={values} emotions={emotions.data || []} />
+                    <ToolPreview step={step} session={session.data!} values={values} emotions={historicalEmotions.data || emotions.data || []} />
                     {step.config.answer && (
                       <div className="tool-step-field">
                         {step.config.repeatBy && Array.isArray(values[step.config.repeatBy]) ? (

@@ -7,7 +7,7 @@ export function EmotionGlyph({code, size = 24}: {code: string; size?: number}) {
 }
 
 export function emotionTone(code: string): "positive" | "neutral" | "sensitive" {
-  if (["JOY", "HOPE", "RELIEF", "TRANQUILITY"].includes(code)) return "positive";
+  if (["JOY", "HOPE", "RELIEF", "TRANQUILITY", "AFFECTION"].includes(code)) return "positive";
   if (["ANXIETY", "FEAR", "SADNESS", "LONELINESS"].includes(code)) return "neutral";
   return "sensitive";
 }

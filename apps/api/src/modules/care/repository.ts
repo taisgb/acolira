@@ -71,5 +71,8 @@ export class CareRepository {
   async emotions(identity:Identity) {return withIdentity(this.pool,identity,async c=>(await c.query<import('zod').z.infer<typeof import('./contracts.js').emotionView>>(`SELECT e.id,e.code,e.name,e.valence,e.display_order AS "displayOrder",
    COALESCE((SELECT jsonb_agg(jsonb_build_object('id',v.id,'code',v.code,'name',v.name,'displayOrder',v.display_order) ORDER BY v.display_order,v.code,v.id) FROM app.emotion_variants v WHERE v.emotion_id=e.id AND v.is_active),'[]'::jsonb) AS variants
    FROM app.emotions e WHERE e.is_active ORDER BY e.display_order,e.code,e.id`)).rows);}
+  async historicalEmotions(identity:Identity) {return withIdentity(this.pool,identity,async c=>(await c.query<import('zod').z.infer<typeof import('./contracts.js').historicalEmotionView>>(`SELECT e.id,e.code,e.name,e.valence,e.display_order AS "displayOrder",e.is_active AS "isActive",
+   COALESCE((SELECT jsonb_agg(jsonb_build_object('id',v.id,'code',v.code,'name',v.name,'displayOrder',v.display_order,'isActive',v.is_active) ORDER BY v.display_order,v.code,v.id) FROM app.emotion_variants v WHERE v.emotion_id=e.id),'[]'::jsonb) AS variants
+   FROM app.emotions e ORDER BY e.display_order,e.code,e.id`)).rows);}
 }
 

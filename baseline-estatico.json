@@ -1,0 +1,281 @@
+{
+  "source": "arq.zip + pnpm-lock.yaml + pnpm-workspace.yaml + .gitignore",
+  "safety": "NENHUM .env lido ou extraído; análise estática sem execução de serviços/banco",
+  "zip_sha256": "54fe54822a102c5f5118621eb3830c363fa22030ff65c2bc5cd45f24e7619612",
+  "zip_entries": 1194,
+  "zip_files": 989,
+  "zip_uncompressed_bytes": 47497885,
+  "files_by_group": {
+    "apps/api/src/": 106,
+    "apps/api/test/": 74,
+    "apps/api/migrations/": 96,
+    "apps/web/src/": 110,
+    "apps/web/src/components/": 44,
+    "apps/web/src/styles/": 42,
+    "apps/web/test/": 38,
+    "apps/mobile/src/": 75,
+    "apps/mobile/src/components/": 35,
+    "apps/mobile/app/": 35,
+    "packages/": 5
+  },
+  "api_modules": [
+    "account",
+    "admin",
+    "analytics",
+    "auth",
+    "billing",
+    "care",
+    "emotional-records",
+    "emotions",
+    "entitlements",
+    "feedback",
+    "goals",
+    "invitations",
+    "notifications",
+    "password-recovery",
+    "push-devices",
+    "relationships",
+    "reports",
+    "session-items",
+    "tools",
+    "users"
+  ],
+  "tests": {
+    "api_unit_files": 45,
+    "api_integration_files": 23,
+    "web_unit_files": 18,
+    "web_e2e_files": 17,
+    "mobile_node_test_files": 1
+  },
+  "package_manifests": {
+    "apps/api/package.json": {
+      "name": "@acolira/api",
+      "version": "0.24.0",
+      "scripts": {
+        "dev": "pnpm build && node --env-file=../../.env dist/src/server.js",
+        "start": "node dist/src/server.js",
+        "build": "tsc -p tsconfig.build.json",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint . --max-warnings 0",
+        "test": "vitest run test/unit",
+        "test:integration": "vitest run test/integration --no-file-parallelism",
+        "db:migrate": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/migrate.js up",
+        "db:rollback": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/migrate.js down",
+        "openapi": "pnpm build && node dist/scripts/openapi.js",
+        "db:seed": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/seed.js",
+        "admin:provision": "node --env-file-if-exists=../../.env dist/scripts/provision-admin.js"
+      }
+    },
+    "apps/web/package.json": {
+      "name": "@acolira/web",
+      "version": "0.1.0",
+      "scripts": {
+        "dev": "next dev --port 5173",
+        "build": "next build",
+        "start": "next start --port 5173",
+        "typecheck": "next typegen && tsc --noEmit",
+        "lint": "eslint . --max-warnings 0",
+        "test": "vitest run",
+        "test:e2e": "playwright test",
+        "test:live": "node scripts/smoke-live.mjs"
+      }
+    },
+    "apps/mobile/package.json": {
+      "name": "@acolira/mobile",
+      "version": "0.28.0",
+      "main": "expo-router/entry",
+      "scripts": {
+        "start": "expo start",
+        "android": "pnpm android:connect && expo run:android",
+        "ios": "expo run:ios",
+        "typecheck": "tsc --noEmit",
+        "contracts": "node scripts/validate-contracts.mjs",
+        "tools:validate": "node scripts/validate-tool-renderer.mjs",
+        "android:connect": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/android-local-api.mjs",
+        "start:android": "pnpm android:connect && expo start --android",
+        "push:check": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/validate-push-config.mjs",
+        "android:push:build": "pnpm push:check && expo prebuild --platform android --no-install && expo run:android --device",
+        "push:test": "node --test scripts/test-push-consent.mjs"
+      }
+    },
+    "packages/contracts/package.json": {
+      "name": "@acolira/contracts",
+      "version": "0.1.0"
+    },
+    "packages/design-tokens/package.json": {
+      "name": "@acolira/design-tokens",
+      "version": "0.1.0"
+    },
+    "packages/config/package.json": {
+      "name": "@acolira/config",
+      "version": "0.1.0"
+    }
+  },
+  "web_global_css_import_count": 41,
+  "web_global_css_imports": [
+    "apps/web/src/styles/00-foundations.css",
+    "apps/web/src/styles/01-layout.css",
+    "apps/web/src/styles/02-professional-dashboard.css",
+    "apps/web/src/styles/03-patient-foundations.css",
+    "apps/web/src/styles/04-account-billing.css",
+    "apps/web/src/styles/05-layout-responsive.css",
+    "apps/web/src/styles/06-professional-space.css",
+    "apps/web/src/styles/07-admin.css",
+    "apps/web/src/styles/08-auth.css",
+    "apps/web/src/styles/09-feedback-library.css",
+    "apps/web/src/styles/10-account-settings.css",
+    "apps/web/src/styles/11-patient-flows.css",
+    "apps/web/src/styles/12-professional-patients.css",
+    "apps/web/src/styles/13-patient-history-tools.css",
+    "apps/web/src/styles/14-auth-invitations.css",
+    "apps/web/src/styles/15-shared-states.css",
+    "apps/web/src/styles/16-accessibility-responsive.css",
+    "apps/web/src/styles/17-analytics-activity-preview.css",
+    "apps/web/src/styles/18-patient-professional-brand.css",
+    "apps/web/src/styles/19-patient-home-featured.css",
+    "apps/web/src/styles/20-patient-reports.css",
+    "apps/web/src/styles/21-professional-patient-profile.css",
+    "apps/web/src/styles/22-professional-records-timeline.css",
+    "apps/web/src/styles/23-professional-invitations.css",
+    "apps/web/src/styles/23-professional-space-refresh.css",
+    "apps/web/src/styles/24-professional-space-no-preview.css",
+    "apps/web/src/styles/23-library-objectives.css",
+    "apps/web/src/styles/24-professional-patient-activities.css",
+    "apps/web/src/styles/25-patient-tool-chooser.css",
+    "apps/web/src/styles/25-auth-general-login-refresh.css",
+    "apps/web/src/styles/26-auth-password-flows.css",
+    "apps/web/src/styles/27-auth-registration-refresh.css",
+    "apps/web/src/styles/28-patient-history-redesign.css",
+    "apps/web/src/styles/28-patient-tools-tabs.css",
+    "apps/web/src/styles/29-care-goal-editor.css",
+    "apps/web/src/styles/31-care-goal-checkin.css",
+    "apps/web/src/styles/32-care-goals-quiet-clinical.css",
+    "apps/web/src/styles/33-care-goals-system.css",
+    "apps/web/src/styles/34-patient-goals-navigation.css",
+    "apps/web/src/styles/35-patient-goals-experience.css",
+    "apps/web/src/styles/36-emotion-explanation.css"
+  ],
+  "css_missing_global_imports": [],
+  "css_styles_not_directly_global": [
+    "apps/web/src/styles/30-care-goals-refinement.css"
+  ],
+  "css_imported_in_components": [
+    {
+      "from": "apps/web/src/app/layout.tsx",
+      "import": "./globals.css"
+    },
+    {
+      "from": "apps/web/src/components/shell.tsx",
+      "import": "../styles/34-patient-goals-navigation.css"
+    }
+  ],
+  "relative_imports_checked": 1054,
+  "relative_imports_unresolved_caveat": "Regex: possíveis falsos positivos/negativos com imports dinâmicos, comentários, resolução específica Expo/Next.",
+  "relative_imports_unresolved": [],
+  "relative_imports_unresolved_total": 0,
+  "cross_web_mobile_byte_identical": [
+    [
+      "apps/web/src/lib/goal-weekly-trends.ts",
+      "apps/mobile/src/lib/goal-weekly-trends.ts"
+    ],
+    [
+      "apps/web/src/lib/psychoeducation.ts",
+      "apps/mobile/src/lib/psychoeducation.ts"
+    ],
+    [
+      "apps/web/src/lib/tool-runtime.ts",
+      "apps/mobile/src/lib/tool-runtime.ts"
+    ]
+  ],
+  "largest_frontend_source_files": [
+    [
+      "apps/web/src/styles/11-patient-flows.css",
+      1380
+    ],
+    [
+      "apps/web/src/components/tools.tsx",
+      1350
+    ],
+    [
+      "apps/web/src/components/patient.tsx",
+      1190
+    ],
+    [
+      "apps/web/src/styles/28-patient-tools-tabs.css",
+      1092
+    ],
+    [
+      "apps/web/src/styles/06-professional-space.css",
+      931
+    ],
+    [
+      "apps/web/src/styles/13-patient-history-tools.css",
+      826
+    ],
+    [
+      "apps/web/src/components/admin.tsx",
+      770
+    ],
+    [
+      "apps/mobile/src/components/session.tsx",
+      724
+    ],
+    [
+      "apps/web/src/styles/12-professional-patients.css",
+      633
+    ],
+    [
+      "apps/web/src/styles/19-patient-home-featured.css",
+      605
+    ],
+    [
+      "apps/web/src/styles/07-admin.css",
+      579
+    ],
+    [
+      "apps/web/src/components/account.tsx",
+      557
+    ],
+    [
+      "apps/web/src/styles/09-feedback-library.css",
+      542
+    ],
+    [
+      "apps/web/src/components/common.tsx",
+      518
+    ],
+    [
+      "apps/mobile/src/components/voice-note-recorder.native.tsx",
+      490
+    ],
+    [
+      "apps/web/src/components/auth.tsx",
+      484
+    ],
+    [
+      "apps/web/src/styles/22-professional-records-timeline.css",
+      477
+    ],
+    [
+      "apps/web/src/styles/33-care-goals-system.css",
+      474
+    ],
+    [
+      "apps/web/src/components/invitation.tsx",
+      468
+    ],
+    [
+      "apps/mobile/src/components/patient-goals-panel.tsx",
+      464
+    ]
+  ],
+  "env_paths_detected_not_read": [
+    "apps/mobile/.env.local",
+    "apps/web/.env.local"
+  ],
+  "backup_filename_count": 12,
+  "zip_has_git": false,
+  "zip_has_root_package": false,
+  "zip_has_root_workspace": false,
+  "zip_has_root_lockfile": false
+}

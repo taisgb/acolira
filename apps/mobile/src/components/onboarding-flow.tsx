@@ -18,8 +18,8 @@ const patientSteps: Step[] = [
   { title: "Boas-vindas ao seu espaço", description: "Aqui você pode registrar como está se sentindo, acompanhar seus padrões e levar mais clareza para suas sessões." },
   { title: "Registro emocional", description: "Em poucos toques, registre a emoção mais presente no momento e, se desejar, conte um pouco mais sobre o contexto." },
   { title: "Acompanhe seu histórico", description: "Veja seus registros ao longo do tempo e perceba padrões, mudanças e situações importantes para você." },
-  { title: "Para falar na próxima sessão", description: "Anote pensamentos, situações ou assuntos para conversar na terapia. Esses itens são compartilhados com sua psicóloga vinculada." },
-  { title: "Ferramentas e conteúdos", description: "Você pode encontrar atividades para apoiar seu processo e recursos indicados pela sua psicóloga, conforme a disponibilidade." },
+  { title: "Para falar na próxima sessão", description: "Anote pensamentos, situações ou assuntos para conversar na terapia. Esses itens são compartilhados com o profissional vinculado." },
+  { title: "Ferramentas e conteúdos", description: "Você pode encontrar atividades para apoiar seu processo e recursos indicados pelo profissional, conforme a disponibilidade." },
   { title: "Tudo pronto!", description: "Agora você já conhece os principais recursos. Quando quiser, pode rever esta apresentação no Perfil." },
 ];
 

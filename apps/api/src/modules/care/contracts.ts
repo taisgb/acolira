@@ -31,6 +31,7 @@ export const invitationQuery=pageQuery.extend({search:z.string().trim().toLowerC
 export type InvitationQuery=z.infer<typeof invitationQuery>;
 export const invitationView=z.strictObject({updatedAt:z.iso.datetime(),patientId:z.uuid().nullable(),id:z.uuid(),email:z.email(),status:z.enum(['PENDING','ACCEPTED','EXPIRED','CANCELED']),expiresAt:z.iso.datetime(),createdAt:z.iso.datetime()});
 export const emotionView=z.strictObject({id:z.uuid(),code:z.string(),name:z.string(),valence:z.enum(['POSITIVE','NEGATIVE']),displayOrder:z.number().int(),variants:z.array(z.strictObject({id:z.uuid(),code:z.string(),name:z.string(),displayOrder:z.number().int()}))});
+export const historicalEmotionView=emotionView.extend({isActive:z.boolean(),variants:z.array(emotionView.shape.variants.element.extend({isActive:z.boolean()}))});
 export const patientView=z.strictObject({id:z.uuid(),displayName:z.string(),relationshipId:z.uuid()});
 export const accepted=z.strictObject({status:z.literal('accepted')});
 export const createdId=z.strictObject({id:z.uuid()});

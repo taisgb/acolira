@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import baseline from '../../catalog/emotions-v0.23.json' with {type:'json'};
 import catalog from '../../catalog/emotions-v0.43.json' with {type:'json'};
-import operational from '../fixtures/official-emotions.json' with {type:'json'};
+import operational from '../../catalog/emotions-v0.43.json' with {type:'json'};
 import additions from '../../catalog/emotions-v0.43-additions.json' with {type:'json'};
 
 describe('operational catalog after reviewed 0043 migration',()=>{

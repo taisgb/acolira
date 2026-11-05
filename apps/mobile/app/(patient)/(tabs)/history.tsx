@@ -106,7 +106,7 @@ export default function HistoryScreen() {
     try {
       const [recordRows, emotionRows, assignmentRows, toolRows] = await Promise.all([
         api<EmotionalRecord[]>("/emotional-records?limit=100"),
-        api<Emotion[]>("/emotions"),
+        api<Emotion[]>("/emotions/history"),
         api<ToolAssignment[]>("/me/tool-assignments?limit=100&offset=0").catch(() => []),
         api<ToolCatalogItem[]>("/therapeutic-tools").catch(() => []),
       ]);

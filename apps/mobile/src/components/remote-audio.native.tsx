@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { AudioContext, AudioManager, type AudioBufferSourceNode } from "react-native-audio-api";
 import { Button, ErrorText } from "@/components/ui";
+import { SessionActionButton } from "@/components/session-action-button";
+import type { SpacePalette } from "@/lib/professional-space";
 import { hapticError, hapticSelection } from "@/lib/haptics";
 
-export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
+export function RemoteAudio({ getAudio, palette }: { getAudio(): Promise<ArrayBuffer>; palette?: SpacePalette }) {
   const contextRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -37,15 +39,13 @@ export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
     setBusy(true);
     setError("");
     try {
-      const url = await getUrl();
-      const parsed = new URL(url);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("INVALID_AUDIO_URL");
+      const bytes = await getAudio();
       AudioManager.setAudioSessionOptions({ iosCategory: "playback", iosMode: "default", iosOptions: [] });
       await AudioManager.setAudioSessionActivity(true);
       const context = contextRef.current ?? new AudioContext();
       contextRef.current = context;
       if (context.state === "suspended") await context.resume();
-      const buffer = await context.decodeAudioData(url);
+      const buffer = await context.decodeAudioData(bytes);
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(context.destination);
@@ -68,6 +68,10 @@ export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
 
   return <>
     {error ? <ErrorText message={error} /> : null}
-    <Button variant="secondary" disabled={busy} onPress={() => void toggle()}>{busy ? "Carregando…" : playing ? "Parar áudio" : "Ouvir áudio"}</Button>
+    {palette ? (
+      <SessionActionButton palette={palette} variant="outline" icon={playing ? "pause-outline" : "play-outline"} disabled={busy} onPress={() => void toggle()} label={busy ? "Carregando…" : playing ? "Parar áudio" : "Ouvir áudio"} />
+    ) : (
+      <Button variant="secondary" disabled={busy} onPress={() => void toggle()}>{busy ? "Carregando…" : playing ? "Parar áudio" : "Ouvir áudio"}</Button>
+    )}
   </>;
 }

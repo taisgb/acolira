@@ -7,9 +7,9 @@ import { EmotionFace } from '../../src/components/emotion-face';
 import { EmotionExplanation } from '../../src/components/emotion-explanation';
 
 describe('shared emotional facial microanimations', () => {
-  it('supplies twelve recognizable resting expressions and twelve distinct animated poses', () => {
-    expect(Object.keys(faces)).toHaveLength(12);
-    expect(new Set(Object.values(faces).map(face => `${face.eyes}|${face.brows}|${face.mouth}`)).size).toBe(12);
+  it('preserves the twelve historical faces and adds a distinct affection face', () => {
+    expect(Object.keys(faces)).toHaveLength(13);
+    expect(new Set(Object.values(faces).map(face => `${face.eyes}|${face.brows}|${face.mouth}`)).size).toBe(13);
     for (const face of Object.values(faces)) {
       expect(face.animated.brows).not.toBe(face.brows);
       expect(face.animated.eyes).not.toBe(face.eyes);

@@ -6,13 +6,14 @@ import { withIdentity } from '../../infrastructure/database/transaction.js';
 import type { CryptoService,Envelope } from '../../infrastructure/crypto/service.js';
 import type { PrivateStorage } from '../../infrastructure/storage/service.js';
 import { inspectWav } from '../../infrastructure/storage/audio.js';
+import {transcodeWavToM4a,type AudioEncodingConfig} from '../../infrastructure/storage/transcode.js';
 import type { Identity } from '../../security/authentication.js';
 import { authorize } from '../../security/policies.js';
 import { AppError } from '../../shared/errors.js';
-type Item={client_generated_id:string|null;version:number;authored_at:Date;deleted_at:Date|null;id:string;patient_id:string;type:'TEXT'|'AUDIO';text_content_encrypted:Envelope|null;audio_storage_key:string|null;audio_duration_seconds:number|null;created_at:Date;updated_at:Date};
-const columns='client_generated_id,version,authored_at,deleted_at,id,patient_id,type,text_content_encrypted,audio_storage_key,audio_duration_seconds,created_at,updated_at';
+type Item={audio_size_bytes:number|null;client_generated_id:string|null;version:number;authored_at:Date;deleted_at:Date|null;id:string;patient_id:string;type:'TEXT'|'AUDIO';text_content_encrypted:Envelope|null;audio_storage_key:string|null;audio_duration_seconds:number|null;created_at:Date;updated_at:Date};
+const columns='audio_size_bytes,client_generated_id,version,authored_at,deleted_at,id,patient_id,type,text_content_encrypted,audio_storage_key,audio_duration_seconds,created_at,updated_at';
 export class SessionItemService {
- constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly storage:PrivateStorage|null) {}
+ constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly storage:PrivateStorage|null,private readonly audioEncoding:AudioEncodingConfig={outputFormat:'wav',ffmpegPath:'ffmpeg'}) {}
  private binding(patientId:string,id:string) {return {resource:'session-item' as const,patientId,id};}
  async capabilities(actor:Identity) {
   authorize('session-items.write',actor);
@@ -43,13 +44,16 @@ export class SessionItemService {
     const allowed=(await c.query("SELECT 1 FROM app.psychologist_patient_relationships WHERE patient_id=$1 AND status='ACTIVE' AND billing_api.has_feature(psychologist_id,'AUDIO_SESSION_ITEMS') LIMIT 1",[actor.userId])).rowCount;
     if(!allowed)throw new AppError('FEATURE_NOT_AVAILABLE',403);
     if(!this.storage)throw new AppError('STORAGE_UNAVAILABLE',503);
-    const id=v7(),key=`session-audio/${v7()}.wav`;
+    // Encode only after entitlement/storage authorization, before taking the storage advisory lock.
+    // Never silently fall back to WAV when AAC was explicitly enabled.
+    const output=this.audioEncoding.outputFormat==='m4a'?await transcodeWavToM4a(bytes,this.audioEncoding.ffmpegPath):bytes;
+    const id=v7(),key=`session-audio/${v7()}.${this.audioEncoding.outputFormat}`;
     // Serialize the entire upload+commit against the orphan scanner.
     const locked=await c.query<{allowed:boolean}>('SELECT care_api.lock_storage_upload($1) AS allowed',[key]);
     if(!locked.rows[0]?.allowed)throw new AppError('STORAGE_UNAVAILABLE',503);
-    await this.storage.put(key,bytes);
+    await this.storage.put(key,output);
     // Existing DB trigger rechecks entitlement under relationship/professional locks.
-    const value=(await c.query<Item>(`INSERT INTO app.session_items(id,patient_id,type,audio_storage_key,audio_duration_seconds,audio_size_bytes,client_generated_id,authored_at) VALUES($1,$2,'AUDIO',$3,$4,$5,$6,COALESCE($7::timestamptz,now())) RETURNING ${columns}`,[id,actor.userId,key,info.duration,info.size,input.clientGeneratedId??null,input.authoredAt??null])).rows[0]!;
+    const value=(await c.query<Item>(`INSERT INTO app.session_items(id,patient_id,type,audio_storage_key,audio_duration_seconds,audio_size_bytes,client_generated_id,authored_at) VALUES($1,$2,'AUDIO',$3,$4,$5,$6,COALESCE($7::timestamptz,now())) RETURNING ${columns}`,[id,actor.userId,key,info.duration,output.length,input.clientGeneratedId??null,input.authoredAt??null])).rows[0]!;
     return {id,value};
    },(c,id)=>this.current(c,actor,id));
    return {id:row.id,durationSeconds:row.audio_duration_seconds!,clientGeneratedId:row.client_generated_id,version:row.version,authoredAt:row.authored_at.toISOString(),createdAt:row.created_at.toISOString()};
@@ -93,6 +97,32 @@ export class SessionItemService {
   if(!row?.audio_storage_key)throw new AppError('RESOURCE_NOT_FOUND',404);
   if(!this.storage)throw new AppError('STORAGE_UNAVAILABLE',503);
   return {url:await this.storage.download(row.audio_storage_key),expiresIn:60 as const};
+ }
+
+ private async authorizedAudioStream(row:Item|undefined) {
+  if(!row?.audio_storage_key)throw new AppError('RESOURCE_NOT_FOUND',404);
+  const storage=this.storage;
+  if(!storage?.openAudio)throw new AppError('STORAGE_UNAVAILABLE',503);
+  try {
+   const stream=await storage.openAudio(row.audio_storage_key);
+   if(stream.size!==row.audio_size_bytes) {
+    stream.body.destroy();throw new Error('Stored size mismatch');
+   }
+   return {...stream,contentType:row.audio_storage_key.endsWith('.m4a')?'audio/mp4' as const:'audio/wav' as const};
+  } catch {throw new AppError('STORAGE_UNAVAILABLE',503);}
+ }
+ async ownAudioStream(actor:Identity,id:string){
+  const row=(await this.rows(actor,null,id,1,0))[0];
+  return this.authorizedAudioStream(row);
+ }
+ async sharedAudioStream(actor:Identity,patientId:string,id:string){
+  authorize('session-items.read.shared',actor);
+  const row=await withIdentity(this.pool,actor,async c=>{
+   const permission=await c.query<{allowed:boolean}>('SELECT app.can_access_patient($1) AS allowed',[patientId]);
+   if(permission.rows[0]?.allowed!==true)throw new AppError('RESOURCE_NOT_FOUND',404);
+   return (await c.query<Item>(`SELECT ${columns} FROM app.session_items WHERE id=$1 AND patient_id=$2 AND type='AUDIO' AND deleted_at IS NULL`,[id,patientId])).rows[0];
+  });
+  return this.authorizedAudioStream(row);
  }
  async get(actor:Identity,id:string) {const row=(await this.rows(actor,null,id,1,0))[0];if(!row)throw new AppError('RESOURCE_NOT_FOUND',404);return this.view(row);}
  async update(actor:Identity,id:string,content:string,input:Mutation={}) {

@@ -38,14 +38,14 @@ function sameLocalDay(value: string, reference = new Date()): boolean {
 function sessionDescription(count: number, linked: boolean): string {
   if (count === 0) {
     return linked
-      ? "Adicione o que deseja compartilhar com sua psicóloga."
+      ? "Adicione o que deseja compartilhar com a(o) profissional que te acompanha."
       : "Guarde os assuntos que deseja levar para sua sessão.";
   }
   if (count >= 10) {
-    return linked ? "Seus itens estão disponíveis para sua psicóloga." : "Seus itens estão disponíveis para a próxima sessão.";
+    return linked ? "Seus itens estão disponíveis para a(o) profissional." : "Seus itens estão disponíveis para a próxima sessão.";
   }
   return linked
-    ? `${count} ${count === 1 ? "item" : "itens"} para compartilhar com sua psicóloga.`
+    ? `${count} ${count === 1 ? "item" : "itens"} para compartilhar com a(o) profissional.`
     : `${count} ${count === 1 ? "item salvo" : "itens salvos"} para a próxima sessão.`;
 }
 
@@ -68,7 +68,7 @@ export default function PatientHome() {
         api<EmotionalRecord[]>("/emotional-records?limit=50"),
         api<Relationship[]>("/relationships?limit=10"),
         api<SessionItem[]>("/session-items?limit=10"),
-        api<Emotion[]>("/emotions"),
+        api<Emotion[]>("/emotions/history"),
       ]);
       setRecords(recordRows);
       setRelationships(relationshipRows);
@@ -115,7 +115,7 @@ export default function PatientHome() {
           />
           {space ? <PatientSpaceHero /> : <Image source={brandImage} resizeMode="contain" accessibilityLabel="Acolira" style={styles.brand} />}
           <View style={[styles.greeting, compact && styles.greetingCompact]}>
-            <Text style={[styles.eyebrow, { color: palette.strong }]}>HOJE</Text>
+            <Text style={[styles.eyebrow, { color: palette.strong }]}>Início</Text>
             <Text style={styles.title}>{firstName ? `Olá, ${firstName}` : "Olá"}</Text>
             <Text style={styles.subtitle}>Um registro rápido pode ajudar você a perceber padrões ao longo do tempo.</Text>
           </View>
