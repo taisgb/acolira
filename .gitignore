@@ -21,8 +21,7 @@ docs/
 /apps/mobile/expo-env.d.ts
 docs/
 /.acolira-backups/
-library-step-files/
-library-update-files/
+
 cursor/
 tools/backup-biblioteca-objetivos
 tools/backups-auth-password-flows-v2
