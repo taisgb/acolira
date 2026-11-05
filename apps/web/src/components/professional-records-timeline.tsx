@@ -46,7 +46,7 @@ export function ProfessionalRecordsTimeline({patientId}: {patientId: string}) {
   const [period, setPeriod] = useState<Period>("all");
   const [emotionId, setEmotionId] = useState("all");
   const [page, setPage] = useState(0);
-  const emotions = useResource<Emotion[]>("/emotions");
+  const emotions = useResource<Emotion[]>("/emotions/history");
   const recordUrl = useMemo(() => {
     const params = new URLSearchParams({limit: String(PAGE_SIZE + 1), offset: String(page * PAGE_SIZE)});
     const from = fromDate(period);

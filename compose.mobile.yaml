@@ -1,0 +1,41 @@
+# Adicione por último aos overlays de desenvolvimento existentes.
+# Executa apenas o Metro do Mobile no Docker. O APK roda no Motorola.
+services:
+  mobile:
+    build:
+      context: .
+      dockerfile: Dockerfile.mobile
+    working_dir: /workspace/apps/mobile
+    init: true
+    ports:
+      - "127.0.0.1:8081:8081"
+    env_file:
+      - ./apps/mobile/.env.local
+    environment:
+      NODE_ENV: development
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:3000
+      EXPO_PACKAGER_PROXY_URL: http://127.0.0.1:8081
+    command: ["pnpm", "exec", "expo", "start", "--dev-client", "--lan", "--port", "8081"]
+    develop:
+      watch:
+        - action: sync
+          path: ./apps/mobile
+          target: /workspace/apps/mobile
+          initial_sync: true
+          ignore:
+            - node_modules/
+            - .expo/
+            - dist/
+            - .env
+            - .env.*
+            - '*.tsbuildinfo'
+            - package.json
+            - '*.log'
+        - action: sync
+          path: ./packages
+          target: /workspace/packages
+          initial_sync: true
+          ignore:
+            - node_modules/
+            - dist/
+            - '*.tsbuildinfo'

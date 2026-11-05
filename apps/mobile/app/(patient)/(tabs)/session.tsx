@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { api, apiBinary } from "@/lib/api";
 import type { SessionItem } from "@/lib/types";
-import { VoiceNoteRecorder } from "@/components/voice-note-recorder";
-import { PatientSpaceBar } from "@/components/professional-space-brand";
+import { PatientSpaceIdentityHeader } from "@/components/patient-space-identity-header";
 import { RemoteAudio } from "@/components/remote-audio";
-import { Button, ErrorText, Field, Screen, Skeleton, TextButton } from "@/components/ui";
+import { SessionComposer } from "@/components/session-composer";
+import { Button, ErrorText, Field, Skeleton, TextButton } from "@/components/ui";
 import { colors } from "@/theme/tokens";
 import { uuidV7 } from "@/lib/id";
 import { hapticSelection, hapticSuccess } from "@/lib/haptics";
@@ -125,8 +125,21 @@ export default function SessionItemsScreen() {
   }, [items, query, filter]);
   const groups = useMemo(() => groupSessionItems(visibleItems), [visibleItems]);
   const selectedItem = items.find((item) => item.id === detailId) ?? null;
-  const loadAudioUrl = (id: string) => async () =>
-    (await api<{ url: string }>(`/session-items/${id}/audio-url`, { method: "POST" })).url;
+  // O player atual recebe bytes e nunca a URL diretamente.
+  // A URL assinada temporária é obtida pela API autenticada e consumida em memória.
+  const loadAudioBytes = (id: string) => async (): Promise<ArrayBuffer> => {
+    const { url } = await api<{ url: string }>(`/session-items/${id}/audio-url`, { method: "POST" });
+    if (!url.startsWith("https://") && !(__DEV__ && url.startsWith("http://"))) {
+      throw new Error("INVALID_AUDIO_URL");
+    }
+    const response = await fetch(url, { method: "GET" });
+    if (!response.ok) throw new Error("AUDIO_UNAVAILABLE");
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength === 0 || bytes.byteLength > 12 * 1024 * 1024) {
+      throw new Error("INVALID_AUDIO_SIZE");
+    }
+    return bytes;
+  };
 
   const load = useCallback(async () => {
     const serial = ++requestSerial.current;
@@ -187,6 +200,7 @@ export default function SessionItemsScreen() {
   function openComposer() {
     hapticSelection();
     setSuccess("");
+    setError("");
     setComposerOpen(true);
   }
 
@@ -248,7 +262,10 @@ export default function SessionItemsScreen() {
     );
 
     setComposerOpen(false);
+    setContent("");
+    textCreateRef.current = null;
     await load();
+    hapticSuccess();
     setSuccess("Áudio salvo para a próxima sessão.");
   }
 
@@ -349,8 +366,18 @@ export default function SessionItemsScreen() {
   }
 
   return (
-    <Screen>
-      <PatientSpaceBar />
+    // A barra de abas já incorpora o inset inferior. Não reservar essa área novamente:
+    // no Android, a duplicação criava uma faixa vazia que interrompia a lista de assuntos.
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.page}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          showsVerticalScrollIndicator={false}
+        >
+          <PatientSpaceIdentityHeader />
 
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.pageTitle}>Para a próxima sessão</Text>
@@ -382,54 +409,15 @@ export default function SessionItemsScreen() {
         </View>
       ) : null}
 
-      {!composerOpen ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Adicionar assunto compartilhado com a psicóloga"
-          onPress={openComposer}
-          style={({ pressed }) => [styles.addButton, { backgroundColor: palette.strong }, pressed && styles.pressed]}
-        >
-          <Ionicons name="add" size={23} color="#FFFFFF" />
-          <Text style={styles.addButtonText}>Adicionar assunto</Text>
-        </Pressable>
-      ) : (
-        <View style={[styles.composer, { borderColor: palette.border }]}>
-          <View style={styles.composerHeader}>
-            <View style={styles.composerTitleWrap}>
-              <Text style={styles.composerTitle}>Novo assunto para a sessão</Text>
-              <Text style={styles.composerHint}>O que você salvar aqui será compartilhado com a psicóloga vinculada.</Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Fechar formulário" hitSlop={8} onPress={closeComposer} style={styles.iconButton}>
-              <Ionicons name="close" size={20} color={colors.textMuted} />
-            </Pressable>
-          </View>
-          <Field
-            label="O que você quer conversar?"
-            value={content}
-            onChangeText={(value) => {
-              setContent(value);
-              if (textCreateRef.current?.content !== value.trim()) textCreateRef.current = null;
-            }}
-            multiline
-            maxLength={10000}
-            autoComplete="off"
-            autoCorrect={false}
-            importantForAutofill="no"
-            placeholder="Escreva seu assunto ou uma situação que deseja abordar…"
-            style={styles.textArea}
-          />
-          <Button accentColor={palette.strong} onPress={() => void add()} disabled={saving || !content.trim()}>
-            {saving ? "Salvando…" : "Salvar e compartilhar"}
-          </Button>
-          {canCreateAudio ? (
-            <>
-              <View style={styles.composerDivider} />
-              <Text style={styles.composerHint}>Também é possível registrar um áudio, compartilhado com a psicóloga vinculada.</Text>
-              <VoiceNoteRecorder disabled={saving} onReady={async (wav) => uploadAudio(wav)} />
-            </>
-          ) : null}
-        </View>
-      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Adicionar assunto compartilhado com a psicóloga"
+        onPress={openComposer}
+        style={({ pressed }) => [styles.addButton, { backgroundColor: palette.strong }, pressed && styles.pressed]}
+      >
+        <Ionicons name="add" size={23} color="#FFFFFF" />
+        <Text style={styles.addButtonText}>Adicionar assunto</Text>
+      </Pressable>
 
       {!loading && items.length > 0 ? (
         <>
@@ -569,6 +557,26 @@ export default function SessionItemsScreen() {
         </View>
       )}
 
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {composerOpen ? (
+        <SessionComposer
+          palette={palette}
+          content={content}
+          saving={saving}
+          error={error}
+          canCreateAudio={canCreateAudio}
+          onChangeContent={(value) => {
+            setContent(value);
+            if (textCreateRef.current?.content !== value.trim()) textCreateRef.current = null;
+          }}
+          onSave={add}
+          onClose={closeComposer}
+          onAudioReady={uploadAudio}
+        />
+      ) : null}
+
       <Modal visible={selectedItem !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { setDetailId(null); setAudioExpandedId(null); }}>
         <SafeAreaView style={styles.modalSafe}>
           <View style={styles.modalHeader}>
@@ -614,7 +622,7 @@ export default function SessionItemsScreen() {
                 <>
                   <Text style={styles.modalBody}>Gravação de {formatDuration(selectedItem.durationSeconds)}.</Text>
                   {audioExpandedId === selectedItem.id ? (
-                    <RemoteAudio getUrl={loadAudioUrl(selectedItem.id)} />
+                    <RemoteAudio getAudio={loadAudioBytes(selectedItem.id)} palette={palette} />
                   ) : (
                     <Button accentColor={palette.strong} onPress={() => setAudioExpandedId(selectedItem.id)}>Reproduzir áudio</Button>
                   )}
@@ -633,13 +641,18 @@ export default function SessionItemsScreen() {
           ) : null}
         </SafeAreaView>
       </Modal>
-    </Screen>
+    </SafeAreaView>
   );
 }
 
 const editorialFont = Platform.select({ android: "serif", ios: "Georgia", default: "serif" });
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  // Espaçamento da tela compatível com Histórico; a última nota continua
+  // dentro da área rolável, inclusive com a barra de abas e teclado ativos.
+  page: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 38, gap: 16 },
   header: { gap: 8, paddingTop: 9 },
   pageTitle: { fontFamily: editorialFont, fontSize: 31, fontWeight: "700", letterSpacing: -0.8, lineHeight: 39, color: colors.text },
   pageSubtitle: { color: colors.textMuted, fontSize: 15, lineHeight: 23 },

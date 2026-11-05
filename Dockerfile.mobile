@@ -1,0 +1,15 @@
+# Servidor Metro/Expo de desenvolvimento (não compila o APK Android).
+FROM node:24-bookworm-slim
+
+RUN npm install --global pnpm@10.34.5
+WORKDIR /workspace
+RUN chown node:node /workspace
+USER node
+
+# O build parte da raiz do monorepo para resolver os pacotes workspace.
+COPY --chown=node:node . .
+RUN pnpm install --frozen-lockfile
+
+WORKDIR /workspace/apps/mobile
+EXPOSE 8081
+CMD ["pnpm", "exec", "expo", "start", "--dev-client", "--lan", "--port", "8081"]

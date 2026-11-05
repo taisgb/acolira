@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing,
   Clock3, FileText, Info, Link2, Mic, NotebookPen, Unlink, RefreshCw, Search, ArrowDownUp,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, authenticatedAudioBlobUrl } from "@/lib/api";
 import type { PatientOverview, Patient, Relationship, SessionItem } from "@/lib/types";
 import { ErrorText, Loading, Message, useConfirmDialog, useResource } from "./common";
 import { EmotionGlyph, emotionTone } from "./emotion-glyph";
@@ -173,6 +173,8 @@ function NextSessionSection({ patientId }: { patientId: string }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SessionSort>("RECENT");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const audioUrlsRef = useRef<Record<string,string>>({});
+  useEffect(()=>()=>{Object.values(audioUrlsRef.current).forEach(URL.revokeObjectURL);audioUrlsRef.current={};},[]);
   const [audioErrors, setAudioErrors] = useState<Record<string, string>>({});
   const [audioLoading, setAudioLoading] = useState<string | null>(null);
   const items = useResource<SessionItem[]>(`/psychologist/patients/${patientId}/session-items?limit=${SESSION_PAGE_SIZE}&offset=${offset}`);
@@ -196,10 +198,10 @@ function NextSessionSection({ patientId }: { patientId: string }) {
     setAudioLoading(id);
     setAudioErrors(current => ({ ...current, [id]: "" }));
     try {
-      const response = await api<{url: string}>(`/psychologist/patients/${patientId}/session-items/${id}/audio-url`, "POST");
-      const url = new URL(response.url);
-      if (!["https:", "http:"].includes(url.protocol)) throw new Error("Áudio indisponível.");
-      setAudioUrls(current => ({ ...current, [id]: response.url }));
+      const url = await authenticatedAudioBlobUrl(`/psychologist/patients/${patientId}/session-items/${id}/audio`);
+      if(audioUrlsRef.current[id])URL.revokeObjectURL(audioUrlsRef.current[id]);
+      audioUrlsRef.current[id]=url;
+      setAudioUrls(current => ({ ...current, [id]: url }));
     } catch(error) {
       setAudioErrors(current => ({ ...current, [id]: ErrorText(error) }));
     } finally {
@@ -209,6 +211,8 @@ function NextSessionSection({ patientId }: { patientId: string }) {
 
   function goToOffset(next: number) {
     setOffset(next);
+    Object.values(audioUrlsRef.current).forEach(URL.revokeObjectURL);
+    audioUrlsRef.current={};
     setAudioUrls({});
     setAudioErrors({});
   }

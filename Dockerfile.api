@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+FROM node:24-bookworm-slim
+
+ENV NODE_ENV=development
+WORKDIR /workspace
+
+# FFmpeg is required by the audio processing pipeline.
+# Build tools support native dependencies such as argon2 when prebuilt binaries are unavailable.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg python3 make g++ ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN npm install --global pnpm@10.34.5
+
+# Workspace manifests and full source are needed to resolve any internal packages.
+COPY . .
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @acolira/api build
+
+WORKDIR /workspace/apps/api
+CMD ["node", "dist/src/server.js"]

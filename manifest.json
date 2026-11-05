@@ -1,0 +1,9 @@
+{
+  "version": "2026-11-04-theme-choice-v1",
+  "scope": "apps/mobile/src/components/tool-field.tsx",
+  "allowed_previous_sha256": "BF259D48284AFFAF66E8734AA888EA17BB5F3480700474DC046902C3217303B6",
+  "updated_sha256": "90A350B91F5D9F7E8284A77C88E01B404761232D589BC81639B3613D250C53E6",
+  "files_changed": 1,
+  "backend_modified": false,
+  "migrations_modified": false
+}

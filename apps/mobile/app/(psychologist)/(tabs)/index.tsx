@@ -17,7 +17,7 @@ export default function PsychologistHome() {
   const router = useRouter(); const { user } = useAuth();
   const [patients, setPatients] = useState<PatientSummary[]>([]); const [recent, setRecent] = useState<Recent[]>([]); const [emotions, setEmotions] = useState<Emotion[]>([]); const [subscription, setSubscription] = useState<Subscription | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
   const load = useCallback(async () => { setLoading(true); setError(""); try {
-    const [patientRows, emotionRows, sub] = await Promise.all([api<PatientSummary[]>("/psychologist/patients?limit=100&offset=0"), api<Emotion[]>("/emotions"), api<Subscription>("/subscriptions/me").catch(() => null)]);
+    const [patientRows, emotionRows, sub] = await Promise.all([api<PatientSummary[]>("/psychologist/patients?limit=100&offset=0"), api<Emotion[]>("/emotions/history"), api<Subscription>("/subscriptions/me").catch(() => null)]);
     setPatients(patientRows); setEmotions(emotionRows); setSubscription(sub);
     const rows = await Promise.all(patientRows.slice(0, 5).map(async (patient) => { const records = await api<EmotionalRecord[]>(`/psychologist/patients/${patient.id}/emotional-records?limit=1&offset=0`).catch(() => []); return { patient, record: records[0] }; }));
     setRecent(rows.filter((row) => row.record));

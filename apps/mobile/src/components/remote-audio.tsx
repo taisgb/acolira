@@ -4,7 +4,7 @@ import { AudioContext, AudioManager, type AudioBufferSourceNode } from "react-na
 import { Button, ErrorText } from "@/components/ui";
 import { hapticError, hapticSelection } from "@/lib/haptics";
 
-export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
+export function RemoteAudio({ getAudio }: { getAudio(): Promise<ArrayBuffer> }) {
   const contextRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -37,15 +37,13 @@ export function RemoteAudio({ getUrl }: { getUrl(): Promise<string> }) {
     setBusy(true);
     setError("");
     try {
-      const url = await getUrl();
-      const parsed = new URL(url);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("INVALID_AUDIO_URL");
+      const bytes = await getAudio();
       AudioManager.setAudioSessionOptions({ iosCategory: "playback", iosMode: "default", iosOptions: [] });
       await AudioManager.setAudioSessionActivity(true);
       const context = contextRef.current ?? new AudioContext();
       contextRef.current = context;
       if (context.state === "suspended") await context.resume();
-      const buffer = await context.decodeAudioData(url);
+      const buffer = await context.decodeAudioData(bytes);
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(context.destination);

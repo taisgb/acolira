@@ -104,6 +104,24 @@
         "name": "Segurança",
         "id": "01996c00-0000-7000-8000-000000001104",
         "order": 6
+      },
+      {
+        "id": "01996c00-0000-7000-8000-000000001102",
+        "code": "RELIEF",
+        "name": "Alívio",
+        "order": 7
+      },
+      {
+        "id": "8f952a90-9732-4f52-a846-335ace08c701",
+        "code": "DECOMPRESSION",
+        "name": "Descompressão",
+        "order": 8
+      },
+      {
+        "id": "d20f3f3e-f516-43a2-8977-335ace08c702",
+        "code": "COMFORT",
+        "name": "Conforto",
+        "order": 9
       }
     ]
   },
@@ -555,47 +573,41 @@
     ]
   },
   {
-    "code": "RELIEF",
-    "name": "Alívio",
+    "id": "01996c00-0000-7000-8000-000000000104",
+    "code": "AFFECTION",
+    "name": "Afeto",
     "valence": "POSITIVE",
-    "id": "01996c00-0000-7000-8000-000000000106",
     "order": 12,
     "variants": [
       {
-        "code": "DECOMPRESSION",
-        "name": "Descompressão",
-        "id": "01996c00-0000-7000-8000-000000002231",
+        "id": "01996c00-0000-7000-8000-000000001404",
+        "code": "LOVE",
+        "name": "Amor",
         "order": 1
       },
       {
-        "code": "EASING",
-        "name": "Desaperto",
-        "id": "01996c00-0000-7000-8000-000000002232",
+        "id": "92283498-d08a-4192-a846-335ace08c703",
+        "code": "PASSION",
+        "name": "Paixão",
         "order": 2
       },
       {
-        "code": "RELEASE",
-        "name": "Soltura",
-        "id": "01996c00-0000-7000-8000-000000002233",
+        "id": "01996c00-0000-7000-8000-000000001400",
+        "code": "CARE",
+        "name": "Carinho",
         "order": 3
       },
       {
-        "code": "COMFORT",
-        "name": "Conforto",
-        "id": "01996c00-0000-7000-8000-000000002234",
+        "id": "01996c00-0000-7000-8000-000000001401",
+        "code": "TENDERNESS",
+        "name": "Ternura",
         "order": 4
       },
       {
-        "code": "UNWINDING",
-        "name": "Descontração",
-        "id": "01996c00-0000-7000-8000-000000002235",
+        "id": "8ea10da5-8a75-4ef8-9877-335ace08c704",
+        "code": "ADMIRATION",
+        "name": "Admiração",
         "order": 5
-      },
-      {
-        "code": "LIBERATION",
-        "name": "Liberação",
-        "id": "01996c00-0000-7000-8000-000000002236",
-        "order": 6
       }
     ]
   }

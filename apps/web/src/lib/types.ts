@@ -28,10 +28,11 @@ export type ProductFeedbackItem = {
 };
 
 export type Emotion = {
+  isActive?: boolean;
   id: string;
   name: string;
   code: string;
-  variants: { id: string; name: string }[];
+  variants: { id: string; name: string; isActive?: boolean }[];
 };
 export type RecordItem = {
   contextTags?:string[];contextAnalysisAllowed?:boolean;

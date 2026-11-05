@@ -19,6 +19,8 @@ describe('payment boundary and media validation',()=>{
  });
  it('accepts PCM WAV at 60 seconds and rejects 60 seconds plus one sample',()=>{
   expect(inspectWav(wav(60)).duration).toBe(60);expect(()=>inspectWav(wav(60+1/8000))).toThrow('AUDIO_TOO_LONG');
+  // Legacy DB CHECK remains 12 MiB; new uploads are restricted to 5 MiB.
+  expect(()=>inspectWav(wav(60,48000))).toThrow('INVALID_AUDIO');
  });
  it('rejects duration tricks, truncated data, forged byte rate and appended/chained content',()=>{
   const wrongRate=wav(61);wrongRate.writeUInt32LE(999999,28);

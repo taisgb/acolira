@@ -2,7 +2,7 @@ import { AppError } from '../../shared/errors.js';
 // Accept uncompressed PCM WAV only. Compute duration from validated samples, never client metadata.
 export function inspectWav(buffer:Buffer):{duration:number;size:number} {
  const invalid=()=>new AppError('INVALID_AUDIO',400);
- if(buffer.length<44 || buffer.length>12582912 || buffer.toString('ascii',0,4)!=='RIFF' || buffer.toString('ascii',8,12)!=='WAVE' || buffer.readUInt32LE(4)!==buffer.length-8)throw invalid();
+ if(buffer.length<44 || buffer.length>5242880 || buffer.toString('ascii',0,4)!=='RIFF' || buffer.toString('ascii',8,12)!=='WAVE' || buffer.readUInt32LE(4)!==buffer.length-8)throw invalid();
  let offset=12,format=false,data=false,block=0,rate=0,samples=0,chunks=0;
  while(offset<buffer.length) {
   if(++chunks>128 || offset+8>buffer.length)throw invalid();

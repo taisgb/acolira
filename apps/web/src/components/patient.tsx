@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ToolAssignment, ToolSession } from "@/lib/types";
 import { AudioRecorder } from "./audio-recorder";
+import { authenticatedAudioBlobUrl } from "@/lib/api";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -464,7 +465,7 @@ function RecordPage({
     (patientId ? `/psychologist/patients/${patientId}` : "") +
       `/emotional-records?${query.toString()}`,
   );
-  const emotions = useResource<Emotion[]>("/emotions");
+  const emotions = useResource<Emotion[]>("/emotions/history");
   const assignments = useResource<ToolAssignment[]>(!patientId ? "/me/tool-assignments?limit=100&offset=0" : null);
   const thoughtAssignment = assignments.data?.find(a => a.toolCode === "TCC-001" && a.status === "ACTIVE" && Date.parse(a.availableFrom) <= Date.now());
   const router = useRouter();
@@ -480,6 +481,7 @@ function RecordPage({
   async function update(record: RecordItem, e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    if (!fd.get("emotionVariantId") && (fd.get("emotionId") !== record.emotionId || record.emotionVariantId !== null)) { setError("Escolha a palavra que descreve melhor a emoção."); return; }
     if (fd.getAll("contextTags").length < 1) { setError("Selecione pelo menos uma categoria."); return; }
     setSaving(true); setError("");
     try {
@@ -672,14 +674,14 @@ function RecordEditForm({ record, emotions, saving, onCancel, onSubmit }: { reco
   const [variantId, setVariantId] = useState(record.emotionVariantId || "");
   const [editIntensity, setEditIntensity] = useState(record.intensity);
   const selectedEmotion = emotions.find((emotion) => emotion.id === emotionId);
-  const variants = selectedEmotion?.variants || [];
+  const variants = selectedEmotion?.variants.filter(v => (selectedEmotion.isActive !== false && v.isActive !== false) || (emotionId === record.emotionId && v.id === record.emotionVariantId)) || [];
   return (
     <form className="stack record-edit-form" onSubmit={onSubmit}>
       <div className="record-edit-group">
         <span className="field-label">Emoção</span>
         <input type="hidden" name="emotionId" value={emotionId} />
         <div className="record-edit-emotions" role="group" aria-label="Escolha a emoção">
-          {emotions.map((emotion) => (
+          {emotions.filter(e => e.isActive !== false || e.id === record.emotionId).map((emotion) => (
             <button
               key={emotion.id}
               type="button"
@@ -688,7 +690,7 @@ function RecordEditForm({ record, emotions, saving, onCancel, onSubmit }: { reco
               aria-pressed={emotionId === emotion.id}
               onClick={() => {
                 setEmotionId(emotion.id);
-                setVariantId("");
+                setVariantId(emotion.id === record.emotionId ? (record.emotionVariantId || "") : "");
               }}
             >
               <EmotionGlyph code={emotion.code} />
@@ -700,7 +702,7 @@ function RecordEditForm({ record, emotions, saving, onCancel, onSubmit }: { reco
 
       {!!variants.length && (
         <div className="record-edit-group">
-          <span className="field-label">Detalhe opcional</span>
+          <span className="field-label">Detalhar emoção</span>
           <input type="hidden" name="emotionVariantId" value={variantId} />
           <div className="emotion-variant-grid" role="group" aria-label={`Variações de ${selectedEmotion?.name || "emoção"}`}>
             {variants.map((item) => (
@@ -709,7 +711,7 @@ function RecordEditForm({ record, emotions, saving, onCancel, onSubmit }: { reco
                 type="button"
                 className="emotion-variant-choice"
                 aria-pressed={variantId === item.id}
-                onClick={() => setVariantId((currentVariant) => currentVariant === item.id ? "" : item.id)}
+                onClick={() => setVariantId(item.id)}
               >
                 {item.name}
               </button>
@@ -803,8 +805,8 @@ export function SessionItems() {
     e.preventDefault();
     const form = e.currentTarget;
     const file = new FormData(form).get("audio") as File;
-    if (file.size > 12582912) {
-      setError("O arquivo deve ter até 12 MB.");
+    if (file.size > 5242880) {
+      setError("O arquivo deve ter até 5 MB.");
       return;
     }
     setBusy(true);
@@ -997,16 +999,10 @@ function Item({
     [content, setContent] = useState(item.content || ""),
     [busy, setBusy] = useState(false);
   const confirmation = useConfirmDialog();
+  useEffect(()=>()=>{if(audio)URL.revokeObjectURL(audio);},[audio]);
   async function play() {
     try {
-      const res = await api<{ url: string }>(
-        `/session-items/${item.id}/audio-url`,
-        "POST",
-      );
-      const url = new URL(res.url);
-      if (!["https:", "http:"].includes(url.protocol))
-        throw Error("Áudio indisponível.");
-      setAudio(res.url);
+      setAudio(await authenticatedAudioBlobUrl(`/session-items/${item.id}/audio`));
     } catch (e) {
       setError(ErrorText(e));
     }

@@ -2,8 +2,7 @@ import {beforeAll,afterAll,beforeEach,describe,it,expect,vi} from 'vitest';
 
 import {v7} from 'uuid';
 import {createHash,randomBytes} from 'node:crypto';
-import {createTestDatabase,migrationDirectory} from './helpers/database.js';
-import {migrate} from '../../src/infrastructure/database/migrate.js';
+import {createTestDatabase,rollbackThroughMigration} from './helpers/database.js';
 import {withIdentity} from '../../src/infrastructure/database/transaction.js';
 import {PushDeviceService} from '../../src/modules/push-devices/service.js';
 import {CryptoService} from '../../src/infrastructure/crypto/service.js';
@@ -57,7 +56,7 @@ describe.sequential('professional notifications through migration runner (isolat
  beforeAll(async()=>{
 
   db=await createTestDatabase();
-  const applied=await db.migrator.query("SELECT name FROM migrations.applied ORDER BY name DESC LIMIT 2");
+  const applied=await db.migrator.query("SELECT name FROM migrations.applied WHERE name LIKE '0044_%' OR name LIKE '0045_%' ORDER BY name DESC LIMIT 2");
   expect(applied.rows.map(r=>r.name)).toEqual(['0045_professional_notifications.up.sql','0044_generic_push_notifications.up.sql']);
  });
  beforeEach(async()=>{await db.admin.query('TRUNCATE auth_private.professional_push_outbox,auth_private.professional_notifications');});
@@ -145,9 +144,10 @@ describe.sequential('professional notifications through migration runner (isolat
  });
  it('rolls back 0045 through the runner without changing clinical rows or the existing security contract',async()=>{
   const before=(await db.admin.query('SELECT count(*)::int AS n FROM app.care_goal_observations')).rows[0].n;
-  await migrate(db.migrator,migrationDirectory,'down');
+  await rollbackThroughMigration(db.migrator,'0045_professional_notifications.up.sql');
   expect((await db.admin.query('SELECT count(*)::int AS n FROM app.care_goal_observations')).rows[0].n).toBe(before);
   expect((await db.admin.query("SELECT to_regclass('auth_private.professional_notifications') AS table_name")).rows[0].table_name).toBeNull();
   await assertDatabaseSecurity(db.runtime);
  });
 });
+

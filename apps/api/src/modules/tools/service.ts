@@ -69,7 +69,8 @@ export class ToolService {
   authorize('tools.read',identity);if(identity.role==='PATIENT'&&patientId!==identity.userId)denied();
   return this.repository.transaction(identity,async c=>{await this.eligibility(c,identity,true);
    if(identity.role==='PSYCHOLOGIST'&&!(await c.query('SELECT 1 WHERE app.can_access_patient($1)',[patientId])).rowCount)denied();
-   const rows=(await c.query<AssignmentRow>('SELECT * FROM app.patient_tool_assignments WHERE patient_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3',[patientId,limit,offset])).rows;
+   // Apply version RLS before pagination: an inaccessible historical version must not fail the whole list.
+   const rows=(await c.query<AssignmentRow>('SELECT a.* FROM app.patient_tool_assignments a JOIN app.tool_versions v ON v.id=a.tool_version_id WHERE a.patient_id=$1 ORDER BY a.created_at DESC,a.id DESC LIMIT $2 OFFSET $3',[patientId,limit,offset])).rows;
    return Promise.all(rows.map(r=>this.assignmentDto(c,r)));
   });
  }

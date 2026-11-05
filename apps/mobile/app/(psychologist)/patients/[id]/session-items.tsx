@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { api } from "@/lib/api";
+import { api, apiAudioBytes } from "@/lib/api";
 import { dateTime } from "@/lib/psychologist";
 import type { SessionItem } from "@/lib/types";
 import { RemoteAudio } from "@/components/remote-audio";
@@ -45,7 +45,7 @@ export default function PatientSessionItems() {
                 <View style={styles.headerCopy}><Text style={styles.type}>{item.type === "TEXT" ? "Anotação" : `Áudio · ${Math.ceil(item.durationSeconds ?? 0)}s`}</Text><Text style={styles.date}>{dateTime(item.authoredAt)}</Text></View>
               </View>
               {item.content ? <Text style={styles.content}>{item.content}</Text> : null}
-              {item.type === "AUDIO" ? <RemoteAudio getUrl={async () => (await api<{ url: string }>(`/session-items/${item.id}/audio-url`, { method: "POST" })).url} /> : null}
+              {item.type === "AUDIO" ? <RemoteAudio getAudio={() => apiAudioBytes(`/psychologist/patients/${id}/session-items/${item.id}/audio`)} /> : null}
             </View>
           ))}
         </View>

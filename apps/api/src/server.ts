@@ -34,6 +34,9 @@ import { BillingService } from './modules/billing/service.js';
 import { MercadoPagoPaymentProvider } from './infrastructure/payments/mercadopago.js';
 import { S3Client } from '@aws-sdk/client-s3';
 import { loadStorageConfig,S3PrivateStorage } from './infrastructure/storage/service.js';
+import { R2PrivateStorage } from './infrastructure/storage/r2.js';
+import {EncryptedAudioStorage,loadAudioEncryptionConfig} from './infrastructure/storage/encrypted-audio.js';
+import {loadAudioEncodingConfig,assertAudioEncoderReady} from './infrastructure/storage/transcode.js';
 import { SessionItemService } from './modules/session-items/service.js';
 import { PushDeviceService } from './modules/push-devices/service.js';
 import { FeedbackService } from './modules/feedback/service.js';
@@ -47,6 +50,8 @@ async function main() {
   const careConfig=loadCareConfig();
   const billingConfig=loadBillingConfig();
   const storageConfig=loadStorageConfig();
+  const audioEncoding=loadAudioEncodingConfig();
+  const audioEncryption=loadAudioEncryptionConfig();
   const pool = createPool(config);
   try {
     startupStage = 'database-security';
@@ -67,12 +72,20 @@ async function main() {
     const goals=new GoalService(pool,crypto);
     const reports=new ReportService(new AnalyticsRepository(pool),care.entitlements,goals);
     const analytics=new AnalyticsService(new AnalyticsRepository(pool),care.entitlements);
-    const s3=storageConfig.STORAGE_PROVIDER==='s3'?new S3Client({region:storageConfig.S3_REGION,...(storageConfig.S3_ENDPOINT?{endpoint:storageConfig.S3_ENDPOINT}:{}),forcePathStyle:storageConfig.S3_FORCE_PATH_STYLE==='true',maxAttempts:2,requestHandler:{connectionTimeout:2000,requestTimeout:8000}}):null;
-    const storage=s3?new S3PrivateStorage(s3,storageConfig.S3_BUCKET):null;
+    const storageProvider=storageConfig.STORAGE_PROVIDER;
+    const s3=storageProvider==='disabled'?null:new S3Client(storageProvider==='r2'?{region:'auto',endpoint:`https://${storageConfig.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,credentials:{accessKeyId:storageConfig.R2_ACCESS_KEY_ID,secretAccessKey:storageConfig.R2_SECRET_ACCESS_KEY},forcePathStyle:true,maxAttempts:2,requestHandler:{connectionTimeout:2000,requestTimeout:8000}}:{region:storageConfig.S3_REGION,...(storageConfig.S3_ENDPOINT?{endpoint:storageConfig.S3_ENDPOINT}:{}),forcePathStyle:storageConfig.S3_FORCE_PATH_STYLE==='true',maxAttempts:2,requestHandler:{connectionTimeout:2000,requestTimeout:8000}});
+    const rawStorage=s3?(storageProvider==='r2'?new R2PrivateStorage(s3,storageConfig.R2_BUCKET,storageConfig.R2_CLEANUP_ACK==='true'):new S3PrivateStorage(s3,storageConfig.S3_BUCKET)):null;
+    const storage=rawStorage&&audioEncryption.mode==='required'
+      ?new EncryptedAudioStorage(rawStorage,provider,audioEncryption.allowLegacyPlaintext)
+      :rawStorage;
+    startupStage = 'audio-encryption-readiness';
+    if(storage instanceof EncryptedAudioStorage)await storage.assertReady();
     startupStage = 'storage-security';
     await storage?.assertPrivate();
     if(storageConfig.STORAGE_CLEANUP_ENABLED)await storage?.assertUnversioned();
-    const sessionItems=new SessionItemService(pool,crypto,storage);
+    startupStage = 'audio-encoder-readiness';
+    await assertAudioEncoderReady(audioEncoding);
+    const sessionItems=new SessionItemService(pool,crypto,storage,audioEncoding);
     const pushDevices=new PushDeviceService(pool,crypto,pushConfig.enabled,pushConfig.professionalEnabled);
     const notifications=new ProfessionalNotificationService(pool);
     const pushWorker=pushConfig.enabled?new PushWorker(pool,crypto,new ExpoPushProvider(pushConfig.accessToken)):null;

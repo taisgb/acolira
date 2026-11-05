@@ -1,0 +1,1034 @@
+{
+  "snapshot": "OpenAPI do arq.zip (não verificado contra servidor em execução)",
+  "openapi": "3.0.3",
+  "paths": 121,
+  "operations": 141,
+  "sha256": "42e39a111139b8ac7af42e0bfcee70f0f4206647bd92a63622bf4a81fa3418a8",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/health/live",
+      "tags": [
+        "Health"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health/ready",
+      "tags": [
+        "Health"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register-invitation",
+      "tags": [
+        "Invitations"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "tags": [
+        "Auth"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "tags": [
+        "Auth"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "tags": [
+        "Auth"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "tags": [
+        "Auth"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout-all",
+      "tags": [
+        "Auth"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/sessions",
+      "tags": [
+        "Auth"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/auth/sessions/{sessionId}",
+      "tags": [
+        "Auth"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password",
+      "tags": [
+        "Auth"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me",
+      "tags": [
+        "Users"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/me",
+      "tags": [
+        "Users"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/email-change/request",
+      "tags": [
+        "Account privacy"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/email-change/confirm",
+      "tags": [
+        "Account privacy"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/data-export",
+      "tags": [
+        "Account privacy"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/close-account",
+      "tags": [
+        "Account privacy"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password-recovery/request",
+      "tags": [
+        "Password recovery"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password-recovery/confirm",
+      "tags": [
+        "Password recovery"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/auth/login",
+      "tags": [
+        "Admin MFA"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/relationships",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/invitations",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/subscriptions",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/plans",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/audit",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/background-jobs/overview",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/background-jobs/workers",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/overview",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/feedback",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/feedback/{id}",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/users/{id}/status",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/subscriptions/{id}/guest",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/subscriptions/{id}/beta",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/beta/end",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/subscriptions/{id}/extend-trial",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/relationships/{id}/end",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/invitations/{id}/cancel",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/analytics/overview",
+      "tags": [
+        "Descriptive analytics"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/analytics/summary",
+      "tags": [
+        "Descriptive analytics"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/analytics/advanced",
+      "tags": [
+        "Descriptive analytics"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/reports.pdf",
+      "tags": [
+        "Reports"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/tool-artifacts",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/tool-artifacts",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tool-artifacts/{id}/archive",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tools/self-guided",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tools/self-guided/{id}",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/therapeutic-tools",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/therapeutic-tools/{id}",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/psychologist/patients/{patientId}/tool-assignments",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/tool-assignments",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/tool-assignments",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/tool-assignments/{id}",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tool-sessions",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tool-sessions/{id}",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/tool-sessions/{id}",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tool-sessions/{id}/complete",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/tool-sessions",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/tool-sessions",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/tool-sessions/{id}/feedback",
+      "tags": [
+        "Tools"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invitations/resolve",
+      "tags": [
+        "Invitations"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invitations/redeem",
+      "tags": [
+        "Invitations"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/beta/invitations",
+      "tags": [
+        "Administration"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/email-verification/request",
+      "tags": [
+        "Email verification"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/email-verification/confirm",
+      "tags": [
+        "Email verification"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/emotions",
+      "tags": [
+        "Emotions"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/emotions/history",
+      "tags": [
+        "Emotions"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/emotions/psychoeducation",
+      "tags": [
+        "Emotions"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invitations",
+      "tags": [
+        "Invitations"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invitations",
+      "tags": [
+        "Invitations"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/invitations/{id}",
+      "tags": [
+        "Invitations"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invitations/accept",
+      "tags": [
+        "Invitations"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/relationships",
+      "tags": [
+        "Relationships"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/relationships/{id}",
+      "tags": [
+        "Relationships"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/relationships/{id}/end",
+      "tags": [
+        "Relationships"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/relationships/{id}/history-consent",
+      "tags": [
+        "Consents"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/relationships/{id}/history-consent",
+      "tags": [
+        "Consents"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consents",
+      "tags": [
+        "Consents"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/dashboard",
+      "tags": [
+        "Psychologist"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/overview",
+      "tags": [
+        "Psychologist"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients",
+      "tags": [
+        "Psychologist"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/emotional-records",
+      "tags": [
+        "Psychologist"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/emotional-records/{id}",
+      "tags": [
+        "Psychologist"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/emotional-records",
+      "tags": [
+        "Emotional records"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/emotional-records",
+      "tags": [
+        "Emotional records"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/emotional-records/{id}",
+      "tags": [
+        "Emotional records"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/emotional-records/{id}",
+      "tags": [
+        "Emotional records"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/emotional-records/{id}",
+      "tags": [
+        "Emotional records"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/billing/checkouts/{id}/recovery",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/billing/checkouts/by-key/{key}",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/billing/checkouts/{id}",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/checkouts/{id}/reconcile",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plans",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/me",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/me/entitlements",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/professional-space",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/me/professional-space",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/professional-space/slug-availability",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/professional-space/logo",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/professional-space/logo",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/me/professional-space/logo",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/patient/professional-space",
+      "tags": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/patient/professional-spaces/{slug}",
+      "tags": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/patient/professional-space/logo",
+      "tags": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/professional-spaces/{slug}",
+      "tags": [
+        "Professional space"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/professional-spaces/{slug}/logo",
+      "tags": [
+        "Professional space"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/professional-slug",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/me/professional-slug",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/me/professional-slug",
+      "tags": [
+        "Professional profile"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/checkouts",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/checkouts/{id}/cancel",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscriptions/me/change-plan",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/billing/events",
+      "tags": [
+        "Billing"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/webhooks/mercadopago",
+      "tags": [
+        "Webhooks"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/session-items",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/session-items",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/session-items/audio",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/session-items/capabilities",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/session-items",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/psychologist/patients/{patientId}/session-items/{id}/audio-url",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/session-items/{id}/audio",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/session-items/{id}/audio",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/session-items/{id}",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/session-items/{id}",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/session-items/{id}",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/session-items/{id}/audio-url",
+      "tags": [
+        "Session items"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/push-device",
+      "tags": [
+        "Push devices"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/me/push-device",
+      "tags": [
+        "Push devices"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/me/push-device",
+      "tags": [
+        "Push devices"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/notification-preferences",
+      "tags": [
+        "Notifications"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/me/notification-preferences",
+      "tags": [
+        "Notifications"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/notifications",
+      "tags": [
+        "Notifications"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/me/notifications/{id}/read",
+      "tags": [
+        "Notifications"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/feedback",
+      "tags": [
+        "Product feedback"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/care-goals",
+      "tags": [
+        "Shared goals"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/psychologist/patients/{patientId}/goals",
+      "tags": [
+        "Shared goals"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/psychologist/patients/{patientId}/goals",
+      "tags": [
+        "Shared goals"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/psychologist/patients/{patientId}/goals/{goalId}",
+      "tags": [
+        "Shared goals"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/care-goals/{goalId}",
+      "tags": [
+        "Shared goals"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/care-goals/{goalId}/check-ins",
+      "tags": [
+        "Shared goals"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/care-goals/{goalId}/observations",
+      "tags": [
+        "Shared goals"
+      ]
+    }
+  ],
+  "web_app_router": [
+    "apps/web/src/app/[[...screen]]/page.tsx",
+    "apps/web/src/app/api/backend/[...path]/route.ts",
+    "apps/web/src/app/api/session/route.ts",
+    "apps/web/src/app/.well-known/assetlinks.json/route.ts",
+    "apps/web/src/app/.well-known/apple-app-site-association/route.ts"
+  ],
+  "mobile_route_files": [
+    "apps/mobile/app/(auth)/login.tsx",
+    "apps/mobile/app/(auth)/recover.tsx",
+    "apps/mobile/app/(auth)/register.tsx",
+    "apps/mobile/app/(patient)/(tabs)/history.tsx",
+    "apps/mobile/app/(patient)/(tabs)/index.tsx",
+    "apps/mobile/app/(patient)/(tabs)/profile.tsx",
+    "apps/mobile/app/(patient)/(tabs)/session.tsx",
+    "apps/mobile/app/(patient)/(tabs)/tools.tsx",
+    "apps/mobile/app/(patient)/record/[id]/edit.tsx",
+    "apps/mobile/app/(patient)/record/new.tsx",
+    "apps/mobile/app/(patient)/relationships.tsx",
+    "apps/mobile/app/(patient)/tools/session/[id].tsx",
+    "apps/mobile/app/(psychologist)/(tabs)/index.tsx",
+    "apps/mobile/app/(psychologist)/(tabs)/invitations.tsx",
+    "apps/mobile/app/(psychologist)/(tabs)/patients.tsx",
+    "apps/mobile/app/(psychologist)/(tabs)/profile.tsx",
+    "apps/mobile/app/(psychologist)/(tabs)/session.tsx",
+    "apps/mobile/app/(psychologist)/(tabs)/tools.tsx",
+    "apps/mobile/app/(psychologist)/account/billing.tsx",
+    "apps/mobile/app/(psychologist)/account/professional-address.tsx",
+    "apps/mobile/app/(psychologist)/patients/[id]/analytics.tsx",
+    "apps/mobile/app/(psychologist)/patients/[id]/history.tsx",
+    "apps/mobile/app/(psychologist)/patients/[id]/index.tsx",
+    "apps/mobile/app/(psychologist)/patients/[id]/session-items.tsx",
+    "apps/mobile/app/(psychologist)/patients/[id]/tool-session.tsx",
+    "apps/mobile/app/(psychologist)/patients/[id]/tools.tsx",
+    "apps/mobile/app/accept-invitation.tsx",
+    "apps/mobile/app/index.tsx",
+    "apps/mobile/app/invite.tsx"
+  ]
+}

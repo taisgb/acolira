@@ -26,7 +26,7 @@ export default function PatientHistory() {
     try {
       const [rows, emotionRows] = await Promise.all([
         api<EmotionalRecord[]>(`/psychologist/patients/${id}/emotional-records?limit=${limit}&offset=${offset}`),
-        api<Emotion[]>("/emotions"),
+        api<Emotion[]>("/emotions/history"),
       ]);
       setRecords(rows); setEmotions(emotionRows);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar o histórico."); }

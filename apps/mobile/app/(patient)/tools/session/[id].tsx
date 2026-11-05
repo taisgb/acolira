@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, Easing, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter, useNavigation } from "expo-router";
 import { SerialMutations, afterConfirmedSave } from "@/lib/serial-mutations";
 import { api, ApiError } from "@/lib/api";
@@ -8,7 +8,8 @@ import { initialValues, visibleSteps as applicableSteps, mutation, stepValid, re
 import { usePreventRemove } from "expo-router/react-navigation";
 import type { Emotion, ToolSession } from "@/lib/types";
 import { Button, Card, ErrorText, Loading, Screen, TextButton, uiStyles } from "@/components/ui";
-import { PatientSpaceBar } from "@/components/professional-space-brand";
+import { PatientEditorialSpaceHeader } from "@/components/patient-editorial-space-header";
+import { LibraryToolIcon } from "@/components/library-tool-icon";
 import { BodyMap, ToolFieldEditor, ToolTimer } from "@/components/tool-field";
 import { ToolFeedbackSheet } from "@/components/tool-feedback-sheet";
 import { colors, radius, spacing } from "@/theme/tokens";
@@ -22,6 +23,46 @@ function phaseLabel(phase: string) {
   if (phase === "CREATE") return "Criar cartão";
   if (phase === "USE") return "Usar cartão";
   return phase;
+}
+
+/** Imagens locais usadas também nos cards; fallback para o ícone existente.
+ * Nunca aceita URL ou imagem de conteúdo clínico enviado pelo usuário.
+ * Os códigos são apenas identificadores visuais; permissões continuam na API.
+ */
+const SESSION_ART = {
+  "SG-001": require("../../../../assets/tool-illustrations/respiracao_guiada.png"),
+  "SG-002": require("../../../../assets/tool-illustrations/grounding_54321.png"),
+  "SG-003": require("../../../../assets/tool-illustrations/atencao_plena.png"),
+  "SG-004": require("../../../../assets/tool-illustrations/escaneamento_corporal.png"),
+  "SG-005": require("../../../../assets/tool-illustrations/pausa_consciente.png"),
+  "TCC-001": require("../../../../assets/tool-illustrations/registro_pensamento.png"),
+} as const;
+
+/** CTA exclusivo da execução: não altera botões de outras telas.
+ * A cor vem sempre dos tokens aprovados do espaço profissional.
+ */
+function SessionPillButton({ children, onPress, disabled, accent, secondary = false }: {
+  children: string;
+  onPress(): void;
+  disabled?: boolean;
+  accent: string;
+  secondary?: boolean;
+}) {
+  return <Pressable
+    accessibilityRole="button"
+    accessibilityState={{ disabled: Boolean(disabled) }}
+    disabled={disabled}
+    onPress={onPress}
+    style={({ pressed }) => [
+      styles.pillButton,
+      { backgroundColor: secondary ? colors.surface : accent },
+      secondary ? { borderWidth: 1, borderColor: accent } : null,
+      pressed ? styles.pillPressed : null,
+      disabled ? styles.pillDisabled : null,
+    ]}
+  >
+    <Text style={[styles.pillButtonText, secondary ? { color: accent } : null]}>{children}</Text>
+  </Pressable>;
 }
 
 const valuesFromSession = initialValues;
@@ -39,6 +80,7 @@ export default function ToolSessionScreen() {
   const { palette } = useProfessionalSpace();
   const [session, setSession] = useState<ToolSession | null>(null);
   const [emotions, setEmotions] = useState<Emotion[]>([]);
+  const [historicalEmotions, setHistoricalEmotions] = useState<Emotion[]>([]);
   const [values, setValues] = useState<ToolValues>({});
   const valuesRef = useRef<ToolValues>({});
   const revisionRef = useRef(0);
@@ -69,9 +111,9 @@ export default function ToolSessionScreen() {
     if (!id) return;
     setLoading(true); setError("");
     try {
-      const [loaded, emotionRows] = await Promise.all([api<ToolSession>(`/tool-sessions/${id}`), api<Emotion[]>("/emotions")]);
+      const [loaded, emotionRows, historicalRows] = await Promise.all([api<ToolSession>(`/tool-sessions/${id}`), api<Emotion[]>("/emotions"), api<Emotion[]>("/emotions/history")]);
       const initial = valuesFromSession(loaded);
-      sessionRef.current = loaded; setSession(loaded); setEmotions(emotionRows); setValues(initial); valuesRef.current = initial; revisionRef.current = loaded.revision; phaseRef.current = loaded.phase; setLastSaved(loaded.lastSavedAt);
+      sessionRef.current = loaded; setSession(loaded); setEmotions(emotionRows); setHistoricalEmotions(historicalRows); setValues(initial); valuesRef.current = initial; revisionRef.current = loaded.revision; phaseRef.current = loaded.phase; setLastSaved(loaded.lastSavedAt);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível carregar a atividade."); }
     finally { setLoading(false); }
   }, [id]);
@@ -80,7 +122,7 @@ export default function ToolSessionScreen() {
   useEffect(() => { valuesRef.current = values; }, [values]);
 
   const visibleSteps = useMemo(() => session ? applicableSteps(session.definition, values, session.configuration, phaseRef.current, session.sourceEmotionalRecordId, session.sourceContext?.status === "AVAILABLE") : [], [session, values]);
-  const emotionById = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion.name])), [emotions]);
+  const emotionById = useMemo(() => new Map(historicalEmotions.map((emotion) => [emotion.id, emotion.name])), [historicalEmotions]);
 
   const persist = useCallback(async (snapshot: ToolValues = valuesRef.current) => queue.current.run(async () => {
     const current = sessionRef.current;
@@ -251,7 +293,7 @@ export default function ToolSessionScreen() {
   }
 
   if (loading) return <Loading />;
-  if (!session) return <Screen><PatientSpaceBar /><Button variant="secondary" onPress={() => router.back()}>Voltar</Button>{error ? <ErrorText message={error} /> : null}</Screen>;
+  if (!session) return <Screen><PatientEditorialSpaceHeader /><Button variant="secondary" onPress={() => router.back()}>Voltar</Button>{error ? <ErrorText message={error} /> : null}</Screen>;
 
   const context = { ...session.configuration, ...(session.artifactContent ?? {}), ...values };
   const editable = session.status === "IN_PROGRESS";
@@ -269,20 +311,31 @@ export default function ToolSessionScreen() {
           <Text accessibilityRole="header" style={uiStyles.cardTitle}>Encerrar sem concluir?</Text>
           <Text style={styles.supportingText}>As respostas já salvas serão preservadas no histórico. Alterações ainda não salvas serão descartadas.</Text>
           {abandonError ? <ErrorText message={abandonError} /> : null}
-          <Button accentColor={palette.strong} disabled={busy} onPress={() => void confirmAbandon()}>{busy ? "Encerrando…" : "Encerrar atividade"}</Button>
-          <Button variant="secondary" accentColor={palette.strong} disabled={busy} onPress={() => setAbandonOpen(false)}>Continuar atividade</Button>
+          <SessionPillButton accent={palette.strong} disabled={busy} onPress={() => void confirmAbandon()}>{busy ? "Encerrando…" : "Encerrar atividade"}</SessionPillButton>
+          <SessionPillButton secondary accent={palette.strong} disabled={busy} onPress={() => setAbandonOpen(false)}>Continuar atividade</SessionPillButton>
         </View>
       </View>
     </Modal>
-    <PatientSpaceBar />
+    <PatientEditorialSpaceHeader />
     <View style={styles.headerRow}>
       <TextButton accentColor={palette.strong} onPress={() => void leave()}>← Voltar</TextButton>
       {editable ? <TextButton danger disabled={busy} onPress={abandon}>Encerrar</TextButton> : null}
     </View>
 
     <View style={styles.hero}>
-      <Text style={[styles.eyebrow, { color: palette.strong }]}>{session.definition.code}</Text>
-      <Text style={styles.title}>{session.definition.name}</Text>
+      <View style={[styles.heroArtwork, { backgroundColor: palette.faint }]} accessible={false}>
+        {SESSION_ART[session.definition.code as keyof typeof SESSION_ART] ? (
+          <Image
+            source={SESSION_ART[session.definition.code as keyof typeof SESSION_ART]}
+            style={styles.heroIllustration}
+            resizeMode="contain"
+            accessible={false}
+          />
+        ) : (
+          <LibraryToolIcon code={session.definition.code} color={palette.strong} background={palette.soft} size={112} />
+        )}
+      </View>
+      <Text accessibilityRole="header" style={styles.title}>{session.definition.name}</Text>
       <Text style={styles.subtitle}>{session.definition.estimatedDuration}</Text>
     </View>
 
@@ -290,11 +343,11 @@ export default function ToolSessionScreen() {
 
     <View style={styles.progressBlock}>
       <View style={styles.progressTop}><Text style={styles.progressLabel}>Etapa {currentIndex + 1} de {visibleSteps.length}</Text>{editable ? <Text style={styles.saveStatus}>{saving ? "Salvando…" : dirtyRef.current ? "Rascunho pendente" : lastSaved ? "Salvo no servidor" : "Salvamento automático"}</Text> : null}</View>
-      <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` as `${number}%`, backgroundColor: palette.strong }]} /></View>
+      <View style={[styles.progressTrack, { backgroundColor: palette.soft }]} accessibilityLabel={`Progresso: etapa ${currentIndex + 1} de ${visibleSteps.length}`}><View style={[styles.progressFill, { width: `${progress}%` as `${number}%`, backgroundColor: palette.strong }]} /></View>
     </View>
 
     {session.definition.version === "1.0" && <Card muted><Text style={styles.supportingText}>Esta sessão usa a versão anterior da ferramenta. As respostas e escalas originais foram preservadas.</Text></Card>}
-    {session.phase === "REVIEW" && <Card muted><Text style={uiStyles.cardTitle}>Plano salvo</Text>{session.definition.steps.filter(s => s.config.phase === "PLAN" && values[s.key] !== undefined).map(s => <View key={s.id}><Text style={styles.fieldLabel}>{s.title}</Text><Text style={styles.supportingText}>{formatAnswer(s.config.answer, values[s.key], { ...session.configuration, ...values }, emotions)}</Text></View>)}</Card>}
+    {session.phase === "REVIEW" && <Card muted><Text style={uiStyles.cardTitle}>Plano salvo</Text>{session.definition.steps.filter(s => s.config.phase === "PLAN" && values[s.key] !== undefined).map(s => <View key={s.id}><Text style={styles.fieldLabel}>{s.title}</Text><Text style={styles.supportingText}>{formatAnswer(s.config.answer, values[s.key], { ...session.configuration, ...values }, historicalEmotions)}</Text></View>)}</Card>}
     {session.sourceContext?.status === "UNAVAILABLE" && <Card muted><Text style={styles.supportingText}>O registro de origem está indisponível. Na versão 1.1, preencha o contexto e a intensidade inicial desta prática separadamente.</Text></Card>}
     {session.definition.code === "GES-003" && <Card muted><Text style={styles.supportingText}>Você pode interromper esta reflexão sem produzir uma síntese. Observe o ambiente e retome o apoio combinado no acompanhamento.</Text></Card>}
     {session.customInstruction ? <Card muted><Text style={uiStyles.cardTitle}>Orientação do profissional</Text><Text style={styles.supportingText}>{session.customInstruction}</Text></Card> : null}
@@ -302,13 +355,13 @@ export default function ToolSessionScreen() {
     {message ? <Text style={styles.success}>{message}</Text> : null}
     {error ? <ErrorText message={error} /> : null}
 
-    {editable && currentStep ? <Animated.View style={[styles.stepCard, { opacity: stepMotion, transform: [{ translateY: stepMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]} key={currentStep.id}>
-      <Text style={[styles.stepEyebrow, { color: palette.strong }]}>ETAPA {currentIndex + 1}</Text>
+    {editable && currentStep ? <Animated.View style={[styles.stepCard, { borderColor: palette.border }, { opacity: stepMotion, transform: [{ translateY: stepMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]} key={currentStep.id}>
+      <View style={[styles.stepBadge, { backgroundColor: palette.faint }]}><Text style={[styles.stepEyebrow, { color: palette.strong }]}>ETAPA {currentIndex + 1}</Text></View>
       <Text style={styles.stepTitle}>{configuredTitle(session.definition, currentStep, session.configuration)}{currentStep.required && currentStep.config.answer ? " *" : ""}</Text>
       {patientDescription(currentStep) ? <Text style={styles.stepDescription}>{patientDescription(currentStep)}</Text> : null}
       {currentStep.type === "source_context" ? <Text style={styles.readOnly}>Esta etapa usa somente o contexto autorizado do registro emocional.</Text> : null}
       {timerSettings(currentStep, values, session.configuration).seconds.length > 0 ? <ToolTimer key={`${currentStep.id}:${timerSettings(currentStep, values, session.configuration).seconds.join(",")}`} {...timerSettings(currentStep, values, session.configuration)} disabled={!editable || finalizing} /> : null}
-      <ReadOnlyPreview step={currentStep} session={session} values={values} emotions={emotions} />
+      <ReadOnlyPreview step={currentStep} session={session} values={values} emotions={historicalEmotions} />
       {currentStep.config.answer ? currentStep.config.repeatBy && Array.isArray(values[currentStep.config.repeatBy]) ? <View style={styles.stack}>{(values[currentStep.config.repeatBy] as unknown[]).map((marker, index) => {
         const row = marker && typeof marker === "object" ? marker as Record<string, unknown> : null;
         const markerId = typeof marker === "string" ? marker : String(row?.id ?? index);
@@ -321,16 +374,16 @@ export default function ToolSessionScreen() {
     {editable ? <View style={styles.navigationRow}>
       {currentIndex > 0 ? <TextButton accentColor={palette.strong} disabled={busy || saving} onPress={() => moveStep(currentIndex - 1)}>← Anterior</TextButton> : <View />}
       <View style={styles.primaryAction}>
-        {isLastStep ? session.phase === "PLAN" && canReview(session.definition, values, session.configuration) ? <View style={styles.stack}><Button accentColor={palette.strong} disabled={busy || saving} onPress={() => void leave()}>Salvar plano e sair</Button><Button accentColor={palette.strong} variant="secondary" disabled={busy || saving} onPress={() => requestPhase("REVIEW")}>Registrar tentativa</Button></View> : <Button accentColor={palette.strong} disabled={busy || saving} onPress={() => void complete()}>{busy ? "Processando…" : "Concluir atividade"}</Button> : <Button accentColor={palette.strong} disabled={busy || saving} onPress={() => moveStep(currentIndex + 1)}>Continuar →</Button>}
+        {isLastStep ? session.phase === "PLAN" && canReview(session.definition, values, session.configuration) ? <View style={styles.stack}><SessionPillButton accent={palette.strong} disabled={busy || saving} onPress={() => void leave()}>Salvar plano e sair</SessionPillButton><SessionPillButton accent={palette.strong} secondary disabled={busy || saving} onPress={() => requestPhase("REVIEW")}>Registrar tentativa</SessionPillButton></View> : <SessionPillButton accent={palette.strong} disabled={busy || saving} onPress={() => void complete()}>{busy ? "Processando…" : "Concluir atividade"}</SessionPillButton> : <SessionPillButton accent={palette.strong} disabled={busy || saving} onPress={() => moveStep(currentIndex + 1)}>Continuar →</SessionPillButton>}
       </View>
     </View> : null}
 
-    {editable && <TextButton accentColor={palette.strong} disabled={busy || saving} onPress={() => void leave()}>Salvar rascunho e sair</TextButton>}
+    {editable && <View style={styles.saveFooter}><TextButton accentColor={palette.strong} disabled={busy || saving} onPress={() => void leave()}>Salvar rascunho e sair</TextButton></View>}
 
     {session.status === "COMPLETED" ? <Card>
       <Text style={uiStyles.cardTitle}>Prática concluída</Text>
       <Text style={styles.supportingText}>A pausa terminou. Perceba como você está e siga no seu ritmo.</Text>
-      <Button accentColor={palette.strong} disabled={busy} onPress={() => { setFeedbackError(""); setFeedbackOpen(true); }}>Como foi sua experiência?</Button>
+      <SessionPillButton accent={palette.strong} disabled={busy} onPress={() => { setFeedbackError(""); setFeedbackOpen(true); }}>Como foi sua experiência?</SessionPillButton>
       <TextButton accentColor={palette.strong} disabled={busy} onPress={skipFeedback}>Voltar às Ferramentas</TextButton>
     </Card> : null}
     <ToolFeedbackSheet
@@ -353,11 +406,17 @@ export default function ToolSessionScreen() {
 const styles = StyleSheet.create({
   confirmOverlay: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: "rgba(15,31,25,.44)" },
   confirmCard: { width: "100%", maxWidth: 440, padding: 24, gap: 16, borderRadius: 20, backgroundColor: colors.surface },
-  headerRow: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  hero: { gap: 3, paddingBottom: spacing.xs },
-  title: { color: colors.text, fontSize: 27, lineHeight: 33, fontWeight: "700", letterSpacing: -0.7 },
-  subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
-  eyebrow: { color: colors.primary, fontSize: 10, fontWeight: "800", letterSpacing: 1.1 },
+  headerRow: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  hero: { gap: 6, paddingBottom: spacing.xs, alignItems: "center", paddingTop: spacing.xs },
+  heroArtwork: { width: 140, height: 140, borderRadius: 30, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 6 },
+  heroIllustration: { width: 140, height: 140, borderRadius: 30 },
+  title: { color: colors.text, fontSize: 28, lineHeight: 35, fontWeight: "700", letterSpacing: -0.7, textAlign: "center" },
+  subtitle: { color: colors.textMuted, fontSize: 14, lineHeight: 21, textAlign: "center" },
+  pillButton: { borderRadius: radius.pill, minHeight: 52, paddingHorizontal: spacing.lg, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
+  pillButtonText: { color: colors.surface, fontSize: 15, lineHeight: 21, fontWeight: "700", textAlign: "center" },
+  pillPressed: { opacity: 0.87 },
+  pillDisabled: { opacity: 0.46 },
+  saveFooter: { alignItems: "center", paddingVertical: spacing.sm },
   phases: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
   phase: { flex: 1, paddingVertical: 9, borderRadius: radius.pill, alignItems: "center" },
   phaseActive: { backgroundColor: colors.surface },
@@ -366,18 +425,19 @@ const styles = StyleSheet.create({
   progressBlock: { gap: spacing.xs },
   progressTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   progressLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
-  progressTrack: { height: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, overflow: "hidden" },
+  progressTrack: { height: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, overflow: "hidden" },
   progressFill: { height: "100%", borderRadius: radius.pill, backgroundColor: colors.primary },
   readOnly: { color: colors.textMuted, fontSize: 12, fontStyle: "italic" },
   success: { color: colors.positive, fontSize: 14, fontWeight: "600" },
   saveStatus: { color: colors.textSubtle, fontSize: 11, fontWeight: "600" },
   supportingText: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
-  stepCard: { gap: spacing.md, borderRadius: radius.lg, padding: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowColor: colors.primary, shadowOpacity: 0.035, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
-  stepEyebrow: { color: colors.primary, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  stepCard: { gap: spacing.md, borderRadius: radius.xl, padding: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowColor: colors.text, shadowOpacity: 0.045, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
+  stepBadge: { alignSelf: "flex-start", paddingVertical: 7, paddingHorizontal: 13, borderRadius: radius.pill },
+  stepEyebrow: { color: colors.primary, fontSize: 11, fontWeight: "800", letterSpacing: 0.7 },
   stepTitle: { color: colors.text, fontSize: 22, lineHeight: 28, fontWeight: "700", letterSpacing: -0.45 },
   stepDescription: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
   navigationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, paddingTop: spacing.xs },
-  primaryAction: { minWidth: 180, flexShrink: 1 },
+  primaryAction: { minWidth: 180, flex: 1 },
   stack: { gap: spacing.sm },
   fieldLabel: { color: colors.text, fontSize: 14, fontWeight: "700" },
   preview: { borderLeftWidth: 2, borderLeftColor: colors.primarySoft, paddingLeft: spacing.md, gap: spacing.sm },

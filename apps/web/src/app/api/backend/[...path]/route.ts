@@ -31,7 +31,7 @@ async function handler(
       const value = request.headers.get(key);
       if (value) headers.set(key, value);
     }
-    const limit = path === "/session-items/audio" ? 12582912 : path === "/me/professional-space/logo" ? 524288 : 65536;
+    const limit = path === "/session-items/audio" ? 5242880 : path === "/me/professional-space/logo" ? 524288 : 65536;
     if (Number(request.headers.get("content-length") || 0) > limit)
       return fail("REQUEST_TOO_LARGE", 413);
     const body = request.method === "GET" ? undefined : await readBoundedBody(request, limit);
@@ -45,7 +45,7 @@ async function handler(
       Vary: "Cookie",
       "X-Content-Type-Options": "nosniff",
     });
-    for (const key of ["content-type", "content-disposition", "retry-after"]) {
+    for (const key of ["content-type", "content-disposition", "content-length", "retry-after"]) {
       const value = response.headers.get(key);
       if (value) outgoing.set(key, value);
     }

@@ -27,7 +27,7 @@ export default function ProfessionalToolSession() {
     try {
       const [row, emotionRows] = await Promise.all([
         api<ToolSession>(`/tool-sessions/${sessionId}`),
-        api<Emotion[]>("/emotions"),
+        api<Emotion[]>("/emotions/history"),
       ]);
       setSession(row); setEmotions(emotionRows);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar a atividade."); }

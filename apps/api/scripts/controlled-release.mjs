@@ -7,7 +7,8 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {backupPool} from '../dist/scripts/verified-backup.js';
 const apply=process.argv.includes('--apply');
-if(process.argv.slice(2).some(arg=>arg!=='--apply'))throw Error('UNKNOWN_OPTION');
+const emotionReorganization=process.argv.includes('--emotion-reorganization');
+if(process.argv.slice(2).some(arg=>!['--apply','--emotion-reorganization'].includes(arg)))throw Error('UNKNOWN_OPTION');
 const bin='C:/Program Files/PostgreSQL/17/bin';
 const root=join(process.env.LOCALAPPDATA,'Acolira','restore-verification-'+Date.now());
 const pg=(name,args,env=process.env)=>spawnSync(join(bin,name),args,{env,stdio:'ignore',windowsHide:true});
@@ -30,7 +31,7 @@ try{
  local=backupPool(url.toString(),true);
  for(const r of roles){const q='"'+r.rolname.replaceAll('"','""')+'"';await local.query('CREATE ROLE '+q+' NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE');}
  const name='acolira_restore_verified';await local.query('CREATE DATABASE '+name);url.pathname='/'+name;
- const result=spawnSync(process.execPath,['--env-file=.env','apps/api/dist/scripts/push-activation.js','--with-approved-catalog',apply?'--apply':'--backup-only'],{cwd:process.cwd(),env:{...process.env,BACKUP_DATABASE_URL:normalized.toString(),BACKUP_RESTORE_DATABASE_URL:url.toString(),ACOLIRA_BACKUP_DIR:join(process.env.LOCALAPPDATA,'Acolira','backups'),PG_BIN:bin},encoding:'utf8',windowsHide:true});
+ const result=spawnSync(process.execPath,['--env-file=.env','apps/api/dist/scripts/push-activation.js',emotionReorganization?'--emotion-reorganization':'--with-approved-catalog',apply?'--apply':'--backup-only'],{cwd:process.cwd(),env:{...process.env,BACKUP_DATABASE_URL:normalized.toString(),BACKUP_RESTORE_DATABASE_URL:url.toString(),ACOLIRA_BACKUP_DIR:join(process.env.LOCALAPPDATA,'Acolira','backups'),PG_BIN:bin},encoding:'utf8',windowsHide:true});
  // Activation script emits only sanitized status metadata.
  process.stdout.write(result.stdout??'');process.stderr.write(result.stderr??'');
  if(result.status!==0)throw Error('BACKUP_VERIFICATION_FAILED');

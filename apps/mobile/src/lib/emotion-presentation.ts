@@ -19,6 +19,7 @@ const looks: Record<string, EmotionLook> = {
   SHAME: { icon: "eye-off-outline", foreground: "#8D5578", background: "#F7EAF2" },
   LONELINESS: { icon: "person-outline", foreground: "#50678A", background: "#EBF0F8" },
   HOPE: { icon: "leaf-outline", foreground: "#40733C", background: "#EDF5DF" },
+  AFFECTION: { icon: "heart-outline", foreground: "#B76E79", background: "#F8ECEF" },
   RELIEF: { icon: "cloudy-outline", foreground: "#267885", background: "#E4F5F5" },
 };
 
@@ -37,6 +38,7 @@ const codeByName: Record<string, string> = {
   "solidao": "LONELINESS",
   "esperanca": "HOPE",
   "alivio": "RELIEF",
+  "afeto": "AFFECTION",
 };
 
 /** Preferir código oficial (ex.: JOY), mas aceitar nome onde os históricos não fornecem código. */

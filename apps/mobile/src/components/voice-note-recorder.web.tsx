@@ -1,10 +1,14 @@
 import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors, radius, spacing } from "@/theme/tokens";
+import type { SpacePalette } from "@/lib/professional-space";
 
 type Props = {
   disabled?: boolean;
   onReady(wav: ArrayBuffer, durationSeconds: number): Promise<void>;
+  mode?: "default" | "session";
+  palette?: SpacePalette;
+  onStatusChange?(status: "idle" | "recording" | "draft" | "sending"): void;
 };
 
 export function VoiceNoteRecorder(_props: Props) {
