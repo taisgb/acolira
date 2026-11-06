@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TabBarIcon } from "@/components/navigation";
+import { TabBarIcon } from "@/shared/navigation/Navigation";
 import { colors } from "@/theme/tokens";
 import { hapticSelection } from "@/lib/haptics";
 

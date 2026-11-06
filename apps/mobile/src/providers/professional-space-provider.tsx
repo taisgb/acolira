@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AppState } from "react-native";
 import { api } from "@/lib/api";
 import type { PatientProfessionalSpace } from "@/lib/types";
-import { defaultSpacePalette, paletteForTheme, type SpacePalette } from "@/lib/professional-space";
+import { defaultSpacePalette, paletteForTheme, type SpacePalette } from "@/features/professional-space/model/professional-space";
 
 type ProfessionalSpaceContextValue = {
   space: PatientProfessionalSpace | null;

@@ -1,9 +1,9 @@
-import { Button, ErrorText, Screen, Title } from "@/components/ui";
+import { Button, ErrorText, Screen, Title } from "@/shared/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { AppState } from "react-native";
 import { api, clearSession, publicApi, restoreSession, saveLoginTokens, setAccessToken } from "@/lib/api";
 import { biometricCanEnable, biometricDisable, biometricEnable, biometricIsEnabled, biometricUnlock } from "@/lib/biometric-gate";
-import { BiometricLockScreen } from "@/components/biometric-lock-screen";
+import { BiometricLockScreen } from "@/features/security/components/BiometricLockScreen";
 import type { AuthTokens, User } from "@/lib/types";
 import { syncPushRegistrationIfGranted, unregisterCurrentPushDevice } from "@/lib/notifications";
 

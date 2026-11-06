@@ -1,5 +1,5 @@
 import { Redirect } from "expo-router";
-import { Loading } from "@/components/ui";
+import { Loading } from "@/shared/ui";
 import { useAuth } from "@/providers/auth-provider";
 
 export default function Index() {
