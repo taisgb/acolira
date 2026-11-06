@@ -1,3 +1,5 @@
+import { round, moments, intensityDistribution, summarize } from './statistics.js';
+export { intensityDistribution, summarize } from './statistics.js';
 import { enrich, quality } from './enrichment.js';
 import { AppError } from '../../shared/errors.js';
 import type { AnalyticsQuery } from './contracts.js';
@@ -5,33 +7,17 @@ import type { AggregateGroup } from './repository.js';
 // Keep a bounded query window: a full calendar year can include a leap day.
 export const MAX_ANALYTICS_DAYS=366;
 export const DAY=86400000;
-const round=(n:number)=>Math.round((n+Number.EPSILON)*10000)/10000;
+
 export function period(query:AnalyticsQuery,advanced:boolean,now=Date.now()){
  const from=Date.parse(query.from+'T00:00:00.000Z'),to=Date.parse(query.to+'T00:00:00.000Z');
  const days=(to-from)/DAY,previousFrom=from-(to-from),tomorrow=Math.floor(now/DAY)*DAY+DAY;
  if(!Number.isFinite(from)||!Number.isFinite(to)||from<0||!Number.isInteger(days)||days<1||days>MAX_ANALYTICS_DAYS||to>tomorrow||(advanced&&previousFrom<0))throw new AppError('VALIDATION_ERROR',400);
  return {from,to,days,previousFrom};
 }
-function moments(groups:AggregateGroup[]){return groups.reduce((a,g)=>({count:a.count+g.count,sum:a.sum+g.sum,sumSquares:a.sumSquares+g.sumSquares}),{count:0,sum:0,sumSquares:0});}
+
 // Intensity histogram contains only counts from authorized emotional records, never notes.
-export function intensityDistribution(groups:AggregateGroup[]){
- const counts=[0,0,0,0,0];
- for(const g of groups){
-  if(!g.intensityCounts || g.intensityCounts.length!==5)return {medianIntensity:null,minIntensity:null,maxIntensity:null};
-  g.intensityCounts.forEach((count,i)=>{counts[i]!+=count;});
- }
- const total=counts.reduce((a,b)=>a+b,0);
- if(!total)return {medianIntensity:null,minIntensity:null,maxIntensity:null};
- const valueAt=(position:number)=>{let running=0;for(let i=0;i<5;i++){running+=counts[i]!;if(running>=position)return i+1;}return 5;};
- return {medianIntensity:round((valueAt(Math.floor((total+1)/2))+valueAt(Math.floor((total+2)/2)))/2),minIntensity:counts.findIndex(x=>x>0)+1,maxIntensity:counts.findLastIndex(x=>x>0)+1};
-}
-export function summarize(groups:AggregateGroup[]){
- const m=moments(groups);const emotions=new Map<string,AggregateGroup[]>();
- for(const g of groups)emotions.set(g.emotionId,[...(emotions.get(g.emotionId)??[]),g]);
- return {dataStatus:m.count?'HAS_RECORDS' as const:'INSUFFICIENT_DATA' as const,recordCount:m.count,daysWithRecords:new Set(groups.map(g=>g.day)).size,
-  meanIntensity:m.count?round(m.sum/m.count):null,lastRecordedAt:groups.length?new Date(Math.max(...groups.map(g=>Date.parse(g.lastAt)))).toISOString():null,
-  frequencies:[...emotions.entries()].sort(([a],[b])=>a.localeCompare(b,'en')).map(([emotionId,entries])=>{const values=moments(entries);return {emotionId,code:entries[0]!.code,name:entries[0]!.name,count:values.count,percentage:round(values.count/m.count*100),meanIntensity:round(values.sum/values.count),...intensityDistribution(entries)};})};
-}
+
+
 export function deviation(groups:AggregateGroup[]){const m=moments(groups);return m.count<2?null:round(Math.sqrt(Math.max(0,m.sumSquares/m.count-(m.sum/m.count)**2)));}
 export function taxonomySummary(groups:AggregateGroup[]){
  const total=moments(groups).count,parents=new Map<string,number>(),variants=new Map<string,AggregateGroup[]>();

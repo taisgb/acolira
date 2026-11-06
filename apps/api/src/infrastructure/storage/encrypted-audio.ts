@@ -108,7 +108,7 @@ export class EncryptedAudioStorage implements PrivateStorage {
  assertUnversioned(){return this.inner.assertUnversioned();}
  listAudio(cursor?:string){return this.inner.listAudio(cursor);}
  remove(key:string){return this.inner.remove(key);}
- download(_key:string):Promise<string>{return Promise.reject(new AppError('AUDIO_SIGNED_URL_DISABLED',410));}
+ download(_key:string):Promise<string>{void _key;return Promise.reject(new AppError('AUDIO_SIGNED_URL_DISABLED',410));}
  /** Startup self-check: verifies wrapping/decryption without touching the remote bucket. */
  async assertReady():Promise<void>{
   const key='session-audio/01996c00-0000-7000-8000-000000000001.wav';

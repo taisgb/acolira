@@ -1,5 +1,5 @@
 import type { AggregateGroup } from './repository.js';
-import { summarize } from './calculations.js';
+import { summarize } from './statistics.js';
 
 // Product thresholds control display, not clinical validity.
 export const RULES = { version: 'descriptive-v1', minimumRecords: 5, minimumDays: 3, contextMinimum: 3 } as const;
