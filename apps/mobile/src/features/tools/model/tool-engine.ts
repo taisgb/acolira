@@ -1,7 +1,7 @@
 /** Compatibility helpers. Session screens send the full mutation, including drafts. */
-import type { ToolDefinition, ToolStep } from "@/lib/types";
-import { applicable, visibleSteps, mutation } from "@/features/tools/model/tool-runtime";
-export { displayValue } from "@/features/tools/model/tool-runtime";
+import type { ToolDefinition, ToolStep } from "../../../lib/types";
+import { applicable, visibleSteps, mutation } from "./tool-runtime";
+export { displayValue } from "./tool-runtime";
 export type ToolValues = Record<string, unknown>;
 export const isStepApplicable = (step: ToolStep, answers: ToolValues, configuration: ToolValues, session: ToolValues) => applicable(step, answers, configuration, session);
 export const applicableSteps = (definition: ToolDefinition, answers: ToolValues, configuration: ToolValues, phase: string, sourceEmotionalRecordId: string | null = null, sourceAvailable = true) => visibleSteps(definition, answers, configuration, phase, sourceEmotionalRecordId, sourceAvailable);

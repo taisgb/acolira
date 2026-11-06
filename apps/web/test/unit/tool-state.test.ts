@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { visibleToolSteps,toolMutationAnswers,remainingDraft } from "../../src/lib/tool-state";
-import { applicableSteps, mutationAnswerPayload } from "../../../mobile/src/lib/tool-engine";
+import { applicableSteps, mutationAnswerPayload } from "../../../mobile/src/features/tools/model/tool-engine";
 import type { ToolDefinition as MobileDefinition } from "../../../mobile/src/lib/types";
 import type { ToolSession,ToolDefinition } from "../../src/lib/types";
 const catalog=JSON.parse(readFileSync(new URL("../../../api/catalog/library-v03.json",import.meta.url),"utf8")) as ToolDefinition[];

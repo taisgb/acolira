@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const web = resolve(here, '../src/lib/goal-visuals.tsx');
-const mobile = resolve(here, '../../mobile/src/lib/goal-visuals.tsx');
+const web = resolve(here, '../src/features/goals/model/goal-visuals.tsx');
+const mobile = resolve(here, '../../mobile/src/features/goals/model/goal-visuals.tsx');
 const api = resolve(here, '../../api/src/modules/goals/contracts.ts');
 
 function entries(file) {
