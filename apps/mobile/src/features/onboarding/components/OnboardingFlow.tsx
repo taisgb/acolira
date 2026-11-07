@@ -3,6 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
 import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { PatientEditorialSpaceHeader } from "@/features/professional-space/components/PatientEditorialSpaceHeader";
 import { SecureProfessionalLogo } from "@/features/professional-space/components/SecureProfessionalLogo";
 import { emotionLook } from "@/features/emotions/model/emotion-presentation";
 import type { PatientProfessionalSpace, ProfessionalSpace } from "@/lib/types";
@@ -219,11 +220,7 @@ export function OnboardingFlow({ role, stage, userName, palette, space, professi
   const [hideGuidance, setHideGuidance] = useState(false);
   const steps = role === "PATIENT" ? patientSteps : professionalSteps;
   const step = steps[stepIndex] ?? steps[0]!;
-  const linked = role === "PATIENT" && Boolean(space);
-  const name = role === "PATIENT" ? space?.professionalName ?? "" : userName;
-  const spaceName = role === "PATIENT" ? space?.spaceName ?? "" : professionalSpace?.spaceName ?? "";
-  const logoAvailable = role === "PATIENT" ? Boolean(space?.logoAvailable) : Boolean(professionalSpace?.logoAvailable);
-  const logoPath = role === "PATIENT" ? "/patient/professional-space/logo" as const : "/me/professional-space/logo" as const;
+  const spaceName = professionalSpace?.spaceName ?? "";
   const compact = width < 360;
   const pageWidth = Math.min(width, 480);
 
@@ -257,18 +254,16 @@ export function OnboardingFlow({ role, stage, userName, palette, space, professi
           </View>
         )}
         {!(stage === "intro" && isLast) && <View style={styles.header}>
-          <View style={styles.identity}>
-            {linked || role === "PSYCHOLOGIST" ? (
-              <SecureProfessionalLogo path={logoPath} name={name || spaceName} available={logoAvailable} accent={palette.strong} border={palette.border} soft={palette.soft} size={compact ? 80 : 92} />
-            ) : (
-              <View style={[styles.defaultLogo, { backgroundColor: palette.soft }]}><Ionicons name="leaf-outline" size={39} color={palette.strong} accessible={false} /></View>
-            )}
-            <View style={styles.identityCopy}>
-              <Text style={[styles.identityKicker, { color: palette.strong }]}>{role === "PATIENT" ? "SEU ACOMPANHAMENTO" : "ESPAÇO PROFISSIONAL"}</Text>
-              <Text numberOfLines={2} style={[styles.identityTitle, { fontSize: compact ? 18 : 20 }]}>{name || (role === "PATIENT" ? "Acolira" : "Seu espaço")}</Text>
-              {spaceName ? <Text style={styles.identitySub} numberOfLines={2}>{spaceName}</Text> : <Text style={styles.identitySub}>Acompanhamento emocional</Text>}
+          {role === "PATIENT" ? <PatientEditorialSpaceHeader variant="onboarding" /> : (
+            <View style={styles.identity}>
+              <SecureProfessionalLogo path="/me/professional-space/logo" name={userName || spaceName} available={Boolean(professionalSpace?.logoAvailable)} accent={palette.strong} border={palette.border} soft={palette.soft} size={compact ? 80 : 92} />
+              <View style={styles.identityCopy}>
+                <Text style={[styles.identityKicker, { color: palette.strong }]}>ESPAÇO PROFISSIONAL</Text>
+                <Text numberOfLines={2} style={[styles.identityTitle, { fontSize: compact ? 18 : 20 }]}>{userName || "Seu espaço"}</Text>
+                {spaceName ? <Text style={styles.identitySub} numberOfLines={2}>{spaceName}</Text> : <Text style={styles.identitySub}>Acompanhamento emocional</Text>}
+              </View>
             </View>
-          </View>
+          )}
         </View>}
 
         <View style={styles.contentFrame}>

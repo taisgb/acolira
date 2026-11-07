@@ -9,30 +9,47 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions, type ImageSourcePropType,
-
+  useWindowDimensions,
+  type ImageSourcePropType,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { emotionLook, formatRelativeRecordDate, intensityLabel } from "@/features/emotions/model/emotion-presentation";
-import type { Emotion, EmotionalRecord, Relationship, SessionItem } from "@/lib/types";
+import type {
+  CareGoal,
+  Emotion,
+  EmotionalRecord,
+  Relationship,
+  SessionItem,
+  ToolAssignment,
+} from "@/lib/types";
 import { Empty, ErrorText, Loading } from "@/shared/ui";
 import { useAuth } from "@/providers/auth-provider";
-import { PatientSpaceHero } from "@/features/professional-space/components/ProfessionalSpaceBrand";
+import { PatientEditorialSpaceHeader } from "@/features/professional-space/components/PatientEditorialSpaceHeader";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import { colors } from "@/theme/tokens";
 
-const brandImage = require("../../../../../assets/patient/home/acolira-logo.png") as ImageSourcePropType;
 const botanicalImage = require("../../../../../assets/patient/home/botanical-top.png") as ImageSourcePropType;
 
-/** The assets use the approved, per-emotion foreground colors and Lucide-style pictograms. */
+type SummaryState =
+  | { status: "loading" }
+  | { status: "ready"; count: number }
+  | { status: "error" };
 
-function sameLocalDay(value: string, reference = new Date()): boolean {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime())
-    && date.getFullYear() === reference.getFullYear()
-    && date.getMonth() === reference.getMonth()
-    && date.getDate() === reference.getDate();
+/**
+ * Apenas o resumo de itens em andamento. A API continua responsável
+ * pela autorização e pelo isolamento dos dados do paciente.
+ */
+const CLOSED_ASSIGNMENT_STATUSES = new Set<string>([
+  "COMPLETED",
+  "CANCELLED",
+  "EXPIRED",
+  "REVOKED",
+  "WITHDRAWN",
+]);
+
+function isOpenAssignment(assignment: ToolAssignment): boolean {
+  return !CLOSED_ASSIGNMENT_STATUSES.has(assignment.status);
 }
 
 function sessionDescription(count: number, linked: boolean): string {
@@ -51,7 +68,7 @@ function sessionDescription(count: number, linked: boolean): string {
 
 export default function PatientHome() {
   const { user } = useAuth();
-  const { space, palette } = useProfessionalSpace();
+  const { palette } = useProfessionalSpace();
   const { width, height } = useWindowDimensions();
   const compact = width < 390 || height < 740;
 
@@ -61,6 +78,8 @@ export default function PatientHome() {
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [items, setItems] = useState<SessionItem[]>([]);
   const [emotions, setEmotions] = useState<Emotion[]>([]);
+  const [activitiesSummary, setActivitiesSummary] = useState<SummaryState>({ status: "loading" });
+  const [goalsSummary, setGoalsSummary] = useState<SummaryState>({ status: "loading" });
 
   const load = useCallback(async () => {
     try {
@@ -87,6 +106,69 @@ export default function PatientHome() {
     void load();
   }, [load]));
 
+  // Carrega atividades e metas de modo independente para que a falha de
+  // uma das APIs não esconda o resultado da outra.
+  useFocusEffect(useCallback(() => {
+    let valid = true;
+
+    setActivitiesSummary({ status: "loading" });
+    setGoalsSummary({ status: "loading" });
+
+    async function loadActivities() {
+      try {
+        const assignments = await api<ToolAssignment[]>(
+          "/me/tool-assignments?limit=100&offset=0",
+        );
+
+        if (valid) {
+          setActivitiesSummary({
+            status: "ready",
+            count: assignments.filter(isOpenAssignment).length,
+          });
+        }
+      } catch {
+        if (valid) setActivitiesSummary({ status: "error" });
+      }
+    }
+
+    async function loadGoals() {
+      try {
+        const [goals, relations] = await Promise.all([
+          api<CareGoal[]>("/care-goals"),
+          api<Relationship[]>("/relationships?limit=100"),
+        ]);
+
+        const activeProfessionals = new Set(
+          relations
+            .filter((relation) => relation.status === "ACTIVE")
+            .map((relation) => relation.psychologistId),
+        );
+
+        const count = goals.filter(
+          (goal) =>
+            goal.status === "ACTIVE" &&
+            activeProfessionals.has(goal.psychologistId),
+        ).length;
+
+        if (valid) setGoalsSummary({ status: "ready", count });
+      } catch {
+        if (valid) setGoalsSummary({ status: "error" });
+      }
+    }
+
+    void loadActivities();
+    void loadGoals();
+
+    return () => {
+      valid = false;
+    };
+  }, [user?.id]));
+
+  // Ambas as áreas pertencem à aba Tools. A navegação diretamente para
+  // a seção Metas requer também suporte em PatientToolsScreen.
+  const goToActivities = () => router.push("/(patient)/(tabs)/tools");
+  const goToGoals = () => router.push("/(patient)/(tabs)/tools");
+
   const byId = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion])), [emotions]);
   const variants = useMemo(() => new Map(
     emotions.flatMap((emotion) => emotion.variants.map((variant) => [variant.id, variant.name] as const)),
@@ -95,7 +177,6 @@ export default function PatientHome() {
   const firstName = user?.displayName.trim().split(/\s+/)[0] || "";
   const active = relationships.some((relationship) => relationship.status === "ACTIVE");
   const latestRecords = records.slice(0, 2);
-  const todayCount = records.filter((record) => sameLocalDay(record.occurredAt)).length;
 
   if (loading) return <Loading />;
 
@@ -113,7 +194,7 @@ export default function PatientHome() {
             accessible={false}
             style={styles.botanical}
           />
-          {space ? <PatientSpaceHero /> : <Image source={brandImage} resizeMode="contain" accessibilityLabel="Acolira" style={styles.brand} />}
+          <PatientEditorialSpaceHeader variant="home" />
           <View style={[styles.greeting, compact && styles.greetingCompact]}>
             <Text style={[styles.eyebrow, { color: palette.strong }]}>Início</Text>
             <Text style={styles.title}>{firstName ? `Olá, ${firstName}` : "Olá"}</Text>
@@ -193,18 +274,114 @@ export default function PatientHome() {
           </View>
         )}
 
-        <View style={[styles.summary, { backgroundColor: palette.faint, borderColor: palette.border }]}>
-          <View style={[styles.summaryIcon, { backgroundColor: palette.soft }]}>
-            <Ionicons name="stats-chart-outline" size={20} color={palette.strong} />
+
+        <View
+          style={[
+            styles.followUpCard,
+            {
+              backgroundColor: palette.faint,
+              borderColor: palette.border,
+            },
+          ]}
+        >
+            <Text style={styles.followUpTitle}>
+              Suas atividades e metas
+            </Text>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ver atividades"
+              onPress={goToActivities}
+              style={({ pressed }) => [styles.followUpRow, pressed && styles.pressed]}
+            >
+              <View
+                style={[
+                  styles.followUpIcon,
+                  { backgroundColor: palette.soft },
+                ]}
+              >
+                <Ionicons
+                  name="book-outline"
+                  size={20}
+                  color={palette.strong}
+                />
+              </View>
+
+              <View style={styles.followUpContent}>
+                <Text style={styles.followUpLabel}>Atividades</Text>
+                <Text style={styles.followUpDescription}>
+                  {activitiesSummary.status === "loading"
+                    ? "Carregando atividades…"
+                    : activitiesSummary.status === "error"
+                      ? "Não foi possível consultar as atividades"
+                      : activitiesSummary.count === 0
+                        ? "Nenhuma atividade em aberto"
+                        : `${activitiesSummary.count} ${
+                            activitiesSummary.count === 1
+                              ? "atividade em aberto"
+                              : "atividades em aberto"
+                          }`}
+                </Text>
+              </View>
+
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={palette.strong}
+              />
+            </Pressable>
+
+            <View
+              style={[
+                styles.followUpDivider,
+                { backgroundColor: palette.border },
+              ]}
+            />
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ver metas"
+              onPress={goToGoals}
+              style={({ pressed }) => [styles.followUpRow, pressed && styles.pressed]}
+            >
+              <View
+                style={[
+                  styles.followUpIcon,
+                  { backgroundColor: palette.soft },
+                ]}
+              >
+                <Ionicons
+                  name="flag-outline"
+                  size={20}
+                  color={palette.strong}
+                />
+              </View>
+
+              <View style={styles.followUpContent}>
+                <Text style={styles.followUpLabel}>Metas</Text>
+                <Text style={styles.followUpDescription}>
+                  {goalsSummary.status === "loading"
+                    ? "Carregando metas…"
+                    : goalsSummary.status === "error"
+                      ? "Não foi possível consultar as metas"
+                      : goalsSummary.count === 0
+                        ? "Nenhuma meta em andamento"
+                        : `${goalsSummary.count} ${
+                            goalsSummary.count === 1
+                              ? "meta em andamento"
+                              : "metas em andamento"
+                          }`}
+                </Text>
+              </View>
+
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={palette.strong}
+              />
+            </Pressable>
           </View>
-          <Text style={styles.summaryText}>
-            {todayCount > 0 ? (
-              <>Você registrou emoções <Text style={[styles.summaryStrong, { color: palette.strong }]}>{todayCount} {todayCount === 1 ? "vez" : "vezes"} hoje.</Text></>
-            ) : (
-              "Seu próximo registro emocional aparecerá aqui."
-            )}
-          </Text>
-        </View>
+
 
         {!active ? (
           <View style={styles.notice}>
@@ -239,7 +416,6 @@ const styles = StyleSheet.create({
   contentCompact: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 26 },
   intro: { position: "relative", minHeight: 163, overflow: "hidden" },
   botanical: { position: "absolute", right: -44, top: -30, width: 226, height: 205, opacity: 0.8 },
-  brand: { width: 158, height: 52, alignSelf: "flex-start" },
   greeting: { marginTop: 18, gap: 4, paddingBottom: 14 },
   greetingCompact: { marginTop: 8, paddingBottom: 12 },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.7, lineHeight: 16 },
@@ -275,17 +451,12 @@ const styles = StyleSheet.create({
   recordDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   recordPressed: { backgroundColor: colors.primaryFaint },
   emotionBadge: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  emotionIcon: { width: 24, height: 24 },
   recordDetails: { flex: 1, minWidth: 0, gap: 3 },
   recordName: { fontSize: 16, lineHeight: 20, fontWeight: "800", color: colors.text },
   recordMeta: { fontSize: 11.5, lineHeight: 17, color: colors.textMuted },
   recordIntensity: { alignItems: "flex-end", minWidth: 44, gap: 1, flexShrink: 0 },
   intensityLabel: { fontSize: 10, lineHeight: 14, color: colors.textMuted, fontWeight: "600" },
   intensityValue: { fontSize: 14, lineHeight: 18, fontWeight: "800" },
-  summary: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 20, borderWidth: 1, marginTop: 14, minHeight: 62 },
-  summaryIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  summaryText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.textMuted },
-  summaryStrong: { fontWeight: "800" },
   notice: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceWarm, borderRadius: 14, marginTop: 13 },
   noticeText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.textMuted },
   sessionCard: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 92, borderWidth: 1, borderRadius: 21, paddingHorizontal: 13, paddingVertical: 13, marginTop: 14 },
@@ -294,4 +465,54 @@ const styles = StyleSheet.create({
   sessionTitle: { fontSize: 16, lineHeight: 21, fontWeight: "800", color: colors.text },
   sessionDescription: { fontSize: 12.5, lineHeight: 17, color: colors.textMuted },
   pressed: { opacity: 0.85 },
+  followUpCard: {
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    gap: 12,
+    marginTop: 14,
+  },
+
+  followUpTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  followUpRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 52,
+    gap: 12,
+  },
+
+  followUpIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  followUpContent: {
+    flex: 1,
+    gap: 3,
+  },
+
+  followUpLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.text,
+  },
+
+  followUpDescription: {
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 18,
+  },
+
+  followUpDivider: {
+    height: 1,
+  },
+
 });

@@ -10,6 +10,7 @@ import { Message } from "@/shared/ui/Message";
 import { Resource } from "@/shared/feedback/Resource";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useResource } from "@/shared/hooks/useResource";
+import { PatientPhotoBadge } from "@/features/professional/patients/components/PatientPhotoBadge";
 import { EmotionGlyph, emotionTone } from "@/features/emotions/components/EmotionGlyph";
 
 type Activity = "ALL" | "WITH_RECORDS" | "WITHOUT_RECORDS";
@@ -66,6 +67,8 @@ export function ProfessionalPatientsPage() {
 
   const path = `/psychologist/patients/overview?limit=${PAGE_SIZE}&offset=${offset}&search=${encodeURIComponent(search)}&activity=${activity}&sort=${sort}`;
   const resource = useResource<PatientListOverview>(path);
+  const photoResource=useResource<string[]>("/psychologist/patients/photo-ids");
+  const photoIds=new Set(photoResource.data??[]);
   const payload = resource.data;
   const total = payload?.total ?? 0;
   const start = total ? offset + 1 : 0;
@@ -137,7 +140,7 @@ export function ProfessionalPatientsPage() {
         </div> : <div className="professional-patients-rows">
           {payload.patients.map(patient => <article key={patient.id} className="professional-patients-row">
             <div className="professional-patients-person">
-              <span className="avatar" aria-hidden="true">{patient.displayName.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toLocaleUpperCase("pt-BR")}</span>
+              <PatientPhotoBadge id={patient.id} name={patient.displayName} available={photoIds.has(patient.id)}/>
               <div className="professional-patients-identity">
                 <Link href={`/app/pacientes/${patient.id}`} className="professional-patients-name">{patient.displayName}</Link>
                 <span className="professional-patients-status">Vínculo ativo</span>

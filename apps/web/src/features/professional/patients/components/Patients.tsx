@@ -15,6 +15,7 @@ import { Message } from "@/shared/ui/Message";
 import { Pager } from "@/shared/ui/Pager";
 import { Resource } from "@/shared/feedback/Resource";
 import { useResource } from "@/shared/hooks/useResource";
+import { PatientPhotoBadge } from "./PatientPhotoBadge";
 export { ProfessionalHomeDashboard as ProfessionalHome } from "@/features/professional/dashboard/screens/ProfessionalDashboard";
 
 export function Patients({ compact = false }: { compact?: boolean }) {
@@ -41,6 +42,8 @@ function PatientPage({
     `/psychologist/patients?limit=${compact ? 5 : 20}&offset=${offset}`,
   );
   const [query, setQuery] = useState("");
+  const photos=useResource<string[]>("/psychologist/patients/photo-ids");
+  const photoIds=new Set(photos.data??[]);
   if (data.error)
     return (
       <div className="stack">
@@ -102,9 +105,7 @@ function PatientPage({
                 key={p.id}
                 className={`patient-row ${compact ? "is-compact" : ""}`}
               >
-                <span className="avatar">
-                  {p.displayName.slice(0, 2).toUpperCase()}
-                </span>
+                <PatientPhotoBadge id={p.id} name={p.displayName} available={photoIds.has(p.id)}/>
                 <div className="patient-row-copy">
                   <strong>{p.displayName}</strong>
                   <small>{compact ? "Abrir acompanhamento" : "Vínculo ativo"}</small>

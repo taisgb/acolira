@@ -1,4 +1,5 @@
 import { GoalService } from '../goals/service.js';
+import sharp from 'sharp';
 import {v7} from 'uuid';
 import type pg from 'pg';
 import {z} from 'zod';
@@ -13,17 +14,104 @@ import {hashRefreshToken,newRefreshToken} from '../auth/tokens.js';
 import {emailSchema} from '../auth/contracts.js';
 const message=z.strictObject({to:emailSchema,kind:z.enum(['confirm-email-change','email-change-requested','email-changed','account-closed']),token:z.string().max(43)});
 const binding=(id:string,userId:string)=>({resource:'account-email' as const,patientId:userId,id});
+type PatientDetails = {
+ firstName:string|null;
+ lastName:string|null;
+ pronouns:'SHE_HER'|'HE_HIM'|'THEY_THEM'|'OTHER'|'PREFER_NOT_TO_SAY'|null;
+ pronounsCustom:string|null;
+};
 type Row=Record<string,unknown>;
 export class AccountService {
  constructor(private readonly pool:pg.Pool,private readonly auth:AuthService,private readonly crypto:CryptoService,private readonly email:EmailDelivery){}
  private async notice(id:string,actor:Identity,to:string,kind:EmailMessage['kind'],token=''){return this.crypto.encrypt(JSON.stringify({to,kind,token}),binding(id,actor.userId));}
+
+ /** Dados pessoais privativos do paciente. */
+ async patientDetails(actor:Identity):Promise<PatientDetails>{
+  if(actor.role!=='PATIENT')throw new AppError('ACCESS_DENIED',403);
+  return withIdentity(this.pool,actor,async client=>{
+   const row=(await client.query<{details:PatientDetails|null}>(
+    'SELECT care_api.read_own_patient_details() AS details')).rows[0];
+   if(!row?.details)throw new AppError('RESOURCE_NOT_FOUND',404);
+   return row.details;
+  });
+ }
+ async updatePatientDetails(actor:Identity,input:PatientDetails):Promise<PatientDetails>{
+  if(actor.role!=='PATIENT')throw new AppError('ACCESS_DENIED',403);
+  return withIdentity(this.pool,actor,async client=>{
+   const row=(await client.query<{details:PatientDetails|null}>(
+    'SELECT care_api.update_own_patient_details($1,$2,$3,$4) AS details',
+    [input.firstName,input.lastName,input.pronouns,input.pronounsCustom]
+   )).rows[0];
+   if(!row?.details)throw new AppError('RESOURCE_NOT_FOUND',404);
+   return row.details;
+  });
+ }
+
+  /** Images are private, stripped of metadata, and do not depend on a subscription. */
+  async putPatientPhoto(actor:Identity,input:Buffer):Promise<{available:true;version:number}>{
+    if(actor.role!=='PATIENT')throw new AppError('ACCESS_DENIED',403);
+    if(input.length<32||input.length>5242880)throw new AppError('INVALID_IMAGE',400);
+    let bytes:Buffer;
+    try {
+      const image=sharp(input,{limitInputPixels:16000000,animated:false,failOn:'error'});
+      const metadata=await image.metadata();
+      if(!['jpeg','png','webp'].includes(metadata.format??'')||
+        !metadata.width||!metadata.height||metadata.width>4096||metadata.height>4096||
+        (metadata.pages??1)!==1)throw Error('Invalid image dimensions');
+      // .webp() without .withMetadata() strips EXIF/GPS/ICC metadata.
+      bytes=await image.rotate().resize(256,256,{fit:'cover',position:'centre'})
+        .webp({quality:78,effort:4}).toBuffer();
+      if(bytes.length>131072||bytes.subarray(0,4).toString('ascii')!=='RIFF'||
+         bytes.subarray(8,12).toString('ascii')!=='WEBP')throw Error('Invalid image output');
+    }catch {throw new AppError('INVALID_IMAGE',400);}
+    return withIdentity(this.pool,actor,async client=>{
+      const version=(await client.query<{version:string}>(
+       'SELECT care_api.set_own_patient_photo($1) AS version',[bytes])).rows[0]?.version;
+      if(!version)throw new AppError('RESOURCE_NOT_FOUND',404);
+      return {available:true as const,version:Number(version)};
+    });
+  }
+  async clearPatientPhoto(actor:Identity):Promise<{available:false;version:0}>{
+    if(actor.role!=='PATIENT')throw new AppError('ACCESS_DENIED',403);
+    await withIdentity(this.pool,actor,async client=>{
+      await client.query('SELECT care_api.clear_own_patient_photo()');
+    });
+    return {available:false,version:0};
+  }
+  async patientPhotoStatus(actor:Identity):Promise<{available:boolean;version:number}>{
+    if(actor.role!=='PATIENT')throw new AppError('ACCESS_DENIED',403);
+    return withIdentity(this.pool,actor,async client=>{
+      const row=(await client.query<{available:boolean;version:string}>(
+        'SELECT available,version FROM care_api.own_patient_photo_status()')).rows[0];
+      if(!row)throw new AppError('ACCESS_DENIED',403);
+      return {available:row.available,version:Number(row.version)};
+    });
+  }
+  async readPatientPhoto(actor:Identity,patientId:string):Promise<Buffer>{
+    if(actor.role!=='PATIENT'&&actor.role!=='PSYCHOLOGIST')throw new AppError('ACCESS_DENIED',403);
+    return withIdentity(this.pool,actor,async client=>{
+      const row=(await client.query<{image_bytes:Buffer}>(
+        'SELECT image_bytes FROM care_api.read_patient_photo($1)',[patientId])).rows[0];
+      if(!row)throw new AppError('RESOURCE_NOT_FOUND',404);
+      return row.image_bytes;
+    });
+  }
+  async linkedPatientPhotoIds(actor:Identity):Promise<string[]>{
+    if(actor.role!=='PSYCHOLOGIST')throw new AppError('ACCESS_DENIED',403);
+    return withIdentity(this.pool,actor,async client=>
+      (await client.query<{patient_id:string}>(
+        'SELECT patient_id FROM care_api.visible_patient_photo_ids()')).rows.map(row=>row.patient_id));
+  }
+
  async requestEmail(actor:Identity,password:string,newEmail:string) {
+  if(actor.role==='PATIENT')throw new AppError('EMAIL_CHANGE_NOT_ALLOWED',403);
   authorize('account.manage',actor);const current=await this.auth.reauthenticate(actor,password),token=newRefreshToken(),job=v7(),notice=v7();
   const verification=await this.notice(job,actor,newEmail,'confirm-email-change',token),notification=await this.notice(notice,actor,current.email,'email-change-requested');
   const ok=await withIdentity(this.pool,actor,async c=>(await c.query<{ok:boolean}>('SELECT auth_api.request_email_change($1,$2,$3,$4,$5,$6,$7) AS ok',[current.passwordHash,newEmail,hashRefreshToken(token),job,verification,notice,notification])).rows[0]!.ok);
   if(!ok)throw new AppError('INVALID_CREDENTIALS',401);
  }
  async confirmEmail(actor:Identity,token:string) {
+  if(actor.role==='PATIENT')throw new AppError('EMAIL_CHANGE_NOT_ALLOWED',403);
   authorize('account.manage',actor);const current=await this.auth.me(actor),notice=v7(),notification=await this.notice(notice,actor,current.email,'email-changed');
   const ok=await withIdentity(this.pool,actor,async c=>(await c.query<{ok:boolean}>('SELECT auth_api.confirm_email_change($1,$2,$3) AS ok',[hashRefreshToken(token),notice,notification])).rows[0]!.ok);
   if(!ok)throw new AppError('INVALID_EMAIL_CHANGE_TOKEN',400);
@@ -54,6 +142,7 @@ export class AccountService {
    };
    // Explicit allowlists: never SELECT *, invoke privileged content readers or emit storage keys/receipts.
    const account=(await rows('SELECT id,email,display_name,role,status,email_verified_at,created_at,updated_at FROM app.users WHERE id=$1'))[0];
+   const patientPersonalDetails=(await c.query<{details:PatientDetails|null}>('SELECT care_api.read_own_patient_details() AS details')).rows[0]?.details??null;
    const relationships=await rows('SELECT id,psychologist_id,status,started_at,ended_at,history_access_from,created_at,updated_at FROM app.psychologist_patient_relationships WHERE patient_id=$1 ORDER BY created_at,id');
    const consents=await rows('SELECT id,relationship_id,scope,history_access_from,created_at,revoked_at FROM app.consents WHERE patient_id=$1 ORDER BY created_at,id');
    const emotionalRecords=await decrypt(await rows('SELECT id,client_generated_id,emotion_id,emotion_variant_id,intensity,occurred_at,context_encrypted,context_tags,context_analysis_allowed,version,created_at,updated_at,deleted_at FROM app.emotional_records WHERE patient_id=$1 ORDER BY occurred_at,id'),[{encrypted:'context_encrypted',plain:'context',resource:'emotional-record'}]);
@@ -68,7 +157,7 @@ export class AccountService {
    const emotionCatalog=await rows('SELECT e.id,e.code,e.name,e.valence FROM app.emotions e WHERE EXISTS(SELECT 1 FROM app.emotional_records r WHERE r.patient_id=$1 AND r.emotion_id=e.id) ORDER BY e.id');
    const emotionVariants=await rows('SELECT v.id,v.emotion_id,v.code,v.name FROM app.emotion_variants v WHERE EXISTS(SELECT 1 FROM app.emotional_records r WHERE r.patient_id=$1 AND r.emotion_variant_id=v.id) ORDER BY v.id');
    const careGoals=await new GoalService(this.pool,this.crypto).list(actor,null,true);
-   const exported={careGoals,schemaVersion:1 as const,generatedAt:new Date().toISOString(),account,relationships,consents,emotionalRecords,sessionItems,assignments,toolSessions,answers,feedback,artifacts,artifactVersions,toolDefinitions,emotionCatalog,emotionVariants,media:{included:'METADATA_ONLY',downloadEndpoint:'/api/v1/session-items/:id/audio-url',requiresActiveAuthentication:true},retention:{includesRetainedSoftDeletedRecords:true,physicalErasurePolicy:'UNDEFINED'}};
+   const exported={careGoals,patientPersonalDetails,schemaVersion:1 as const,generatedAt:new Date().toISOString(),account,relationships,consents,emotionalRecords,sessionItems,assignments,toolSessions,answers,feedback,artifacts,artifactVersions,toolDefinitions,emotionCatalog,emotionVariants,media:{included:'METADATA_ONLY',downloadEndpoint:'/api/v1/session-items/:id/audio-url',requiresActiveAuthentication:true},retention:{includesRetainedSoftDeletedRecords:true,physicalErasurePolicy:'UNDEFINED'}};
    budget(exported);return JSON.parse(JSON.stringify(exported)) as typeof exported;
   },{repeatableRead:true});
  }

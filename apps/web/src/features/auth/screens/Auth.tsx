@@ -91,7 +91,7 @@ export function Auth({
   }, [admin]);
 
   const authStyle = professionalSpace
-    ? ({ "--primary": accentForTheme(professionalSpace.accentTheme) } as CSSProperties)
+    ? ({ "--primary": accentForTheme(professionalSpace.accentTheme, professionalSpace.accentHex) } as CSSProperties)
     : undefined;
 
   async function submit(event: FormEvent<HTMLFormElement>) {

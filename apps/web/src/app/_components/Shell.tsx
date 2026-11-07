@@ -167,7 +167,7 @@ export function Shell({
   };
 
   const layoutStyle = patientSpace
-    ? ({ "--primary": accentForTheme(patientSpace.accentTheme) } as CSSProperties)
+    ? ({ "--primary": accentForTheme(patientSpace.accentTheme, patientSpace.accentHex) } as CSSProperties)
     : undefined;
 
   async function logout() {

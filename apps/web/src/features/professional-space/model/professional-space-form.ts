@@ -1,11 +1,12 @@
 import type { ProfessionalSpace } from "@/lib/types";
-type Draft = Pick<ProfessionalSpace,"spaceName"|"welcomeMessage"|"publicBio"|"guidance"|"registration"|"showCrp"|"showBio"|"active"|"siteUrl"|"schedulingUrl"|"whatsappUrl"|"instagramUrl"|"accentTheme"|"slug">;
+type Draft = Pick<ProfessionalSpace,"spaceName"|"welcomeMessage"|"publicBio"|"guidance"|"registration"|"showCrp"|"showBio"|"active"|"siteUrl"|"schedulingUrl"|"whatsappUrl"|"instagramUrl"|"accentTheme"|"accentHex"|"slug">;
 const textLimits = {spaceName:80,welcomeMessage:240,publicBio:400,guidance:500,registration:40,siteUrl:500,schedulingUrl:500,whatsappUrl:500,instagramUrl:500,slug:40} as const;
 export function spaceSnapshot(value: Draft) {
-  return JSON.stringify([...Object.keys(textLimits).map(key => (value[key as keyof typeof textLimits] ?? "").trim()),value.showCrp,value.showBio,value.active,value.accentTheme]);
+  return JSON.stringify([...Object.keys(textLimits).map(key => (value[key as keyof typeof textLimits] ?? "").trim()),value.showCrp,value.showBio,value.active,value.accentTheme,value.accentHex?.toUpperCase() || null]);
 }
 export function spaceFormErrors(value: Draft) {
   const errors: Record<string,string> = {};
+  if(value.accentHex && !/^#[0-9a-f]{6}$/i.test(value.accentHex)) errors.accentHex="Informe uma cor no formato #RRGGBB.";
   for (const [key, limit] of Object.entries(textLimits)) {
     const text=(value[key as keyof typeof textLimits] ?? "").trim();
     if(text.length>limit) errors[key]=`Use até ${limit} caracteres.`;

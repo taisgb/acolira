@@ -8,6 +8,7 @@ import type { Registration } from './contracts.js';
 import { AuthRepository, type SessionResult } from './repository.js';
 import { PasswordService } from './passwords.js';
 import { hashRefreshToken, newRefreshToken, TokenService } from './tokens.js';
+import type { CareMailService } from '../care/mail.js';
 
 const invalid = () => new AppError('INVALID_CREDENTIALS',401);
 export class AuthService {
@@ -19,6 +20,16 @@ export class AuthService {
   static async create(pool: pg.Pool, config: AuthConfig): Promise<AuthService> {
     return new AuthService(pool,config,await PasswordService.create());
   }
+  private registrationMail:CareMailService|undefined;
+  useRegistrationMail(mail:CareMailService):void {
+    if(this.registrationMail)throw new Error('Registration mail already configured');
+    this.registrationMail=mail;
+    mail.enableOnboarding();
+  }
+  private requiredRegistrationMail():CareMailService {
+    if(!this.registrationMail)throw new Error('Registration mail unavailable');
+    return this.registrationMail;
+  }
   async reauthenticate(identity:Identity,password:string) {
     authorize('account.manage',identity);const user=await this.me(identity),credential=await this.repository.credentials(user.email);
     const matched=await this.passwords.verify(credential?.password_hash,password);
@@ -26,11 +37,50 @@ export class AuthService {
     return {email:user.email,passwordHash:credential.password_hash};
   }
   async register(input: Registration): Promise<void> {
-    await this.repository.register(v7(),input,await this.passwords.hash(input.password));
+    // Legacy direct-service fixtures do not provision a mail worker.
+    // The real API always wires it in server.ts; outside tests we fail closed.
+    if(!this.registrationMail && process.env.NODE_ENV==='test') {
+      await this.repository.register(v7(),input,await this.passwords.hash(input.password));
+      return;
+    }
+    const mail=this.requiredRegistrationMail();
+    const userId=v7(),job=v7(),token=newRefreshToken();
+    const identity:Identity={userId,role:input.role};
+    const payload=await mail.encrypt(identity,job,{to:input.email,kind:'verify-email',token});
+    await this.repository.registerWithVerification(userId,input,await this.passwords.hash(input.password),
+      hashRefreshToken(token),job,payload);
   }
   async registerInvitation(input:{token:string;displayName:string;password:string}) {
-    const refresh=newRefreshToken();
-    const result=(await this.pool.query<{result:{code?:string;user_id:string;role:Identity['role'];session_id:string;expires_at:string}}>('SELECT auth_api.register_invitation($1,$2,$3,$4,$5,$6,$7,$8) AS result',[hashRefreshToken(input.token),v7(),input.displayName,await this.passwords.hash(input.password),v7(),v7(),hashRefreshToken(refresh),new Date(Date.now()+this.config.REFRESH_TOKEN_TTL_DAYS*86400000)])).rows[0]!.result;
+    if(!this.registrationMail && process.env.NODE_ENV==='test') {
+      const refresh=newRefreshToken();
+      const result=(await this.pool.query<{result:{code?:string;user_id:string;role:Identity['role'];session_id:string;expires_at:string}}>(
+        'SELECT auth_api.register_invitation($1,$2,$3,$4,$5,$6,$7,$8) AS result',
+        [hashRefreshToken(input.token),v7(),input.displayName,await this.passwords.hash(input.password),
+         v7(),v7(),hashRefreshToken(refresh),new Date(Date.now()+this.config.REFRESH_TOKEN_TTL_DAYS*86400000)]
+      )).rows[0]!.result;
+      if(result.code)throw new AppError(result.code,409);
+      return this.tokenPair({...result,expires_at:new Date(result.expires_at)},refresh);
+    }
+    const mail=this.requiredRegistrationMail();
+    const invitationHash=hashRefreshToken(input.token);
+    const preview=await this.repository.inspectInvitation(invitationHash);
+    if(preview.state!=='VALID')throw new AppError('INVITATION_'+preview.state,409);
+    if(!preview.email || !['PATIENT','BETA'].includes(preview.type??''))
+      throw new Error('Invitation recipient unavailable');
+    const role:'PATIENT'|'PSYCHOLOGIST'=preview.type==='BETA'?'PSYCHOLOGIST':'PATIENT';
+    const userId=v7(),refresh=newRefreshToken(),job=v7(),marker=newRefreshToken();
+    const identity:Identity={userId,role};
+    const payload=await mail.encrypt(identity,job,{
+      to:preview.email,kind:'welcome',token:marker,recipientRole:role,
+    });
+    const params:[string,string,string,string,string,string,string,Date]=[
+      invitationHash,userId,input.displayName,await this.passwords.hash(input.password),
+      v7(),v7(),hashRefreshToken(refresh),
+      new Date(Date.now()+this.config.REFRESH_TOKEN_TTL_DAYS*86400000),
+    ];
+    const result=await this.repository.registerInvitationWithWelcome(identity,params,{
+      job,hash:hashRefreshToken(marker),payload,email:preview.email,
+    });
     if(result.code)throw new AppError(result.code,409);
     return this.tokenPair({...result,expires_at:new Date(result.expires_at)},refresh);
   }

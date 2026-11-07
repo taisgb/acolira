@@ -27,7 +27,7 @@ export function PatientProfessionalIdentity({
 
   return (
     <section
-      style={{ "--primary": accentForTheme(space.accentTheme) } as CSSProperties}
+      style={{ "--primary": accentForTheme(space.accentTheme, space.accentHex) } as CSSProperties}
       className={`professional-welcome patient-professional-context${featured ? " patient-identity-featured" : ""}`}
       aria-label={`Espaço de acompanhamento com ${space.professionalName}`}
     >

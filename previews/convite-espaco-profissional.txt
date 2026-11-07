@@ -1,0 +1,24 @@
+Espaço Ana Psicologia
+Ana Rodrigues
+CRP 03/12345
+Tecnologia Acolira
+
+Ana Rodrigues convidou você para seu espaço de acompanhamento
+
+Ana Rodrigues convidou você para utilizar Espaço Ana Psicologia, seu espaço de acompanhamento emocional no Acolira.
+
+Seu convite · Enviado por: Ana Rodrigues · E-mail: p•••@example.test
+
+Acessar espaço de Ana: http://ana.localhost:5173/accept-invitation#token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+Este convite é válido até 08/11/2026, 12:00 (horário de Brasília).
+
+Se você ainda não possui uma conta, poderá criá-la ao abrir o convite. Se já utiliza o Acolira, entre com o mesmo endereço de e-mail que recebeu esta mensagem.
+
+Um convite pessoal e seguro.
+
+Este convite é pessoal e possui validade limitada. Não compartilhe esta mensagem com outras pessoas.
+
+O Acolira trata segurança e privacidade como parte da arquitetura do produto.
+
+Acolira — Um cuidado que continua.

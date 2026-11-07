@@ -24,7 +24,7 @@
 - Mantidos deliberadamente a composição care, os contratos compartilhados existentes, as delegações de billing e as transações de escrita sincronizada. Não há módulo parcialmente migrado. Remoção de compatibilidade e decomposição adicional de serviços complexos ficam para mudanças específicas, não uma reescrita geral.
 - Web, Mobile, migrations e banco principal não foram alterados. Sem commits ou staging automático.
 
-## Arquivos desta entrega (22)
+## Arquivos (22)
 
 - apps/api/ARCHITECTURE.md
 - apps/api/src/infrastructure/storage/encrypted-audio.ts

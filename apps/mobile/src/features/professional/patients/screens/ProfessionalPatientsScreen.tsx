@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { api } from "@/lib/api";
+import { PatientPhotoAvatar } from "@/features/patient/profile/components/PatientPhotoAvatar";
 import type { PatientSummary } from "@/lib/types";
 import { Button, Empty, ErrorText, Loading, Screen, Subtitle, Title } from "@/shared/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
@@ -10,6 +11,7 @@ import { colors, radius, spacing } from "@/theme/tokens";
 export default function PatientsScreen() {
   const router = useRouter();
   const [patients, setPatients] = useState<PatientSummary[]>([]);
+  const [photoIds,setPhotoIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -18,7 +20,12 @@ export default function PatientsScreen() {
     setLoading(true);
     setError("");
     try {
-      setPatients(await api<PatientSummary[]>("/psychologist/patients?limit=100&offset=0"));
+      const [items,visible] = await Promise.all([
+        api<PatientSummary[]>("/psychologist/patients?limit=100&offset=0"),
+        api<string[]>("/psychologist/patients/photo-ids").catch(()=>[]),
+      ]);
+      setPatients(items);
+      setPhotoIds(new Set(visible));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível carregar.");
     } finally {
@@ -85,7 +92,9 @@ export default function PatientsScreen() {
               onPress={() => router.push({ pathname: "/patients/[id]", params: { id: patient.id } })}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >
-              <View style={styles.avatar}><Text style={styles.avatarText}>{patient.displayName.slice(0, 1).toUpperCase()}</Text></View>
+              <PatientPhotoAvatar displayName={patient.displayName} size={44}
+                path={`/psychologist/patients/${patient.id}/photo`}
+                available={photoIds.has(patient.id)}/>
               <View style={styles.copy}>
                 <Text style={styles.name}>{patient.displayName}</Text>
                 <Text style={styles.meta}>Acompanhamento ativo</Text>

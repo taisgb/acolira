@@ -16,6 +16,7 @@ const friendly: Record<string, string> = {
   EMOTION_NOT_AVAILABLE: "O catálogo foi atualizado. Reabra a seleção e escolha uma emoção disponível. Seus registros anteriores foram preservados.",
   INVALID_EMOTION_VARIANT: "Revise a subemoção escolhida para esta emoção antes de continuar.",
   TOOL_SESSION_CLOSED: "Esta atividade já foi encerrada e suas respostas foram preservadas.",
+  NETWORK_TIMEOUT: "A conexão demorou mais que o esperado. Tente novamente.",
 
   AUTHENTICATION_FAILED: "Confira seu e-mail e senha.",
   AUTHENTICATION_REQUIRED: "Sua sessão terminou. Entre novamente.",
@@ -46,12 +47,44 @@ async function parseError(response: Response) {
   const body = await response.json().catch(() => ({ code: "API_UNAVAILABLE" }));
   return new ApiError(typeof body.code === "string" ? body.code : "API_UNAVAILABLE", response.status);
 }
-async function fetchSafe(url:string,init:RequestInit) {
+async function fetchSafe(
+  url: string,
+  init: RequestInit
+): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
-  try { return await fetch(url,{...init,signal:init.signal ?? controller.signal}); }
-  catch { throw new ApiError("NETWORK_UNAVAILABLE",0); }
-  finally { clearTimeout(timer); }
+  let timedOut = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 20000);
+
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: init.signal ?? controller.signal,
+    });
+  } catch (error) {
+    if (__DEV__) {
+      console.warn("[Acolira API] Falha de conexão", {
+        method: init.method ?? "GET",
+        timeout: timedOut && !init.signal,
+        errorName:
+          error instanceof Error ? error.name : "Unknown",
+        errorMessage:
+          error instanceof Error ? error.message : String(error),
+      });
+    }
+
+    throw new ApiError(
+      timedOut && !init.signal
+        ? "NETWORK_TIMEOUT"
+        : "NETWORK_UNAVAILABLE",
+      0
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 }
 async function rotateRefreshToken(): Promise<boolean> {
   const refreshToken = await tokenStore.readRefreshToken();
@@ -117,4 +150,23 @@ export async function apiAudioBytes(path:string):Promise<ArrayBuffer> {
   : ascii(4,8)==='ftyp' && header[0]===0 && header[1]===0 && header[2]===0 && (header[3]??0)>=16;
  if(!valid)throw new Error('Áudio inválido.');
  return bytes;
+}
+
+/** Authenticated patient photo: decoded in memory; no public URL or disk cache. */
+export async function privatePatientPhotoDataUri(path:string):Promise<string>{
+  if(path!=="/me/patient-photo" &&
+     !/^\/psychologist\/patients\/[0-9a-fA-F-]{36}\/photo$/.test(path))
+    throw new Error("Caminho de imagem inválido.");
+  const response=await authorizedResponse(path,{headers:{Accept:"image/webp"}});
+  if(response.headers.get("content-type")?.split(";")[0]?.trim()!=="image/webp")
+    throw new Error("Formato da imagem inválido.");
+  const data=new Uint8Array(await response.arrayBuffer());
+  if(data.length<12||data.length>131072||
+     String.fromCharCode(...data.slice(0,4))!=="RIFF"||
+     String.fromCharCode(...data.slice(8,12))!=="WEBP")
+    throw new Error("Imagem inválida.");
+  let binary="";
+  for(let n=0;n<data.length;n+=8192)
+    binary+=String.fromCharCode(...data.slice(n,n+8192));
+  return `data:image/webp;base64,${btoa(binary)}`;
 }

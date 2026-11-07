@@ -1,6 +1,5 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { Platform, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { ProfessionalSpaceMark } from "@/features/professional-space/components/ProfessionalSpaceBrand";
+import { Image, Platform, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { PatientSpaceHero, ProfessionalSpaceMark } from "@/features/professional-space/components/ProfessionalSpaceBrand";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import { colors } from "@/theme/tokens";
 
@@ -11,27 +10,30 @@ const serif = Platform.select({ ios: "Georgia", android: "serif", web: "Georgia"
  * A marca da profissional é obtida do componente de logo autenticada existente;
  * não faz requisições diretas e não recebe identificadores de outros usuários.
  */
-export function PatientEditorialSpaceHeader() {
-  const { space, palette } = useProfessionalSpace();
+export function PatientEditorialSpaceHeader({ variant = "editorial" }: { variant?: "editorial" | "home" | "onboarding" }) {
+  const { space, palette, status } = useProfessionalSpace();
   const { width } = useWindowDimensions();
   const isCompact = width < 375;
 
+  if (status !== "ready" || !space) {
+    return <View style={variant === "editorial" ? styles.identity : undefined}>
+      {status === "empty" ? <Image source={require("../../../../assets/patient/home/acolira-logo.png")} resizeMode="contain" accessible accessibilityLabel="Acolira" style={styles.brand} /> :
+        <View accessible accessibilityLabel={status === "loading" ? "Carregando identidade do espaço" : "Identidade do espaço indisponível"} accessibilityState={{ busy: status === "loading" }} style={styles.placeholder} />}
+    </View>;
+  }
+  if (variant === "home") return <PatientSpaceHero />;
   return (
-    <View style={styles.identity}>
+    <View style={[styles.identity, variant === "onboarding" && styles.onboardingIdentity]}>
       <View style={styles.identityLogo}>
-        {space ? <ProfessionalSpaceMark size={61} /> : (
-          <View style={[styles.identityFallback, { backgroundColor: palette.soft }]}>
-            <Ionicons name="leaf-outline" size={30} color={palette.strong} />
-          </View>
-        )}
+        <ProfessionalSpaceMark size={61} />
       </View>
       <View style={styles.identityCopy}>
         <Text style={[styles.identityEyebrow, { color: palette.strong }]}>SEU ESPAÇO COM</Text>
         <Text numberOfLines={2} style={[styles.professionalName, isCompact && styles.professionalNameCompact]}>
-          {space?.professionalName || "Acolira"}
+          {space.professionalName}
         </Text>
         <Text numberOfLines={1} style={styles.spaceName}>
-          {space?.spaceName ?? "Seu acompanhamento emocional"}
+          {space.spaceName}
         </Text>
       </View>
       <View style={styles.poweredBy} accessibilityLabel="por Acolira">
@@ -44,8 +46,10 @@ export function PatientEditorialSpaceHeader() {
 
 const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 17, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  onboardingIdentity: { paddingBottom: 0, borderBottomWidth: 0 },
   identityLogo: { flexShrink: 0 },
-  identityFallback: { width: 61, height: 61, borderRadius: 31, alignItems: "center", justifyContent: "center" },
+  brand: { width: 158, maxWidth: "100%", height: 52, alignSelf: "flex-start" },
+  placeholder: { height: 61, width: 158 },
   identityCopy: { flex: 1, minWidth: 0, gap: 2 },
   identityEyebrow: { fontSize: 9.5, fontWeight: "800", letterSpacing: 1.7 },
   professionalName: { fontFamily: serif, fontSize: 21, fontWeight: "700", lineHeight: 24, color: colors.text },

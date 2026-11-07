@@ -1,3 +1,4 @@
+import { paletteForTheme } from "@/features/professional-space/model/professional-space";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -33,6 +34,7 @@ export default function ProfessionalAddressScreen() {
   const [schedulingUrl, setSchedulingUrl] = useState("");
   const [whatsappUrl, setWhatsappUrl] = useState("");
   const [instagramUrl, setInstagramUrl] = useState("");
+  const [accentHex, setAccentHex] = useState("");
   const [accentTheme, setAccentTheme] = useState<AccentTheme>("SAGE");
   const [slug, setSlug] = useState("");
   const [slugStatus, setSlugStatus] = useState<"" | "available" | "unavailable">("");
@@ -45,7 +47,7 @@ export default function ProfessionalAddressScreen() {
     setLoading(true); setError("");
     try {
       const row = await api<ProfessionalSpace>("/me/professional-space");
-      setData(row); setSpaceName(row.spaceName ?? ""); setWelcomeMessage(row.welcomeMessage ?? ""); setAccentTheme(row.accentTheme); setSlug(row.slug ?? "");
+      setData(row); setSpaceName(row.spaceName ?? ""); setWelcomeMessage(row.welcomeMessage ?? ""); setAccentTheme(row.accentTheme); setAccentHex(row.accentHex ?? ""); setSlug(row.slug ?? "");
       setPublicBio(row.publicBio ?? ""); setGuidance(row.guidance ?? ""); setRegistration(row.registration ?? ""); setShowCrp(row.showCrp); setShowBio(row.showBio); setActive(row.active);
       setSiteUrl(row.siteUrl ?? ""); setSchedulingUrl(row.schedulingUrl ?? ""); setWhatsappUrl(row.whatsappUrl ?? ""); setInstagramUrl(row.instagramUrl ?? ""); setSlugStatus("");
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar seu espaço profissional."); }
@@ -67,12 +69,13 @@ export default function ProfessionalAddressScreen() {
 
   async function save() {
     if (!data?.enabled) return;
+    if (data.customColorEnabled && accentHex && !/^#[0-9a-f]{6}$/i.test(accentHex)) { setError("Informe uma cor no formato #RRGGBB."); return; }
     const normalized = slug.trim().toLowerCase();
     if (normalized && !slugPattern.test(normalized)) { setError("Use de 3 a 40 caracteres, começando por uma letra, terminando em letra ou número e sem hífens duplicados."); return; }
     setBusy(true); setError(""); setMessage("");
     try {
       await api<ProfessionalSpace>("/me/professional-space", { method: "PUT", body: JSON.stringify({
-        spaceName: optional(spaceName), welcomeMessage: optional(welcomeMessage), accentTheme, active,
+        spaceName: optional(spaceName), welcomeMessage: optional(welcomeMessage), accentTheme, ...(data.customColorEnabled ? { accentHex: accentHex || null } : {}), active,
         publicBio: optional(publicBio), guidance: optional(guidance), registration: optional(registration), showCrp, showBio,
         siteUrl: optional(siteUrl), schedulingUrl: optional(schedulingUrl), whatsappUrl: optional(whatsappUrl), instagramUrl: optional(instagramUrl),
       }) });
@@ -85,7 +88,7 @@ export default function ProfessionalAddressScreen() {
 
   if (loading) return <Loading />;
   const enabled = data?.enabled === true;
-  const selected = themes.find((theme) => theme.id === accentTheme) ?? themes[0]!;
+  const selected = { color: paletteForTheme(accentTheme, data?.customColorEnabled ? accentHex : null).strong };
   const logoSource = data?.logoAvailable ? authenticatedAssetSource("/me/professional-space/logo") : null;
 
   return <Screen>
@@ -106,7 +109,10 @@ export default function ProfessionalAddressScreen() {
       <Text style={uiStyles.cardTitle}>Identidade</Text>
       <Field label="Nome do espaço" value={spaceName} maxLength={80} placeholder="Espaço de Marina" onChangeText={setSpaceName} editable={enabled && !busy} />
       <Text style={styles.label}>Cor de destaque</Text>
-      <View style={styles.themeGrid}>{themes.map((theme) => <Pressable key={theme.id} accessibilityRole="radio" accessibilityState={{ checked: accentTheme === theme.id, disabled: !enabled || busy }} disabled={!enabled || busy} onPress={() => setAccentTheme(theme.id)} style={[styles.theme, accentTheme === theme.id && styles.themeSelected]}><View style={[styles.swatch, { backgroundColor: theme.color }]} /><Text style={styles.themeText}>{theme.label}</Text></Pressable>)}</View>
+      <View style={styles.themeGrid}>{themes.map((theme) => <Pressable key={theme.id} accessibilityRole="radio" accessibilityState={{ checked: !accentHex && accentTheme === theme.id, disabled: !enabled || busy }} disabled={!enabled || busy} onPress={() => { setAccentTheme(theme.id); if(data?.customColorEnabled) setAccentHex(""); }} style={[styles.theme, !accentHex && accentTheme === theme.id && styles.themeSelected]}><View style={[styles.swatch, { backgroundColor: theme.color }]} /><Text style={styles.themeText}>{theme.label}</Text></Pressable>)}</View>
+      <Field label="Cor personalizada (HEX)" value={accentHex} placeholder="#365D4C" maxLength={7} autoCapitalize="characters" autoCorrect={false} onChangeText={value => setAccentHex(value.toUpperCase())} editable={enabled && data?.customColorEnabled === true && !busy} />
+      <View style={[styles.swatch, { backgroundColor: selected.color }]} accessible accessibilityLabel={`Prévia da cor: ${selected.color}`} />
+      <Text style={uiStyles.muted}>{data?.customColorEnabled ? "Tons claros são ajustados para manter a leitura. Apague o HEX para usar a paleta pronta." : "Cor personalizada indisponível no plano atual. A cor salva será preservada."}</Text>
       <Text style={uiStyles.muted}>{data?.logoAvailable ? "A imagem configurada está ativa. A troca continua disponível na versão web." : "Você pode adicionar uma imagem pela versão web."}</Text>
     </Card>
 

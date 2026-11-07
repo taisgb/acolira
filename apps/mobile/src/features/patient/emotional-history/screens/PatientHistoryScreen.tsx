@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ProfessionalSpaceMark } from "@/features/professional-space/components/ProfessionalSpaceBrand";
+import { PatientEditorialSpaceHeader } from "@/features/professional-space/components/PatientEditorialSpaceHeader";
 import { contextLabels } from "@/features/emotions/components/ContextCategories";
 import { ErrorText, Skeleton, TextButton } from "@/shared/ui";
 import { api } from "@/lib/api";
@@ -80,7 +80,7 @@ function countLabel(count: number) {
 
 export default function HistoryScreen() {
   const router = useRouter();
-  const { palette, space } = useProfessionalSpace();
+  const { palette } = useProfessionalSpace();
   const { width } = useWindowDimensions();
   const isCompact = width < 375;
   const loadedOnce = useRef(false);
@@ -262,21 +262,7 @@ export default function HistoryScreen() {
         contentContainerStyle={[styles.page, isCompact && styles.pageCompact]}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={palette.strong} colors={[palette.strong]} onRefresh={() => { setRefreshing(true); void load(); }} />}
       >
-        <View style={styles.identity}>
-          <View style={styles.identityLogo}>
-            {space ? <ProfessionalSpaceMark size={61} /> : (
-              <View style={[styles.identityFallback, { backgroundColor: palette.soft }]}>
-                <Ionicons name="leaf-outline" size={30} color={palette.strong} />
-              </View>
-            )}
-          </View>
-          <View style={styles.identityCopy}>
-            <Text style={[styles.identityEyebrow, { color: palette.strong }]}>SEU ESPAÇO COM</Text>
-            <Text numberOfLines={2} style={[styles.professionalName, isCompact && styles.professionalNameCompact]}>{space?.professionalName || "Acolira"}</Text>
-            <Text numberOfLines={1} style={styles.spaceName}>{space?.spaceName ?? "Seu acompanhamento emocional"}</Text>
-          </View>
-          <View style={styles.poweredBy}><Text style={styles.poweredHint}>por</Text><Text style={[styles.poweredName, { color: palette.strong }]}>acolira</Text></View>
-        </View>
+        <PatientEditorialSpaceHeader />
 
         <View style={styles.heading}>
           <View style={{ flex: 1 }}>

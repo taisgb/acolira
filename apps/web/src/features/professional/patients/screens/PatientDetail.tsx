@@ -14,6 +14,7 @@ import { Loading } from "@/shared/ui/Loading";
 import { Message } from "@/shared/ui/Message";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useResource } from "@/shared/hooks/useResource";
+import { PatientPhotoBadge } from "@/features/professional/patients/components/PatientPhotoBadge";
 import { EmotionGlyph, emotionTone } from "@/features/emotions/components/EmotionGlyph";
 import { ProfessionalRecordsTimeline } from "@/features/professional/emotional-records/components/ProfessionalRecordsTimeline";
 import { PatientAnalytics } from "@/features/professional/analytics/screens/PatientAnalytics";
@@ -307,6 +308,7 @@ export function PatientDetail({id}: {id:string}) {
   const router = useRouter();
   const confirmation = useConfirmDialog();
   const patients = useResource<Patient[]>("/psychologist/patients?limit=100&offset=0");
+  const photos=useResource<string[]>("/psychologist/patients/photo-ids");
   const patient = patients.data?.find(item=>item.id===id) ?? null;
   const relationship = useResource<Relationship>(patient ? `/relationships/${patient.relationshipId}` : null);
   const activeRelationship = relationship.data?.status === "ACTIVE";
@@ -339,7 +341,7 @@ export function PatientDetail({id}: {id:string}) {
       <div className="patient-profile-hero-content">
         <Link href="/app/pacientes" className="patient-profile-back"><ArrowLeft size={16} aria-hidden="true"/> Voltar aos pacientes</Link>
         <span className="eyebrow">PACIENTE</span>
-        <div className="patient-profile-heading"><span className="avatar patient-profile-avatar" aria-hidden="true">{name.split(/\s+/).slice(0,2).map(part=>part[0]).join("").toLocaleUpperCase("pt-BR")}</span><div><div className="patient-profile-name"><h1>{patients.loading ? "Carregando paciente…" : name}</h1>{activeRelationship && <span className="patient-profile-status">Vínculo ativo</span>}</div><p>{relationship.data ? `Início do vínculo: ${dateLabel(relationship.data.startedAt)} · ${durationLabel(relationship.data.startedAt)} de acompanhamento` : "Acompanhamento emocional e informações autorizadas"}</p></div></div>
+        <div className="patient-profile-heading"><PatientPhotoBadge id={id} name={name} className="avatar patient-profile-avatar" available={activeRelationship && Boolean(photos.data?.includes(id))}/><div><div className="patient-profile-name"><h1>{patients.loading ? "Carregando paciente…" : name}</h1>{activeRelationship && <span className="patient-profile-status">Vínculo ativo</span>}</div><p>{relationship.data ? `Início do vínculo: ${dateLabel(relationship.data.startedAt)} · ${durationLabel(relationship.data.startedAt)} de acompanhamento` : "Acompanhamento emocional e informações autorizadas"}</p></div></div>
       </div>
       {activeRelationship && <button type="button" className="patient-profile-hero-action" onClick={()=>setTab("registros")}>Ver registros <ArrowRight size={17} aria-hidden="true"/></button>}
     </header>

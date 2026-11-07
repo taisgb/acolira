@@ -1071,6 +1071,26 @@
   },
   {
     "schemaname": "care_private",
+    "tablename": "patient_personal_details",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "care_private",
+    "tablename": "patient_photos",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "care_private",
     "tablename": "storage_cleanup",
     "policyname": "migration_owner",
     "permissive": "PERMISSIVE",

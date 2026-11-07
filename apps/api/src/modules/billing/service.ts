@@ -9,6 +9,13 @@ import type { PaymentProvider,WebhookInput,Notification,ProviderPayment,Provider
 import { EntitlementService } from '../entitlements/service.js';
 import { BillingRepository,checkoutSchema,type Checkout } from './repository.js';
 export class BillingService {
+  // patient-professional-site-url: site da profissional do vínculo ativo, com verificação no banco.
+  async patientProfessionalSiteUrl(identity: Identity) {
+    authorize('profile.read', identity);
+    if (identity.role !== 'PATIENT') throw new AppError('ACCESS_DENIED', 403);
+    return { siteUrl: await this.repository.patientProfessionalSiteUrl(identity) };
+  }
+
   private readonly professionalIdentity: ProfessionalSpaceService;
   constructor(private readonly repository:BillingRepository,private readonly entitlements:EntitlementService,private readonly provider:PaymentProvider|null,rootDomain='acolira.com.br') { this.professionalIdentity = new ProfessionalSpaceService(repository, entitlements, rootDomain); }
   async plans(identity:Identity) {authorize('billing.manage',identity);return this.repository.catalog(identity);}

@@ -112,7 +112,7 @@ export function PsychologistOnboardingCoordinator({ children }: PropsWithChildre
   const [spaceReady, setSpaceReady] = useState(false);
   const [stage, setStage] = useState<OnboardingStage>(null);
   const checkedIntro = useRef<string | null>(null);
-  const palette = paletteForTheme(space?.accentTheme);
+  const palette = paletteForTheme(space?.accentTheme, space?.customColorEnabled ? space.accentHex : null);
 
   const refreshSpace = useCallback(async () => {
     try { setSpace(await api<ProfessionalSpace>("/me/professional-space")); }

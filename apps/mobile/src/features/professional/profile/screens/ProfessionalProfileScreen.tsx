@@ -11,6 +11,7 @@ import { useOnboarding } from "@/providers/onboarding-provider";
 import { PushNotificationSetting } from "@/features/notifications/components/PushNotificationCard";
 import { useAuth } from "@/providers/auth-provider";
 import { colors, spacing } from "@/theme/tokens";
+import { ChangePasswordSheet } from "@/features/security/components/ChangePasswordSheet";
 
 function statusLabel(status: string) {
   if (status === "TRIALING") return "Período de teste";
@@ -31,6 +32,7 @@ export default function PsychologistProfile() {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [error, setError] = useState("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   useEffect(() => {
     void api<Subscription>("/subscriptions/me")
@@ -106,6 +108,12 @@ export default function PsychologistProfile() {
 
       <SectionHeader title="Segurança" />
       <SettingsList>
+        <SettingsRow
+          icon="key-outline"
+          title="Alterar senha"
+          description="Atualize sua senha e encerre as sessões ativas"
+          onPress={() => setChangePasswordOpen(true)}
+        />
         <BiometricSetting />
         <SettingsRow
           icon="log-out-outline"
@@ -125,6 +133,10 @@ export default function PsychologistProfile() {
           ))}
         />
       </SettingsList>
+      <ChangePasswordSheet
+        visible={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+      />
 
       <ProductFeedbackSheet
         visible={feedbackOpen}

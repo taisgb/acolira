@@ -1,2 +1,2 @@
-// Expo Router: keep the URL stable; the screen lives in src/features.
-export { default } from "@/features/patient/profile/screens/PatientProfileScreen";
+// acolira-profile-reference-v4
+export { default } from "@/features/patient/profile/screens/PatientProfileReferenceScreen";

@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/lib/api";
+import { PatientPhotoAvatar } from "@/features/patient/profile/components/PatientPhotoAvatar";
 import { analyticsRange, dateTime } from "@/features/professional/model/psychologist";
 import type { Analytics, EmotionalRecord, Emotion, PatientSummary, ToolAssignment, ToolSessionSummary } from "@/lib/types";
 import { Button, Empty, ErrorText, Loading, Screen, Subtitle, Title } from "@/shared/ui";
@@ -71,7 +72,8 @@ export default function PatientOverview() {
       <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={18} color={colors.primary} /><Text style={styles.backText}>{sessionMode ? "Sessão" : "Pacientes"}</Text></Pressable>
 
       <View style={styles.patientHeader}>
-        <View style={styles.avatar}><Text style={styles.avatarText}>{patient.displayName.slice(0, 1).toUpperCase()}</Text></View>
+        <PatientPhotoAvatar displayName={patient.displayName} size={54}
+          path={`/psychologist/patients/${patient.id}/photo`} available={true}/>
         <View style={styles.patientCopy}>
           <Text style={styles.eyebrow}>{sessionMode ? "MODO SESSÃO" : "ACOMPANHAMENTO"}</Text>
           <Title>{patient.displayName}</Title>

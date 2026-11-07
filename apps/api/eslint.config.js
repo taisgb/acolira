@@ -1,8 +1,25 @@
-import eslint from '@eslint/js';
-import tseslint from 'typescript-eslint';
+
+import eslint from "@eslint/js";
+import tseslint from "typescript-eslint";
+
 export default tseslint.config(
-  { ignores: ['dist/**'] },
+  {
+    ignores: ["dist/**"],
+  },
+
   eslint.configs.recommended,
+
   ...tseslint.configs.recommended,
-  { rules: { '@typescript-eslint/no-explicit-any': 'error' } },
+
+  {
+    languageOptions: {
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+    },
+  },
 );

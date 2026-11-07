@@ -1,3 +1,4 @@
+import { paletteForHex } from "../../../../../../packages/design-tokens/space-palette";
 import type { AccentTheme } from "@/lib/types";
 import { colors } from "@/theme/tokens";
 
@@ -18,6 +19,8 @@ const palettes: Record<AccentTheme, SpacePalette> = {
   NEUTRAL: { strong: "#59635E", pressed: "#4A534F", soft: "#E3E8E5", faint: "#F4F6F5", border: "#CDD5D1" },
 };
 
+
+
 export const defaultSpacePalette: SpacePalette = {
   strong: colors.primary,
   pressed: colors.primaryPressed,
@@ -26,6 +29,6 @@ export const defaultSpacePalette: SpacePalette = {
   border: colors.border,
 };
 
-export function paletteForTheme(theme?: AccentTheme | null): SpacePalette {
-  return theme ? palettes[theme] : defaultSpacePalette;
+export function paletteForTheme(theme?: AccentTheme | null, accentHex?: string | null): SpacePalette {
+  return paletteForHex(accentHex) ?? (theme ? palettes[theme] : defaultSpacePalette);
 }

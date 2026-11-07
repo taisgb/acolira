@@ -36,6 +36,12 @@ export class CareRepository {
   }
   async issueVerification(identity:Identity,hash:string,job:string,payload:Envelope,email:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{issued:boolean}>('SELECT care_api.issue_verification_mail($1,$2,$3,$4) AS issued',[hash,job,payload,email])).rows[0]!.issued);}
   async verifyEmail(identity:Identity,hash:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{verified:boolean}>('SELECT care_api.verify_email($1) AS verified',[hash])).rows[0]!.verified);}
+  async verifyEmailWithWelcome(identity:Identity,verificationHash:string,job:string,
+    markerHash:string,payload:Envelope,email:string) {
+    return withIdentity(this.pool,identity,async client=>(await client.query<{verified:boolean}>(
+      'SELECT care_api.verify_email_with_welcome($1,$2,$3,$4,$5) AS verified',
+      [verificationHash,job,markerHash,payload,email])).rows[0]!.verified);
+  }
   async createInvitation(identity:Identity,id:string,email:string,hash:string,job:string,payload:Envelope) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT care_api.create_invitation_mail($1,$2,$3,$4,$5) AS result',[id,email,hash,job,payload])).rows[0]!.result);}
   async acceptInvitation(identity:Identity,hash:string,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT care_api.accept_invitation($1,$2) AS result',[hash,id])).rows[0]!.result);}
   async cancelInvitation(identity:Identity,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{changed:boolean}>('SELECT care_api.cancel_invitation($1) AS changed',[id])).rows[0]!.changed);}

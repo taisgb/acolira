@@ -1,3 +1,4 @@
+import { paletteForHex } from "../../../../../../packages/design-tokens/space-palette";
 import type { AccentTheme } from "@/lib/types";
 
 const accents: Record<AccentTheme, string> = {
@@ -9,8 +10,8 @@ const accents: Record<AccentTheme, string> = {
   NEUTRAL: "#59635e",
 };
 
-export function accentForTheme(theme: AccentTheme) {
-  return accents[theme];
+export function accentForTheme(theme: AccentTheme, accentHex?: string | null) {
+  return paletteForHex(accentHex)?.strong ?? accents[theme];
 }
 
 export function professionalSlugFromHostname(hostname: string, baseDomain = "acolira.com.br") {

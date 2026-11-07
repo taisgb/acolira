@@ -120,7 +120,7 @@ export function ProfessionalSpacePublicFrame({
   preview = false,
 }: ProfessionalSpacePublicFrameProps) {
   const style = {
-    "--primary": accentForTheme(space.accentTheme),
+    "--primary": accentForTheme(space.accentTheme, space.accentHex),
   } as CSSProperties;
   // Avoid a second main landmark when embedded in the settings preview.
   const LayoutTag = preview ? "div" : "main";

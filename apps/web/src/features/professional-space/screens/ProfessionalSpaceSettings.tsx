@@ -1,4 +1,5 @@
 "use client";
+import { CustomAccentColorField } from "@/features/professional-space/components/CustomAccentColorField";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ExternalLink, Globe2, ImageIcon, Lock, Palette, Trash2, Upload } from "lucide-react";
@@ -90,6 +91,7 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
   const [schedulingUrl, setSchedulingUrl] = useState("");
   const [whatsappUrl, setWhatsappUrl] = useState("");
   const [instagramUrl, setInstagramUrl] = useState("");
+  const [accentHex, setAccentHex] = useState("");
   const [accentTheme, setAccentTheme] = useState<AccentTheme>("SAGE");
   const [slug, setSlug] = useState("");
   const [slugStatus, setSlugStatus] = useState<"" | "available" | "unavailable">("");
@@ -102,7 +104,7 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
   const slugRequest = useRef(0);
   const [section, setSection] = useState("identity");
   const [fieldErrors, setFieldErrors] = useState<Record<string,string>>({});
-  const draft = {spaceName,welcomeMessage,publicBio,guidance,registration,showCrp,showBio,active,siteUrl,schedulingUrl,whatsappUrl,instagramUrl,accentTheme,slug};
+  const draft = {spaceName,welcomeMessage,publicBio,guidance,registration,showCrp,showBio,active,siteUrl,schedulingUrl,whatsappUrl,instagramUrl,accentTheme,accentHex,slug};
   const dirty = Boolean(resource.data && initialized.current && spaceSnapshot(draft) !== spaceSnapshot(resource.data));
   useEffect(() => {
     if (!dirty && !busy) return;
@@ -133,6 +135,7 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
     setWhatsappUrl(resource.data.whatsappUrl ?? "");
     setInstagramUrl(resource.data.instagramUrl ?? "");
     setAccentTheme(resource.data.accentTheme);
+    setAccentHex(resource.data.accentHex ?? "");
     setSlug(resource.data.slug ?? "");
     setSlugStatus("");
   }, [resource.data]);
@@ -168,7 +171,7 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
     if (!resource.data?.enabled || actionLock.current) return;
     const errors = spaceFormErrors(draft);
     setFieldErrors(errors);
-    if (Object.keys(errors).length) { const first=Object.keys(errors)[0]; setSection(first === "slug" || first?.endsWith("Url") ? "presence" : first === "spaceName" || first === "registration" ? "identity" : "messages"); setError("Revise os campos destacados antes de salvar."); return; }
+    if (Object.keys(errors).length) { const first=Object.keys(errors)[0]; setSection(first === "slug" || first?.endsWith("Url") ? "presence" : first === "spaceName" || first === "accentHex" || first === "registration" ? "identity" : "messages"); setError("Revise os campos destacados antes de salvar."); return; }
     const normalizedSlug = slug.trim().toLowerCase();
     if (normalizedSlug && !slugPattern.test(normalizedSlug)) {
       setError("O endereço deve ter de 3 a 40 caracteres, começar por uma letra, terminar em letra ou número e não usar hífens duplicados.");
@@ -194,6 +197,7 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
         whatsappUrl: optionalUrl(whatsappUrl),
         instagramUrl: optionalUrl(instagramUrl),
         accentTheme,
+        ...(resource.data.customColorEnabled ? { accentHex: accentHex || null } : {}),
       });
       settingsSaved = true;
       resource.replace(saved);
@@ -294,7 +298,15 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
               <section hidden={section !== "appearance"}>
               <Card className="professional-space-section">
                 <div className="card-title"><h2>Aparência</h2><Palette size={19} aria-hidden="true" /></div>
-                <div><span className="field-label">Cor de destaque</span><div className="theme-options" role="group" aria-label="Cor de destaque">{themes.map((theme) => <button key={theme.id} type="button" className="theme-option" aria-pressed={accentTheme === theme.id} disabled={!resource.data?.enabled || busy} onClick={() => setAccentTheme(theme.id)}><span className="theme-swatch" style={{ background: accentForTheme(theme.id) }} /><span>{theme.label}</span></button>)}</div></div>
+                <div><span className="field-label">Cor de destaque</span><div className="theme-options" role="group" aria-label="Cor de destaque">{themes.map((theme) => <button key={theme.id} type="button" className="theme-option" aria-pressed={!accentHex && accentTheme === theme.id} disabled={!resource.data?.enabled || busy} onClick={() => { setAccentTheme(theme.id); if(resource.data?.customColorEnabled) setAccentHex(""); }}><span className="theme-swatch" style={{ background: accentForTheme(theme.id) }} /><span>{theme.label}</span></button>)}</div></div>
+                <CustomAccentColorField
+                  value={accentHex}
+                  onChange={(value) => setAccentHex(value)}
+                  disabled={!resource.data.enabled || !resource.data.customColorEnabled || busy}
+                  unavailable={!resource.data.customColorEnabled}
+                  fallbackColor={accentForTheme(accentTheme)}
+                  appliedColor={accentForTheme(accentTheme, accentHex ?? undefined)}
+                />
                 <div className="card-title"><h3>Imagem</h3><ImageIcon size={17} aria-hidden="true" /></div>
                 <p className="hint">Use seu logotipo ou uma foto de perfil em PNG, JPG ou WebP de até 512 KB. Trocar ou remover a imagem salva imediatamente, sem alterar os textos em edição.</p>
                 <div className="row"><Button asChild variant="outline" aria-disabled={!resource.data.enabled || busy}><label className="file-button"><Upload size={17} />{resource.data.logoAvailable ? "Trocar imagem" : "Adicionar imagem"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={!resource.data.enabled || busy} onChange={(e) => { const file=e.target.files?.[0]; e.target.value=""; void uploadLogo(file); }} /></label></Button>{resource.data.logoAvailable && <Button type="button" variant="ghost" disabled={!resource.data.enabled || busy} onClick={() => void removeLogo()}><Trash2 />Remover</Button>}</div>

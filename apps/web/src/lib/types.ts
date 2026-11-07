@@ -87,6 +87,8 @@ export type ProfessionalSpace = {
   spaceName: string | null;
   welcomeMessage: string | null;
   accentTheme: AccentTheme;
+  accentHex?: string | null;
+  customColorEnabled?: boolean;
   logoAvailable: boolean;
   slug: string | null;
   hostname: string | null;
@@ -108,6 +110,8 @@ export type PatientProfessionalSpace = {
   welcomeMessage: string | null;
   guidance: string | null;
   accentTheme: AccentTheme;
+  accentHex?: string | null;
+  customColorEnabled?: boolean;
   logoAvailable: boolean;
   hostname: string | null;
 };
@@ -118,6 +122,8 @@ export type PublicProfessionalSpace = {
   publicBio: string | null;
   registration: string | null;
   accentTheme: AccentTheme;
+  accentHex?: string | null;
+  customColorEnabled?: boolean;
   logoAvailable: boolean;
   hostname: string;
   siteUrl: string | null;

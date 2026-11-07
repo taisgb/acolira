@@ -12,6 +12,7 @@
         {
           "android": {
             "cmakeVersion": "3.31.6"
+
           }
         }
       ],

@@ -65,6 +65,7 @@ async function main() {
     const admin=await AdminService.create(pool,crypto,authConfig);
     const email=new SmtpEmailDelivery(careConfig,config.PUBLIC_ROOT_DOMAIN);
     const care=createCareServices(pool,config,crypto,email);
+    auth.useRegistrationMail(care.mail);
     const account=new AccountService(pool,auth,crypto,email);
     startupStage = 'recovery-services';
     const recovery=await PasswordRecoveryService.create(pool,crypto,email);

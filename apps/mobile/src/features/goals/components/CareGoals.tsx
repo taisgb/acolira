@@ -168,6 +168,7 @@ export function CareGoals({patientId}:{patientId?:string}) {
   const [goals,setGoals] = useState<CareGoal[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   const patientSpace=useProfessionalSpace();
   const [editor,setEditor]=useState<CareGoal | "new" | null>(null),[theme,setTheme]=useState<AccentTheme | null>(null);
+  const [accentHex,setAccentHex]=useState<string | null>(null);
   const mutationRef=useRef(false);
   const [draft,setDraft]=useState<Record<string,string>>({});
   const [outcome,setOutcome]=useState<Record<string,"PRACTICED"|"DIFFICULT"|"NOT_TODAY">>({});
@@ -179,7 +180,7 @@ export function CareGoals({patientId}:{patientId?:string}) {
     finally {setLoading(false);}
   },[patientId]);
   useEffect(()=>{void load();},[load]);
-  useEffect(()=>{setTheme(null);if(!patientId)return;let live=true;void api<ProfessionalSpace>("/me/professional-space").then(s=>{if(live)setTheme(s.enabled&&s.active?s.accentTheme:null);}).catch(()=>{});return()=>{live=false;};},[patientId]);
+  useEffect(()=>{setTheme(null);setAccentHex(null);if(!patientId)return;let live=true;void api<ProfessionalSpace>("/me/professional-space").then(s=>{if(live){setTheme(s.enabled&&s.active?s.accentTheme:null);setAccentHex(s.enabled&&s.active&&s.customColorEnabled?s.accentHex??null:null);}}).catch(()=>{});return()=>{live=false;};},[patientId]);
   async function mutate(path:string,method:"POST"|"PATCH",body:unknown) {
     if(mutationRef.current)return;
     mutationRef.current=true;
@@ -188,7 +189,7 @@ export function CareGoals({patientId}:{patientId?:string}) {
     catch(e){setError(e instanceof Error?e.message:"Não foi possível concluir.");}
     finally {mutationRef.current=false;setBusy(false);}
   }
-  const palette=patientId?paletteForTheme(theme):patientSpace.palette;
+  const palette=patientId?paletteForTheme(theme,accentHex):patientSpace.palette;
   return <View style={{gap:13}}>
     {patientId && <View style={styles.toolbar}><View style={{flex:1}}><Text style={styles.sectionTitle}>Metas do acompanhamento</Text><Text style={styles.hint}>Objetivos propostos para este paciente.</Text></View><Pressable accessibilityRole="button" onPress={()=>setEditor("new")} style={[styles.newButton,{backgroundColor:palette.strong}]}><Ionicons name="add" color="#FFFFFF" size={17}/><Text style={{color:"#FFFFFF",fontWeight:"700"}}>Nova meta</Text></Pressable></View>}
     {!patientId && !loading && goals.length===0 && !error ? null : <Card><Text style={styles.sectionTitle}>{patientId?"Metas propostas":"Metas de acompanhamento"}</Text>{loading?<Loading/>:null}{error?<ErrorText message={error}/>:null}

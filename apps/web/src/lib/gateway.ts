@@ -1,43 +1,103 @@
+
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { professionalSlugFromHostname } from "@/features/professional-space/model/professional-space";
+
 // The browser cannot select a host, inject Authorization or read authentication tokens.
 export function sameOrigin(request: Request): boolean {
+  const isProduction = process.env.NODE_ENV === "production";
+
   const expected =
     process.env.WEB_ORIGIN ||
-    (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173");
+    (isProduction ? "" : "http://localhost:5173");
+
+  const adminOrigin =
+    process.env.ADMIN_WEB_ORIGIN ||
+    (isProduction ? "" : "http://admin.localhost:5173");
+
   const origin = request.headers.get("origin");
-  if (!origin || request.headers.get("sec-fetch-site") === "cross-site") return false;
-  if (expected && origin === expected) return true;
+  const fetchSite = request.headers.get("sec-fetch-site");
+
+  // Preserve CSRF protection.
+  if (!origin || fetchSite === "cross-site") {
+    return false;
+  }
+
   try {
     const supplied = new URL(origin);
-    const base = process.env.NEXT_PUBLIC_SPACE_DOMAIN || "acolira.com.br";
-    const expectedUrl = expected ? new URL(expected) : null;
 
-    // Next.js dev/proxy layers may normalize request.url/Host to the root host
-    // even when the browser is actually on `slug.localhost`. For CSRF defense,
-    // validate the browser-supplied Origin against the configured Acolira root
-    // domain instead of relying on the internally observed Host.
-    if (!professionalSlugFromHostname(supplied.hostname, base)) return false;
-    if (process.env.NODE_ENV === "production" && supplied.protocol !== "https:") return false;
-    if (expectedUrl) {
-      if (supplied.protocol !== expectedUrl.protocol) return false;
-      if (supplied.port !== expectedUrl.port) return false;
+    // Production requests must use HTTPS.
+    if (isProduction && supplied.protocol !== "https:") {
+      return false;
     }
+
+    // Explicitly trusted application origins.
+    if (expected && origin === expected) {
+      return true;
+    }
+
+    // Explicitly trusted administration origin.
+    if (adminOrigin && origin === adminOrigin) {
+      return true;
+    }
+
+    const base =
+      process.env.NEXT_PUBLIC_SPACE_DOMAIN ||
+      "acolira.com.br";
+
+    const expectedUrl = expected
+      ? new URL(expected)
+      : null;
+
+    // Privileged admin hostname must not be accepted
+    // through the professional-space wildcard.
+    if (
+      supplied.hostname.toLowerCase() ===
+      `admin.${base.toLowerCase()}`
+    ) {
+      return false;
+    }
+
+    // Next.js development/proxy layers may normalize
+    // request.url/Host to the root hostname even when
+    // the browser uses a professional subdomain.
+    if (
+      !professionalSlugFromHostname(
+        supplied.hostname,
+        base,
+      )
+    ) {
+      return false;
+    }
+
+    if (expectedUrl) {
+      if (supplied.protocol !== expectedUrl.protocol) {
+        return false;
+      }
+
+      if (supplied.port !== expectedUrl.port) {
+        return false;
+      }
+    }
+
     return true;
   } catch {
     return false;
   }
 }
+
 export function permittedPath(path: string): boolean {
   return (
     /^\/(?:me(?:\/|$)|emotions(?:\/(?:psychoeducation|history))?$|emotional-records(?:\/|$)|session-items(?:\/|$)|care-goals(?:$|\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:\/(?:observations|check-ins))?$)|relationships(?:\/|$)|consents$|invitations(?:\/|$)|psychologist\/(?:dashboard$|patients(?:\/|$))|patient\/professional-space(?:\/|$)|feedback$|patient\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$|public\/professional-spaces(?:\/|$)|plans$|subscriptions\/me(?:\/|$)|billing\/(?:checkouts|events)(?:\/|$)|tools\/self-guided(?:\/|$)|therapeutic-tools(?:\/|$)|tool-(?:sessions|assignments|artifacts)(?:\/|$)|admin\/(?:overview|users|relationships|invitations|subscriptions|plans|audit|background-jobs|beta|feedback)(?:\/|$)|auth\/(?:register|password-recovery\/(?:request|confirm)|email-verification\/(?:request|confirm)|sessions(?:\/[^/]+)?|password|logout-all)$)/.test(
       path,
     ) &&
     !/[\\%?#]/.test(path) &&
-    !path.split("/").some((p) => p === "." || p === "..")
+    !path.split("/").some(
+      (p) => p === "." || p === "..",
+    )
   );
 }
+
 export function publicPath(path: string) {
   return (
     [
@@ -46,26 +106,69 @@ export function publicPath(path: string) {
       "/auth/password-recovery/request",
       "/auth/password-recovery/confirm",
     ].includes(path) ||
-    /^\/public\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9](?:\/logo)?$/.test(path)
+    /^\/public\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9](?:\/logo)?$/.test(
+      path,
+    )
   );
 }
-export async function upstream(path: string, init: RequestInit = {}, request?: Request) {
+
+export async function upstream(
+  path: string,
+  init: RequestInit = {},
+  request?: Request,
+) {
   const base =
     process.env.API_INTERNAL_URL ||
-    (process.env.NODE_ENV === "production" ? "" : "http://127.0.0.1:3000");
-  if (!base) throw Error("API_NOT_CONFIGURED");
+    (process.env.NODE_ENV === "production"
+      ? ""
+      : "http://127.0.0.1:3000");
+
+  if (!base) {
+    throw Error("API_NOT_CONFIGURED");
+  }
+
   const headers = new Headers(init.headers);
-  for (const name of ["x-acolira-client-ip", "x-acolira-origin-time", "x-acolira-origin-signature"]) headers.delete(name);
-  // Enable only behind an ingress that OVERWRITES this header and blocks direct BFF access.
-  const header = process.env.BFF_TRUSTED_CLIENT_IP_HEADER;
-  const origin = header ? request?.headers.get(header) : null;
+
+  for (const name of [
+    "x-acolira-client-ip",
+    "x-acolira-origin-time",
+    "x-acolira-origin-signature",
+  ]) {
+    headers.delete(name);
+  }
+
+  // Enable only behind an ingress that OVERWRITES
+  // this header and blocks direct BFF access.
+  const header =
+    process.env.BFF_TRUSTED_CLIENT_IP_HEADER;
+
+  const origin = header
+    ? request?.headers.get(header)
+    : null;
+
   const secret = process.env.BFF_ORIGIN_SECRET;
-  if (origin && isIP(origin) && secret && secret.length >= 32) {
+
+  if (
+    origin &&
+    isIP(origin) &&
+    secret &&
+    secret.length >= 32
+  ) {
     const time = String(Date.now());
+
     headers.set("x-acolira-client-ip", origin);
     headers.set("x-acolira-origin-time", time);
-    headers.set("x-acolira-origin-signature", createHmac("sha256", secret).update(`${time}\n${init.method || "GET"}\n/api/v1${path}\n${origin}`).digest("hex"));
+
+    headers.set(
+      "x-acolira-origin-signature",
+      createHmac("sha256", secret)
+        .update(
+          `${time}\n${init.method || "GET"}\n/api/v1${path}\n${origin}`,
+        )
+        .digest("hex"),
+    );
   }
+
   return fetch(`${base}/api/v1${path}`, {
     ...init,
     headers,
@@ -74,18 +177,20 @@ export async function upstream(path: string, init: RequestInit = {}, request?: R
     signal: AbortSignal.timeout(20000),
   });
 }
+
 export const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "strict" as const,
   path: "/",
 };
+
 export const accessCookie =
   process.env.NODE_ENV === "production"
     ? "__Host-acolira-access"
     : "acolira-access";
+
 export const refreshCookie =
   process.env.NODE_ENV === "production"
     ? "__Host-acolira-refresh"
     : "acolira-refresh";
-

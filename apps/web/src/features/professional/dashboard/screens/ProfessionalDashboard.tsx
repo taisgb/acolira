@@ -9,6 +9,7 @@ import { Empty } from "@/shared/ui/Empty";
 import { Resource } from "@/shared/feedback/Resource";
 import { Status } from "@/shared/ui/Status";
 import { useResource } from "@/shared/hooks/useResource";
+import { PatientPhotoBadge } from "@/features/professional/patients/components/PatientPhotoBadge";
 
 const formatInteger = (number: number) => number.toLocaleString("pt-BR");
 
@@ -50,6 +51,8 @@ function DashboardIndicators({overview}: {overview: ProfessionalOverview}) {
 }
 
 function PatientSummary({ overview }: { overview: ProfessionalOverview }) {
+  const photos=useResource<string[]>("/psychologist/patients/photo-ids");
+  const ids=new Set(photos.data??[]);
   return (
     <section className="professional-home-card professional-home-patients" aria-labelledby="home-patients-title">
       <div className="professional-home-card-head">
@@ -67,7 +70,7 @@ function PatientSummary({ overview }: { overview: ProfessionalOverview }) {
         <div className="professional-home-patient-list">
           {overview.patients.map(patient => (
             <Link className="professional-home-patient" key={patient.id} href={`/app/pacientes/${patient.id}`}>
-              <span className="avatar" aria-hidden="true">{patient.displayName.slice(0, 2).toLocaleUpperCase("pt-BR")}</span>
+              <PatientPhotoBadge id={patient.id} name={patient.displayName} available={ids.has(patient.id)}/>
               <span className="professional-home-patient-identity">
                 <strong>{patient.displayName}</strong>
                 <small>{patient.lastRecordedAt ? `Último registro: ${recordDateTime(patient.lastRecordedAt)}` : "Nenhum registro compartilhado"}</small>

@@ -1,0 +1,15 @@
+Confirme seu endereço de e-mail
+
+Para concluir a verificação da sua conta, confirme seu endereço de e-mail pelo botão abaixo.
+
+Confirmar e-mail: https://app.acolira.example/verify-email#token=DEMO_TOKEN_NOT_REAL
+
+Este link é válido por até 30 minutos após a solicitação.
+
+Um cuidado que continua.
+
+Se você não solicitou a confirmação, ignore este e-mail e procure o suporte do Acolira.
+
+O Acolira trata segurança e privacidade como parte da arquitetura do produto.
+
+Acolira — Um cuidado que continua.
