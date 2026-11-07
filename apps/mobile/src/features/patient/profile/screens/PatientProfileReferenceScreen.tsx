@@ -28,6 +28,7 @@ import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import { useOnboarding } from "@/providers/onboarding-provider";
 import { ProductFeedbackSheet } from "@/features/feedback/components/ProductFeedback";
 import { PushNotificationSetting } from "@/features/notifications/components/PushNotificationCard";
+import { PatientNotificationSettings } from "@/features/notifications/components/PatientNotificationSettings";
 import { BiometricSetting } from "@/features/security/components/BiometricSetting";
 import { colors } from "@/theme/tokens";
 import {
@@ -714,6 +715,7 @@ export default function PatientProfileReferenceScreen() {
                       <View style={styles.existingSetting}>
                         <PushNotificationSetting last />
                       </View>
+                      <PatientNotificationSettings accentColor={palette.strong} />
                     </View>
                   ) : null}
 
@@ -794,6 +796,16 @@ export default function PatientProfileReferenceScreen() {
                         Versão{" "}
                         {Constants.expoConfig?.version ?? "não informada"}
                       </Text>
+                      <ProfileActionRow
+                        icon="help-circle-outline"
+                        title="Central de Ajuda"
+                        description="Perguntas frequentes e suporte"
+                        color={palette.strong}
+                        onPress={() => {
+                          setPanel(null);
+                          setTimeout(() => router.push("/(patient)/help" as never), 320);
+                        }}
+                      />
                       <ProfileActionRow
                         icon="book-outline"
                         title="Como usar o Acolira"

@@ -1,5 +1,6 @@
 import { Image, Platform, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { PatientSpaceHero, ProfessionalSpaceMark } from "@/features/professional-space/components/ProfessionalSpaceBrand";
+import { ProfessionalSpaceMark } from "@/features/professional-space/components/ProfessionalSpaceBrand";
+import { PremiumPatientHomeHeader } from "@/features/professional-space/components/PremiumPatientHomeHeader";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import { colors } from "@/theme/tokens";
 
@@ -21,7 +22,7 @@ export function PatientEditorialSpaceHeader({ variant = "editorial" }: { variant
         <View accessible accessibilityLabel={status === "loading" ? "Carregando identidade do espaço" : "Identidade do espaço indisponível"} accessibilityState={{ busy: status === "loading" }} style={styles.placeholder} />}
     </View>;
   }
-  if (variant === "home") return <PatientSpaceHero />;
+  if (variant === "home") return <PremiumPatientHomeHeader />;
   return (
     <View style={[styles.identity, variant === "onboarding" && styles.onboardingIdentity]}>
       <View style={styles.identityLogo}>

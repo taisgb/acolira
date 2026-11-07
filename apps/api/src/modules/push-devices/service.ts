@@ -10,6 +10,35 @@ import type { PushRegistration } from './contracts.js';
 
 export class PushDeviceService {
   constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,readonly deliveryEnabled=false,readonly professionalDeliveryEnabled=false) {}
+  // PreferÃªncias pessoais sÃ£o separadas das opÃ§Ãµes da psicÃ³loga.
+  async patientPreferences(identity:Identity,sessionId:string) {
+    if(identity.role!=='PATIENT')throw new AppError('ACCESS_DENIED',403);
+    const result=await this.pool.query<{available:boolean}>(
+      "SELECT to_regprocedure('auth_api.patient_push_preferences()') IS NOT NULL AS available"
+    );
+    if(result.rows[0]?.available!==true)return {available:false,preferences:[]};
+    const preferences=await withIdentity(this.pool,{...identity,sessionId},async client=>
+      (await client.query<{kind:'GOAL'|'ACTIVITY'|'INVITATION';enabled:boolean}>(
+        'SELECT * FROM auth_api.patient_push_preferences()'
+      )).rows
+    );
+    return {available:true,preferences};
+  }
+
+  async updatePatientPreference(identity:Identity,sessionId:string,kind:'GOAL'|'ACTIVITY'|'INVITATION',enabled:boolean) {
+    if(identity.role!=='PATIENT')throw new AppError('ACCESS_DENIED',403);
+    const result=await this.pool.query<{available:boolean}>(
+      "SELECT to_regprocedure('auth_api.set_patient_push_preference(text,boolean)') IS NOT NULL AS available"
+    );
+    if(result.rows[0]?.available!==true)throw new AppError('NOTIFICATIONS_UNAVAILABLE',503);
+    const updated=await withIdentity(this.pool,{...identity,sessionId},async client=>
+      (await client.query<{ok:boolean}>(
+        'SELECT auth_api.set_patient_push_preference($1,$2) AS ok',[kind,enabled]
+      )).rows[0]?.ok
+    );
+    if(updated!==true)throw new AppError('ACCESS_DENIED',403);
+  }
+
   async register(identity:Identity,sessionId:string,input:PushRegistration) {
     authorize('session.manage',identity);
     if(identity.role==='ADMIN')throw new AppError('ACCESS_DENIED',403);

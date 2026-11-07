@@ -6,6 +6,8 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
+import { markEmotionRecordedToday } from "@/lib/emotion-reminder";
+import { useAuth } from "@/providers/auth-provider";
 import { uuidV7 } from "@/lib/id";
 import type { Emotion } from "@/lib/types";
 import type { PsychoeducationResult } from "@/features/emotions/model/psychoeducation";
@@ -20,6 +22,7 @@ type RecordStep = "Emoção" | "Detalhar emoção" | "Intensidade" | "Contexto" 
 
 export default function NewRecordScreen() {
   const { palette } = useProfessionalSpace();
+  const { user } = useAuth();
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const compactChoices = windowWidth < 380 || fontScale >= 1.25;
   const [emotions, setEmotions] = useState<Emotion[]>([]);
@@ -65,6 +68,9 @@ export default function NewRecordScreen() {
       }
       const { clientGeneratedId, operationId, occurredAt } = submissionRef.current;
       await api("/emotional-records", { method: "POST", body: JSON.stringify({ clientGeneratedId, operationId, ...base, occurredAt }) });
+      if (user?.role === "PATIENT") {
+        await markEmotionRecordedToday(user.id).catch(() => undefined);
+      }
       hapticSuccess();
       router.replace("/(patient)/(tabs)");
     } catch (cause) {

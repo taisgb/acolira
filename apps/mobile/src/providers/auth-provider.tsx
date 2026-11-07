@@ -6,6 +6,7 @@ import { biometricCanEnable, biometricDisable, biometricEnable, biometricIsEnabl
 import { BiometricLockScreen } from "@/features/security/components/BiometricLockScreen";
 import type { AuthTokens, User } from "@/lib/types";
 import { syncPushRegistrationIfGranted, unregisterCurrentPushDevice } from "@/lib/notifications";
+import { syncEmotionReminderForAccount } from "@/lib/emotion-reminder";
 
 type AuthContextValue = {
   user: User | null;
@@ -56,6 +57,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => sub.remove();
   }, []);
 
+  useEffect(() => {
+    const accountId = user?.role === "PATIENT" ? user.id : null;
+    void syncEmotionReminderForAccount(accountId).catch(() => undefined);
+    const listener = AppState.addEventListener("change", (status) => {
+      if (status === "active" && accountId) {
+        void syncEmotionReminderForAccount(accountId).catch(() => undefined);
+      }
+    });
+    return () => listener.remove();
+  }, [user?.id, user?.role]);
   const reloadUser = useCallback(async () => {
     const me = await api<User>("/me");
     if (!supportsMobile(me)) {

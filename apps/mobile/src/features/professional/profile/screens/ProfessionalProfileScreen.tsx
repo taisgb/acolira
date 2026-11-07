@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import type { Subscription } from "@/lib/types";
 import { Card, ErrorText, Screen, SectionHeader, Subtitle, Title, uiStyles } from "@/shared/ui";
 import { ProductFeedbackSheet } from "@/features/feedback/components/ProductFeedback";
+import { ProfessionalAboutSheet } from "@/features/help/components/ProfessionalAboutSheet";
 import { SettingsList, SettingsRow } from "@/features/profile/components/ProfileSettings";
 import { BiometricSetting } from "@/features/security/components/BiometricSetting";
 import { useOnboarding } from "@/providers/onboarding-provider";
@@ -32,6 +33,7 @@ export default function PsychologistProfile() {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [error, setError] = useState("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   useEffect(() => {
@@ -98,6 +100,12 @@ export default function PsychologistProfile() {
       <SectionHeader title="Ajuda e suporte" />
       <SettingsList>
         <SettingsRow
+          icon="information-circle-outline"
+          title="Sobre o Acolira"
+          description="Central de Ajuda e informações do aplicativo"
+          onPress={() => setAboutOpen(true)}
+        />
+        <SettingsRow
           icon="chatbubble-ellipses-outline"
           title="Enviar feedback do beta"
           description="Conte o que funcionou bem ou o que podemos melhorar"
@@ -136,6 +144,23 @@ export default function PsychologistProfile() {
       <ChangePasswordSheet
         visible={changePasswordOpen}
         onClose={() => setChangePasswordOpen(false)}
+      />
+
+      <ProfessionalAboutSheet
+        visible={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        onHelp={() => {
+          setAboutOpen(false);
+          setTimeout(() => router.push("/(psychologist)/help" as never), 320);
+        }}
+        onIntro={() => {
+          setAboutOpen(false);
+          setTimeout(openIntro, 320);
+        }}
+        onFeedback={() => {
+          setAboutOpen(false);
+          setTimeout(() => setFeedbackOpen(true), 320);
+        }}
       />
 
       <ProductFeedbackSheet
