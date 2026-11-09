@@ -51,6 +51,7 @@ export type SessionItem = {
   durationSeconds: number | null;
   authoredAt: string;
   version: number;
+  discussedAt?: string | null;
 };
 export type Patient = {
   id: string;

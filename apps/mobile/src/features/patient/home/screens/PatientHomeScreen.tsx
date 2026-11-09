@@ -14,14 +14,13 @@ import {
   type ImageSourcePropType,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { emotionLook, formatRelativeRecordDate, intensityLabel } from "@/features/emotions/model/emotion-presentation";
 import type {
   CareGoal,
   Emotion,
   EmotionalRecord,
   Relationship,
-  SessionItem,
   ToolAssignment,
 } from "@/lib/types";
 import { Empty, ErrorText, Loading } from "@/shared/ui";
@@ -29,8 +28,10 @@ import { useAuth } from "@/providers/auth-provider";
 import { PatientEditorialSpaceHeader } from "@/features/professional-space/components/PatientEditorialSpaceHeader";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import { colors } from "@/theme/tokens";
+import { CheckInSignatureCard } from "../components/CheckInSignatureCard";
+import { PatientHomeSessionCard } from "../components/PatientHomeSessionCard";
 
-const botanicalImage = require("../../../../../assets/patient/home/botanical-top.png") as ImageSourcePropType;
+
 
 type SummaryState =
   | { status: "loading" }
@@ -53,20 +54,6 @@ function isOpenAssignment(assignment: ToolAssignment): boolean {
   return !CLOSED_ASSIGNMENT_STATUSES.has(assignment.status);
 }
 
-function sessionDescription(count: number, linked: boolean): string {
-  if (count === 0) {
-    return linked
-      ? "Adicione o que deseja compartilhar com a(o) profissional que te acompanha."
-      : "Guarde os assuntos que deseja levar para sua sessão.";
-  }
-  if (count >= 10) {
-    return linked ? "Seus itens estão disponíveis para a(o) profissional." : "Seus itens estão disponíveis para a próxima sessão.";
-  }
-  return linked
-    ? `${count} ${count === 1 ? "item" : "itens"} para compartilhar com a(o) profissional.`
-    : `${count} ${count === 1 ? "item salvo" : "itens salvos"} para a próxima sessão.`;
-}
-
 export default function PatientHome() {
   const { user } = useAuth();
   const { palette } = useProfessionalSpace();
@@ -78,22 +65,21 @@ export default function PatientHome() {
   const [error, setError] = useState("");
   const [records, setRecords] = useState<EmotionalRecord[]>([]);
   const [relationships, setRelationships] = useState<Relationship[]>([]);
-  const [items, setItems] = useState<SessionItem[]>([]);
+  const [sessionSummary, setSessionSummary] = useState<SummaryState>({ status: "loading" });
   const [emotions, setEmotions] = useState<Emotion[]>([]);
   const [activitiesSummary, setActivitiesSummary] = useState<SummaryState>({ status: "loading" });
   const [goalsSummary, setGoalsSummary] = useState<SummaryState>({ status: "loading" });
 
   const load = useCallback(async () => {
     try {
-      const [recordRows, relationshipRows, sessionRows, emotionRows] = await Promise.all([
-        api<EmotionalRecord[]>("/emotional-records?limit=50"),
-        api<Relationship[]>("/relationships?limit=10"),
-        api<SessionItem[]>("/session-items?limit=10"),
-        api<Emotion[]>("/emotions/history"),
-      ]);
+      const [recordRows, relationshipRows, emotionRows] =
+        await Promise.all([
+          api<EmotionalRecord[]>("/emotional-records?limit=50"),
+          api<Relationship[]>("/relationships?limit=10"),
+          api<Emotion[]>("/emotions/history"),
+        ]);
       setRecords(recordRows);
       setRelationships(relationshipRows);
-      setItems(sessionRows);
       setEmotions(emotionRows);
       setError("");
     } catch (cause) {
@@ -103,10 +89,59 @@ export default function PatientHome() {
     }
   }, []);
 
-  // Recarrega também ao voltar do check-in, sem exigir reinício da Home.
-  useFocusEffect(useCallback(() => {
-    void load();
-  }, [load]));
+  // Carrega os dados principais sempre que a Home recebe foco.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  // Consulta a quantidade real de assuntos pendentes sem bloquear a Home.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      setSessionSummary({ status: "loading" });
+
+      async function loadSessionSummary() {
+        try {
+          const response = await api<{ pending: number; done: number }>(
+            "/session-items/counts",
+          );
+
+          if (!active) return;
+
+          if (!Number.isSafeInteger(response.pending) || response.pending < 0) {
+            // Nao registrar quantidades nem conteudo clinico em logs de diagnostico.
+            if (__DEV__) {
+              console.warn("[Acolira] Formato invalido na contagem da sessao", {
+                pendingType: typeof response.pending,
+                hasPendingField: Object.prototype.hasOwnProperty.call(response, "pending"),
+              });
+            }
+            setSessionSummary({ status: "error" });
+            return;
+          }
+
+          setSessionSummary({ status: "ready", count: response.pending });
+        } catch (cause) {
+          if (__DEV__) {
+            console.warn("[Acolira] Falha na contagem da sessao", {
+              status: cause instanceof ApiError ? cause.status : null,
+              code: cause instanceof ApiError ? cause.code : "UNEXPECTED_ERROR",
+            });
+          }
+          if (active) setSessionSummary({ status: "error" });
+        }
+      }
+
+      void loadSessionSummary();
+
+      return () => {
+        active = false;
+      };
+    }, [user?.id]),
+  );
 
   // Carrega atividades e metas de modo independente para que a falha de
   // uma das APIs não esconda o resultado da outra.
@@ -168,8 +203,18 @@ export default function PatientHome() {
 
   // Ambas as áreas pertencem à aba Tools. A navegação diretamente para
   // a seção Metas requer também suporte em PatientToolsScreen.
-  const goToActivities = () => router.push("/(patient)/(tabs)/tools");
-  const goToGoals = () => router.push("/(patient)/(tabs)/tools");
+  const goToActivities = () => router.push({
+    pathname: "/(patient)/(tabs)/tools",
+    params: { homeTarget: "activities",
+      requestId: String(Date.now()), // força atualização da aba Tools
+    },
+  });
+  const goToGoals = () => router.push({
+    pathname: "/(patient)/(tabs)/tools",
+    params: { homeTarget: "goals",
+      requestId: String(Date.now()), // força atualização da aba Tools
+    },
+  });
 
   const byId = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion])), [emotions]);
   const variants = useMemo(() => new Map(
@@ -189,13 +234,6 @@ export default function PatientHome() {
         contentContainerStyle={[styles.content, compact && styles.contentCompact]}
       >
         <View style={styles.intro}>
-          <Image
-            source={botanicalImage}
-            resizeMode="contain"
-            accessibilityIgnoresInvertColors
-            accessible={false}
-            style={styles.botanical}
-          />
           <PatientEditorialSpaceHeader variant="home" />
           <View style={[styles.greeting, compact && styles.greetingCompact]}>
             <Text style={[styles.eyebrow, { color: palette.strong }]}>Início</Text>
@@ -206,26 +244,11 @@ export default function PatientHome() {
 
         {error ? <ErrorText message={error} /> : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Registrar como estou me sentindo agora"
+
+        <CheckInSignatureCard
+          backgroundColor={palette.strong}
           onPress={() => router.push("/(patient)/record/new")}
-          style={({ pressed }) => [styles.checkIn, { backgroundColor: palette.strong }, compact && styles.checkInCompact, pressed && styles.pressed]}
-        >
-          <View pointerEvents="none" style={styles.checkInDecorA} />
-          <View pointerEvents="none" style={styles.checkInDecorB} />
-          <View style={[styles.checkIconCircle, compact && styles.checkIconCompact]}>
-            <Text style={styles.star}>✦</Text>
-          </View>
-          <View style={styles.checkCopy}>
-            <Text numberOfLines={1} style={styles.checkEyebrow}>CHECK-IN EMOCIONAL</Text>
-            <Text style={[styles.checkTitle, compact && styles.checkTitleCompact]}>Como você está agora?</Text>
-            <Text style={styles.checkSubtitle}>Leva menos de um minuto.</Text>
-          </View>
-          <View style={[styles.checkArrowCircle, compact && styles.checkArrowCompact]}>
-            <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-          </View>
-        </Pressable>
+        />
 
         <View style={styles.sectionHeader}>
           <Text numberOfLines={1} style={[styles.sectionTitle, compact && styles.sectionTitleCompact]}>Últimos registros</Text>
@@ -305,9 +328,6 @@ export default function PatientHome() {
                       : `${activitiesSummary.count} ${activitiesSummary.count === 1 ? "atividade" : "atividades"} em aberto`}
                 </Text>
               </View>
-              <View style={styles.quickAccessArrow}>
-                <Ionicons name="arrow-forward" size={14} color="#7D6280" />
-              </View>
             </Pressable>
 
             <Pressable
@@ -341,9 +361,6 @@ export default function PatientHome() {
                       : `${goalsSummary.count} ${goalsSummary.count === 1 ? "meta" : "metas"} em andamento`}
                 </Text>
               </View>
-              <View style={styles.quickAccessArrow}>
-                <Ionicons name="arrow-forward" size={14} color="#876D69" />
-              </View>
             </Pressable>
           </View>
         </View>
@@ -357,21 +374,17 @@ export default function PatientHome() {
           </View>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Abrir para falar na próxima sessão"
+
+        <PatientHomeSessionCard
+          count={
+            sessionSummary.status === "ready"
+              ? sessionSummary.count
+              : null
+          }
+          loading={sessionSummary.status === "loading"}
+          linked={active}
           onPress={() => router.push("/(patient)/(tabs)/session")}
-          style={({ pressed }) => [styles.sessionCard, { backgroundColor: palette.faint, borderColor: palette.border }, pressed && styles.pressed]}
-        >
-          <View style={[styles.sessionIcon, { backgroundColor: palette.soft }]}>
-            <Ionicons name="document-text-outline" size={23} color={palette.strong} />
-          </View>
-          <View style={styles.sessionDetails}>
-            <Text style={styles.sessionTitle}>Para falar na próxima sessão</Text>
-            <Text style={styles.sessionDescription}>{sessionDescription(items.length, active)}</Text>
-          </View>
-          <Ionicons name="arrow-forward" size={20} color={palette.strong} />
-        </Pressable>
+        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -381,8 +394,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
   contentCompact: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 26 },
-  intro: { position: "relative", minHeight: 163, overflow: "hidden" },
-  botanical: { position: "absolute", right: -44, top: -30, width: 226, height: 205, opacity: 0.8 },
+  intro: { position: "relative" },
+
   greeting: { marginTop: 18, gap: 4, paddingBottom: 14 },
   greetingCompact: { marginTop: 8, paddingBottom: 12 },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.7, lineHeight: 16 },

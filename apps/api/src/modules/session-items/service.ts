@@ -14,12 +14,17 @@ import { SessionItemRepository, columns, type Item } from './repository.js';
 export class SessionItemService {
  private readonly repository: SessionItemRepository;
  constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly storage:PrivateStorage|null,private readonly audioEncoding:AudioEncodingConfig={outputFormat:'wav',ffmpegPath:'ffmpeg'}) { this.repository = new SessionItemRepository(pool); }
+ /** Exact count for the authenticated patient; repository enforces RLS. */
+ async counts(actor: Identity): Promise<{ pending: number; done: number }> {
+  authorize('session-items.read', actor);
+  return this.repository.counts(actor);
+ }
  private binding(patientId:string,id:string) {return {resource:'session-item' as const,patientId,id};}
  async capabilities(actor:Identity) {
   authorize('session-items.write',actor);
   return withIdentity(this.pool,actor,async c=>{
    const row=(await c.query<{can_create_audio:boolean}>("SELECT EXISTS(SELECT 1 FROM app.psychologist_patient_relationships WHERE patient_id=$1 AND status='ACTIVE' AND billing_api.has_feature(psychologist_id,'AUDIO_SESSION_ITEMS')) AS can_create_audio",[actor.userId])).rows[0];
-   return {canCreateAudio:row?.can_create_audio===true};
+   return {canCreateAudio:row?.can_create_audio===true,canManageDiscussion:true};
   });
  }
  private async current(c:pg.PoolClient,actor:Identity,id:string,deleted=false) {
@@ -58,12 +63,12 @@ export class SessionItemService {
    },(c,id)=>this.current(c,actor,id));
    return {id:row.id,durationSeconds:row.audio_duration_seconds!,clientGeneratedId:row.client_generated_id,version:row.version,authoredAt:row.authored_at.toISOString(),createdAt:row.created_at.toISOString()};
  }
- private rows(actor:Identity,patientId:string|null,id:string|null,limit:number,offset:number) { return this.repository.rows(actor,patientId,id,limit,offset); }
- private async view(item:Item) {return {clientGeneratedId:item.client_generated_id,version:item.version,authoredAt:item.authored_at.toISOString(),id:item.id,patientId:item.patient_id,type:item.type,content:item.text_content_encrypted?await this.crypto.decrypt(item.text_content_encrypted,this.binding(item.patient_id,item.id)):null,durationSeconds:item.audio_duration_seconds,createdAt:item.created_at.toISOString(),updatedAt:item.updated_at.toISOString()};}
- async list(actor:Identity,patientId:string,limit:number,offset:number) {
+ private rows(actor:Identity,patientId:string|null,id:string|null,limit:number,offset:number,discussion?:'pending'|'done') { return this.repository.rows(actor,patientId,id,limit,offset,discussion); }
+ private async view(item:Item) {return {clientGeneratedId:item.client_generated_id,version:item.version,authoredAt:item.authored_at.toISOString(),id:item.id,patientId:item.patient_id,type:item.type,content:item.text_content_encrypted?await this.crypto.decrypt(item.text_content_encrypted,this.binding(item.patient_id,item.id)):null,durationSeconds:item.audio_duration_seconds,createdAt:item.created_at.toISOString(),updatedAt:item.updated_at.toISOString(),discussedAt:item.discussed_at?.toISOString()??null};}
+ async list(actor:Identity,patientId:string,limit:number,offset:number,discussion?:'pending'|'done') {
   authorize('session-items.read',actor);
   if(patientId!==actor.userId)throw new AppError('RESOURCE_NOT_FOUND',404);
-  const result=[];for(const row of await this.rows(actor,patientId,null,limit,offset))result.push(await this.view(row));return result;
+  const result=[];for(const row of await this.rows(actor,patientId,null,limit,offset,discussion))result.push(await this.view(row));return result;
  }
  /** Shared content is available to one authorized psychologist only. RLS is the final boundary. */
  async shared(actor:Identity,patientId:string,limit:number,offset:number) {
@@ -72,7 +77,7 @@ export class SessionItemService {
   const items=[];
   for(const row of rows) {
    const item=await this.view(row);
-   items.push({id:item.id,type:item.type,content:item.content,durationSeconds:item.durationSeconds,authoredAt:item.authoredAt,createdAt:item.createdAt});
+   items.push({id:item.id,type:item.type,content:item.content,durationSeconds:item.durationSeconds,authoredAt:item.authoredAt,createdAt:item.createdAt,discussedAt:item.discussedAt});
   }
   return items;
  }
@@ -115,6 +120,24 @@ export class SessionItemService {
    const value=(await c.query<Item>(`UPDATE app.session_items SET text_content_encrypted=$3 WHERE id=$1 AND patient_id=$2 AND version=$4 AND deleted_at IS NULL RETURNING ${columns}`,[id,actor.userId,encrypted,current.version])).rows[0]!;
    return {id,value};
   },(c,id)=>this.current(c,actor,id));return this.view(row);
+ }
+ /** Apenas o paciente pode mudar o estado. Versionamento protege contra alterações concorrentes. */
+ async discussion(actor:Identity,id:string,discussed:boolean,input:Mutation={}) {
+  authorize('session-items.write',actor);
+  const row=await synced(this.pool,this.crypto,actor,{
+   resource:'SESSION_ITEM',action:'UPDATE',operationId:input.operationId,
+   payload:{id,discussed,expectedVersion:input.expectedVersion},
+  },async c=>{
+   const current=await this.current(c,actor,id);
+   checkVersion(current,input);
+   const value=(await c.query<Item>(`UPDATE app.session_items
+     SET discussed_at=CASE WHEN $3::boolean THEN clock_timestamp() ELSE NULL END
+     WHERE id=$1 AND patient_id=$2 AND version=$4 AND deleted_at IS NULL
+     RETURNING ${columns}`,[id,actor.userId,discussed,current.version])).rows[0];
+   if(!value)throw new AppError('RESOURCE_NO_LONGER_AVAILABLE',409);
+   return {id,value};
+  },(c,resourceId)=>this.current(c,actor,resourceId));
+  return this.view(row);
  }
  async download(actor:Identity,id:string) {
   const row=(await this.rows(actor,null,id,1,0))[0];if(!row?.audio_storage_key)throw new AppError('RESOURCE_NOT_FOUND',404);

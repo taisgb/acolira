@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Mic, NotebookPen } from "lucide-react";
+import { Mic, NotebookPen, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { v7 as uuid } from "uuid";
 import { api, request } from "@/lib/api";
 import { AudioRecorder } from "@/shared/media/AudioRecorder";
@@ -10,9 +10,26 @@ import { ErrorText } from "@/shared/lib/error-text";
 import { Message } from "@/shared/ui/Message";
 import { useResource } from "@/shared/hooks/useResource";
 import { ItemList } from "@/features/patient/session-notes/components/ItemList";
+import { usePatientIdentity } from "@/features/professional-space/hooks/usePatientIdentity";
+import type { Relationship } from "@/lib/types";
 
 export function SessionItems() {
-  const audioCapabilities = useResource<{ canCreateAudio: boolean }>("/session-items/capabilities");
+  const audioCapabilities = useResource<{ canCreateAudio: boolean; canManageDiscussion?: boolean }>("/session-items/capabilities");
+  const relationships = useResource<Relationship[]>("/relationships?limit=100&offset=0");
+  const professionalIdentity = usePatientIdentity();
+  const activeRelationship = relationships.data?.some((relationship) => relationship.status === "ACTIVE") === true;
+  const relationshipKnown = !relationships.loading && !relationships.error;
+  const professionalName = professionalIdentity.status === "ready"
+    ? professionalIdentity.data.professionalName?.trim()
+    : null;
+  const recipientName = professionalName || "quem acompanha você em terapia";
+  const sharingDescription = !relationshipKnown
+    ? "A disponibilidade dos registros depende de vínculo ativo e autorização de acesso."
+    : activeRelationship
+      ? `Seus registros ficam disponíveis para ${recipientName} enquanto houver vínculo ativo e autorização de acesso.`
+      : "Seus registros permanecem disponíveis para você. Não há vínculo profissional ativo para compartilhamento.";
+  const [discussionTab, setDiscussionTab] = useState<"pending" | "done">("pending");
+  const canManageDiscussion = audioCapabilities.data?.canManageDiscussion === true;
   const [entryMode, setEntryMode] = useState<"TEXT" | "AUDIO">("TEXT");
   const [draft, setDraft] = useState("");
   const [offset, setOffset] = useState(0),
@@ -75,15 +92,22 @@ export function SessionItems() {
   }
   return (
     <div className="session-page-stack">
-      <aside className="session-context-note" aria-label="Como funciona esta área">
-        <NotebookPen size={18} aria-hidden="true" />
+      <aside className="session-context-note session-sharing-note" aria-label="Compartilhamento dos registros">
+        <span className="session-sharing-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
         <div>
-          <strong>Para retomar na próxima sessão</strong>
-          <p>Organize situações, pensamentos e assuntos que você quer lembrar. Durante um vínculo ativo, esses conteúdos ficam disponíveis para quem acompanha você.</p>
+          <strong>Compartilhamento dos registros</strong>
+          <p>{sharingDescription}</p>
         </div>
       </aside>
 
       {error && <Message error>{error}</Message>}
+
+      <div className="session-quick-actions" role="group" aria-label="Registrar para a próxima sessão">
+        <button type="button" onClick={() => setEntryMode("TEXT")}
+          aria-pressed={entryMode === "TEXT"}><NotebookPen size={22} aria-hidden="true" /> Escrever assunto</button>
+        <button type="button" onClick={() => setEntryMode("AUDIO")}
+          aria-pressed={entryMode === "AUDIO"}><Mic size={22} aria-hidden="true" /> Gravar áudio</button>
+      </div>
 
       <div className="session-main-grid">
         <section className="session-composer-card" aria-labelledby="session-composer-title">
@@ -93,27 +117,6 @@ export function SessionItems() {
               <h2 id="session-composer-title">O que você quer lembrar de conversar?</h2>
             </div>
           </div>
-          <div className="session-composer-modes" role="group" aria-label="Forma de registrar o assunto">
-            <button
-              type="button"
-              id="session-mode-text"
-              className="session-composer-mode"
-              aria-pressed={entryMode === "TEXT"}
-              onClick={() => setEntryMode("TEXT")}
-            >
-              <NotebookPen size={17} aria-hidden="true" /> Texto
-            </button>
-            <button
-              type="button"
-              id="session-mode-audio"
-              className="session-composer-mode"
-              aria-pressed={entryMode === "AUDIO"}
-              onClick={() => setEntryMode("AUDIO")}
-            >
-              <Mic size={17} aria-hidden="true" /> Áudio
-            </button>
-          </div>
-
           <form
             id="session-entry-text"
             aria-labelledby="session-mode-text"
@@ -181,18 +184,34 @@ export function SessionItems() {
         </section>
 
         <section className="session-saved-section" aria-labelledby="saved-session-items-title">
+          <div className="session-discussion-tabs" role="tablist" aria-label="Situação dos assuntos">
+            <button type="button" role="tab" aria-selected={discussionTab === "pending"}
+              onClick={() => { setOffset(0); setDiscussionTab("pending"); }}>Para conversar</button>
+            <button type="button" role="tab" aria-selected={discussionTab === "done"}
+              onClick={() => { setOffset(0); setDiscussionTab("done"); }}>
+              <CheckCircle2 size={16} aria-hidden="true" /> Já conversados
+            </button>
+          </div>
           <div className="patient-section-heading">
             <div>
-              <div className="eyebrow">PRÓXIMA SESSÃO</div>
-              <h2 id="saved-session-items-title">Assuntos salvos</h2>
+              <div className="eyebrow">{discussionTab === "pending" ? "PRÓXIMA SESSÃO" : "HISTÓRICO"}</div>
+              <h2 id="saved-session-items-title">{discussionTab === "pending" ? "Assuntos para conversar" : "Já conversados"}</h2>
             </div>
           </div>
-          <p className="hint session-saved-description">Revise os textos e áudios que você guardou para conversar depois.</p>
-          <ItemList
-            key={`${offset}-${revision}`}
-            offset={offset}
-            setOffset={setOffset}
-          />
+          <p className="hint session-saved-description">{discussionTab === "pending"
+            ? "Registros que deseja levar para conversar na terapia."
+            : "Registros preservados no histórico, que você pode reabrir."}</p>
+          {discussionTab === "done" && !canManageDiscussion ? (
+            <p role="status" className="hint">A organização dos assuntos conversados estará disponível após a atualização do servidor.</p>
+          ) : (
+            <ItemList
+              key={`${discussionTab}-${offset}-${revision}`}
+              offset={offset}
+              setOffset={setOffset}
+              discussion={discussionTab}
+              canManageDiscussion={canManageDiscussion}
+            />
+          )}
         </section>
       </div>
     </div>

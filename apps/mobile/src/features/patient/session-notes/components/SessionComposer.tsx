@@ -9,6 +9,7 @@ import { colors } from "@/theme/tokens";
 type ComposerMode = "TEXT" | "AUDIO";
 
 type Props = {
+  initialMode?: ComposerMode;
   palette: SpacePalette;
   content: string;
   saving: boolean;
@@ -20,12 +21,13 @@ type Props = {
   onAudioReady(wav: ArrayBuffer, durationSeconds: number): Promise<void>;
 };
 
-// This is presentation only. Existing callbacks remain the only source of truth
-// for authorization, idempotent writes, audio security and server capabilities.
+//Essa é apenas uma apresentação. Os callbacks existentes permanecem como a única fonte de verdade para autorização,
+// gravações idempotentes, segurança de áudio e capacidades do servidor.
+
 export function SessionComposer({
-  palette, content, saving, error, canCreateAudio, onChangeContent, onSave, onClose, onAudioReady,
+  palette, content, saving, error, canCreateAudio, onChangeContent, onSave, onClose, onAudioReady, initialMode = 'TEXT',
 }: Props) {
-  const [mode, setMode] = useState<ComposerMode>("TEXT");
+  const [mode, setMode] = useState<ComposerMode>(initialMode);
   const [audioBusy, setAudioBusy] = useState(false);
 
   function requestClose() {

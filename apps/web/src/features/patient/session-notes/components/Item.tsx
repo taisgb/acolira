@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Mic, MoreHorizontal, NotebookPen, Pencil, Play, Trash2 } from "lucide-react";
+import { CheckCircle2, RotateCcw, Mic, MoreHorizontal, NotebookPen, Pencil, Play, Trash2 } from "lucide-react";
 import { v7 as uuid } from "uuid";
 import type { SessionItem } from "@/lib/types";
 import { api, authenticatedAudioBlobUrl } from "@/lib/api";
@@ -14,10 +14,11 @@ import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 export function Item({
   item,
   own,
-  onChange,
+  onChange, canManageDiscussion = false,
 }: {
   item: SessionItem;
   own: boolean;
+  canManageDiscussion?: boolean;
   onChange: () => void;
 }) {
   const [audio, setAudio] = useState(""),
@@ -42,6 +43,20 @@ export function Item({
       setEditing(false); onChange();
     } catch (e) { setError(ErrorText(e)); }
     finally { setBusy(false); }
+  }
+  async function setDiscussionStatus() {
+    if (!own || !canManageDiscussion || busy) return;
+    setBusy(true); setError("");
+    try {
+      await api(`/session-items/${item.id}/discussion-status`, "PATCH", {
+        discussed: !item.discussedAt,
+        expectedVersion: item.version,
+        operationId: uuid(),
+      });
+      onChange();
+    } catch (e) {
+      setError(ErrorText(e));
+    } finally { setBusy(false); }
   }
   async function remove() {
     if (!(await confirmation.confirm({
@@ -101,6 +116,14 @@ export function Item({
             Ouvir áudio
           </Button>
         ))}
+      {item.discussedAt ? <small className="session-conversed-date">Conversado em {dateTime(item.discussedAt)}</small> : null}
+      {own && canManageDiscussion && (
+        <button type="button" className="session-discussion-button" disabled={busy}
+          onClick={() => void setDiscussionStatus()}>
+          {item.discussedAt ? <RotateCcw size={16} aria-hidden="true" /> : <CheckCircle2 size={16} aria-hidden="true" />}
+          {item.discussedAt ? "Voltar para conversar" : "Marcar como conversado"}
+        </button>
+      )}
       {error && <Message error>{error}</Message>}
     </article>
     {confirmation.dialog}

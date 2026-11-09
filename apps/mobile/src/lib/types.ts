@@ -91,6 +91,7 @@ export type SessionItem = {
   durationSeconds: number | null;
   createdAt: string;
   updatedAt: string;
+  discussedAt?: string | null;
 };
 
 

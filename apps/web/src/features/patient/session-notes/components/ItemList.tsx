@@ -10,11 +10,15 @@ import { Item } from "@/features/patient/session-notes/components/Item";
 export function ItemList({
   offset,
   setOffset,
+  discussion = "pending",
+  canManageDiscussion = false,
 }: {
   offset: number;
   setOffset: (n: number) => void;
+  discussion?: "pending" | "done";
+  canManageDiscussion?: boolean;
 }) {
-  const data = useResource<SessionItem[]>(`/session-items?limit=20&offset=${offset}`);
+  const data = useResource<SessionItem[]>(`/session-items?limit=20&offset=${offset}${canManageDiscussion ? `&discussion=${discussion}` : ""}`);
   return (
     <Resource {...data} loadingVariant="list">
       {data.data?.length ? (
@@ -23,12 +27,13 @@ export function ItemList({
             key={item.id}
             item={item}
             own
+            canManageDiscussion={canManageDiscussion}
             onChange={data.reload}
           />
         ))
       ) : (
-        <Empty title="Nada anotado para a próxima sessão">
-          Quando você guardar um assunto, texto ou áudio para conversar depois, ele aparecerá aqui.
+        <Empty title={discussion === "done" ? "Nenhum assunto conversado" : "Nenhum assunto pendente"}>
+          {discussion === "done" ? "Ao marcar um assunto como conversado, ele aparecerá aqui." : "Escreva ou grave um assunto para conversar na terapia."}
         </Empty>
       )}
       {Boolean(data.data?.length) && (

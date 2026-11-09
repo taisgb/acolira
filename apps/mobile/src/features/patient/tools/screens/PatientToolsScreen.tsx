@@ -3,7 +3,7 @@ import {
   AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, Modal, Platform, Pressable,
   ScrollView, StyleSheet, Text, TextInput, View, Image, useWindowDimensions,
 } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { api } from "@/lib/api";
@@ -163,12 +163,17 @@ function Heading({ title, subtitle, count }: { title: string; subtitle: string; 
 
 export default function ToolsScreen() {
   const router = useRouter();
+  const { homeTarget, requestId } = useLocalSearchParams<{
+    homeTarget?: string;
+    requestId?: string;
+  }>();
+  const lastHandledRequest = useRef<string | null>(null);
   const { palette } = useProfessionalSpace();
   const { width } = useWindowDimensions();
   const isCompact = width < 375;
   const reduced = useReducedMotion();
-  const [mainTab, setMainTab] = useState<MainTab>("library");
-  const [libraryTab, setLibraryTab] = useState<LibraryTab>("self");
+  const [mainTab, setMainTab] = useState<MainTab>(homeTarget === "goals" ? "goals" : "library");
+  const [libraryTab, setLibraryTab] = useState<LibraryTab>(homeTarget === "activities" ? "assigned" : "self");
   const [search, setSearch] = useState("");
   const [preview, setPreview] = useState<ToolPreview | null>(null);
   const [selfGuided, setSelfGuided] = useState<ToolCatalogItem[]>([]);
@@ -218,9 +223,29 @@ export default function ToolsScreen() {
     }
   }, []);
 
+  // Seleciona a área solicitada pela Home, inclusive se a aba Ferramentas
+  // já estiver montada. Não reverte escolhas manuais ao retornar à tela.
+  useFocusEffect(useCallback(() => {
+    if (homeTarget !== "activities" && homeTarget !== "goals") return;
+
+    const requestKey = `${homeTarget}:${requestId ?? ""}`;
+    if (lastHandledRequest.current === requestKey) return;
+    lastHandledRequest.current = requestKey;
+
+    setSearch("");
+    setPreview(null);
+    if (homeTarget === "activities") {
+      setMainTab("library");
+      setLibraryTab("assigned");
+    } else {
+      setMainTab("goals");
+    }
+  }, [homeTarget, requestId]));
+
   useFocusEffect(useCallback(() => {
     active.current = true;
     // Only fetch therapeutic library material while this area is actually visible.
+    // Só carregar a biblioteca terapêutica quando a aba estiver aberta, para não expor dados sensíveis.
     if (mainTab === "library") void load();
     else setLoading(false);
     return () => {
@@ -246,8 +271,8 @@ export default function ToolsScreen() {
   }, [mainTab, libraryTab, artifactRevision]));
 
   useEffect(() => {
-    // Hide an open tool preview when the app leaves the foreground.
-    // No private search queries are retained while the app is inactive.
+    //Esconder uma pré-visualização aberta de ferramenta quando o app sai do primeiro plano.
+    // Não reter buscas privadas enquanto o app estiver inativo.
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") { setPreview(null); setSearch(""); setArtifacts([]); }
       else if (mainTab === "library" && libraryTab === "artifacts") setArtifactRevision((value) => value + 1);

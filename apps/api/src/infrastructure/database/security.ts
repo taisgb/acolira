@@ -3,8 +3,10 @@ import { withSecurityCheck } from './security-check.js';
 import { assertRuntimeRole } from './pool.js';
 import approvedPolicies from './security-policies.json' with { type: 'json' };
 
-// This is the reviewed runtime privilege contract, not a grant-all convention.
-// Future migrations that expose resources must extend this contract and its negative tests.
+
+//Isso é o contrato de privilégios de tempo de execução revisado, não uma convenção de concessão total.
+//A futura migração que expõe recursos deve estender este contrato e seus testes negativos.
+
 type Access = { select?: true | readonly string[]; insert?: readonly string[]; update?: readonly string[] };
 const tables: Record<string, Access> = {
   'auth_private.push_devices': {},
@@ -63,7 +65,26 @@ const tables: Record<string, Access> = {
   'app.payment_provider_customers': {},
   'billing_private.checkouts': {},
   'billing_private.webhook_events': {},
-  'app.session_items': {select:true,insert:['id','patient_id','type','text_content_encrypted','audio_storage_key','audio_duration_seconds','audio_size_bytes','client_generated_id','authored_at'],update:['text_content_encrypted','updated_at','deleted_at']},
+  'app.session_items': {
+  select: true,
+  insert: [
+    'id',
+    'patient_id',
+    'type',
+    'text_content_encrypted',
+    'audio_storage_key',
+    'audio_duration_seconds',
+    'audio_size_bytes',
+    'client_generated_id',
+    'authored_at',
+  ],
+  update: [
+    'text_content_encrypted',
+    'updated_at',
+    'deleted_at',
+    'discussed_at',
+  ],
+},
   'app.professional_slugs': {select:true},
   'app.product_feedback': {},
   'app.care_goals': {},
@@ -72,11 +93,13 @@ const tables: Record<string, Access> = {
 const schemas = ['app', 'auth_api', 'auth_private', 'care_api', 'care_private','billing_api','billing_private','admin_api'];
 const unavailable = () => new Error('Unsafe database security configuration');
 
-/** Read-only check. Never repairs grants or changes role/security settings at runtime. */
+//Leitura apenas. Nunca repara concessões ou altera funções/configurações de segurança em tempo de execução.
+
 export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
   await withSecurityCheck(pool, async (client) => {
     await assertRuntimeRole(client);
-    // Optional during rollout: a known private queue must still satisfy the full RLS/ACL contract.
+    //Opcional durante a implantação: uma fila privada conhecida ainda deve satisfazer o contrato completo RLS/ACL.
+
     const pushQueue=(await client.query<{present:boolean}>("SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth_private' AND c.relname='push_outbox') AS present")).rows[0]?.present===true;
     const professionalQueue=(await client.query<{present:boolean}>("SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth_private' AND c.relname='professional_push_outbox') AS present")).rows[0]?.present===true;
     const privateQueues=[...(pushQueue?['push_outbox']:[]),...(professionalQueue?['notification_preferences','professional_notifications','professional_push_outbox']:[])];
@@ -107,6 +130,7 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_roles owner ON owner.oid=c.relowner
       WHERE n.nspname=ANY($1) AND c.relkind IN ('r','p','v','m','f')`, [schemas]);
     if (relations.rowCount !== Object.keys(expectedTables).length || relations.rows.some(r => !r.safe || !expectedTables[r.name])) throw unavailable();
+
     // PostgreSQL 17 deparsed predicates from the reviewed, versioned migrations.
     // Detect changed/extra policies, including permissive OR policies for runtime.
     const policies = await client.query(`
