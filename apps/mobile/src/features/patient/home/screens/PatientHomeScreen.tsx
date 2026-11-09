@@ -1,5 +1,6 @@
 import { EmotionFace } from "@/features/emotions/components/EmotionFace";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import Svg, { Circle, Path } from "react-native-svg";
 import { useCallback, useMemo, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import {
@@ -69,8 +70,9 @@ function sessionDescription(count: number, linked: boolean): string {
 export default function PatientHome() {
   const { user } = useAuth();
   const { palette } = useProfessionalSpace();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const compact = width < 390 || height < 740;
+  const stackQuickAccess = width < 330 || fontScale > 1.35;
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -274,113 +276,78 @@ export default function PatientHome() {
           </View>
         )}
 
-
-        <View
-          style={[
-            styles.followUpCard,
-            {
-              backgroundColor: palette.faint,
-              borderColor: palette.border,
-            },
-          ]}
-        >
-            <Text style={styles.followUpTitle}>
-              Suas atividades e metas
-            </Text>
-
+        <View style={styles.quickAccessSection}>
+          <Text style={styles.quickAccessHeading}>Suas atividades e metas</Text>
+          <View style={[styles.quickAccessGrid, stackQuickAccess && styles.quickAccessGridStacked]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Ver atividades"
               onPress={goToActivities}
-              style={({ pressed }) => [styles.followUpRow, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.quickAccessCard,
+                styles.activityCard,
+                stackQuickAccess && styles.quickAccessCardStacked,
+                pressed && styles.pressed,
+              ]}
             >
-              <View
-                style={[
-                  styles.followUpIcon,
-                  { backgroundColor: palette.soft },
-                ]}
-              >
-                <Ionicons
-                  name="book-outline"
-                  size={20}
-                  color={palette.strong}
-                />
+              <View pointerEvents="none" style={[styles.quickAccessWave, styles.activityWave]} />
+              <View pointerEvents="none" style={[styles.quickAccessWaveFine, styles.activityWaveFine]} />
+              <View style={[styles.quickAccessIcon, styles.activityIcon]}>
+                <Ionicons name="book-outline" size={20} color="#85518D" />
               </View>
-
-              <View style={styles.followUpContent}>
-                <Text style={styles.followUpLabel}>Atividades</Text>
-                <Text style={styles.followUpDescription}>
+              <View style={styles.quickAccessText}>
+                <Text numberOfLines={1} style={styles.quickAccessLabel}>Atividades</Text>
+                <Text style={styles.quickAccessDescription}>
                   {activitiesSummary.status === "loading"
-                    ? "Carregando atividades…"
+                    ? "Carregando…"
                     : activitiesSummary.status === "error"
-                      ? "Não foi possível consultar as atividades"
-                      : activitiesSummary.count === 0
-                        ? "Nenhuma atividade em aberto"
-                        : `${activitiesSummary.count} ${
-                            activitiesSummary.count === 1
-                              ? "atividade em aberto"
-                              : "atividades em aberto"
-                          }`}
+                      ? "Indisponível"
+                      : `${activitiesSummary.count} ${activitiesSummary.count === 1 ? "atividade" : "atividades"} em aberto`}
                 </Text>
               </View>
-
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={palette.strong}
-              />
+              <View style={styles.quickAccessArrow}>
+                <Ionicons name="arrow-forward" size={14} color="#7D6280" />
+              </View>
             </Pressable>
-
-            <View
-              style={[
-                styles.followUpDivider,
-                { backgroundColor: palette.border },
-              ]}
-            />
 
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Ver metas"
               onPress={goToGoals}
-              style={({ pressed }) => [styles.followUpRow, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.quickAccessCard,
+                styles.goalCard,
+                stackQuickAccess && styles.quickAccessCardStacked,
+                pressed && styles.pressed,
+              ]}
             >
-              <View
-                style={[
-                  styles.followUpIcon,
-                  { backgroundColor: palette.soft },
-                ]}
-              >
-                <Ionicons
-                  name="flag-outline"
-                  size={20}
-                  color={palette.strong}
-                />
+              <View pointerEvents="none" style={[styles.quickAccessWave, styles.goalWave]} />
+              <View pointerEvents="none" style={[styles.quickAccessWaveFine, styles.goalWaveFine]} />
+              <View style={[styles.quickAccessIcon, styles.goalIcon]}>
+                <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
+                  <Circle cx="10.5" cy="13.5" r="7.3" stroke="#BE6D53" strokeWidth={1.25} fill="none" />
+                  <Circle cx="10.5" cy="13.5" r="4.3" stroke="#BE6D53" strokeWidth={1.25} fill="none" />
+                  <Circle cx="10.5" cy="13.5" r="1.35" fill="#BE6D53" />
+                  <Path d="M10.5 13.5 L19.7 4.3 M16.9 4.3 L19.7 4.3 L19.7 7.1" stroke="#BE6D53" strokeWidth={1.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </Svg>
               </View>
-
-              <View style={styles.followUpContent}>
-                <Text style={styles.followUpLabel}>Metas</Text>
-                <Text style={styles.followUpDescription}>
+              <View style={styles.quickAccessText}>
+                <Text numberOfLines={1} style={styles.quickAccessLabel}>Metas</Text>
+                <Text style={styles.quickAccessDescription}>
                   {goalsSummary.status === "loading"
-                    ? "Carregando metas…"
+                    ? "Carregando…"
                     : goalsSummary.status === "error"
-                      ? "Não foi possível consultar as metas"
-                      : goalsSummary.count === 0
-                        ? "Nenhuma meta em andamento"
-                        : `${goalsSummary.count} ${
-                            goalsSummary.count === 1
-                              ? "meta em andamento"
-                              : "metas em andamento"
-                          }`}
+                      ? "Indisponível"
+                      : `${goalsSummary.count} ${goalsSummary.count === 1 ? "meta" : "metas"} em andamento`}
                 </Text>
               </View>
-
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={palette.strong}
-              />
+              <View style={styles.quickAccessArrow}>
+                <Ionicons name="arrow-forward" size={14} color="#876D69" />
+              </View>
             </Pressable>
           </View>
+        </View>
+
 
 
         {!active ? (
@@ -465,54 +432,79 @@ const styles = StyleSheet.create({
   sessionTitle: { fontSize: 16, lineHeight: 21, fontWeight: "800", color: colors.text },
   sessionDescription: { fontSize: 12.5, lineHeight: 17, color: colors.textMuted },
   pressed: { opacity: 0.85 },
-  followUpCard: {
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
-    gap: 12,
-    marginTop: 14,
-  },
-
-  followUpTitle: {
-    fontSize: 15,
-    fontWeight: "700",
+  quickAccessSection: { marginTop: 16, gap: 9 },
+  quickAccessHeading: {
+    fontSize: 15.5,
+    lineHeight: 21,
+    fontWeight: "800",
+    letterSpacing: -0.25,
     color: colors.text,
   },
-
-  followUpRow: {
+  quickAccessGrid: { flexDirection: "row", alignItems: "stretch", gap: 8 },
+  quickAccessGridStacked: { flexDirection: "column" },
+  quickAccessCard: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 76,
+    borderRadius: 14,
+    paddingHorizontal: 9,
+    paddingVertical: 11,
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 52,
-    gap: 12,
+    gap: 7,
+    overflow: "hidden",
   },
-
-  followUpIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
+  activityCard: { backgroundColor: "#F4EDF5" },
+  goalCard: { backgroundColor: "#FAF0EC" },
+  quickAccessCardStacked: { flex: 0, width: "100%" },
+  // As ondas ficam no fundo. Sem retângulo SVG de largura fixa,
+  // que causava recortes visuais em telas com diferentes larguras.
+  quickAccessWave: {
+    position: "absolute", bottom: -29, right: -19, width: 124, height: 54,
+    borderRadius: 80, transform: [{ rotate: "-13deg" }], opacity: 0.62,
+  },
+  quickAccessWaveFine: {
+    position: "absolute", bottom: -33, right: 43, width: 103, height: 43,
+    borderRadius: 80, transform: [{ rotate: "12deg" }], opacity: 0.5,
+  },
+  activityWave: { backgroundColor: "#E2D5E8" },
+  activityWaveFine: { backgroundColor: "#EADFEB" },
+  goalWave: { backgroundColor: "#EEDBD6" },
+  goalWaveFine: { backgroundColor: "#F4E4DF" },
+  quickAccessIcon: {
+    height: 32,
+    width: 32,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  activityIcon: { backgroundColor: "#EEDDF0" },
+  goalIcon: { backgroundColor: "#F7E2D8" },
+  // A seta e absoluta: nao rouba largura da descricao.
+  quickAccessText: { flex: 1, minWidth: 0, gap: 2 },
+  quickAccessLabel: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    fontWeight: "800",
+    color: "#302334",
+  },
+  quickAccessDescription: {
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: "#605B62",
+  },
+  quickAccessArrow: {
+    position: "absolute",
+    right: 8,
+    top: 10,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.96)",
     alignItems: "center",
     justifyContent: "center",
   },
 
-  followUpContent: {
-    flex: 1,
-    gap: 3,
-  },
-
-  followUpLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.text,
-  },
-
-  followUpDescription: {
-    fontSize: 12,
-    color: colors.textMuted,
-    lineHeight: 18,
-  },
-
-  followUpDivider: {
-    height: 1,
-  },
 
 });
