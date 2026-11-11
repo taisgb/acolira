@@ -27,8 +27,8 @@
 .patient-profile-name h1 { font-size: clamp(29px,3vw,39px); line-height: 1.1; color: #172e2b; font-weight: 650; letter-spacing: -1.1px; overflow-wrap: anywhere; }
 .patient-profile-status { display: inline-flex; align-items: center; padding: 6px 12px; background: #eaf4ec; color: #2c6448; border-radius: 999px; font-weight: 650; font-size: 11px; }
 .patient-profile-heading p { margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.patient-profile-hero-action { display: inline-flex; position: relative; z-index: 1; flex: 0 0 auto; gap: 9px; align-items: center; justify-content: center; min-height: 43px; padding: 0 18px; border: 1px solid #376750; background: #345e4c; color: white; border-radius: 11px; font-size: 12px; font-weight: 650; cursor: pointer; }
-.patient-profile-hero-action:hover { background: #274d3d; }
+.patient-profile-hero-action { display: inline-flex; position: relative; z-index: 1; flex: 0 0 auto; gap: 9px; align-items: center; justify-content: center; min-height: 43px; padding: 0 18px; border: 1px solid var(--primary); background: var(--primary); color: var(--ds-text-on-action); border-radius: 11px; font-size: 12px; font-weight: 650; cursor: pointer; }
+.patient-profile-hero-action:hover { background: var(--ds-accent-pressed); }
 .patient-profile-page button:focus-visible, .patient-profile-page a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .patient-profile-page .patient-profile-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0 0 8px; border-bottom: 1px solid var(--border); overflow: visible; scrollbar-width: none; }
 .patient-profile-page .patient-profile-tabs > button { flex: 0 0 auto; position: relative; min-height: 43px; padding: 9px 15px; color: var(--muted); border: 0; border-radius: 10px; background: transparent; font-size: 13px; white-space: nowrap; cursor: pointer; }
