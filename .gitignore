@@ -49,4 +49,6 @@ compose.yaml
 .vscode/
 mobile-backup/
 
-.github
+.github/
+backups/
+CLAUDE.MD

@@ -1,55 +1,271 @@
-import { EmotionFace } from "@/features/emotions/components/EmotionFace";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useRouter } from "expo-router";
+import { ProfessionalHomeHeader } from "../components/ProfessionalHomeHeader";
+import { ProfessionalHomeFocus } from "../components/ProfessionalHomeFocus";
+import { ProfessionalGlamGlassQuickActions } from "../components/ProfessionalGlamGlassQuickActions";
+import type { ProfessionalHomeFocus as ProfessionalHomeFocusData } from "../model/home-focus";
+import { fetchUnreadStatus, unreadBadgeText, type UnreadStatus } from "@/features/professional/notifications/model/unread";
 import { api } from "@/lib/api";
-import { dateTime } from "@/features/professional/model/psychologist";
-import type { EmotionalRecord, Emotion, PatientSummary, Subscription } from "@/lib/types";
-import { Brand, Empty, ErrorText, Screen, SectionHeader, Skeleton, Subtitle, TextButton, Title } from "@/shared/ui";
-import { colors, radius, spacing } from "@/theme/tokens";
+import type { Entitlements, ProfessionalDashboard } from "@/lib/types";
+import { useProfessionalVisualTheme } from "@/features/professional-space/model/use-professional-visual-theme";
 import { useAuth } from "@/providers/auth-provider";
-import { emotionLook } from "@/features/emotions/model/emotion-presentation";
+import { Empty, ErrorText, Skeleton, TextButton } from "@/shared/ui";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-type Recent = { patient: PatientSummary; record?: EmotionalRecord };
 
-export default function PsychologistHome() {
-  const router = useRouter(); const { user } = useAuth();
-  const [patients, setPatients] = useState<PatientSummary[]>([]); const [recent, setRecent] = useState<Recent[]>([]); const [emotions, setEmotions] = useState<Emotion[]>([]); const [subscription, setSubscription] = useState<Subscription | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
-  const load = useCallback(async () => { setLoading(true); setError(""); try {
-    const [patientRows, emotionRows, sub] = await Promise.all([api<PatientSummary[]>("/psychologist/patients?limit=100&offset=0"), api<Emotion[]>("/emotions/history"), api<Subscription>("/subscriptions/me").catch(() => null)]);
-    setPatients(patientRows); setEmotions(emotionRows); setSubscription(sub);
-    const rows = await Promise.all(patientRows.slice(0, 5).map(async (patient) => { const records = await api<EmotionalRecord[]>(`/psychologist/patients/${patient.id}/emotional-records?limit=1&offset=0`).catch(() => []); return { patient, record: records[0] }; }));
-    setRecent(rows.filter((row) => row.record));
-  } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar."); } finally { setLoading(false); } }, []);
-  useEffect(() => { void load(); }, [load]);
-  const emotionById = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion])), [emotions]);
-  const firstName = user?.displayName?.trim().split(" ")[0] || "";
-  return <Screen>
-    <Brand />
-    <View style={styles.heading}><Title>{firstName ? `Olá, ${firstName}` : "Visão geral"}</Title><Subtitle>Veja o que mudou nos acompanhamentos e continue de onde parou.</Subtitle></View>
-    {error ? <View style={styles.errorWrap}><ErrorText message={error} /><TextButton onPress={() => void load()}>Tentar novamente</TextButton></View> : null}
+const GREEN = "#124D3C";
+const CREAM = "#F8F6F1";
+const INK = "#213530";
+const MUTED = "#60716B";
 
-    {loading ? <View style={styles.homeSkeleton}><View style={styles.metrics}><Skeleton height={92} style={styles.skeletonFlex} /><Skeleton height={92} style={styles.skeletonFlex} /></View><Skeleton height={54} /><Skeleton height={48} /><Skeleton height={72} /><Skeleton height={72} /></View> : <>
-    <View style={styles.metrics}>
-      <View style={styles.metric}><Text style={styles.metricValue}>{patients.length}</Text><Text style={styles.metricLabel}>{patients.length === 1 ? "paciente ativo" : "pacientes ativos"}</Text></View>
-      <Pressable style={({ pressed }) => [styles.invite, pressed && styles.pressed]} onPress={() => router.push("/(psychologist)/(tabs)/invitations")}><View style={styles.inviteMark}><Ionicons name="person-add-outline" size={22} color={colors.primary} /></View><View><Text style={styles.inviteTitle}>Convidar</Text><Text style={styles.inviteLabel}>Novo paciente</Text></View></Pressable>
-    </View>
 
-    {subscription ? <Pressable accessibilityRole="button" onPress={() => router.push("/(psychologist)/account/billing" as never)} style={({ pressed }) => [styles.plan, pressed && styles.pressed]}><View style={styles.planCopy}><Text style={styles.planTitle}>{subscription.plan_name}</Text><Text style={styles.planText}>{subscription.status === "TRIALING" ? `Teste até ${new Date(subscription.trial_ends_at).toLocaleDateString("pt-BR")}` : subscription.status === "BETA" ? "Participação no programa Beta" : subscription.status === "GUEST" ? "Plano Convidado" : `Status: ${subscription.status}`}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.textSubtle} /></Pressable> : null}
+export default function ProfessionalHomeScreen() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const theme = useProfessionalVisualTheme();
+  const { width } = useWindowDimensions();
+  const compact = width < 370;
+  const [dashboard, setDashboard] = useState<ProfessionalDashboard | null>(null);
+  const [focusData, setFocusData] = useState<ProfessionalHomeFocusData | null>(null);
+  const [focusLoading, setFocusLoading] = useState(true);
+  const [actionPermissions, setActionPermissions] = useState<{ownerId: string; rights: Entitlements} | null>(null);
+  const [patientPhotos, setPatientPhotos] = useState<{ ownerId: string; ids: Set<string> }>({ownerId: '', ids: new Set()});
+  const visiblePhotoIds = patientPhotos.ownerId === (user?.id ?? '') ? patientPhotos.ids : new Set<string>();
+  const [unreadStatus, setUnreadStatus] = useState<UnreadStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+  const hasLoaded = useRef(false);
 
-    <SectionHeader title="Atividade recente" action="Ver pacientes" onAction={() => router.push("/(psychologist)/(tabs)/patients")} />
-    {recent.length === 0 ? <Empty title="Nada novo por aqui" description="Quando houver novos registros emocionais, eles aparecerão nesta visão." /> : <View style={styles.list}>{recent.map((row) => <Pressable key={row.patient.id} onPress={() => router.push({ pathname: "/patients/[id]", params: { id: row.patient.id } })} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <View style={styles.avatar}><Text style={styles.avatarText}>{row.patient.displayName.slice(0, 1).toUpperCase()}</Text></View>
-      {row.record ? <View style={[styles.recentEmotionIcon, { backgroundColor: emotionLook(emotionById.get(row.record.emotionId)?.code ?? "").background }]}><EmotionFace code={emotionById.get(row.record.emotionId)?.code ?? ""} size={18} color={emotionLook(emotionById.get(row.record.emotionId)?.code ?? "").foreground}/></View> : null}
-      <View style={styles.rowCopy}><Text style={styles.rowTitle}>{row.patient.displayName}</Text>{row.record ? <Text style={styles.rowMain}>{emotionById.get(row.record.emotionId)?.name ?? "Emoção"} · intensidade {row.record.intensity}/5</Text> : null}{row.record ? <Text style={styles.rowDate}>{dateTime(row.record.occurredAt)}</Text> : null}</View><Ionicons name="chevron-forward" size={19} color={colors.textSubtle} />
-    </Pressable>)}</View>}
-    <Text style={styles.disclaimer}>Os indicadores são descritivos e não produzem diagnóstico, risco ou recomendação clínica automática.</Text>
-    </>}
-  </Screen>;
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    if (!hasLoaded.current) setLoading(true);
+    setError("");
+    void Promise.all([
+      api<ProfessionalDashboard>("/psychologist/dashboard"),
+      fetchUnreadStatus().catch(() => null),
+    ]).then(([overview, unread]) => {
+      if (!active) return;
+      setDashboard(overview);
+      setUnreadStatus(unread);
+    }).catch(() => {
+      if (!active) return;
+      // Não manter dados de pacientes em cache quando a autorização pode ter mudado.
+
+      setDashboard(null);
+      setUnreadStatus(null);
+      setError("Não foi possível atualizar o acompanhamento. Confira sua conexão e tente novamente.");
+    }).finally(() => {
+      if (!active) return;
+      hasLoaded.current = true;
+      setLoading(false);
+      setRefreshing(false);
+    });
+    return () => { active = false; };
+  }, [reload, user?.id]));
+
+  //Somente espaços profissionais ativos e autorizados podem sobrescrever a paleta institucional.
+  const headerTopColor = theme.strong;
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    setFocusLoading(true);
+    setFocusData(null);
+    void Promise.allSettled([
+      api<ProfessionalHomeFocusData>("/psychologist/home-focus"),
+      api<Entitlements>("/subscriptions/me/entitlements"),
+    ]).then(([focusResult, rightsResult]) => {
+      if (!active) return;
+      setFocusData(focusResult.status === "fulfilled" ? focusResult.value : null);
+      setActionPermissions(rightsResult.status === "fulfilled" && user?.id
+        ? { ownerId: user.id, rights: rightsResult.value }
+        : null);
+    }).finally(() => { if (active) setFocusLoading(false); });
+    return () => { active = false; };
+  }, [user?.id, reload]));
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    const ownerId = user?.id;
+    if (!ownerId) return () => {active = false;};
+    void api<string[]>("/psychologist/patients/photo-ids")
+      .then(ids => {
+        if (active) setPatientPhotos({ownerId, ids: new Set(ids)});
+      })
+      .catch(() => {
+        if (active) setPatientPhotos({ownerId, ids: new Set()});
+      });
+    return () => {active = false;};
+  }, [user?.id, reload]));
+
+  const firstName = user?.displayName?.trim().split(/\s+/)[0] ?? "";
+  const initials = user?.displayName?.trim().split(/\s+/).slice(0, 2)
+    .map(part => part[0]).join("").toLocaleUpperCase("pt-BR") || "P";
+  const navigate = (path: string) => router.push(path as never);
+  const refresh = () => { setRefreshing(true); setReload(value => value + 1); };
+
+
+  if (!theme.ready) {
+    return (
+      <SafeAreaView style={styles.themePending} edges={["top"]}>
+        <StatusBar barStyle="dark-content" backgroundColor={CREAM} />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: headerTopColor }]} edges={["top"]}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.page}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={GREEN} colors={[GREEN]} progressBackgroundColor="#FFFDF8" />}
+      >
+        <ProfessionalHomeHeader
+          compact={compact}
+          name={firstName}
+          initials={initials}
+          hasUnread={Boolean(unreadBadgeText(unreadStatus))}
+          unreadBadgeLabel={unreadBadgeText(unreadStatus)}
+          topColor={headerTopColor}
+          onNotifications={() => navigate("/(psychologist)/notifications")}
+          onProfile={() => navigate("/(psychologist)/(tabs)/profile")}
+        />
+
+        <View style={[styles.main, compact && styles.mainCompact]}>
+          <View style={styles.summaryCard}>
+            <View style={styles.summaryHeading}>
+              <View style={[styles.summaryBadge, { backgroundColor: `${headerTopColor}20` }]}>
+                <Ionicons name="stats-chart-outline" size={22} color={headerTopColor} />
+              </View>
+              <View style={styles.summaryHeadingCopy}>
+                <Text style={styles.summaryTitle}>Seu espaço de acompanhamento</Text>
+                <Text style={styles.summarySubtitle}>Um panorama da sua prática</Text>
+              </View>
+            </View>
+            {loading ? (
+              <View style={styles.metricsLoading}>
+                <Skeleton height={75} width="30%" />
+                <Skeleton height={75} width="30%" />
+                <Skeleton height={75} width="30%" />
+              </View>
+            ) : dashboard ? (
+              <View style={styles.metrics}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${dashboard.patientCount} pacientes ativos. Consultar pacientes.`}
+                  onPress={() => navigate("/(psychologist)/(tabs)/patients")}
+                  style={({ pressed }) => [styles.metric, pressed && styles.pressed]}
+                >
+                  <View style={[styles.metricIcon, styles.metricIconGreen]}>
+                    <Ionicons name="people-outline" size={19} color="#257554" />
+                  </View>
+                  <Text style={styles.metricValue}>{dashboard.patientCount}</Text>
+                  <Text style={styles.metricLabel}>Pacientes ativos</Text>
+                </Pressable>
+                <View style={[styles.metric, styles.metricSeparator]}>
+                  <View style={[styles.metricIcon, styles.metricIconBlue]}>
+                    <Ionicons name="document-text-outline" size={19} color="#247F9C" />
+                  </View>
+                  <Text style={styles.metricValue}>{dashboard.recordCount24Hours}</Text>
+                  <Text style={styles.metricLabel}>Registros · 24h</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${dashboard.pendingInvitationCount} convites pendentes. Consultar convites.`}
+                  onPress={() => navigate("/(psychologist)/(tabs)/invitations")}
+                  style={({ pressed }) => [styles.metric, styles.metricSeparator, pressed && styles.pressed]}
+                >
+                  <View style={[styles.metricIcon, styles.metricIconPeach]}>
+                    <Ionicons name="mail-unread-outline" size={19} color="#A36B37" />
+                  </View>
+                  <Text style={styles.metricValue}>{dashboard.pendingInvitationCount}</Text>
+                  <Text style={styles.metricLabel}>Convites pendentes</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </View>
+
+          {error && !loading ? (
+            <View style={styles.error}>
+              <ErrorText message={error} />
+              <TextButton onPress={refresh}>Tentar novamente</TextButton>
+            </View>
+          ) : null}
+
+          <ProfessionalHomeFocus
+            data={focusData}
+            loading={focusLoading}
+            color={headerTopColor}
+            patientId={dashboard?.patients[0]?.id}
+            patientName={dashboard?.patients[0]?.displayName}
+            activePatientCount={dashboard?.patientCount}
+            photoIds={visiblePhotoIds}
+            identityKey={user?.id ?? ""}
+            onOpenPatient={id => router.push({pathname: "/patients/[id]", params: {id}})}
+            onPatients={() => navigate("/(psychologist)/(tabs)/patients")}
+            onGoals={() => navigate("/(psychologist)/(tabs)/patients?action=goal")}
+            onFocus={kind => navigate(`/(psychologist)/focus?category=${kind}`)}
+          />
+
+          <ProfessionalGlamGlassQuickActions
+            accent={theme.strong}
+            softAccent={theme.soft}
+            canCreateGoal={focusLoading && !actionPermissions ? undefined : Boolean((actionPermissions && actionPermissions.ownerId === user?.id && actionPermissions.rights.CARE_GOALS === true) || focusData?.goalsAvailable === true)}
+            canIndicateActivity={focusLoading && !actionPermissions ? undefined : Boolean(actionPermissions && actionPermissions.ownerId === user?.id && actionPermissions.rights.THERAPEUTIC_LIBRARY === true)}
+            onInvite={() => navigate("/(psychologist)/invitations/manage")}
+            onCreateGoal={() => navigate("/(psychologist)/(tabs)/patients?action=goal")}
+            onIndicateActivity={() => navigate("/(psychologist)/(tabs)/patients?action=tool")}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
-  recentEmotionIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  heading: { gap: spacing.xs }, metrics: { flexDirection: "row", gap: spacing.sm }, metric: { flex: 1, minHeight: 92, justifyContent: "center", padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.primaryFaint }, metricValue: { color: colors.text, fontSize: 28, fontWeight: "800" }, metricLabel: { color: colors.textMuted, fontSize: 13 }, invite: { flex: 1.2, minHeight: 92, flexDirection: "row", gap: spacing.sm, alignItems: "center", padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, inviteMark: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryFaint }, inviteTitle: { color: colors.text, fontSize: 16, fontWeight: "700" }, inviteLabel: { color: colors.primary, fontSize: 13, fontWeight: "700" }, plan: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceWarm }, planCopy: { flex: 1, gap: 2 }, planTitle: { color: colors.text, fontSize: 14, fontWeight: "700" }, planText: { color: colors.textMuted, fontSize: 12, flexShrink: 1 }, list: { borderTopWidth: 1, borderTopColor: colors.border }, row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border }, avatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft }, avatarText: { color: colors.primary, fontSize: 15, fontWeight: "800" }, rowCopy: { flex: 1, gap: 2 }, rowTitle: { color: colors.text, fontSize: 15, fontWeight: "700" }, rowMain: { color: colors.text, fontSize: 13 }, rowNote: { color: colors.primary, fontSize: 12, fontWeight: "600" }, rowDate: { color: colors.textSubtle, fontSize: 11 }, errorWrap: { gap: 2 }, homeSkeleton: { gap: spacing.md }, skeletonFlex: { flex: 1 }, disclaimer: { color: colors.textSubtle, fontSize: 11, lineHeight: 16, paddingTop: spacing.xs }, pressed: { opacity: 0.7 },
+  safe: { flex: 1, backgroundColor: GREEN },
+  themePending: { flex: 1, backgroundColor: CREAM },
+  scroll: { flex: 1, backgroundColor: CREAM },
+  page: { flexGrow: 1, paddingBottom: 28, backgroundColor: CREAM },
+  main: { marginTop: -49, paddingHorizontal: 17, gap: 17 },
+  mainCompact: { paddingHorizontal: 13, gap: 16 },
+  summaryCard: { backgroundColor: "#FFFCF8", borderRadius: 23, padding: 16, borderColor: "#EEEFE9", borderWidth: 1, shadowColor: "#233B2C", shadowOpacity: 0.09, shadowRadius: 15, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  summaryHeading: { flexDirection: "row", alignItems: "center", gap: 10 },
+  summaryBadge: { width: 44, height: 44, borderRadius: 16, backgroundColor: "#E7EEE6", alignItems: "center", justifyContent: "center" },
+  summaryHeadingCopy: { flex: 1, minWidth: 0 },
+  summaryTitle: { color: INK, fontSize: 16.5, lineHeight: 21, fontWeight: "800", letterSpacing: -0.35 },
+  summarySubtitle: { color: MUTED, fontSize: 12, lineHeight: 16, marginTop: 2 },
+  metricsLoading: { flexDirection: "row", gap: 10, marginTop: 17, justifyContent: "space-between" },
+  metrics: { flexDirection: "row", marginTop: 16, alignItems: "stretch" },
+  metric: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "flex-start", gap: 3, minHeight: 98, paddingHorizontal: 3 },
+  metricSeparator: { borderLeftWidth: 1, borderLeftColor: "#E5E9E1" },
+  metricIcon: { width: 32, height: 32, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 1 },
+  metricIconGreen: { backgroundColor: "#E5F1E8" },
+  metricIconBlue: { backgroundColor: "#E5F1F7" },
+  metricIconPeach: { backgroundColor: "#F8EEE4" },
+  metricValue: { color: GREEN, fontSize: 26, lineHeight: 31, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  metricLabel: { color: MUTED, fontSize: 11.5, lineHeight: 16, textAlign: "center" },
+  error: { paddingHorizontal: 2, gap: 5 },
+  sectionTitle: { flexShrink: 1, color: INK, fontSize: 19, lineHeight: 25, fontWeight: "800", letterSpacing: -0.35 },
+  actionHeading: { marginTop: 3 },
+  actions: { flexDirection: "row", gap: 8 },
+  actionsWrapped: { flexWrap: "wrap" },
+  actionCard: { flex: 1, minWidth: 0, minHeight: 104, paddingHorizontal: 5, paddingVertical: 11, borderRadius: 18, borderColor: "#E4EDE3", borderWidth: 1, backgroundColor: "#E9F0E7", alignItems: "center", justifyContent: "center", gap: 9 },
+  actionCardWide: { flexBasis: "46%", minHeight: 96 },
+  actionText: { color: GREEN, fontSize: 11.5, lineHeight: 16, fontWeight: "800", textAlign: "center" },
+  pressed: { opacity: 0.74 },
 });

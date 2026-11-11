@@ -4,12 +4,12 @@ import type { Analytics } from "@/lib/types";
 import { Card, uiStyles } from "@/shared/ui";
 import { colors, spacing } from "@/theme/tokens";
 import { contextLabels } from "@/features/emotions/components/ContextCategories";
-import { CareGoals } from "@/features/goals/components/CareGoals";
 
-const tabs=["Visão geral","Evolução","Padrões","Contextos e relações","Preparar sessão"] as const;
+// A preparação da sessão vive na tela dedicada; evita duplicação dentro da evolução.
+const tabs=["Visão geral","Evolução","Padrões","Contextos e relações"] as const;
 const n=(v:number|null|undefined)=>v==null?"—":v.toLocaleString("pt-BR",{maximumFractionDigits:2});
 
-export function AnalyticsDetails({data,patientId}:{data:Analytics;patientId:string}){
+export function AnalyticsDetails({data}:{data:Analytics}){
  const [tab,setTab]=useState<typeof tabs[number]>("Visão geral"),[series,setSeries]=useState("");
  const days=series?data.timeline?.find(f=>f.emotionId===series)?.days??[]:data.daily;
  return <View style={styles.stack}>
@@ -87,36 +87,7 @@ export function AnalyticsDetails({data,patientId}:{data:Analytics;patientId:stri
    <Text style={uiStyles.muted}>Associações descritivas, sem inferência causal. Textos dos comentários e assuntos da próxima sessão não são analisados.</Text>
  </Card> : null}
 
- {tab==="Preparar sessão"?<>{data.preparation?<>
-  <Card>
-    <Text style={uiStyles.cardTitle}>
-      Preparar a próxima conversa
-    </Text>
-    <Text style={uiStyles.muted}>{data.preparation.sampleSize}
-      registros acessíveis.
-    </Text>
-    {data.preparation.insights.map((s,i)=><Text key={`i${i}`} style={styles.text}>{s}</Text>)}
-    <Text style={uiStyles.cardTitle}>Perguntas para explorar</Text>
-    {data.preparation.questions.map((s,i)=>
-      <Text key={`q${i}`} style={styles.text}>
-        {s}
-      </Text>)}
-    {data.preparation.activities?.map(a=>
-    <Text key={a.status} style={uiStyles.muted}>
-      Atividades {a.status==="COMPLETED"?"concluídas":a.status==="IN_PROGRESS"?"em andamento":"encerradas sem conclusão"}: {a.count}
-    </Text>
-     )
-    }
-    {data.preparation.limitations.map((s,i)=>
-      <Text key={`l${i}`} style={uiStyles.muted}>
-        {s}
-      </Text>
-    )}
-  </Card>
-  <CareGoals patientId={patientId}/>
-</>:<Card>
-  <Text style={uiStyles.muted}>Preparação da sessão e metas disponíveis no plano Avançado.</Text>
-</Card>}</>:null}
+
  </View>;
 }
 

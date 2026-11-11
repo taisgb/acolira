@@ -228,6 +228,43 @@ export type PatientSummary = {
   relationshipId: string;
 };
 
+export type ProfessionalDashboard = {
+  patientCount: number;
+  pendingInvitationCount: number;
+  recordCount24Hours: number;
+  assignedToolCount: number;
+  recordCount30Days: number;
+  noteCount7Days: number;
+  recentSharedNotes: { id: string; patientId: string; patientName: string; type: "TEXT" | "AUDIO"; sharedAt: string }[];
+  patients: { id: string; displayName: string; lastRecordedAt: string | null; recordsThisWeek: number }[];
+  daily: { date: string; recordCount: number; meanIntensity: number }[];
+  recent: { id: string; patientId: string; patientName: string; emotionName: string; emotionCode: string; intensity: number; occurredAt: string }[];
+};
+
+export type ProfessionalPatientOverviewRow = PatientSummary & {
+  fullName?: string | null;
+  lastRecordedAt: string | null;
+  recordsThisWeek: number;
+  records30Days: number;
+  dailyCounts: number[];
+  topEmotions: { code: string; name: string; count: number }[];
+};
+
+export type ProfessionalPatientOverview = {
+  total: number;
+  counts: { all: number; withRecords: number; withoutRecords: number };
+  patients: ProfessionalPatientOverviewRow[];
+};
+
+export type ProfessionalPatientDetail = PatientSummary & {
+  startedAt: string;
+  /** Nome cadastrado, exposto apenas à psicóloga com vínculo ativo. */
+  fullName: string | null;
+  /** Itens de "Para falar na sessão" visíveis sob as regras de RLS do vínculo. */
+  sharedNotesCount: number;
+};
+
+
 
 export type AnalyticsQuality = { recordCount:number; completeAccessibleDays:number; daysWithRecords:number; coveragePercentage:number|null; daysWithoutRecords:string[]; partialDays:number; minimumRecords:number; minimumDays:number; sufficientForPatterns:boolean };
 export type AnalyticsDaily = { date:string; coverage:string; recordCount:number; meanIntensity:number|null };
@@ -266,6 +303,7 @@ export type CareGoal = {
 
 
 export type Invitation = {
+  recipientName?: string | null;
   updatedAt: string;
   patientId: string | null;
   id: string;

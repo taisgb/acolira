@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import * as ImagePicker from "expo-image-picker";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { api } from "@/lib/api";
+import { api, apiBinary } from "@/lib/api";
+import { ProfessionalPhotoAvatar } from "@/features/professional/profile/components/ProfessionalPhotoAvatar";
 import type { Subscription } from "@/lib/types";
 import { Card, ErrorText, Screen, SectionHeader, Subtitle, Title, uiStyles } from "@/shared/ui";
 import { ProductFeedbackSheet } from "@/features/feedback/components/ProductFeedback";
@@ -11,7 +13,7 @@ import { BiometricSetting } from "@/features/security/components/BiometricSettin
 import { useOnboarding } from "@/providers/onboarding-provider";
 import { PushNotificationSetting } from "@/features/notifications/components/PushNotificationCard";
 import { useAuth } from "@/providers/auth-provider";
-import { colors, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 import { ChangePasswordSheet } from "@/features/security/components/ChangePasswordSheet";
 
 function statusLabel(status: string) {
@@ -35,6 +37,68 @@ export default function PsychologistProfile() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoRevision, setPhotoRevision] = useState(0);
+
+  const selectProfessionalPhoto = async () => {
+    if (photoBusy) return;
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Acesso às fotos", "Autorize o acesso à galeria para escolher sua foto.");
+        return;
+      }
+      const selected = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.85, base64: true,
+      });
+      if (selected.canceled) return;
+      const encoded = selected.assets?.[0]?.base64;
+      if (!encoded) return;
+      if (encoded.length > 7_100_000) {
+        Alert.alert("Imagem muito grande", "Escolha uma imagem menor.");
+        return;
+      }
+      const binary = atob(encoded);
+      if (binary.length > 5_242_880) {
+        Alert.alert("Imagem muito grande", "Escolha uma imagem menor.");
+        return;
+      }
+      const buffer = new ArrayBuffer(binary.length);
+      const bytes = new Uint8Array(buffer);
+      for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+      setPhotoBusy(true);
+      const status = await apiBinary<{ available: true; version: number }>(
+        "/me/professional-photo", buffer, "application/octet-stream",
+      );
+      setPhotoRevision(status.version);
+    } catch {
+      Alert.alert("Não foi possível atualizar sua foto", "Confira a imagem e tente novamente.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const removeProfessionalPhoto = async () => {
+    if (photoBusy) return;
+    setPhotoBusy(true);
+    try {
+      await api<{ available: false; version: 0 }>("/me/professional-photo", { method: "DELETE" });
+      setPhotoRevision(previous => previous + 1);
+    } catch {
+      Alert.alert("Não foi possível remover sua foto", "Tente novamente.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const openPhotoOptions = () => {
+    if (photoBusy) return;
+    Alert.alert("Foto de perfil", "Escolha uma foto pessoal para seu perfil. O logo do Espaço Profissional é configurado separadamente.", [
+      { text: "Escolher foto", onPress: () => { void selectProfessionalPhoto(); } },
+      { text: "Remover foto", style: "destructive", onPress: () => { void removeProfessionalPhoto(); } },
+      { text: "Cancelar", style: "cancel" },
+    ]);
+  };
 
   useEffect(() => {
     void api<Subscription>("/subscriptions/me")
@@ -48,12 +112,18 @@ export default function PsychologistProfile() {
 
   return (
     <Screen>
-      <Title>Perfil</Title>
-      <Subtitle>Conta profissional, preferências e suporte.</Subtitle>
+      <Title>Configurações</Title>
+      <Subtitle>Gerencie sua conta profissional, preferências e privacidade.</Subtitle>
 
       <Card>
         <View style={styles.identity}>
-          <View style={styles.avatar}><Text style={styles.avatarText}>{user?.displayName?.slice(0, 1).toUpperCase()}</Text></View>
+          <View style={styles.avatar}>
+            <ProfessionalPhotoAvatar
+              initials={user?.displayName?.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("") ?? ""}
+              size={46}
+              revision={photoRevision}
+            />
+          </View>
           <View style={styles.identityCopy}>
             <Text style={uiStyles.cardTitle}>{user?.displayName}</Text>
             <Text style={uiStyles.muted}>Profissional de psicologia</Text>
@@ -67,17 +137,17 @@ export default function PsychologistProfile() {
       <SectionHeader title="Conta profissional" />
       <SettingsList>
         <SettingsRow
+          icon="camera-outline"
+          title={photoBusy ? "Atualizando foto..." : "Foto de perfil"}
+          description="Adicionar, alterar ou remover sua fotografia"
+          onPress={openPhotoOptions}
+        />
+        <SettingsRow
           icon="card-outline"
+          last
           title="Plano e pagamentos"
           description={planDescription}
           onPress={() => router.push("/(psychologist)/account/billing" as never)}
-        />
-        <SettingsRow
-          icon="globe-outline"
-          title="Espaço profissional"
-          description="Nome, identidade visual e endereço exclusivo no Acolira"
-          last
-          onPress={() => router.push("/(psychologist)/account/professional-address" as never)}
         />
       </SettingsList>
 
@@ -175,6 +245,5 @@ export default function PsychologistProfile() {
 const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   identityCopy: { flex: 1 },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primaryFaint, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: colors.primary, fontWeight: "800", fontSize: 17 },
+  avatar: { width: 46, height: 46, borderRadius: 23, overflow: "hidden" },
 });

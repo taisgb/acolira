@@ -4,7 +4,7 @@ import type { Identity } from '../../security/authentication.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
 import { authorize } from '../../security/policies.js';
 import { AppError } from '../../shared/errors.js';
-export type Entitlements={SELF_GUIDED_TOOLS:boolean;THERAPEUTIC_LIBRARY:boolean;CUSTOM_THERAPEUTIC_TOOLS:boolean;EMOTIONAL_RECORDS:boolean;EMOTIONAL_HISTORY:boolean;TEXT_SESSION_ITEMS:boolean;AUDIO_SESSION_ITEMS:boolean;ADVANCED_ANALYTICS:boolean;PDF_REPORTS:boolean;PROFESSIONAL_SUBDOMAIN:boolean;PROFESSIONAL_SPACE:boolean;CUSTOM_SPACE_COLOR?:boolean;ADVANCED_REPORTS:boolean;PATIENT_LIMIT:number};
+export type Entitlements={SELF_GUIDED_TOOLS:boolean;THERAPEUTIC_LIBRARY:boolean;CUSTOM_THERAPEUTIC_TOOLS:boolean;EMOTIONAL_RECORDS:boolean;EMOTIONAL_HISTORY:boolean;TEXT_SESSION_ITEMS:boolean;AUDIO_SESSION_ITEMS:boolean;ADVANCED_ANALYTICS:boolean;PDF_REPORTS:boolean;PROFESSIONAL_SUBDOMAIN:boolean;PROFESSIONAL_SPACE:boolean;CUSTOM_SPACE_COLOR?:boolean;ADVANCED_REPORTS:boolean;CARE_GOALS?:boolean;PATIENT_LIMIT:number};
 export class EntitlementService {
   constructor(private readonly pool:pg.Pool,private readonly config:Pick<Config,'TRIAL_DAYS'|'TRIAL_PATIENT_LIMIT'>) {}
   async ensure(identity:Identity) {authorize('clinical.read',identity);await withIdentity(this.pool,identity,c=>c.query('SELECT care_api.ensure_trial($1,$2)',[this.config.TRIAL_DAYS,this.config.TRIAL_PATIENT_LIMIT]));}

@@ -71,9 +71,9 @@ export class SessionItemService {
   const result=[];for(const row of await this.rows(actor,patientId,null,limit,offset,discussion))result.push(await this.view(row));return result;
  }
  /** Shared content is available to one authorized psychologist only. RLS is the final boundary. */
- async shared(actor:Identity,patientId:string,limit:number,offset:number) {
+ async shared(actor:Identity,patientId:string,limit:number,offset:number,from?:string) {
   authorize('session-items.read.shared',actor);
-  const rows=await this.repository.shared(actor,patientId,limit,offset);
+  const rows=await this.repository.shared(actor,patientId,limit,offset,from);
   const items=[];
   for(const row of rows) {
    const item=await this.view(row);

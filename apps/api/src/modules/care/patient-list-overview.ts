@@ -14,6 +14,7 @@ type PatientListRow = {
   id: string;
   relationshipId: string;
   displayName: string;
+  fullName: string | null;
   lastRecordedAt: string | null;
   recordsThisWeek: number;
   records30Days: number;
@@ -25,16 +26,47 @@ type PatientListRow = {
 export class ProfessionalPatientListRepository {
   constructor(private readonly pool: pg.Pool) {}
 
+  /** Direct, permission-scoped lookup; never relies on the first page of patients. */
+  async get(identity: Identity, patientId: string) {
+    return withIdentity(this.pool, identity, async client => {
+      const result = await client.query<{
+        id: string; display_name: string; full_name: string | null; relationship_id: string; started_at: Date;
+        shared_notes_count: number;
+      }>(`
+        -- Shared next-session items are counted under the same RLS policy used to read them:
+        -- active relationship, professional access and the patient's history window.
+        SELECT p.id, p.display_name, care_api.linked_patient_full_name(p.id) AS full_name,
+          r.id AS relationship_id, r.started_at,
+          (SELECT count(*)::int FROM app.session_items s
+            WHERE s.patient_id = r.patient_id AND s.deleted_at IS NULL) AS shared_notes_count
+        FROM app.psychologist_patient_relationships r
+        CROSS JOIN LATERAL care_api.patient_summary(r.patient_id) p
+        WHERE r.psychologist_id = $1 AND r.patient_id = $2
+          AND r.status = 'ACTIVE' AND app.can_access_patient(r.patient_id)
+        LIMIT 1
+      `, [identity.userId, patientId]);
+      const row = result.rows[0];
+      return row ? {
+        id: row.id,
+        relationshipId: row.relationship_id,
+        displayName: row.display_name,
+        fullName: row.full_name,
+        startedAt: row.started_at.toISOString(),
+        sharedNotesCount: Number(row.shared_notes_count),
+      } : null;
+    }, { repeatableRead: true });
+  }
+
   async list(identity: Identity, query: PatientListOverviewQuery) {
     return withIdentity(this.pool, identity, async client => {
       await client.query("SET LOCAL statement_timeout='5s'");
       await client.query("SET LOCAL TIME ZONE 'UTC'");
       // These are code-selected SQL fragments; none includes user-supplied text.
       const order = query.sort === 'NAME'
-        ? 'display_name ASC, id ASC'
+        ? 'COALESCE(full_name, display_name) ASC, id ASC'
         : query.sort === 'FREQUENCY'
-          ? 'records_this_week DESC, last_record_at DESC NULLS LAST, display_name ASC, id ASC'
-          : 'last_record_at DESC NULLS LAST, display_name ASC, id ASC';
+          ? 'records_this_week DESC, last_record_at DESC NULLS LAST, COALESCE(full_name, display_name) ASC, id ASC'
+          : 'last_record_at DESC NULLS LAST, COALESCE(full_name, display_name) ASC, id ASC';
       const dailyCounts = Array.from({ length: 7 }, (_, index) => {
         const start = index - 6;
         const end = start + 1;
@@ -47,7 +79,7 @@ export class ProfessionalPatientListRepository {
           WHERE r.psychologist_id = $1 AND r.status = 'ACTIVE'
             AND app.can_access_patient(r.patient_id)
         ), summaries AS (
-          SELECT p.id, p.display_name, r.relationship_id,
+          SELECT p.id, p.display_name, care_api.linked_patient_full_name(p.id) AS full_name, r.relationship_id,
             activity.last_record_at, activity.records_this_week,
             activity.records_30_days, activity.daily_counts,
             COALESCE(emotions.top_emotions, '[]'::jsonb) AS top_emotions
@@ -78,6 +110,7 @@ export class ProfessionalPatientListRepository {
           ) emotions ON true
         ), searched AS (
           SELECT * FROM summaries WHERE strpos(lower(display_name), lower($4::text)) > 0
+            OR strpos(lower(COALESCE(full_name, '')), lower($4::text)) > 0
         ), filtered AS (
           SELECT * FROM searched
           WHERE ($5::text = 'ALL'
@@ -92,7 +125,7 @@ export class ProfessionalPatientListRepository {
           (SELECT COUNT(*)::text FROM searched WHERE records_30_days > 0) AS counts_with,
           (SELECT COUNT(*)::text FROM searched WHERE records_30_days = 0) AS counts_without,
           COALESCE((SELECT jsonb_agg(jsonb_build_object(
-            'id', id, 'relationshipId', relationship_id, 'displayName', display_name,
+            'id', id, 'relationshipId', relationship_id, 'displayName', display_name, 'fullName', full_name,
             'lastRecordedAt', last_record_at, 'recordsThisWeek', records_this_week,
             'records30Days', records_30_days, 'dailyCounts', daily_counts,
             'topEmotions', top_emotions

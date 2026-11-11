@@ -206,6 +206,28 @@ describe.sequential('care domain isolation with real PostgreSQL',()=>{
     const list=(await request(pa,'GET','/api/v1/psychologist/patients')).json();expect(list.map((x:{id:string})=>x.id)).toEqual([a.id]);expect(JSON.stringify(list)).not.toContain(a.email);
     await withIdentity(db.runtime,pa.identity,async c=>{expect((await c.query('SELECT id FROM app.emotional_records WHERE id=$1',[ar.id])).rowCount).toBe(1);expect((await c.query('SELECT id FROM app.emotional_records WHERE id=$1',[br.id])).rowCount).toBe(0);});
   });
+  it('shows only linked patient note metadata on the professional home',async()=>{
+    const p1=await user('PSYCHOLOGIST'),p2=await user('PSYCHOLOGIST'),a=await user(),b=await user();
+    const rel=await link(p1,a);await link(p2,b);
+    const own=(await request(a,'POST','/api/v1/session-items',{content:'PRIVATE-NOTE-FOR-A'}));
+    const foreign=(await request(b,'POST','/api/v1/session-items',{content:'PRIVATE-NOTE-FOR-B'}));
+    expect(own.statusCode,own.body).toBe(201);expect(foreign.statusCode,foreign.body).toBe(201);
+    const response=await request(p1,'GET','/api/v1/psychologist/dashboard');
+    expect(response.statusCode,response.body).toBe(200);
+    const body=response.json();
+    expect(body.recentSharedNotes).toEqual(expect.arrayContaining([expect.objectContaining({
+      id:own.json().id,patientId:a.id,patientName:'Pessoa',type:'TEXT',
+    })]));
+    expect(body.noteCount7Days).toBe(1);
+    expect(body.recentSharedNotes.some((item:{id:string})=>item.id===foreign.json().id)).toBe(false);
+    expect(response.body).not.toContain('PRIVATE-NOTE-FOR-A');
+    expect(response.body).not.toContain('PRIVATE-NOTE-FOR-B');
+    expect(response.headers['cache-control']).toContain('no-store');
+    expect((await request(a,'POST',`/api/v1/relationships/${rel}/end`)).statusCode).toBe(204);
+    const revoked=(await request(p1,'GET','/api/v1/psychologist/dashboard')).json();
+    expect(revoked.recentSharedNotes).toEqual([]);
+    expect(revoked.noteCount7Days).toBe(0);
+  });
   it('grants historical access only by explicit revocable consent',async()=>{
     const psych=await user('PSYCHOLOGIST'),patient=await user(),outsider=await user();const rel=await link(psych,patient);
     await db.admin.query("UPDATE app.psychologist_patient_relationships SET started_at='2026-01-01 UTC',history_access_from='2026-01-01 UTC' WHERE id=$1",[rel]);

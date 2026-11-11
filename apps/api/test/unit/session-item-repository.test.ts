@@ -38,9 +38,17 @@ describe('shared session repository authorization boundary', () => {
     expect(f.queries[1]?.values).toEqual([actor.userId, actor.role, '']);
     expect(f.queries[2]?.values).toEqual([patient]);
     expect(f.queries[3]?.sql).toContain('deleted_at IS NULL');
-    expect(f.queries[3]?.values).toEqual([patient, 20, 40]);
+    expect(f.queries[3]?.values).toEqual([patient, 20, 40, null]);
     expect(f.queries.at(-1)?.sql).toBe('COMMIT');
     expect(f.release).toHaveBeenCalledWith(false);
+  });
+  it('applies the optional period lower bound as a bound parameter, never interpolated', async () => {
+    const f = fixture(true);
+    const from = '2026-01-01T00:00:00.000Z';
+    await expect(f.repository.shared(actor, patient, 20, 0, from)).resolves.toEqual([]);
+    expect(f.queries[3]?.sql).toContain('authored_at>=$4');
+    expect(f.queries[3]?.sql).not.toContain(from);
+    expect(f.queries[3]?.values).toEqual([patient, 20, 0, from]);
   });
   it('scopes audio streaming to patient, item and AUDIO without exposing other rows', async () => {
     const f = fixture(true);

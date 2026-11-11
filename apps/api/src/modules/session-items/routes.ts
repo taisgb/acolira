@@ -22,10 +22,12 @@ export function sessionItemRoutes(instance:FastifyInstance,items:SessionItemServ
  app.get('/api/v1/session-items/capabilities',{schema:{tags:['Session items'],summary:'Patient capabilities derived from active professional entitlements; no billing metadata is exposed',response:{200:z.strictObject({canCreateAudio:z.boolean(),canManageDiscussion:z.boolean()}),...errorResponses}}},async(r,reply)=>{reply.header('cache-control','private, no-store');return service().capabilities(actor(r));});
  const professionalParams=z.strictObject({patientId:z.uuid()});
  const professionalAudioParams=z.strictObject({patientId:z.uuid(),id:z.uuid()});
+ // Optional lower bound (authoredAt) for the session-preparation period filter; RLS still applies.
+ const sharedQuery=pageQuery.extend({from:z.iso.datetime({offset:true}).optional()});
  const sharedView=z.strictObject({id:z.uuid(),type:z.enum(['TEXT','AUDIO']),content:z.string().nullable(),durationSeconds:z.number().nullable(),authoredAt:z.iso.datetime(),createdAt:z.iso.datetime(),discussedAt:z.iso.datetime().nullable()});
  app.get('/api/v1/psychologist/patients/:patientId/session-items',{
-  schema:{tags:['Session items'],summary:'Next-session content shared with the actively linked psychologist, scoped by history consent',params:professionalParams,querystring:pageQuery,response:{200:z.array(sharedView),...errorResponses}}
- },async(r,reply)=>{reply.header('Cache-Control','private, no-store');return service().shared(actor(r),r.params.patientId,r.query.limit,r.query.offset);});
+  schema:{tags:['Session items'],summary:'Next-session content shared with the actively linked psychologist, scoped by history consent',params:professionalParams,querystring:sharedQuery,response:{200:z.array(sharedView),...errorResponses}}
+ },async(r,reply)=>{reply.header('Cache-Control','private, no-store');return service().shared(actor(r),r.params.patientId,r.query.limit,r.query.offset,r.query.from);});
  app.post('/api/v1/psychologist/patients/:patientId/session-items/:id/audio-url',{
   schema:{tags:['Session items'],summary:'Temporary link for authorized next-session audio',params:professionalAudioParams,response:{200:z.strictObject({url:z.url(),expiresIn:z.literal(60)}),...errorResponses}}
  },async(r,reply)=>{reply.header('Cache-Control','private, no-store');return service().sharedAudio(actor(r),r.params.patientId,r.params.id);});

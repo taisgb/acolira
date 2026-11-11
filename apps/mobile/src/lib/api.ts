@@ -170,3 +170,19 @@ export async function privatePatientPhotoDataUri(path:string):Promise<string>{
     binary+=String.fromCharCode(...data.slice(n,n+8192));
   return `data:image/webp;base64,${btoa(binary)}`;
 }
+
+/** Private professional avatar. Never use a public URL or an unauthenticated Image request. */
+export async function privateProfessionalPhotoDataUri():Promise<string>{
+  const response=await authorizedResponse('/me/professional-photo',{headers:{Accept:'image/webp'}});
+  if(response.headers.get('content-type')?.split(';')[0]?.trim()!=='image/webp')
+    throw new Error('Formato de foto profissional inválido.');
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(bytes.length<12||bytes.length>131072||
+     String.fromCharCode(...bytes.slice(0,4))!=='RIFF'||
+     String.fromCharCode(...bytes.slice(8,12))!=='WEBP')
+    throw new Error('Imagem profissional inválida.');
+  let binary='';
+  for(let offset=0;offset<bytes.length;offset+=8192)
+    binary+=String.fromCharCode(...bytes.subarray(offset,offset+8192));
+  return `data:image/webp;base64,${btoa(binary)}`;
+}

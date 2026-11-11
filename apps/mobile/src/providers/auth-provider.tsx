@@ -7,6 +7,7 @@ import { BiometricLockScreen } from "@/features/security/components/BiometricLoc
 import type { AuthTokens, User } from "@/lib/types";
 import { syncPushRegistrationIfGranted, unregisterCurrentPushDevice } from "@/lib/notifications";
 import { syncEmotionReminderForAccount } from "@/lib/emotion-reminder";
+import { clearPatientPhotoCache } from "@/features/patient/profile/components/PatientPhotoAvatar";
 
 type AuthContextValue = {
   user: User | null;
@@ -181,6 +182,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       try { await api<void>("/auth/logout", { method: "POST" }); } catch {}
     } finally {
       await clearSession();
+      clearPatientPhotoCache();
       await biometricDisable();
       enabledRef.current = false;
       setBiometricEnabled(false);
@@ -192,6 +194,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const logoutAll = useCallback(async () => {
     await api<void>("/auth/logout-all", { method: "POST" });
     await clearSession();
+    clearPatientPhotoCache();
     await biometricDisable();
     enabledRef.current = false;
     setBiometricEnabled(false);

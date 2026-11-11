@@ -41,11 +41,11 @@ export class SessionItemRepository {
     AND ($5::text IS NULL OR ($5='pending' AND discussed_at IS NULL) OR ($5='done' AND discussed_at IS NOT NULL))
     ORDER BY authored_at DESC,id DESC LIMIT $3 OFFSET $4`,[patientId,id,limit,offset,discussion??null])).rows);
  }
- async shared(actor:Identity,patientId:string,limit:number,offset:number): Promise<Item[]> {
+ async shared(actor:Identity,patientId:string,limit:number,offset:number,from?:string): Promise<Item[]> {
   return this.sharedRead(actor,patientId,async c=>{
    return (await c.query<Item>(`SELECT ${columns} FROM app.session_items
-      WHERE patient_id=$1 AND deleted_at IS NULL
-      ORDER BY authored_at DESC,id DESC LIMIT $2 OFFSET $3`,[patientId,limit,offset])).rows;
+      WHERE patient_id=$1 AND deleted_at IS NULL AND ($4::timestamptz IS NULL OR authored_at>=$4)
+      ORDER BY authored_at DESC,id DESC LIMIT $2 OFFSET $3`,[patientId,limit,offset,from??null])).rows;
   });
  }
  async sharedAudio(actor:Identity,patientId:string,id:string): Promise<Item | undefined> {

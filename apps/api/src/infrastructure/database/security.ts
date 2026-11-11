@@ -10,10 +10,13 @@ import approvedPolicies from './security-policies.json' with { type: 'json' };
 type Access = { select?: true | readonly string[]; insert?: readonly string[]; update?: readonly string[] };
 const tables: Record<string, Access> = {
   'auth_private.push_devices': {},
+  'auth_private.professional_emotion_notifications': {},
+  'auth_private.professional_session_notifications': {},
   'care_private.worker_heartbeats': {},
   'care_private.storage_cleanup': {},
   'care_private.patient_personal_details': {},
   'care_private.patient_photos': {},
+  'care_private.professional_photos': {},
   'care_private.mail_outbox': {},
   'billing_private.recovery_jobs': {},
   'auth_private.email_changes': {},
@@ -102,9 +105,22 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
 
     const pushQueue=(await client.query<{present:boolean}>("SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth_private' AND c.relname='push_outbox') AS present")).rows[0]?.present===true;
     const professionalQueue=(await client.query<{present:boolean}>("SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth_private' AND c.relname='professional_push_outbox') AS present")).rows[0]?.present===true;
+    // Compatibilidade somente com ausência TOTAL de 0057. O contrato aprovado permanece intacto.
+    const sessionState=(await client.query<{present:boolean;functions:number}>(`
+      SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname='auth_private' AND c.relname='professional_session_notifications') AS present,
+        (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+         WHERE (n.nspname='auth_private' AND p.proname IN ('capture_professional_session_notification','professional_session_notification_visible'))
+            OR (n.nspname='auth_api' AND p.proname IN ('list_professional_session_updates','read_professional_session_update'))) AS functions
+    `)).rows[0];
+    if(!sessionState || sessionState.functions !== (sessionState.present ? 4 : 0)) throw unavailable();
+    const activeTables = sessionState.present ? tables : Object.fromEntries(
+      Object.entries(tables).filter(([name])=>name!=='auth_private.professional_session_notifications'));
+    const activePolicies = sessionState.present ? approvedPolicies : approvedPolicies.filter(
+      policy=>!(policy.schemaname==='auth_private' && policy.tablename==='professional_session_notifications'));
     const privateQueues=[...(pushQueue?['push_outbox']:[]),...(professionalQueue?['notification_preferences','professional_notifications','professional_push_outbox']:[])];
-    const expectedTables:Record<string,Access>={...tables,...Object.fromEntries(privateQueues.map(name=>['auth_private.'+name,{}]))};
-    const expectedPolicies=[...approvedPolicies,...privateQueues.map(tablename=>({schemaname:'auth_private',tablename,policyname:'migration_owner',permissive:'PERMISSIVE',roles:'{acolira_migrator}',cmd:'ALL',qual:'true',with_check:'true'}))].sort(
+    const expectedTables:Record<string,Access>={...activeTables,...Object.fromEntries(privateQueues.map(name=>['auth_private.'+name,{}]))};
+    const expectedPolicies=[...activePolicies,...privateQueues.map(tablename=>({schemaname:'auth_private',tablename,policyname:'migration_owner',permissive:'PERMISSIVE',roles:'{acolira_migrator}',cmd:'ALL',qual:'true',with_check:'true'}))].sort(
       (a,b)=>{const x=[a.schemaname,a.tablename,a.policyname].join('.'),y=[b.schemaname,b.tablename,b.policyname].join('.');return x<y?-1:x>y?1:0;});
     const base = await client.query<{ safe: boolean }>(`
       SELECT current_setting('row_security')='on'
@@ -161,7 +177,7 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
           OR (n.nspname IN ('auth_private','care_private','billing_private') AND has_function_privilege(p.oid,'EXECUTE'))
         )) AS unsafe`, [schemas]);
     if (functions.rows[0]?.unsafe !== false) throw unavailable();
-    const invitations=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.invitation_active_patient(text)','care_api.inspect_invitation(text)','care_api.redeem_invitation(text,uuid)','auth_api.register_invitation(text,uuid,text,text,uuid,uuid,text,timestamptz)','admin_api.create_beta_invitation(uuid,text,text,uuid,jsonb)']) AS signature`);
+    const invitations=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.create_named_invitation_mail(uuid,text,text,text,uuid,jsonb)','care_api.invitation_active_patient(text)','care_api.inspect_invitation(text)','care_api.redeem_invitation(text,uuid)','auth_api.register_invitation(text,uuid,text,text,uuid,uuid,text,timestamptz)','admin_api.create_beta_invitation(uuid,text,text,uuid,jsonb)']) AS signature`);
     if(invitations.rows[0]?.ready!==true)throw unavailable();
     const billing=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.register_worker(uuid,text,boolean,integer)','care_api.pulse_workers(uuid)','care_api.start_worker_cycle(uuid,text,uuid)','care_api.finish_worker_cycle(uuid,text,uuid,text)','care_api.stop_workers(uuid)','admin_api.worker_status(integer,integer)','admin_api.queue_overview()','admin_api.set_beta(uuid,boolean)','admin_api.end_beta()','care_api.stage_storage_orphan(uuid,text,timestamptz)','care_api.claim_storage_cleanup(uuid)','care_api.finish_storage_cleanup(uuid,uuid,boolean)','care_api.issue_verification_mail(text,uuid,jsonb,text)','care_api.queue_welcome_mail(uuid,text,jsonb,text)','care_api.verify_email_with_welcome(text,uuid,text,jsonb,text)','care_api.create_invitation_mail(uuid,text,text,uuid,jsonb)','care_api.claim_mail(uuid)','care_api.prepare_mail(uuid,uuid,text,text)','care_api.finish_mail(uuid,uuid,boolean)','billing_api.claim_checkout_recovery(uuid)','billing_api.finish_checkout_recovery(uuid,uuid,boolean,text)','billing_api.own_checkout_recovery(uuid)','billing_api.checkout_by_key(uuid)','billing_api.recover_checkout(uuid,text,text,timestamptz,integer,text,text,text)','billing_api.set_professional_space(text,text,text)','billing_api.set_professional_space(text,text,text,boolean,text,text,text,boolean,boolean,text,text,text,text)','billing_api.set_professional_space(text,text,text,boolean,text,text,text,boolean,boolean,text,text,text,text,text,boolean)','billing_api.professional_slug_available(text)','billing_api.set_professional_logo(bytea,text)','billing_api.clear_professional_logo()','care_api.patient_professional_space()','care_api.patient_professional_space_by_slug(text)','care_api.patient_professional_logo()','billing_api.public_professional_space(text)','billing_api.public_professional_logo(text)','billing_api.set_slug(text)','billing_api.clear_slug()']) AS signature`);
     if(billing.rows[0]?.ready!==true)throw unavailable();
@@ -170,7 +186,8 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)
     ) AS ready FROM unnest(ARRAY[
       'care_api.read_own_patient_details()',
-      'care_api.update_own_patient_details(text,text,text,text)'
+      'care_api.update_own_patient_details(text,text,text,text)',
+      'care_api.linked_patient_full_name(uuid)'
     ]) AS signature`);
     if(personalDetails.rows[0]?.ready!==true)throw unavailable();
     const photos=await client.query<{ready:boolean}>(`SELECT bool_and(
@@ -184,6 +201,17 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       'care_api.visible_patient_photo_ids()'
     ]) AS signature`);
     if(photos.rows[0]?.ready!==true)throw unavailable();
+    // A foto profissional e privada precisa existir apenas via funções escopadas à própria psicóloga.
+    const professionalPhotos=await client.query<{ready:boolean}>(`SELECT bool_and(
+      to_regprocedure(signature) IS NOT NULL
+      AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)
+    ) AS ready FROM unnest(ARRAY[
+      'care_api.set_own_professional_photo(bytea)',
+      'care_api.clear_own_professional_photo()',
+      'care_api.own_professional_photo_status()',
+      'care_api.read_own_professional_photo()'
+    ]) AS signature`);
+    if(professionalPhotos.rows[0]?.ready!==true)throw unavailable();
     const storage=await client.query<{ready:boolean}>(`SELECT has_function_privilege('care_api.lock_storage_upload(text)','EXECUTE') AND EXISTS(
       SELECT 1 FROM pg_trigger WHERE tgrelid='app.session_items'::regclass AND tgname='storage_reference_guard'
       AND tgenabled='O' AND tgtype=23 AND tgqual IS NULL

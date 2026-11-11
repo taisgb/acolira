@@ -1,184 +1,185 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { api } from "@/lib/api";
 import { PatientPhotoAvatar } from "@/features/patient/profile/components/PatientPhotoAvatar";
-import { analyticsRange, dateTime } from "@/features/professional/model/psychologist";
-import type { Analytics, EmotionalRecord, Emotion, PatientSummary, ToolAssignment, ToolSessionSummary } from "@/lib/types";
-import { Button, Empty, ErrorText, Loading, Screen, Subtitle, Title } from "@/shared/ui";
+import { useProfessionalVisualTheme } from "@/features/professional-space/model/use-professional-visual-theme";
+import { ThemePending } from "@/features/professional/patients/components/PatientSubscreen";
+import { api } from "@/lib/api";
+import type { ProfessionalPatientDetail } from "@/lib/types";
+import { useAuth } from "@/providers/auth-provider";
+import { Button, Empty, ErrorText, Screen, Skeleton } from "@/shared/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useState, type ComponentProps } from "react";
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
-export default function PatientOverview() {
-  const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
+type IconName = ComponentProps<typeof Ionicons>["name"];
+type Segment = "prepare" | "analytics" | "goals" | "tools";
+type Overview = { patient: ProfessionalPatientDetail; photoAvailable: boolean };
+
+function sinceLabel(iso: string) {
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function notesLabel(count: number) {
+  if (count === 0) return "Nenhuma nota compartilhada no momento";
+  return `${count} ${count === 1 ? "nota compartilhada" : "notas compartilhadas"} para revisar`;
+}
+
+/** Visão geral: ponto de entrada curto. Dados clínicos ficam nas subtelas dedicadas. */
+export default function PatientDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const [patient, setPatient] = useState<PatientSummary | null>(null);
-  const [records, setRecords] = useState<EmotionalRecord[]>([]);
-  const [assignments, setAssignments] = useState<ToolAssignment[]>([]);
-  const [sessions, setSessions] = useState<ToolSessionSummary[]>([]);
-  const [analytics, setAnalytics] = useState<Analytics | null>(null);
-  const [emotions, setEmotions] = useState<Emotion[]>([]);
+  const { user } = useAuth();
+  const theme = useProfessionalVisualTheme();
+  const [data, setData] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  useFocusEffect(useCallback(() => {
+    if (!id) { setLoading(false); return; }
+    let active = true;
+    // Ao trocar de paciente nunca reaproveita o estado anterior.
+    setLoading(true); setError(""); setData(null);
+    void Promise.all([
+      api<ProfessionalPatientDetail>(`/psychologist/patients/${id}/overview`),
+      api<string[]>("/psychologist/patients/photo-ids").catch(() => [] as string[]),
+    ]).then(([patient, photoIds]) => {
+      if (active) setData({ patient, photoAvailable: photoIds.includes(patient.id) });
+    }).catch(e => { if (active) setError(e instanceof Error ? e.message : "Paciente indisponível."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id, refresh]));
+
+  const go = (segment: Segment) => {
     if (!id) return;
-    setLoading(true); setError("");
-    try {
-      const range = analyticsRange(30);
-      const [patients, recordRows, assignmentRows, sessionRows, analyticRows, emotionRows] = await Promise.all([
-        api<PatientSummary[]>("/psychologist/patients?limit=100&offset=0"),
-        api<EmotionalRecord[]>(`/psychologist/patients/${id}/emotional-records?limit=5&offset=0`),
-        api<ToolAssignment[]>(`/psychologist/patients/${id}/tool-assignments?limit=20&offset=0`).catch(() => []),
-        api<ToolSessionSummary[]>(`/psychologist/patients/${id}/tool-sessions?limit=20&offset=0`).catch(() => []),
-        api<Analytics>(`/psychologist/patients/${id}/analytics/summary?from=${range.from}&to=${range.to}`).catch(() => null),
-        api<Emotion[]>("/emotions/history"),
-      ]);
-      setPatient(patients.find((row) => row.id === id) ?? null);
-      setRecords(recordRows); setAssignments(assignmentRows); setSessions(sessionRows); setAnalytics(analyticRows); setEmotions(emotionRows);
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar o acompanhamento."); }
-    finally { setLoading(false); }
-  }, [id]);
+    router.push({ pathname: `/patients/[id]/${segment}` as never, params: { id } });
+  };
 
-  useEffect(() => { void load(); }, [load]);
-  const emotionById = useMemo(() => new Map(emotions.map((emotion) => [emotion.id, emotion.name])), [emotions]);
-
-  function endRelationship() {
-    if (!patient) return;
-    Alert.alert("Encerrar vínculo?", "Após o encerramento, você deixa de acessar os dados do paciente. O paciente mantém a própria conta e seus registros.", [
+  function confirmEnd() {
+    if (!data || busy) return;
+    setMenuOpen(false);
+    Alert.alert("Encerrar vínculo?", "Após o encerramento, seu acesso aos registros, notas e atividades deste paciente será revogado. A conta e os registros do paciente serão preservados.", [
       { text: "Cancelar", style: "cancel" },
-      { text: "Encerrar vínculo", style: "destructive", onPress: () => void endNow() },
+      { text: "Encerrar vínculo", style: "destructive", onPress: () => void endRelationship() },
     ]);
   }
-
-  async function endNow() {
-    if (!patient) return;
+  async function endRelationship() {
+    if (!data || busy) return;
     setBusy(true); setError("");
-    try { await api(`/relationships/${patient.relationshipId}/end`, { method: "POST" }); router.replace("/(psychologist)/(tabs)/patients"); }
-    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível encerrar o vínculo."); }
+    try {
+      await api(`/relationships/${data.patient.relationshipId}/end`, { method: "POST" });
+      setData(null);
+      router.replace("/(psychologist)/(tabs)/patients");
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível encerrar o vínculo."); }
     finally { setBusy(false); }
   }
 
-  if (loading) return <Loading />;
-  if (!patient) return <Screen><Button variant="secondary" onPress={() => router.back()}>Voltar</Button><Empty title="Paciente indisponível" description="O vínculo pode ter sido encerrado ou você não possui mais acesso." /></Screen>;
+  if (!theme.ready) return <ThemePending/>;
+  const accent = theme.strong, soft = theme.soft;
 
-  const activeAssignments = assignments.filter((row) => row.status === "ACTIVE").length;
-  const inProgress = sessions.filter((row) => row.status === "IN_PROGRESS").length;
-  const sessionMode = mode === "session";
+  const top = <View style={styles.topBar}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Voltar para Pacientes" onPress={() => router.back()} style={styles.back}>
+      <Ionicons name="chevron-back" size={20} color={accent}/><Text style={[styles.backLabel, { color: accent }]}>Pacientes</Text>
+    </Pressable>
+    {data ? <Pressable accessibilityRole="button" accessibilityLabel="Mais opções do paciente" hitSlop={8} onPress={() => setMenuOpen(true)} style={styles.more}>
+      <Ionicons name="ellipsis-horizontal" size={22} color={colors.text}/>
+    </Pressable> : null}
+  </View>;
 
-  return (
-    <Screen>
-      <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={18} color={colors.primary} /><Text style={styles.backText}>{sessionMode ? "Sessão" : "Pacientes"}</Text></Pressable>
+  if (loading) return <Screen>
+    {top}
+    <View style={styles.identity}><Skeleton width={104} height={104} style={styles.round}/><Skeleton width={200} height={24}/><Skeleton width={150} height={16}/></View>
+    <Skeleton height={92}/><Skeleton height={168}/>
+  </Screen>;
 
-      <View style={styles.patientHeader}>
-        <PatientPhotoAvatar displayName={patient.displayName} size={54}
-          path={`/psychologist/patients/${patient.id}/photo`} available={true}/>
-        <View style={styles.patientCopy}>
-          <Text style={styles.eyebrow}>{sessionMode ? "MODO SESSÃO" : "ACOMPANHAMENTO"}</Text>
-          <Title>{patient.displayName}</Title>
-          <Subtitle>{sessionMode ? "Consulte registros, indicadores e atividades em uma única visão." : "Acompanhe registros, histórico, indicadores e ferramentas pelo celular."}</Subtitle>
+  if (!data) return <Screen>
+    {top}
+    {error ? <ErrorText message={error}/> : null}
+    <Empty title="Acompanhamento indisponível" description="O vínculo pode ter sido encerrado ou sua conta pode não ter acesso a este paciente."/>
+    <Button variant="secondary" onPress={() => setRefresh(v => v + 1)}>Tentar novamente</Button>
+  </Screen>;
+
+  const { patient } = data;
+  const name = patient.fullName?.trim() || patient.displayName;
+  const shortcuts: { segment: Segment; icon: IconName; title: string }[] = [
+    { segment: "analytics", icon: "bar-chart-outline", title: "Registros e evolução" },
+    { segment: "goals", icon: "locate-outline", title: "Metas" },
+    { segment: "tools", icon: "layers-outline", title: "Atividades terapêuticas" },
+  ];
+
+  return <Screen>
+    {top}
+    {error ? <ErrorText message={error}/> : null}
+    <View style={styles.identity}>
+      <PatientPhotoAvatar displayName={name} path={`/psychologist/patients/${patient.id}/photo`} available={data.photoAvailable} size={104} tint={accent} background={soft} identityKey={user?.id ?? ""}/>
+      <Text style={styles.name} accessibilityRole="header">{name}</Text>
+      <View style={[styles.status, { backgroundColor: soft }]}><Ionicons name="link-outline" size={14} color={accent}/><Text style={[styles.statusText, { color: accent }]}>Vínculo ativo</Text></View>
+      <View style={styles.since}><Ionicons name="calendar-outline" size={15} color={colors.textMuted}/><Text style={styles.sinceText}>Desde {sinceLabel(patient.startedAt)}</Text></View>
+    </View>
+
+    <Pressable accessibilityRole="button" accessibilityLabel={`Preparar sessão. ${notesLabel(patient.sharedNotesCount)}`} onPress={() => go("prepare")} style={({ pressed }) => [styles.prepare, { backgroundColor: accent }, pressed && styles.pressed]}>
+      <View style={styles.prepareIcon}><Ionicons name="calendar-clear-outline" size={24} color="#FFFFFF"/></View>
+      <View style={styles.flex}><Text style={styles.prepareTitle}>Preparar sessão</Text><Text style={styles.prepareMeta}>{notesLabel(patient.sharedNotesCount)}</Text></View>
+      <Ionicons name="chevron-forward" size={20} color="#FFFFFF"/>
+    </Pressable>
+
+    <View style={styles.list}>
+      {shortcuts.map((item, index) => <Pressable key={item.segment} accessibilityRole="button" onPress={() => go(item.segment)} style={({ pressed }) => [styles.row, index > 0 && styles.rowDivider, pressed && styles.pressed]}>
+        <View style={[styles.rowIcon, { backgroundColor: soft }]}><Ionicons name={item.icon} size={20} color={accent}/></View>
+        <Text style={styles.rowTitle}>{item.title}</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted}/>
+      </Pressable>)}
+    </View>
+
+    <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)} statusBarTranslucent>
+      <View style={styles.sheetRoot}>
+        <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Fechar opções" onPress={() => setMenuOpen(false)}/>
+        <View style={styles.sheet} accessibilityViewIsModal>
+          <View style={styles.handle}/>
+          <Text style={styles.sheetTitle} accessibilityRole="header">Gerenciar vínculo</Text>
+          <Text style={styles.sheetHint}>O encerramento interrompe o acesso futuro aos dados deste paciente. Esta ação exige confirmação.</Text>
+          <Pressable disabled={busy} accessibilityRole="button" onPress={confirmEnd} style={({ pressed }) => [styles.sheetDanger, pressed && styles.pressed]}>
+            <Ionicons name="unlink-outline" size={20} color={colors.danger}/><Text style={styles.sheetDangerText}>{busy ? "Encerrando…" : "Encerrar vínculo"}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setMenuOpen(false)} style={styles.sheetCancel}><Text style={styles.sheetCancelText}>Cancelar</Text></Pressable>
         </View>
       </View>
-
-      {error ? <ErrorText message={error} /> : null}
-
-      {!sessionMode ? (
-        <Pressable onPress={() => router.push({ pathname: "/patients/[id]", params: { id, mode: "session" } })} style={({ pressed }) => [styles.sessionCta, pressed && styles.pressed]}>
-          <View style={styles.sessionCtaIcon}><Ionicons name="chatbubble-ellipses" size={19} color={colors.primary} /></View>
-          <View style={styles.sessionCtaCopy}><Text style={styles.sessionCtaTitle}>Abrir modo sessão</Text><Text style={styles.sessionCtaMeta}>Visão concentrada para usar durante o atendimento</Text></View>
-          <Ionicons name="arrow-forward" size={18} color={colors.primary} />
-        </Pressable>
-      ) : null}
-
-      <View style={styles.metrics}>
-        <View style={styles.metric}><Text style={styles.metricValue}>{analytics?.summary.recordCount ?? "—"}</Text><Text style={styles.metricLabel}>registros · 30 dias</Text></View>
-        <View style={styles.metric}><Text style={styles.metricValue}>{analytics?.summary.meanIntensity?.toFixed(1) ?? "—"}</Text><Text style={styles.metricLabel}>intensidade média</Text></View>
-      </View>
-
-      {analytics && (!analytics.window.historyComplete || !analytics.window.periodComplete) ? <View style={styles.info}><Ionicons name="information-circle-outline" size={18} color={colors.textMuted} /><Text style={styles.infoText}>O período possui histórico parcial ou dias em andamento. Considere apenas os registros disponíveis.</Text></View> : null}
-
-      <Text style={styles.sectionTitle}>Registros recentes</Text>
-      {records.length === 0 ? <Empty title="Nenhum registro disponível" description="Os registros autorizados aparecerão aqui." /> : (
-        <View style={styles.timeline}>
-          {records.slice(0, sessionMode ? 4 : 3).map((record) => (
-            <View key={record.id} style={styles.timelineRow}>
-              <View style={styles.timelineDot} />
-              <View style={styles.timelineCopy}><Text style={styles.timelineTitle}>{emotionById.get(record.emotionId) ?? "Emoção"} · {record.intensity}/5</Text><Text style={styles.timelineMeta}>{dateTime(record.occurredAt)}</Text>{record.context ? <Text numberOfLines={2} style={styles.timelineContext}>{record.context}</Text> : null}</View>
-            </View>
-          ))}
-          <Pressable onPress={() => router.push({ pathname: "/patients/[id]/history", params: { id } })} style={styles.inlineAction}><Text style={styles.inlineActionText}>Ver histórico completo</Text><Ionicons name="arrow-forward" size={16} color={colors.primary} /></Pressable>
-        </View>
-      )}
-
-      <Text style={styles.sectionTitle}>Ferramentas</Text>
-      <Pressable onPress={() => router.push({ pathname: "/patients/[id]/tools", params: { id } })} style={({ pressed }) => [styles.focusCard, pressed && styles.pressed]}>
-        <View style={styles.focusIcon}><Ionicons name="sparkles-outline" size={20} color={colors.primary} /></View>
-        <View style={styles.focusCopy}><Text style={styles.focusTitle}>{activeAssignments} indicação(ões) ativa(s)</Text><Text style={styles.focusMeta}>{inProgress} atividade(s) em andamento</Text></View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
-      </Pressable>
-
-      <View style={styles.quickActions}>
-        <Pressable onPress={() => router.push({ pathname: "/patients/[id]/analytics", params: { id } })} style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}><Ionicons name="stats-chart-outline" size={19} color={colors.primary} /><Text style={styles.quickActionText}>Indicadores</Text></Pressable>
-        <Pressable onPress={() => router.push({ pathname: "/patients/[id]/history", params: { id } })} style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}><Ionicons name="time-outline" size={19} color={colors.primary} /><Text style={styles.quickActionText}>Histórico</Text></Pressable>
-      </View>
-
-      {!sessionMode ? (
-        <View style={styles.relationship}>
-          <View style={styles.relationshipTitle}><Ionicons name="link-outline" size={18} color={colors.textMuted} /><Text style={styles.relationshipHeading}>Vínculo</Text></View>
-          <Text style={styles.relationshipText}>Encerrar o vínculo remove seu acesso futuro aos dados deste paciente.</Text>
-          <Pressable disabled={busy} onPress={endRelationship} style={({ pressed }) => [styles.dangerLink, pressed && styles.pressed, busy && styles.disabled]}><Text style={styles.dangerText}>{busy ? "Encerrando…" : "Encerrar vínculo"}</Text></Pressable>
-        </View>
-      ) : null}
-    </Screen>
-  );
+    </Modal>
+  </Screen>;
 }
 
 const styles = StyleSheet.create({
-  back: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 2, minHeight: 34 },
-  backText: { color: colors.primary, fontSize: 13, fontWeight: "700" },
-  patientHeader: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-  avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: colors.primaryFaint, alignItems: "center", justifyContent: "center", marginTop: 2 },
-  avatarText: { color: colors.primary, fontWeight: "800", fontSize: 19 },
-  patientCopy: { flex: 1, gap: 3 },
-  eyebrow: { color: colors.primary, fontSize: 10, lineHeight: 14, fontWeight: "800", letterSpacing: 1.5 },
-  sessionCta: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryFaint },
-  sessionCtaIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  sessionCtaCopy: { flex: 1, gap: 2 },
-  sessionCtaTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
-  sessionCtaMeta: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },
-  metrics: { flexDirection: "row", gap: spacing.sm },
-  metric: { flex: 1, minHeight: 86, padding: spacing.sm, justifyContent: "center", borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  metricValue: { color: colors.text, fontSize: 22, fontWeight: "800" },
-  metricLabel: { color: colors.textMuted, fontSize: 10, lineHeight: 14 },
-  info: { flexDirection: "row", gap: spacing.sm, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.surfaceMuted },
-  infoText: { flex: 1, color: colors.textMuted, fontSize: 11, lineHeight: 16 },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "700" },
-  count: { minWidth: 26, height: 26, borderRadius: 13, textAlign: "center", textAlignVertical: "center", backgroundColor: colors.primaryFaint, color: colors.primary, fontSize: 12, fontWeight: "800" },
-  timeline: { paddingLeft: 4 },
-  timelineRow: { flexDirection: "row", gap: spacing.sm, paddingBottom: spacing.md },
-  timelineDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary, marginTop: 5 },
-  timelineCopy: { flex: 1, gap: 2, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  timelineTitle: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  timelineMeta: { color: colors.textSubtle, fontSize: 11 },
-  timelineContext: { color: colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: 2 },
-  inlineAction: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingVertical: 4 },
-  inlineActionText: { color: colors.primary, fontSize: 12, fontWeight: "700" },
-  focusCard: { minHeight: 70, flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
-  focusIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryFaint },
-  focusCopy: { flex: 1, gap: 2 },
-  focusTitle: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  focusMeta: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },
-  quickActions: { flexDirection: "row", gap: spacing.sm },
-  quickAction: { flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, backgroundColor: colors.surface },
-  quickActionText: { color: colors.primary, fontSize: 12, fontWeight: "700" },
-  relationship: { gap: spacing.xs, paddingTop: spacing.sm, marginTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
-  relationshipTitle: { flexDirection: "row", alignItems: "center", gap: 6 },
-  relationshipHeading: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  relationshipText: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },
-  dangerLink: { alignSelf: "flex-start", paddingVertical: 6 },
-  dangerText: { color: colors.danger, fontSize: 12, fontWeight: "700" },
-  pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.45 },
+  flex: { flex: 1 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 },
+  back: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 44, marginLeft: -4 },
+  backLabel: { fontSize: 14, fontWeight: "700" },
+  more: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  identity: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
+  round: { borderRadius: 52 },
+  name: { fontSize: 22, lineHeight: 28, fontWeight: "700", color: colors.text, textAlign: "center" },
+  status: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill },
+  statusText: { fontSize: 12, fontWeight: "700" },
+  since: { flexDirection: "row", alignItems: "center", gap: 6 },
+  sinceText: { fontSize: 13, color: colors.textMuted },
+  prepare: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 84, padding: spacing.md, borderRadius: radius.lg },
+  prepareIcon: { width: 46, height: 46, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.16)" },
+  prepareTitle: { fontSize: 16, fontWeight: "800", color: "#FFFFFF" },
+  prepareMeta: { fontSize: 12, lineHeight: 17, color: "rgba(255,255,255,.86)", marginTop: 2 },
+  list: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 62 },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  rowIcon: { width: 38, height: 38, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  rowTitle: { flex: 1, fontSize: 15, fontWeight: "700", color: colors.text },
+  pressed: { opacity: 0.75 },
+  sheetRoot: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(18,31,27,.42)" },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: spacing.lg, paddingTop: 12, paddingBottom: 38, gap: spacing.sm },
+  handle: { alignSelf: "center", width: 38, height: 5, borderRadius: 3, backgroundColor: colors.border },
+  sheetTitle: { fontSize: 19, fontWeight: "800", color: colors.text },
+  sheetHint: { fontSize: 12, lineHeight: 18, color: colors.textMuted },
+  sheetDanger: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 52, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.dangerSoft, marginTop: spacing.xs },
+  sheetDangerText: { fontSize: 15, fontWeight: "700", color: colors.danger },
+  sheetCancel: { minHeight: 48, alignItems: "center", justifyContent: "center" },
+  sheetCancelText: { fontSize: 14, fontWeight: "700", color: colors.textMuted },
 });

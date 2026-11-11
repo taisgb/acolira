@@ -5,12 +5,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/lib/api";
-import { analyticsRange } from "@/features/professional/model/psychologist";
+import { useProfessionalVisualTheme } from "@/features/professional-space/model/use-professional-visual-theme";
+import { EmotionalRecordFeed } from "@/features/professional/emotional-history/components/EmotionalRecordFeed";
+import { PatientSubscreenHeader, ThemePending } from "@/features/professional/patients/components/PatientSubscreen";
+import { PeriodButton, PeriodSheet } from "@/features/professional/patients/components/PeriodSheet";
+import { periodLabel, periodRange, periodStart, type CarePeriod } from "@/features/professional/patients/model/period";
 import type { Analytics, Entitlements } from "@/lib/types";
-import { Empty, ErrorText, Screen, Skeleton, Subtitle, TextButton, Title } from "@/shared/ui";
+import { Empty, ErrorText, Screen, Skeleton, TextButton } from "@/shared/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
-
-type Days = 7 | 30 | 90;
 
 function signed(value: number | null, digits = 0) {
   if (value == null) return "—";
@@ -44,11 +46,14 @@ function AnalyticsSkeleton() {
   );
 }
 
+/** Tela 3 — Registros e evolução: frequência, distribuição, evolução e histórico em um só lugar. */
 export default function PatientAnalytics() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const loadGeneration=useRef(0);
-  const [days, setDays] = useState<Days>(30);
+  const theme = useProfessionalVisualTheme();
+  const [period, setPeriod] = useState<CarePeriod>(30);
+  const [sheet, setSheet] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [data, setData] = useState<Analytics | null>(null);
   const [entitlements, setEntitlements] = useState<Entitlements>({});
@@ -63,7 +68,7 @@ export default function PatientAnalytics() {
     setData(null);
     setError("");
     try {
-      const range = analyticsRange(days);
+      const range = periodRange(period);
       const [rows, ents] = await Promise.all([
         api<Analytics>(`/psychologist/patients/${id}/analytics/${advanced ? "advanced" : "summary"}?from=${range.from}&to=${range.to}`),
         api<Entitlements>("/subscriptions/me/entitlements"),
@@ -77,14 +82,14 @@ export default function PatientAnalytics() {
     } finally {
       if(generation===loadGeneration.current)setLoading(false);
     }
-  }, [id, days, advanced]);
+  }, [id, period, advanced]);
 
   useEffect(() => { void load(); return ()=>{loadGeneration.current++;}; }, [load]);
 
   async function pdf(mode:"FULL"|"SESSION") {
     if(exporting)return;
     setExporting(true);setError("");
-    try {const range=analyticsRange(days);await exportReport(`/psychologist/patients/${id}/reports.pdf?from=${range.from}&to=${range.to}&mode=${mode}`);}
+    try {const range=periodRange(period);await exportReport(`/psychologist/patients/${id}/reports.pdf?from=${range.from}&to=${range.to}&mode=${mode}`);}
     catch(e){setError(e instanceof Error?e.message:"Não foi possível exportar o PDF.");}finally{setExporting(false);}
   }
   const topEmotion = [...(data?.summary.frequencies??[])].sort((a,b)=>b.count-a.count||a.emotionId.localeCompare(b.emotionId))[0]??null;
@@ -96,27 +101,14 @@ export default function PatientAnalytics() {
     ? new Date(data.summary.lastRecordedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
     : "Nenhum registro no período";
 
+  if (!theme.ready) return <ThemePending />;
+  const accent = theme.strong;
+  const soft = theme.soft;
+
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
-        <Ionicons name="chevron-back" size={18} color={colors.primary} />
-        <Text style={styles.backText}>Acompanhamento</Text>
-      </Pressable>
-      <Title>Indicadores</Title>
-      <Subtitle>Uma leitura descritiva dos registros autorizados para apoiar a conversa clínica.</Subtitle>
-
-      <View style={styles.segment}>
-        {([7, 30, 90] as const).map((value) => (
-          <Pressable
-            accessibilityRole="button"
-            key={value}
-            onPress={() => setDays(value)}
-            style={[styles.segmentItem, days === value && styles.segmentActive]}
-          >
-            <Text style={[styles.segmentText, days === value && styles.segmentTextActive]}>{value} dias</Text>
-          </Pressable>
-        ))}
-      </View>
+      <PatientSubscreenHeader title="Registros e evolução" accent={accent} onBack={() => router.back()}/>
+      <PeriodButton value={period} accent={accent} onPress={() => setSheet(true)}/>
 
       {entitlements.ADVANCED_ANALYTICS === true && entitlements.ADVANCED_REPORTS === true ? (
         <Pressable
@@ -154,7 +146,10 @@ export default function PatientAnalytics() {
             </View>
           ) : null}
 
-          <AnalyticsDetails key={`${id}-${days}-${advanced}`} data={data} patientId={id}/>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Frequência de registros</Text>
+            <Text style={styles.sectionMeta}>Quantos registros foram feitos e quais emoções apareceram. Frequência não equivale a evolução clínica.</Text>
+          </View>
           <View style={styles.metrics}>
             <View style={styles.metric}>
               <Text style={styles.metricValue}>{data.summary.recordCount}</Text>
@@ -170,16 +165,16 @@ export default function PatientAnalytics() {
             </View>
           </View>
 
-          <View style={styles.rhythmCard}>
+          <View style={[styles.rhythmCard, { backgroundColor: soft }]}>
             <View style={styles.rhythmHeader}>
               <View>
                 <Text style={styles.cardEyebrow}>RITMO DE REGISTRO</Text>
                 <Text style={styles.cardTitle}>{data.quality.daysWithRecords} de {data.quality.completeAccessibleDays} dias completos com registro</Text>
               </View>
-              <Text style={styles.rhythmPercent}>{Math.round(coverage)}%</Text>
+              <Text style={[styles.rhythmPercent, { color: accent }]}>{Math.round(coverage)}%</Text>
             </View>
             <View style={styles.coverageTrack}>
-              <View style={[styles.coverageFill, { width: `${coverage}%` }]} />
+              <View style={[styles.coverageFill, { width: `${coverage}%`, backgroundColor: accent }]} />
             </View>
             <View style={styles.lastRow}>
               <Ionicons name="time-outline" size={15} color={colors.textMuted} />
@@ -211,12 +206,18 @@ export default function PatientAnalytics() {
                     <Text style={styles.frequencyValue}>{row.percentage.toFixed(0)}%</Text>
                   </View>
                   <View style={styles.bar}>
-                    <View style={[styles.fill, { width: `${Math.max(0, Math.min(100, row.percentage))}%` }]} />
+                    <View style={[styles.fill, { width: `${Math.max(0, Math.min(100, row.percentage))}%`, backgroundColor: accent }]} />
                   </View>
                 </View>
               ))}
             </View>
           )}
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Evolução no período</Text>
+            <Text style={styles.sectionMeta}>Intensidade média ao longo do tempo, padrões e contextos dos registros autorizados.</Text>
+          </View>
+          <AnalyticsDetails key={`${id}-${String(period)}-${advanced}`} data={data}/>
 
           {advanced && data.variability ? (
             <View style={styles.card}>
@@ -266,18 +267,23 @@ export default function PatientAnalytics() {
           </View>
         </>
       ) : null}
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Histórico emocional</Text>
+        <Text style={styles.sectionMeta}>{periodLabel(period)} · mais recentes primeiro</Text>
+      </View>
+      {id ? <EmotionalRecordFeed patientId={id} from={periodStart(period)} accent={accent}/> : null}
+
+      <PeriodSheet visible={sheet} value={period} accent={accent} soft={soft} onSelect={setPeriod} onClose={() => setSheet(false)}/>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 2, minHeight: 34 },
-  backText: { color: colors.primary, fontSize: 13, fontWeight: "700" },
-  segment: { flexDirection: "row", backgroundColor: colors.surfaceMuted, padding: 4, borderRadius: radius.pill, gap: 4 },
-  segmentItem: { flex: 1, minHeight: 38, justifyContent: "center", alignItems: "center", borderRadius: radius.pill },
-  segmentActive: { backgroundColor: colors.surface },
-  segmentText: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
-  segmentTextActive: { color: colors.primary },
+  section: { gap: 2, paddingTop: spacing.xs },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "700" },
+  sectionMeta: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+  coverageTrack: { height: 8, borderRadius: radius.pill, overflow: "hidden", backgroundColor: "rgba(255,255,255,.7)" },
   advancedToggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.primaryFaint },
   advancedIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   advancedCopy: { flex: 1, gap: 2 },
@@ -296,7 +302,6 @@ const styles = StyleSheet.create({
   rhythmHeader: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm, alignItems: "flex-start" },
   rhythmPercent: { color: colors.primary, fontSize: 22, fontWeight: "800" },
   cardEyebrow: { color: colors.primary, fontSize: 9, lineHeight: 13, fontWeight: "800", letterSpacing: 1.3 },
-  coverageTrack: { height: 8, borderRadius: radius.pill, overflow: "hidden", backgroundColor: colors.primarySoft },
   coverageFill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.primary },
   lastRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   lastText: { flex: 1, color: colors.textMuted, fontSize: 11, lineHeight: 15 },

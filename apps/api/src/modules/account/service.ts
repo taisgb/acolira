@@ -103,6 +103,55 @@ export class AccountService {
         'SELECT patient_id FROM care_api.visible_patient_photo_ids()')).rows.map(row=>row.patient_id));
   }
 
+ /** Private account avatar. Not a Professional Space logo; no plan is required. */
+ async putProfessionalPhoto(actor:Identity,input:Buffer):Promise<{available:true;version:number}>{
+   if(actor.role!=='PSYCHOLOGIST')throw new AppError('ACCESS_DENIED',403);
+   if(input.length<32||input.length>5242880)throw new AppError('INVALID_IMAGE',400);
+   let bytes:Buffer;
+   try {
+     const image=sharp(input,{limitInputPixels:16000000,animated:false,failOn:'error'});
+     const metadata=await image.metadata();
+     if(!['jpeg','png','webp'].includes(metadata.format??'')||
+       !metadata.width||!metadata.height||metadata.width>4096||metadata.height>4096||
+       (metadata.pages??1)!==1)throw Error('Invalid image dimensions');
+     bytes=await image.rotate().resize(256,256,{fit:'cover',position:'centre'})
+       .webp({quality:78,effort:4}).toBuffer();
+     if(bytes.length>131072||bytes.subarray(0,4).toString('ascii')!=='RIFF'||
+        bytes.subarray(8,12).toString('ascii')!=='WEBP')throw Error('Invalid image output');
+   }catch{throw new AppError('INVALID_IMAGE',400);}
+   return withIdentity(this.pool,actor,async client=>{
+     const version=(await client.query<{version:string}>(
+       'SELECT care_api.set_own_professional_photo($1) AS version',[bytes])).rows[0]?.version;
+     if(!version)throw new AppError('RESOURCE_NOT_FOUND',404);
+     return {available:true as const,version:Number(version)};
+   });
+ }
+ async clearProfessionalPhoto(actor:Identity):Promise<{available:false;version:0}>{
+   if(actor.role!=='PSYCHOLOGIST')throw new AppError('ACCESS_DENIED',403);
+   await withIdentity(this.pool,actor,async client=>{
+     await client.query('SELECT care_api.clear_own_professional_photo()');
+   });
+   return {available:false,version:0};
+ }
+ async professionalPhotoStatus(actor:Identity):Promise<{available:boolean;version:number}>{
+   if(actor.role!=='PSYCHOLOGIST')throw new AppError('ACCESS_DENIED',403);
+   return withIdentity(this.pool,actor,async client=>{
+     const row=(await client.query<{available:boolean;version:string}>(
+       'SELECT available,version FROM care_api.own_professional_photo_status()')).rows[0];
+     if(!row)throw new AppError('ACCESS_DENIED',403);
+     return {available:row.available,version:Number(row.version)};
+   });
+ }
+ async readProfessionalPhoto(actor:Identity):Promise<Buffer>{
+   if(actor.role!=='PSYCHOLOGIST')throw new AppError('ACCESS_DENIED',403);
+   return withIdentity(this.pool,actor,async client=>{
+     const row=(await client.query<{image_bytes:Buffer}>(
+       'SELECT image_bytes FROM care_api.read_own_professional_photo()')).rows[0];
+     if(!row)throw new AppError('RESOURCE_NOT_FOUND',404);
+     return row.image_bytes;
+   });
+ }
+
  async requestEmail(actor:Identity,password:string,newEmail:string) {
   if(actor.role==='PATIENT')throw new AppError('EMAIL_CHANGE_NOT_ALLOWED',403);
   authorize('account.manage',actor);const current=await this.auth.reauthenticate(actor,password),token=newRefreshToken(),job=v7(),notice=v7();

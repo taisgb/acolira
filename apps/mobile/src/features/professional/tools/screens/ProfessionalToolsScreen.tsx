@@ -41,7 +41,7 @@ export default function ProfessionalToolsScreen() {
 
   return (
     <Screen>
-      <Title>Ferramentas</Title>
+      <Title>Biblioteca</Title>
       <Subtitle>Consulte a biblioteca e acompanhe indicações, atividades e materiais de cada paciente.</Subtitle>
       {error ? <ErrorText message={error} /> : null}
 

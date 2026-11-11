@@ -1,9 +1,11 @@
+import { ProfessionalSpacePreview } from "@/features/professional/space/components/ProfessionalSpacePreview";
 import { paletteForTheme } from "@/features/professional-space/model/professional-space";
 import { useCallback, useEffect, useState } from "react";
-import { Image, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { api, authenticatedAssetSource } from "@/lib/api";
+import { api, apiBinary, professionalLogoDataUri } from "@/lib/api";
 import type { AccentTheme, ProfessionalSpace } from "@/lib/types";
 import { Button, Card, ErrorText, Field, Loading, Screen, TextButton, uiStyles } from "@/shared/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
@@ -19,7 +21,7 @@ const themes: { id: AccentTheme; label: string; color: string }[] = [
 ];
 const slugPattern = /^[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$/;
 
-export default function ProfessionalAddressScreen() {
+export default function ProfessionalAddressScreen({ tabRoot = false }: { tabRoot?: boolean } = {}) {
   const router = useRouter();
   const [data, setData] = useState<ProfessionalSpace | null>(null);
   const [spaceName, setSpaceName] = useState("");
@@ -42,6 +44,7 @@ export default function ProfessionalAddressScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [logoDataUri, setLogoDataUri] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -50,6 +53,10 @@ export default function ProfessionalAddressScreen() {
       setData(row); setSpaceName(row.spaceName ?? ""); setWelcomeMessage(row.welcomeMessage ?? ""); setAccentTheme(row.accentTheme); setAccentHex(row.accentHex ?? ""); setSlug(row.slug ?? "");
       setPublicBio(row.publicBio ?? ""); setGuidance(row.guidance ?? ""); setRegistration(row.registration ?? ""); setShowCrp(row.showCrp); setShowBio(row.showBio); setActive(row.active);
       setSiteUrl(row.siteUrl ?? ""); setSchedulingUrl(row.schedulingUrl ?? ""); setWhatsappUrl(row.whatsappUrl ?? ""); setInstagramUrl(row.instagramUrl ?? ""); setSlugStatus("");
+      if (row.logoAvailable) {
+        try { setLogoDataUri(await professionalLogoDataUri("/me/professional-space/logo")); }
+        catch { setLogoDataUri(null); }
+      } else setLogoDataUri(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar seu espaço profissional."); }
     finally { setLoading(false); }
   }, []);
@@ -86,20 +93,82 @@ export default function ProfessionalAddressScreen() {
     finally { setBusy(false); }
   }
 
+  async function uploadLogo() {
+    if (!data?.enabled || busy) return;
+    setError(""); setMessage("");
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Permissão necessária", "Autorize o acesso à galeria para escolher a imagem do seu espaço.");
+        return;
+      }
+      const selection = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8, base64: true,
+      });
+      const asset = selection.assets?.[0];
+      if (selection.canceled || !asset?.base64) return;
+      const contentType = asset.mimeType;
+      if (!contentType || !["image/png", "image/jpeg", "image/webp"].includes(contentType)) {
+        setError("Escolha uma imagem PNG, JPG ou WebP."); return;
+      }
+      if ((asset.fileSize ?? 0) > 524288 || asset.base64.length > 700000) {
+        setError("A imagem excede 512 KB. Comprima a imagem antes de selecionar."); return;
+      }
+      const decoded = atob(asset.base64);
+      if (decoded.length === 0 || decoded.length > 524288) {
+        setError("A imagem deve ter até 512 KB."); return;
+      }
+      const magic = (index: number) => decoded.charCodeAt(index);
+      const valid = contentType === "image/jpeg"
+        ? magic(0) === 0xFF && magic(1) === 0xD8 && magic(2) === 0xFF
+        : contentType === "image/png"
+          ? decoded.startsWith("\x89PNG\r\n\x1a\n")
+          : decoded.slice(0, 4) === "RIFF" && decoded.slice(8, 12) === "WEBP";
+      if (!valid) { setError("O formato da imagem não corresponde ao arquivo selecionado."); return; }
+      const buffer = new ArrayBuffer(decoded.length);
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < decoded.length; i++) bytes[i] = decoded.charCodeAt(i);
+      setBusy(true);
+      const updated = await apiBinary<ProfessionalSpace>("/me/professional-space/logo", buffer, contentType);
+      setData(prev => prev ? { ...prev, logoAvailable: updated.logoAvailable } : updated);
+      setMessage("Imagem do seu espaço atualizada.");
+      try { setLogoDataUri(await professionalLogoDataUri("/me/professional-space/logo")); }
+      catch { setLogoDataUri(null); setError("Imagem salva, mas a prévia não pôde ser atualizada. Reabra esta tela."); }
+    } catch { setError("Não foi possível enviar a imagem. Confira o formato e tente novamente."); }
+    finally { setBusy(false); }
+  }
+
+  function confirmRemoveLogo() {
+    if (!data?.enabled || !data.logoAvailable || busy) return;
+    Alert.alert("Remover imagem?", "A prévia passará a exibir as iniciais do espaço.", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Remover", style: "destructive", onPress: () => { void (async () => {
+        setBusy(true); setError(""); setMessage("");
+        try {
+          const updated = await api<ProfessionalSpace>("/me/professional-space/logo", { method: "DELETE" });
+          setData(prev => prev ? { ...prev, logoAvailable: updated.logoAvailable } : updated);
+          setLogoDataUri(null);
+          setMessage("Imagem removida do espaço.");
+        } catch { setError("Não foi possível remover a imagem."); }
+        finally { setBusy(false); }
+      })(); } },
+    ]);
+  }
+
   if (loading) return <Loading />;
   const enabled = data?.enabled === true;
   const selected = { color: paletteForTheme(accentTheme, data?.customColorEnabled ? accentHex : null).strong };
-  const logoSource = data?.logoAvailable ? authenticatedAssetSource("/me/professional-space/logo") : null;
+  const logoSource = data?.logoAvailable && logoDataUri ? { uri: logoDataUri } : null;
 
   return <Screen>
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.back()} style={styles.backButton}><Ionicons name="chevron-back" size={22} color={colors.primary} /></Pressable>
-      <View style={styles.headerCopy}><Text style={styles.eyebrow}>IDENTIDADE PROFISSIONAL</Text><Text style={styles.title}>Seu espaço profissional no Acolira</Text><Text style={styles.subtitle}>Crie um ambiente próprio para seus pacientes dentro do Acolira.</Text></View>
+      {!tabRoot ? <Pressable accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} onPress={() => router.back()} style={styles.backButton}><Ionicons name="chevron-back" size={22} color={colors.primary} /></Pressable> : null}
+      <View style={styles.headerCopy}><Text style={styles.eyebrow}>IDENTIDADE PROFISSIONAL</Text><Text style={styles.title}>{tabRoot ? "Personalizar espaço" : "Seu espaço profissional no Acolira"}</Text><Text style={styles.subtitle}>Crie um ambiente próprio para seus pacientes dentro do Acolira.</Text></View>
     </View>
 
     {error ? <ErrorText message={error} /> : null}
     {message ? <View style={styles.message}><Text style={styles.messageText}>{message}</Text></View> : null}
-    {!enabled ? <Card muted><View style={styles.locked}><Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} /><View style={styles.flex}><Text style={styles.lockedTitle}>Disponível no Plano Avançado</Text><Text style={uiStyles.muted}>Endereço, identidade e orientações fazem parte do Espaço Profissional.</Text><TextButton onPress={() => router.push("/(psychologist)/account/billing" as never)}>Ver planos</TextButton></View></View></Card> : null}
+    {!enabled ? <Card muted><View style={styles.locked}><Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} /><View style={styles.flex}><Text style={styles.lockedTitle}>Personalização indisponível neste plano</Text><Text style={uiStyles.muted}>Endereço, identidade e orientações fazem parte do Espaço Profissional.</Text><TextButton onPress={() => router.push("/(psychologist)/account/billing" as never)}>Ver planos</TextButton></View></View></Card> : null}
 
     <Card>
       <View style={styles.switchRow}><View style={styles.flex}><Text style={uiStyles.cardTitle}>Espaço ativo</Text><Text style={uiStyles.muted}>Desativar preserva todas as configurações.</Text></View><Switch value={active} onValueChange={setActive} disabled={!enabled || busy} /></View>
@@ -109,11 +178,17 @@ export default function ProfessionalAddressScreen() {
       <Text style={uiStyles.cardTitle}>Identidade</Text>
       <Field label="Nome do espaço" value={spaceName} maxLength={80} placeholder="Espaço de Marina" onChangeText={setSpaceName} editable={enabled && !busy} />
       <Text style={styles.label}>Cor de destaque</Text>
-      <View style={styles.themeGrid}>{themes.map((theme) => <Pressable key={theme.id} accessibilityRole="radio" accessibilityState={{ checked: !accentHex && accentTheme === theme.id, disabled: !enabled || busy }} disabled={!enabled || busy} onPress={() => { setAccentTheme(theme.id); if(data?.customColorEnabled) setAccentHex(""); }} style={[styles.theme, !accentHex && accentTheme === theme.id && styles.themeSelected]}><View style={[styles.swatch, { backgroundColor: theme.color }]} /><Text style={styles.themeText}>{theme.label}</Text></Pressable>)}</View>
+      <View style={styles.themeGrid}>{themes.map((theme) => <Pressable key={theme.id} accessibilityRole="radio" accessibilityState={{ checked: !(data?.customColorEnabled && accentHex) && accentTheme === theme.id, disabled: !enabled || busy }} disabled={!enabled || busy} onPress={() => { setAccentTheme(theme.id); if(data?.customColorEnabled) setAccentHex(""); }} style={[styles.theme, !(data?.customColorEnabled && accentHex) && accentTheme === theme.id && styles.themeSelected]}><View style={[styles.swatch, { backgroundColor: theme.color }]} /><Text style={styles.themeText}>{theme.label}</Text></Pressable>)}</View>
       <Field label="Cor personalizada (HEX)" value={accentHex} placeholder="#365D4C" maxLength={7} autoCapitalize="characters" autoCorrect={false} onChangeText={value => setAccentHex(value.toUpperCase())} editable={enabled && data?.customColorEnabled === true && !busy} />
       <View style={[styles.swatch, { backgroundColor: selected.color }]} accessible accessibilityLabel={`Prévia da cor: ${selected.color}`} />
       <Text style={uiStyles.muted}>{data?.customColorEnabled ? "Tons claros são ajustados para manter a leitura. Apague o HEX para usar a paleta pronta." : "Cor personalizada indisponível no plano atual. A cor salva será preservada."}</Text>
-      <Text style={uiStyles.muted}>{data?.logoAvailable ? "A imagem configurada está ativa. A troca continua disponível na versão web." : "Você pode adicionar uma imagem pela versão web."}</Text>
+      <View style={styles.logoActions}>
+        <Button variant="secondary" disabled={!enabled || busy} onPress={() => void uploadLogo()}>
+          {data?.logoAvailable ? "Trocar imagem" : "Adicionar imagem"}
+        </Button>
+        {data?.logoAvailable && !busy ? <TextButton onPress={confirmRemoveLogo}>Remover imagem</TextButton> : null}
+      </View>
+      <Text style={uiStyles.muted}>Imagem PNG, JPG ou WebP, até 512 KB, preferencialmente quadrada. A imagem é salva imediatamente; os outros campos exigem o botão Salvar. O acesso à imagem é autenticado.</Text>
     </Card>
 
     <Card>
@@ -149,16 +224,21 @@ export default function ProfessionalAddressScreen() {
     </Card>
 
     <Card>
-      <Text style={uiStyles.cardTitle}>Prévia no celular do paciente</Text><Text style={uiStyles.muted}>A identidade acompanha a experiência sem substituir o Acolira.</Text>
-      <View style={styles.phonePreview}>
-        <View style={styles.previewBrandRow}><Text style={[styles.previewAcolira, { color: selected.color }]}>acolira</Text><Text style={styles.previewToday}>HOJE</Text></View>
-        <View style={[styles.previewHero, { borderColor: selected.color + "55", backgroundColor: selected.color + "0D" }]}><View style={styles.previewIdentityRow}><View style={[styles.previewMark, { borderColor: selected.color }]}>{logoSource ? <Image source={logoSource} resizeMode="cover" style={styles.previewLogo} /> : <Text style={[styles.previewInitials, { color: selected.color }]}>{(spaceName || "Seu espaço").slice(0, 2).toUpperCase()}</Text>}</View><View style={styles.previewCopy}><Text style={[styles.previewKicker, { color: selected.color }]}>SEU ESPAÇO DE ACOMPANHAMENTO</Text><Text numberOfLines={2} style={styles.previewTitle}>{spaceName.trim() || "Seu espaço profissional"}</Text></View></View><Text style={styles.previewMessage}>{welcomeMessage.trim() || "Um espaço para acompanhar seu cuidado entre as sessões."}</Text></View>
-        {guidance.trim() ? <View style={[styles.previewGuidance, { borderColor: selected.color + "44" }]}><Text style={[styles.previewGuidanceLabel, { color: selected.color }]}>ORIENTAÇÃO PARA VOCÊ</Text><Text numberOfLines={3} style={styles.previewMessage}>{guidance.trim()}</Text></View> : null}
-        <View style={[styles.previewCheckin, { backgroundColor: selected.color }]}><Text style={styles.previewCheckinKicker}>CHECK-IN EMOCIONAL</Text><Text style={styles.previewCheckinTitle}>Como você está agora?</Text></View>
-      </View>
+      <Text style={uiStyles.cardTitle}>Prévia no celular do paciente</Text>
+      <Text style={uiStyles.muted}>Visualização ilustrativa com as alterações locais. Salve para aplicá-las aos pacientes.</Text>
+      <ProfessionalSpacePreview
+        spaceName={spaceName}
+        welcomeMessage={welcomeMessage}
+        guidance={guidance}
+        accentTheme={accentTheme}
+        accentHex={accentHex}
+        customColorEnabled={data?.customColorEnabled}
+        personalized={enabled && active}
+        logoSource={logoSource}
+      />
     </Card>
 
-    <Button disabled={!enabled || busy} onPress={() => void save()}>{busy ? "Salvando…" : "Salvar espaço profissional"}</Button>
+    <Button accentColor={selected.color} disabled={!enabled || busy} onPress={() => void save()}>{busy ? "Salvando…" : "Salvar espaço profissional"}</Button>
   </Screen>;
 }
 
@@ -167,6 +247,7 @@ function ToggleRow({ label, value, onChange, disabled }: { label: string; value:
 }
 
 const styles = StyleSheet.create({
+  logoActions: { gap: spacing.xs, alignItems: "flex-start" },
   header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }, backButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryFaint, marginTop: 2 }, headerCopy: { flex: 1, gap: 5 }, eyebrow: { color: colors.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1.15 }, title: { color: colors.text, fontSize: 27, lineHeight: 32, fontWeight: "800", letterSpacing: -0.7 }, subtitle: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   message: { backgroundColor: colors.primaryFaint, borderRadius: 12, padding: spacing.sm }, messageText: { color: colors.primary, fontSize: 13, lineHeight: 18, fontWeight: "600" }, locked: { flexDirection: "row", gap: spacing.sm }, lockedTitle: { color: colors.text, fontSize: 13, fontWeight: "700" }, flex: { flex: 1 }, multiline: { minHeight: 96, textAlignVertical: "top" }, label: { color: colors.text, fontSize: 13, fontWeight: "600" },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm }, switchLabel: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 18, fontWeight: "600" }, disabled: { color: colors.textSubtle },

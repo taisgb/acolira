@@ -6,7 +6,8 @@ import { withIdentity } from '../../infrastructure/database/transaction.js';
  * A compact, descriptive overview for the authenticated psychologist.
  * All reads are scoped to active relationships, patient consent boundaries,
  * PostgreSQL row-level security, and the request's transaction identity.
- * No clinical free-text, session notes, or encrypted payloads are selected.
+ * No clinical free-text or encrypted payloads are selected. Shared session-item
+ * metadata can be returned only for patients with active, consent-scoped access.
  */
 export class ProfessionalDashboardRepository {
   constructor(private readonly pool: pg.Pool) {}
@@ -93,6 +94,29 @@ export class ProfessionalDashboardRepository {
         JOIN app.emotions em ON em.id=e.emotion_id
         WHERE e.deleted_at IS NULL AND app.can_access_patient(e.patient_id)
         ORDER BY e.occurred_at DESC, e.id DESC LIMIT 5`, [identity.userId]);
+      // Only note metadata, never the text/audio content. The session_items RLS
+      // independently checks created_at and authored_at against consent.
+      const recentSharedNotes = await client.query<{
+        id: string; patient_id: string; display_name: string; type: 'TEXT' | 'AUDIO'; shared_at: Date;
+      }>(`
+        SELECT s.id, s.patient_id, p.display_name, s.type, s.created_at AS shared_at
+        FROM app.session_items s
+        JOIN app.psychologist_patient_relationships r
+          ON r.patient_id=s.patient_id AND r.psychologist_id=$1
+          AND r.status='ACTIVE' AND s.created_at>=r.history_access_from
+          AND s.authored_at>=r.history_access_from
+        CROSS JOIN LATERAL care_api.patient_summary(s.patient_id) p
+        WHERE s.deleted_at IS NULL AND app.can_access_patient(s.patient_id)
+        ORDER BY s.created_at DESC, s.id DESC LIMIT 8`, [identity.userId]);
+      const noteCount7Days = await client.query<{ count: string }>(`
+        SELECT COUNT(DISTINCT s.id)::text AS count
+        FROM app.session_items s
+        JOIN app.psychologist_patient_relationships r
+          ON r.patient_id=s.patient_id AND r.psychologist_id=$1
+          AND r.status='ACTIVE' AND s.created_at>=r.history_access_from
+          AND s.authored_at>=r.history_access_from
+        WHERE s.deleted_at IS NULL AND app.can_access_patient(s.patient_id)
+          AND s.created_at>=now()-interval '7 days'`, [identity.userId]);
       const daily = dailyRows.rows.map(row => ({
         date: typeof row.day === 'string' ? row.day.slice(0, 10) : row.day.toISOString().slice(0, 10),
         recordCount: Number(row.record_count), meanIntensity: row.mean_intensity,
@@ -103,6 +127,11 @@ export class ProfessionalDashboardRepository {
         recordCount24Hours: Number(recordCount24Hours.rows[0]?.count ?? 0),
         assignedToolCount: Number(assignedToolCount.rows[0]?.count ?? 0),
         recordCount30Days: daily.reduce((sum, day) => sum + day.recordCount, 0),
+        noteCount7Days: Number(noteCount7Days.rows[0]?.count ?? 0),
+        recentSharedNotes: recentSharedNotes.rows.map(row => ({
+          id: row.id, patientId: row.patient_id, patientName: row.display_name,
+          type: row.type, sharedAt: row.shared_at.toISOString(),
+        })),
         patients: patientRows.rows.map(row => ({
           id: row.id, displayName: row.display_name,
           lastRecordedAt: row.last_record_at?.toISOString() ?? null,

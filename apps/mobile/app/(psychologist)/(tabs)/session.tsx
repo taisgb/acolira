@@ -1,2 +1,2 @@
-// Expo Router: keep the URL stable; the screen lives in src/features.
-export { default } from "@/features/professional/session-notes/screens/ProfessionalSessionsScreen";
+// Rota existente preservada; agora representa a central Acompanhar.
+export { default } from "@/features/professional/care/screens/ProfessionalCareScreen";

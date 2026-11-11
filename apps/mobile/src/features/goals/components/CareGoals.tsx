@@ -164,7 +164,15 @@ function GoalEditor({ patientId, close, saved, palette, goal }: { patientId: str
   </Modal>;
 }
 
-export function CareGoals({patientId}:{patientId?:string}) {
+type GoalFilter="ALL"|"ACTIVE"|"PROPOSED"|"COMPLETED";
+const filterLabels:Record<GoalFilter,string>={ALL:"Todas",ACTIVE:"Em acompanhamento",PROPOSED:"Pendentes de aceite",COMPLETED:"Concluídas"};
+
+/**
+ * `accent` permite à tela da psicóloga repassar a paleta já confirmada (sem flash de cor).
+ * `filterable` exibe filtros por status apenas quando há mais de um status presente.
+ */
+export function CareGoals({patientId,filterable=false,accent}:{patientId?:string;filterable?:boolean;accent?:{strong:string;soft:string}}) {
+  const [filter,setFilter]=useState<GoalFilter>("ALL");
   const [goals,setGoals] = useState<CareGoal[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   const patientSpace=useProfessionalSpace();
   const [editor,setEditor]=useState<CareGoal | "new" | null>(null),[theme,setTheme]=useState<AccentTheme | null>(null);
@@ -180,7 +188,8 @@ export function CareGoals({patientId}:{patientId?:string}) {
     finally {setLoading(false);}
   },[patientId]);
   useEffect(()=>{void load();},[load]);
-  useEffect(()=>{setTheme(null);setAccentHex(null);if(!patientId)return;let live=true;void api<ProfessionalSpace>("/me/professional-space").then(s=>{if(live){setTheme(s.enabled&&s.active?s.accentTheme:null);setAccentHex(s.enabled&&s.active&&s.customColorEnabled?s.accentHex??null:null);}}).catch(()=>{});return()=>{live=false;};},[patientId]);
+  const accentStrong=accent?.strong,accentSoft=accent?.soft;
+  useEffect(()=>{setTheme(null);setAccentHex(null);if(!patientId||accentStrong)return;let live=true;void api<ProfessionalSpace>("/me/professional-space").then(s=>{if(live){setTheme(s.enabled&&s.active?s.accentTheme:null);setAccentHex(s.enabled&&s.active&&s.customColorEnabled?s.accentHex??null:null);}}).catch(()=>{});return()=>{live=false;};},[patientId,accentStrong]);
   async function mutate(path:string,method:"POST"|"PATCH",body:unknown) {
     if(mutationRef.current)return;
     mutationRef.current=true;
@@ -189,12 +198,16 @@ export function CareGoals({patientId}:{patientId?:string}) {
     catch(e){setError(e instanceof Error?e.message:"Não foi possível concluir.");}
     finally {mutationRef.current=false;setBusy(false);}
   }
-  const palette=patientId?paletteForTheme(theme,accentHex):patientSpace.palette;
+  const palette:SpacePalette=accentStrong&&accentSoft?{...defaultSpacePalette,strong:accentStrong,pressed:accentStrong,soft:accentSoft,faint:accentSoft}:patientId?paletteForTheme(theme,accentHex):patientSpace.palette;
+  const present=(["ACTIVE","PROPOSED","COMPLETED"] as const).filter(status=>goals.some(g=>g.status===status));
+  const showFilters=filterable&&present.length>1;
+  const visibleGoals=showFilters&&filter!=="ALL"?goals.filter(g=>g.status===filter):goals;
   return <View style={{gap:13}}>
     {patientId && <View style={styles.toolbar}><View style={{flex:1}}><Text style={styles.sectionTitle}>Metas do acompanhamento</Text><Text style={styles.hint}>Objetivos propostos para este paciente.</Text></View><Pressable accessibilityRole="button" onPress={()=>setEditor("new")} style={[styles.newButton,{backgroundColor:palette.strong}]}><Ionicons name="add" color="#FFFFFF" size={17}/><Text style={{color:"#FFFFFF",fontWeight:"700"}}>Nova meta</Text></Pressable></View>}
     {!patientId && !loading && goals.length===0 && !error ? null : <Card><Text style={styles.sectionTitle}>{patientId?"Metas propostas":"Metas de acompanhamento"}</Text>{loading?<Loading/>:null}{error?<ErrorText message={error}/>:null}
       {!loading && !goals.length ? <Text style={styles.hint}>Nenhuma meta disponível.</Text> : null}
-      {goals.map(g=>{const checkinGoal=isCheckinGoal(g);const qualitative=g.trackingType==="QUALITATIVE";const selected=outcome[g.id];const recent=g.observations[0];return <View key={g.id} style={styles.goalBlock}>
+      {showFilters?<ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Filtrar metas por status"><View style={styles.filters}>{(["ALL",...present] as GoalFilter[]).map(value=>{const selected=filter===value;const count=value==="ALL"?goals.length:goals.filter(g=>g.status===value).length;return <Pressable key={value} accessibilityRole="button" accessibilityState={{selected}} onPress={()=>setFilter(value)} style={[styles.filterChip,{borderColor:selected?palette.strong:colors.border,backgroundColor:selected?palette.faint:colors.surface}]}><Text style={[styles.filterText,{color:selected?palette.strong:colors.textMuted}]}>{filterLabels[value]} · {count}</Text></Pressable>;})}</View></ScrollView>:null}
+      {visibleGoals.map(g=>{const checkinGoal=isCheckinGoal(g);const qualitative=g.trackingType==="QUALITATIVE";const selected=outcome[g.id];const recent=g.observations[0];return <View key={g.id} style={styles.goalBlock}>
         <View style={styles.goalHead}><GoalVisualIcon visual={g.visual} size={23} badgeSize={44}/><View style={{flex:1}}><Text style={styles.goalTitle}>{g.title}</Text><Text style={styles.hint}>{labels[g.status]}</Text></View></View>
         {patientId && (g.status==="PROPOSED"||g.status==="ACTIVE") && <Pressable accessibilityRole="button" accessibilityLabel={`Editar meta ${g.title}`} disabled={busy} onPress={()=>setEditor(g)} style={[styles.editButton,{backgroundColor:palette.faint,borderColor:palette.border}]}><Ionicons name="create-outline" size={18} color={palette.strong}/><Text style={{color:palette.strong,fontWeight:"700"}}>Editar meta</Text></Pressable>}
         <Text style={styles.reviewCopy}>{g.measurement}</Text>
@@ -242,6 +255,7 @@ function GoalMobileRecords({goal,palette}:{goal:CareGoal;palette:{strong:string;
 }
 
 const styles=StyleSheet.create({
+  filters:{flexDirection:"row",gap:8,paddingVertical:4},filterChip:{minHeight:36,paddingHorizontal:12,borderRadius:999,borderWidth:1,justifyContent:"center"},filterText:{fontSize:12,fontWeight:"700"},
   sectionGlyph:{width:48,height:48,borderRadius:24,alignItems:"center",justifyContent:"center"},
   stacked:{flexDirection:"column"},
   editButton:{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:7,padding:10,borderRadius:12,borderWidth:1},
