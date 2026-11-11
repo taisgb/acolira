@@ -198,7 +198,8 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       'care_api.clear_own_patient_photo()',
       'care_api.own_patient_photo_status()',
       'care_api.read_patient_photo(uuid)',
-      'care_api.visible_patient_photo_ids()'
+      'care_api.visible_patient_photo_ids()',
+      'care_api.export_own_product_feedback()'
     ]) AS signature`);
     if(photos.rows[0]?.ready!==true)throw unavailable();
     // A foto profissional e privada precisa existir apenas via funções escopadas à própria psicóloga.
