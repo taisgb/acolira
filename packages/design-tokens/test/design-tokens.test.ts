@@ -21,10 +21,25 @@ const MOBILE_TABLE_T10_0 = {
   NEUTRAL: { strong: "#59635E", pressed: "#4A534F", soft: "#E3E8E5", faint: "#F4F6F5", border: "#CDD5D1" },
 };
 
+/** `colors` do mobile antes da T10.2 (congelado; tokens.ts agora reexporta nativeColors). */
+const MOBILE_COLORS_T10_1 = {
+  background: "#F5F7F5", surface: "#FFFFFF", surfaceMuted: "#EDF2EF", surfaceWarm: "#F4F1EA",
+  primary: "#285B50", primaryPressed: "#204B42", primarySoft: "#DDEBE6", primaryFaint: "#EEF6F2",
+  text: "#1D2A27", textMuted: "#66736F", textSubtle: "#8A9692", border: "#D8E0DC",
+  danger: "#8B3A3A", dangerSoft: "#F7E8E8", warning: "#7A5B21", warningSoft: "#F6EFD9", positive: "#3F6E5D",
+};
+
 describe("paridade com o mobile", () => {
-  it("colors do mobile == tokens semânticos (native)", () => {
-    expect(nativeColors).toEqual(mobileColors);
-    expect(Object.keys(nativeColors).sort()).toEqual(Object.keys(mobileColors).sort());
+  it("colors do mobile == tabela congelada == tokens semânticos (native)", () => {
+    expect(nativeColors).toEqual(MOBILE_COLORS_T10_1);
+    expect(mobileColors).toEqual(MOBILE_COLORS_T10_1);
+    expect(mobileColors).toBe(nativeColors);
+    expect(Object.keys(nativeColors).sort()).toEqual(Object.keys(MOBILE_COLORS_T10_1).sort());
+  });
+  it("tokens.ts do mobile não tem mais hex literal em colors", () => {
+    const src = read("apps/mobile/src/theme/tokens.ts");
+    expect(src).not.toMatch(/#[0-9A-F]{3,8}\b/i);
+    expect(src).toContain("nativeColors as colors");
   });
   it("tabela dos 6 temas do mobile == pacote", () => {
     expect(MOBILE_TABLE_T10_0).toEqual(ACCENT_PALETTES);
@@ -40,7 +55,7 @@ describe("paridade com o mobile", () => {
   it("cores institucionais registradas", () => {
     expect(brandGreen).toBe("#365D4C");
     expect(mobileProfessionalHomeGreen).toBe("#124D3C");
-    expect(read("apps/mobile/src/features/professional-space/model/use-professional-visual-theme.ts")).toContain('"#124D3C"');
+    expect(read("apps/mobile/src/features/professional-space/model/use-professional-visual-theme.ts")).not.toMatch(/#[0-9A-F]{6}/i);
   });
 });
 
