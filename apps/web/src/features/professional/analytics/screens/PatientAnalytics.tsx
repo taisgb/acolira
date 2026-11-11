@@ -75,7 +75,7 @@ function EmotionBreakdown({ frequencies, recordCount }: { frequencies: Analytics
     cumulative += count * 100 / total;
     return `${emotionColorsByName(top[index]?.name).foreground} ${start}% ${cumulative}%`;
   });
-  const donut = { background: `conic-gradient(${stops.join(", ") || "#eef1ee 0% 100%"})` };
+  const donut = { background: `conic-gradient(${stops.join(", ") || "var(--surface-subtle) 0% 100%"})` };
   return <ReportCard title="Distribuição das emoções" icon={ChartNoAxesCombined} className="report-distribution">
     {recordCount ? <div className="report-distribution-layout">
       <div className="report-donut" style={donut} role="img" aria-label={`Distribuição de ${recordCount} registros por emoção`}>
@@ -128,7 +128,7 @@ function EmotionalEventsChart({ value }: { value: Analytics }) {
         <text x="28" y={y(tick) + 4} fill="currentColor" fontSize="12">{tick}</text>
       </g>)}
       {days.filter((_, i) => i % steps === 0 || i === days.length - 1).map((d) => <text key={d.date} x={x(d.date)} y="208" fill="currentColor" fontSize="11" textAnchor="middle">{formatDate(d.date)}</text>)}
-      {valid.map((point, index) => <circle key={`${point.date}:${point.emotionId}`} cx={x(point.date)} cy={y(point.medianIntensity!) - (index % 3 - 1) * 2} r="6.5" fill={palette.get(point.emotionId) ?? colors[0]} stroke="#fff" strokeWidth="2">
+      {valid.map((point, index) => <circle key={`${point.date}:${point.emotionId}`} cx={x(point.date)} cy={y(point.medianIntensity!) - (index % 3 - 1) * 2} r="6.5" fill={palette.get(point.emotionId) ?? colors[0]} stroke="var(--surface)" strokeWidth="2">
         <title>{formatDate(point.date)} · {point.name ?? "Emoção"} · mediana {formatNumber(point.medianIntensity)}/5 · {point.recordCount} registro(s)</title>
       </circle>)}
     </svg></div> : <p className="report-empty-text">Ainda não há pontos de intensidade disponíveis para o período.</p>}
