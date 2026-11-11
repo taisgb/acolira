@@ -18,9 +18,9 @@ it("publishes only the configured Android certificate", async () => {
   expect(response.status).toBe(200);
   expect((await response.json())[0].target).toEqual({namespace:"android_app", package_name:"br.com.acolira.app", sha256_cert_fingerprints:[fingerprint]});
 });
-it("limits Apple association to invitations", async () => {
+it("limits Apple association to invitation and email-change confirmation links", async () => {
   vi.stubEnv("APPLE_TEAM_ID", "A1B2C3D4E5");
   const response = await apple();
   expect(response.status).toBe(200);
-  expect((await response.json()).applinks.details).toEqual([{appID:"A1B2C3D4E5.br.com.acolira.app", paths:["/accept-invitation"]}]);
+  expect((await response.json()).applinks.details).toEqual([{appID:"A1B2C3D4E5.br.com.acolira.app", paths:["/accept-invitation","/confirm-email-change"]}]);
 });

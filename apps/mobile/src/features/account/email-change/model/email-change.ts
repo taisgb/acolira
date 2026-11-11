@@ -1,4 +1,4 @@
-// Regras puras da troca de e-mail do paciente (sem I/O, testáveis em node:test).
+// Regras puras da troca de e-mail (paciente e psicóloga) (sem I/O, testáveis em node:test).
 export type EmailChangeForm = { currentEmail: string; newEmail: string; password: string };
 export type EmailChangeErrors = Partial<Record<"newEmail" | "password", string>>;
 

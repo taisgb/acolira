@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { observeNotificationNavigation } from "@/lib/notifications";
 import { savePendingInvitation } from "@/lib/pending-actions";
 import { invitationTokenFromUrl } from "@/lib/links";
+import { acceptEmailChangeUrl } from "@/features/account/email-change/model/pending-token";
 import { colors } from "@/theme/tokens";
 
 function DeepLinkObserver() {
@@ -13,6 +14,8 @@ function DeepLinkObserver() {
   useEffect(() => {
     let active = true;
     const handle = async (url: string) => {
+      // Troca de e-mail: token só em memória; a tela de confirmação exige toque explícito.
+      if (acceptEmailChangeUrl(url)) { if (active) router.replace("/confirm-email-change"); return; }
       const token = invitationTokenFromUrl(url);
       if (!token || !active || token === lastToken.current) return;
       lastToken.current = token;

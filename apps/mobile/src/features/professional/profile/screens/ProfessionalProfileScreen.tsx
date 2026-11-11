@@ -192,6 +192,12 @@ export default function PsychologistProfile() {
           description="Atualize sua senha e encerre as sessões ativas"
           onPress={() => setChangePasswordOpen(true)}
         />
+        <SettingsRow
+          icon="mail-outline"
+          title="Alterar e-mail"
+          description="Use outro endereço para acessar, com confirmação por e-mail"
+          onPress={() => router.push("/(psychologist)/email-change" as never)}
+        />
         <BiometricSetting />
         <SettingsRow
           icon="log-out-outline"
