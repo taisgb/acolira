@@ -26,15 +26,22 @@ it.each([professional,admin])('rejects non-patient personal-data writes before d
   await expect(service.updatePatientDetails(actor,blank)).rejects.toMatchObject({code:'ACCESS_DENIED',statusCode:403});
   expect(pool.connect).not.toHaveBeenCalled();
 });
-it('blocks patient requests to change email before reauthentication', async () => {
+it('patient email change is no longer role-blocked: wrong password is refused by reauthentication before any challenge is created', async () => {
   const {service,auth,pool}=fixture();
-  await expect(service.requestEmail(patient,'placeholder','other@example.org')).rejects.toMatchObject({code:'EMAIL_CHANGE_NOT_ALLOWED',statusCode:403});
-  expect(auth.reauthenticate).not.toHaveBeenCalled();
+  vi.mocked(auth.reauthenticate).mockRejectedValue(Object.assign(new Error('INVALID_CREDENTIALS'),{code:'INVALID_CREDENTIALS',statusCode:401}));
+  await expect(service.requestEmail(patient,'wrong-password','other@example.org')).rejects.toMatchObject({code:'INVALID_CREDENTIALS',statusCode:401});
+  expect(auth.reauthenticate).toHaveBeenCalledWith(patient,'wrong-password');
   expect(pool.connect).not.toHaveBeenCalled();
 });
-it('blocks patient email-change confirmation before loading account', async () => {
-  const {service,auth,pool}=fixture();
-  await expect(service.confirmEmail(patient,'placeholder')).rejects.toMatchObject({code:'EMAIL_CHANGE_NOT_ALLOWED',statusCode:403});
-  expect(auth.me).not.toHaveBeenCalled();
-  expect(pool.connect).not.toHaveBeenCalled();
+it('patient email-change confirmation with an invalid token is refused (400) and the database function is the only authority', async () => {
+  const query=vi.fn(async(sql:string)=>({rows:sql.includes('confirm_email_change')?[{ok:false}]:[]}));
+  const release=vi.fn();
+  const pool = { connect: vi.fn(async()=>({query,release})) } as unknown as pg.Pool;
+  const auth = { reauthenticate: vi.fn(), me: vi.fn(async()=>({email:'current@example.org'})) } as unknown as AuthService;
+  const crypto = { encrypt: vi.fn(async()=>({})) } as unknown as CryptoService;
+  const service = new AccountService(pool,auth,crypto,{} as EmailDelivery);
+  await expect(service.confirmEmail(patient,'invalid-token')).rejects.toMatchObject({code:'INVALID_EMAIL_CHANGE_TOKEN',statusCode:400});
+  expect(auth.me).toHaveBeenCalledWith(patient);
+  expect(query.mock.calls.some(([sql])=>String(sql).includes('auth_api.confirm_email_change'))).toBe(true);
+  expect(query).toHaveBeenCalledWith('COMMIT');
 });
