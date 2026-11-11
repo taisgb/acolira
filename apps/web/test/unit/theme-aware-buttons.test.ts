@@ -43,6 +43,14 @@ describe("regras preservadas", () => {
     const css = read("styles/06-professional-space.css");
     expect(rule(css, ".professional-public-primary {\n  background")).toContain("#536c5c");
   });
+  it("ação pública segue o tema só sob o marcador de personalização", () => {
+    const css = read("styles/06-professional-space.css");
+    const scoped = rule(css, '[data-accent="personalized"] .professional-public-primary {');
+    expect(scoped).toContain("var(--primary)");
+    expect(scoped).toContain("var(--ds-text-on-action)");
+    expect(rule(css, '[data-accent="personalized"] .professional-public-primary:hover')).toContain("var(--ds-accent-pressed)");
+    expect(rule(css, ".professional-public-primary:hover")).toContain("#496151");
+  });
   it("button-destructive mantém cor de perigo #8a3e34", () => {
     expect(rule(read("styles/09-feedback-library.css"), ".button-destructive {")).toContain("#8a3e34");
   });

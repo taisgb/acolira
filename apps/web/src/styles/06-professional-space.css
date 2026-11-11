@@ -539,6 +539,13 @@
 .professional-public-primary:hover {
   background: #496151 !important;
 }
+[data-accent="personalized"] .professional-public-primary {
+  background: var(--primary) !important;
+  color: var(--ds-text-on-action) !important;
+}
+[data-accent="personalized"] .professional-public-primary:hover {
+  background: var(--ds-accent-pressed) !important;
+}
 .professional-public-secondary {
   border-color: #9caaa1 !important;
   color: #4d6157;

@@ -1,4 +1,5 @@
 "use client";
+import { useProfessionalOwnSpace } from "@/features/professional-space/hooks/useProfessionalOwnSpace";
 import { CustomAccentColorField } from "@/features/professional-space/components/CustomAccentColorField";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -13,7 +14,6 @@ import { ErrorText } from "@/shared/lib/error-text";
 import { Header } from "@/shared/ui/Header";
 import { Message } from "@/shared/ui/Message";
 import { Resource } from "@/shared/feedback/Resource";
-import { useResource } from "@/shared/hooks/useResource";
 
 const themes: { id: AccentTheme; label: string; color: string }[] = [
   { id: "SAGE", label: "Sálvia", color: "#365d4c" },
@@ -78,7 +78,7 @@ function SettingToggleRow({
 }
 
 export function ProfessionalSpaceSettings({ professionalName }: { professionalName: string }) {
-  const resource = useResource<ProfessionalSpace>("/me/professional-space");
+  const resource = useProfessionalOwnSpace();
   const [spaceName, setSpaceName] = useState("");
   const [welcomeMessage, setWelcomeMessage] = useState("");
   const [publicBio, setPublicBio] = useState("");

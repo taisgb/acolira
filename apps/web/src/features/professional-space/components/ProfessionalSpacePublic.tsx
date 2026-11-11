@@ -124,7 +124,7 @@ export function ProfessionalSpacePublicFrame({
   const LayoutTag = preview ? "div" : "main";
 
   return (
-    <div className={`professional-public-page${preview ? " is-preview" : ""}${showLinks ? " is-presentation" : ""}`} style={style}>
+    <div className={`professional-public-page${preview ? " is-preview" : ""}${showLinks ? " is-presentation" : ""}`} style={style} data-accent="personalized">
       <header className="professional-public-topbar">
         <Link href="/" className="brand professional-public-brand" aria-label="Acolira">
           <Leaf aria-hidden="true" />
