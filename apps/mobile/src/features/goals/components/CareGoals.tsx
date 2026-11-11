@@ -171,7 +171,7 @@ const filterLabels:Record<GoalFilter,string>={ALL:"Todas",ACTIVE:"Em acompanhame
  * `accent` permite à tela da psicóloga repassar a paleta já confirmada (sem flash de cor).
  * `filterable` exibe filtros por status apenas quando há mais de um status presente.
  */
-export function CareGoals({patientId,filterable=false,accent}:{patientId?:string;filterable?:boolean;accent?:{strong:string;soft:string}}) {
+export function CareGoals({patientId,filterable=false,accent}:{patientId?:string;filterable?:boolean;accent?:{strong:string;soft:string;pressed?:string;faint?:string;border?:string}}) {
   const [filter,setFilter]=useState<GoalFilter>("ALL");
   const [goals,setGoals] = useState<CareGoal[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   const patientSpace=useProfessionalSpace();
@@ -198,7 +198,7 @@ export function CareGoals({patientId,filterable=false,accent}:{patientId?:string
     catch(e){setError(e instanceof Error?e.message:"Não foi possível concluir.");}
     finally {mutationRef.current=false;setBusy(false);}
   }
-  const palette:SpacePalette=accentStrong&&accentSoft?{...defaultSpacePalette,strong:accentStrong,pressed:accentStrong,soft:accentSoft,faint:accentSoft}:patientId?paletteForTheme(theme,accentHex):patientSpace.palette;
+  const palette:SpacePalette=accentStrong&&accentSoft?{...defaultSpacePalette,strong:accentStrong,pressed:accent?.pressed??accentStrong,soft:accentSoft,faint:accent?.faint??accentSoft,...(accent?.border?{border:accent.border}:{})}:patientId?paletteForTheme(theme,accentHex):patientSpace.palette;
   const present=(["ACTIVE","PROPOSED","COMPLETED"] as const).filter(status=>goals.some(g=>g.status===status));
   const showFilters=filterable&&present.length>1;
   const visibleGoals=showFilters&&filter!=="ALL"?goals.filter(g=>g.status===filter):goals;

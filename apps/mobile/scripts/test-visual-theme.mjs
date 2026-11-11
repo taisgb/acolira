@@ -66,3 +66,11 @@ test('institutional tones are the full SAGE palette of the package (no derivatio
   assert.deepEqual(TONES.map(k => t[k]), TONES.map(k => shared.ACCENT_PALETTES.SAGE[k]));
   assert.equal(t.strong, '#365D4C');
 });
+test('personalized flag: SAGE chosen by account is true, inactive/disabled fallback is false', () => {
+  const sage = resolveTheme('a', space({ accentTheme: 'SAGE' }));
+  assert.equal(sage.strong, INSTITUTIONAL.strong);
+  assert.equal(sage.personalized, true);
+  assert.equal(resolveTheme('a', space({ active: false })).personalized, false);
+  assert.equal(resolveTheme('a', space({ enabled: false })).personalized, false);
+  assert.equal(resolveTheme('a', space({ accentTheme: 'PLUM' })).personalized, true);
+});

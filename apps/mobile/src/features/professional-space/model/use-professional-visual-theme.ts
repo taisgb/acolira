@@ -18,6 +18,8 @@ type VisualTheme = {
   faint: string;
   border: string;
   canPersonalize: boolean;
+  /** true = tema vindo de personalização ativa da conta; false = fallback institucional. */
+  personalized: boolean;
 };
 
 // Memória volátil por conta autenticada, sem AsyncStorage nem acesso a dados clínicos.
@@ -36,6 +38,7 @@ export function resolveTheme(accountId: string, space: ProfessionalSpace): Visua
   return {
     accountId,
     canPersonalize: space.enabled === true,
+    personalized: palette !== null,
     ...(palette
       ? { strong: palette.strong, pressed: palette.pressed, soft: palette.soft, faint: palette.faint, border: palette.border }
       : INSTITUTIONAL_THEME_TONES),
@@ -55,11 +58,11 @@ function reloadTheme(accountId: string): Promise<VisualTheme> {
       // A revogação explícita da permissão descarta imediatamente o tema.
       if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
         if (lastVerifiedTheme?.accountId === accountId) lastVerifiedTheme = null;
-        return { accountId, ...INSTITUTIONAL_THEME_TONES, canPersonalize: false };
+        return { accountId, ...INSTITUTIONAL_THEME_TONES, canPersonalize: false, personalized: false };
       }
       // Queda momentânea de rede: apenas a última cor confirmada NESTA conta.
       if (lastVerifiedTheme?.accountId === accountId) return lastVerifiedTheme;
-      return { accountId, ...INSTITUTIONAL_THEME_TONES, canPersonalize: false };
+      return { accountId, ...INSTITUTIONAL_THEME_TONES, canPersonalize: false, personalized: false };
     });
 
   inFlight = { accountId, promise };
@@ -98,6 +101,7 @@ export function useProfessionalVisualTheme(refreshKey?: string) {
   return {
     ready: accountId !== null && current !== null,
     canPersonalize: current?.canPersonalize ?? false,
+    personalized: current?.personalized ?? false,
     strong: current?.strong ?? INSTITUTIONAL_THEME_TONES.strong,
     pressed: current?.pressed ?? INSTITUTIONAL_THEME_TONES.pressed,
     soft: current?.soft ?? INSTITUTIONAL_THEME_TONES.soft,

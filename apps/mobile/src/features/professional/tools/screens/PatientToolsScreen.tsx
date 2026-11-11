@@ -5,7 +5,7 @@ import { ToolPickerSheet } from "@/features/professional/tools/components/ToolPi
 import { api } from "@/lib/api";
 import type { Entitlements, ToolCatalogItem } from "@/lib/types";
 import { Screen } from "@/shared/ui";
-import { radius, spacing } from "@/theme/tokens";
+import { colors, radius, spacing } from "@/theme/tokens";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -41,7 +41,7 @@ export default function PatientToolsScreen() {
     <PatientSubscreenHeader title="Atividades terapêuticas" subtitle="Ferramentas e exercícios indicados para apoiar o processo terapêutico." accent={accent} onBack={() => router.back()}/>
     {id ? <PatientActivities patientId={id}/> : null}
     {canAssign && id ? <Pressable accessibilityRole="button" onPress={() => setPicker(true)} style={({ pressed }) => [styles.action, { backgroundColor: accent }, pressed && styles.pressed]}>
-      <Ionicons name="add" size={20} color="#FFFFFF"/><Text style={styles.actionText}>Indicar atividade</Text>
+      <Ionicons name="add" size={20} color={colors.textOnAction}/><Text style={styles.actionText}>Indicar atividade</Text>
     </Pressable> : null}
     <ToolPickerSheet visible={picker} tools={tools} accent={accent} soft={soft} onClose={() => setPicker(false)} onSelect={tool => {
       setPicker(false);
@@ -52,6 +52,6 @@ export default function PatientToolsScreen() {
 
 const styles = StyleSheet.create({
   action: { minHeight: 50, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs },
-  actionText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  actionText: { color: colors.textOnAction, fontSize: 15, fontWeight: "800" },
   pressed: { opacity: 0.78 },
 });
