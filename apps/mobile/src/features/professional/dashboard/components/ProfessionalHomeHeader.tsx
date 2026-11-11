@@ -3,10 +3,11 @@ import { Image, Pressable, StatusBar, StyleSheet, Text, View } from "react-nativ
 import { useState } from "react";
 import Svg, { Path } from "react-native-svg";
 import { ProfessionalPhotoAvatar } from "@/features/professional/profile/components/ProfessionalPhotoAvatar";
+import { colors } from "@/theme/tokens";
 
 // A cor sólida é compartilhada com a SafeAreaView da Home.
 // Sem mistura de cores, gradiente, folhas, brilho radial ou overlay.
-const INSTITUTIONAL_GREEN = "#124D3C";
+const INSTITUTIONAL_GREEN = colors.primary;
 const PEACH = "#F39B7F";
 const LOGO = require("../../../../../assets/professional/home/acolira-white.png");
 const PAGE_BACKGROUND = "#F8F6F1";

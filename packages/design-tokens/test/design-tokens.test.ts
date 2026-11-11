@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ACCENT_PALETTES, ACCENT_THEMES, contrastRatio, defaultAccentPalette, generateRootCss, nativeColors,
-  paletteForHex, resolveAccentPalette, semantic, webLegacy, brandGreen, mobileProfessionalHomeGreen,
+  paletteForHex, resolveAccentPalette, semantic, webLegacy, brandGreen,
   type AccentTheme,
 } from "../src";
 import { colors as mobileColors } from "../../../apps/mobile/src/theme/tokens";
@@ -11,21 +11,27 @@ const read = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.ur
 const HEX = /^#[0-9A-F]{6}$/;
 const WHITE = "#FFFFFF";
 
-/** Tabela de temas do mobile antes da T10.1 (congelada; o mobile agora consome o pacote). */
+/**
+ * Tabela de temas do mobile (congelada; o mobile consome o pacote).
+ * Decisão de 11/11/2026: TERRACOTTA.soft clareado de #EFE1DB para #F1E5DF (contraste strong/soft >= 4,5).
+ */
 const MOBILE_TABLE_T10_0 = {
   SAGE: { strong: "#365D4C", pressed: "#2C4D40", soft: "#DCE9E2", faint: "#F1F6F3", border: "#BCD2C6" },
   TEAL: { strong: "#2F6661", pressed: "#285652", soft: "#D9EBE9", faint: "#EFF7F6", border: "#B7D5D2" },
   BLUE: { strong: "#49677D", pressed: "#3D5669", soft: "#DFE8EE", faint: "#F2F6F8", border: "#C4D3DD" },
   PLUM: { strong: "#70566D", pressed: "#5F495C", soft: "#EAE1E8", faint: "#F7F3F6", border: "#D7C5D2" },
-  TERRACOTTA: { strong: "#8A5D4A", pressed: "#744E3E", soft: "#EFE1DB", faint: "#FAF4F1", border: "#DEC5BB" },
+  TERRACOTTA: { strong: "#8A5D4A", pressed: "#744E3E", soft: "#F1E5DF", faint: "#FAF4F1", border: "#DEC5BB" },
   NEUTRAL: { strong: "#59635E", pressed: "#4A534F", soft: "#E3E8E5", faint: "#F4F6F5", border: "#CDD5D1" },
 };
 
-/** `colors` do mobile antes da T10.2 (congelado; tokens.ts agora reexporta nativeColors). */
+/**
+ * `colors` do mobile (congelado; tokens.ts reexporta nativeColors).
+ * Decisão de 11/11/2026: institucional #365D4C (primary/pressed/soft/faint = tons do tema SAGE) + textOnAction.
+ */
 const MOBILE_COLORS_T10_1 = {
   background: "#F5F7F5", surface: "#FFFFFF", surfaceMuted: "#EDF2EF", surfaceWarm: "#F4F1EA",
-  primary: "#285B50", primaryPressed: "#204B42", primarySoft: "#DDEBE6", primaryFaint: "#EEF6F2",
-  text: "#1D2A27", textMuted: "#66736F", textSubtle: "#8A9692", border: "#D8E0DC",
+  primary: "#365D4C", primaryPressed: "#2C4D40", primarySoft: "#DCE9E2", primaryFaint: "#F1F6F3",
+  text: "#1D2A27", textMuted: "#66736F", textSubtle: "#8A9692", textOnAction: "#FFFFFF", border: "#D8E0DC",
   danger: "#8B3A3A", dangerSoft: "#F7E8E8", warning: "#7A5B21", warningSoft: "#F6EFD9", positive: "#3F6E5D",
 };
 
@@ -46,15 +52,18 @@ describe("paridade com o mobile", () => {
     expect(read("apps/mobile/src/features/professional-space/model/professional-space.ts")).not.toMatch(/#[0-9A-F]{6}/i);
     expect(ACCENT_THEMES).toHaveLength(6);
   });
-  it("paleta default == tokens do mobile", () => {
+  it("paleta default == tokens de ação do mobile (border = tom do SAGE; border.default do mobile não muda)", () => {
+    expect(defaultAccentPalette.border).toBe("#BCD2C6");
+    expect(mobileColors.border).toBe("#D8E0DC");
     expect(defaultAccentPalette).toMatchObject({
       strong: mobileColors.primary, pressed: mobileColors.primaryPressed,
-      soft: mobileColors.primarySoft, faint: mobileColors.primaryFaint, border: mobileColors.border,
+      soft: mobileColors.primarySoft, faint: mobileColors.primaryFaint,
     });
   });
   it("cores institucionais registradas", () => {
     expect(brandGreen).toBe("#365D4C");
-    expect(mobileProfessionalHomeGreen).toBe("#124D3C");
+    expect(defaultAccentPalette).toBe(ACCENT_PALETTES.SAGE);
+    expect(defaultAccentPalette.strong).toBe(brandGreen);
     expect(read("apps/mobile/src/features/professional-space/model/use-professional-visual-theme.ts")).not.toMatch(/#[0-9A-F]{6}/i);
   });
 });
@@ -102,9 +111,15 @@ describe("temas", () => {
   it.each([...ACCENT_THEMES])("contraste de %s", (theme: AccentTheme) => {
     const p = ACCENT_PALETTES[theme];
     expect(contrastRatio(p.strong, WHITE)).toBeGreaterThanOrEqual(4.5);
-    // Exceção conhecida (valor atual não alterado nesta etapa): TERRACOTTA strong x soft = 4.396.
-    expect(contrastRatio(p.strong, p.soft)).toBeGreaterThanOrEqual(theme === "TERRACOTTA" ? 4.39 : 4.5);
+    expect(contrastRatio(p.strong, p.soft)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(p.strong, p.faint)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each([...ACCENT_THEMES])("text.onAction sobre a cor forte de %s >= 4,5", (theme: AccentTheme) => {
+    expect(contrastRatio(semantic.text.onAction, ACCENT_PALETTES[theme].strong)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("text.onAction é branco e tem contraste sobre action.primary", () => {
+    expect(semantic.text.onAction).toBe("#FFFFFF");
+    expect(contrastRatio(semantic.text.onAction, semantic.action.primary)).toBeGreaterThanOrEqual(4.5);
   });
   it("resolveAccentPalette preserva a semântica do mobile", () => {
     expect(resolveAccentPalette({ theme: "PLUM" })).toBe(ACCENT_PALETTES.PLUM);
@@ -129,5 +144,16 @@ describe("adaptadores", () => {
   it("css legado reproduz os valores atuais do web", () => {
     expect(generateRootCss()).toContain("--ds-legacy-primary: #365d4c;");
     expect(generateRootCss()).toContain("--ds-legacy-border-strong: #cfd8cf;");
+  });
+});
+
+describe("cores institucionais antigas removidas do pacote", () => {
+  it("nenhum arquivo do pacote contém os verdes antigos (decisão de 11/11/2026)", () => {
+    const root = new URL("../", import.meta.url);
+    const files = ["src", "src/adapters"].flatMap(d =>
+      readdirSync(new URL(`${d}/`, root)).filter(f => f.endsWith(".ts")).map(f => `${d}/${f}`));
+    expect(files.length).toBeGreaterThan(5);
+    const old = ["124D3C", "285B50", "204B42", "DDEBE6", "EEF6F2"].map(h => new RegExp(h, "i"));
+    for (const f of files) for (const re of old) expect(readFileSync(new URL(f, root), "utf8"), f).not.toMatch(re);
   });
 });

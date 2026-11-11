@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { colors as tokenColors } from '@/theme/tokens';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type ActionId = 'invite' | 'goal' | 'activity';
@@ -25,7 +26,7 @@ type Props = {
   onIndicateActivity: () => void;
 };
 
-const INSTITUTIONAL = '#124D3C';
+const INSTITUTIONAL = tokenColors.primary.toUpperCase();
 
 type CardColors = {
   ink: string;

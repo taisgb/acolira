@@ -1,4 +1,4 @@
-import { base, white } from "./primitives";
+import { base, sagePalette, white } from "./primitives";
 
 /** Tokens semânticos canônicos = valores atuais do mobile (colors em apps/mobile/src/theme/tokens.ts). */
 export const semantic = {
@@ -12,15 +12,17 @@ export const semantic = {
     default: base.ink,
     muted: base.slate,
     subtle: base.slateLight,
+    /** Texto/ícone sobre cor de ação (botão primário, tema forte). */
+    onAction: white,
   },
   border: {
     default: base.line,
   },
   action: {
-    primary: base.forest,
-    primaryPressed: base.forestPressed,
-    primarySoft: base.forestSoft,
-    primaryFaint: base.forestFaint,
+    primary: sagePalette.strong,
+    primaryPressed: sagePalette.pressed,
+    primarySoft: sagePalette.soft,
+    primaryFaint: sagePalette.faint,
   },
   feedback: {
     danger: base.wine,
