@@ -19,7 +19,6 @@ docs/
 .pnpm-store/
 .next-*/
 /apps/mobile/expo-env.d.ts
-docs/
 /.acolira-backups/
 
 cursor/
@@ -49,6 +48,8 @@ compose.yaml
 .vscode/
 mobile-backup/
 
-.github/
 backups/
 CLAUDE.MD
+*.bak
+*.bak-*
+*.backup-*

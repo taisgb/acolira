@@ -29,6 +29,7 @@ export const recordView=z.strictObject({clientGeneratedId:z.uuid().nullable(),ve
 export const relationshipView=z.strictObject({id:z.uuid(),psychologistId:z.uuid(),patientId:z.uuid(),status:z.enum(['PENDING','ACTIVE','ENDED','REVOKED']),startedAt:z.iso.datetime(),endedAt:z.iso.datetime().nullable(),historyAccessFrom:z.iso.datetime()});
 export const consentView=z.strictObject({id:z.uuid(),relationshipId:z.uuid(),scope:historyScope,historyAccessFrom:z.iso.datetime(),createdAt:z.iso.datetime(),revokedAt:z.iso.datetime().nullable()});
 // Optional as a pair for backwards compatibility with existing email-only clients.
+// eslint-disable-next-line no-control-regex -- sanitização intencional de caracteres de controle
 const invitationName=z.string().trim().min(1).max(100).regex(/^[^\u0000-\u001f\u007f]+$/);
 export const invitationCreate=z.strictObject({email:emailSchema,firstName:invitationName.optional(),lastName:invitationName.optional()}).superRefine((value,ctx)=>{
   if((value.firstName!==undefined)!==(value.lastName!==undefined))ctx.addIssue({code:'custom',path:[value.firstName===undefined?'firstName':'lastName'],message:'Name and surname must be provided together'});

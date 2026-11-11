@@ -34,7 +34,7 @@ describe('Acolira — sistema visual dos e-mails', () => {
       const rendered = renderEmail({ ...base, kind }, origin);
       expect(rendered.text).toContain('#token=opaque');
       expect(rendered.text).not.toContain('?token=');
-      expect(rendered.html).not.toMatch(/<img[^>]+src=["\']cid:[^"\']*token/i);
+      expect(rendered.html).not.toMatch(/<img[^>]+src=["']cid:[^"']*token/i);
       expect(rendered.text).toContain('até 30 minutos');
     },
   );
