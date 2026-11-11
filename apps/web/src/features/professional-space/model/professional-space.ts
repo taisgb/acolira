@@ -5,6 +5,19 @@ export function accentForTheme(theme: AccentTheme, accentHex?: string | null) {
   return paletteForHex(accentHex)?.strong ?? ACCENT_PALETTES[theme].strong.toLowerCase();
 }
 
+/** Variáveis CSS do tema da conta: `--primary` (legado, inalterado) + 5 tons aditivos `--ds-accent-*`. */
+export function accentStyleVars(theme: AccentTheme, accentHex?: string | null) {
+  const palette = paletteForHex(accentHex) ?? ACCENT_PALETTES[theme];
+  return {
+    "--primary": accentForTheme(theme, accentHex),
+    "--ds-accent-strong": palette.strong,
+    "--ds-accent-pressed": palette.pressed,
+    "--ds-accent-soft": palette.soft,
+    "--ds-accent-faint": palette.faint,
+    "--ds-accent-border": palette.border,
+  };
+}
+
 export function professionalSlugFromHostname(hostname: string, baseDomain = "acolira.com.br") {
   const host = hostname.toLowerCase().replace(/\.$/, "").replace(/:\d+$/, "");
   const base = baseDomain.toLowerCase().replace(/^\.+|\.+$/g, "");

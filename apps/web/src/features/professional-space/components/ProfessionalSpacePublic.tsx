@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { CalendarDays, Globe2, Leaf, MessageCircle } from "lucide-react";
 import type { PublicProfessionalSpace } from "@/lib/types";
-import { accentForTheme } from "@/features/professional-space/model/professional-space";
+import { accentStyleVars } from "@/features/professional-space/model/professional-space";
 
 
 function InstagramMark() {
@@ -119,9 +119,7 @@ export function ProfessionalSpacePublicFrame({
   logoUrl,
   preview = false,
 }: ProfessionalSpacePublicFrameProps) {
-  const style = {
-    "--primary": accentForTheme(space.accentTheme, space.accentHex),
-  } as CSSProperties;
+  const style = accentStyleVars(space.accentTheme, space.accentHex) as CSSProperties;
   // Avoid a second main landmark when embedded in the settings preview.
   const LayoutTag = preview ? "div" : "main";
 

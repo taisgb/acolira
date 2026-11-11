@@ -27,7 +27,7 @@ import {
 import type { User } from "@/lib/types";
 import { Button } from "@/shared/ui/Button/Button";
 import { session } from "@/lib/api";
-import { accentForTheme } from "@/features/professional-space/model/professional-space";
+import { accentStyleVars } from "@/features/professional-space/model/professional-space";
 import { ErrorText } from "@/shared/lib/error-text";
 import "@/styles/34-patient-goals-navigation.css";
 import { usePatientIdentity } from "@/features/professional-space/hooks/usePatientIdentity";
@@ -167,7 +167,7 @@ export function Shell({
   };
 
   const layoutStyle = patientSpace
-    ? ({ "--primary": accentForTheme(patientSpace.accentTheme, patientSpace.accentHex) } as CSSProperties)
+    ? (accentStyleVars(patientSpace.accentTheme, patientSpace.accentHex) as CSSProperties)
     : undefined;
 
   async function logout() {

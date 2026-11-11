@@ -45,19 +45,24 @@ describe("paridade com o mobile", () => {
 });
 
 describe("paridade com o web", () => {
-  it("variáveis base de 00-foundations.css == webLegacy", () => {
+  it("variáveis base de 00-foundations.css == webLegacy (via --ds-legacy-*, valores originais congelados)", () => {
     const css = read("apps/web/src/styles/00-foundations.css");
-    const names: Record<string, string> = {
-      "--primary": "primary", "--ink": "ink", "--muted": "muted", "--cream": "cream", "--surface": "surface",
-      "--surface-subtle": "surfaceSubtle", "--surface-quiet": "surfaceQuiet", "--border": "border",
-      "--border-strong": "borderStrong", "--danger": "danger", "--color-primary-foreground": "colorPrimaryForeground",
-      "--color-card": "colorCard", "--color-muted": "colorMuted", "--color-border": "colorBorder",
-      "--color-destructive": "colorDestructive",
+    // Valores originais (literais de 00-foundations.css antes da T10.3).
+    const frozen: Record<string, [string, string]> = {
+      "--primary": ["primary", "#365d4c"], "--ink": ["ink", "#26382f"], "--muted": ["muted", "#65736c"],
+      "--cream": ["cream", "#f7f8f5"], "--surface": ["surface", "#ffffff"],
+      "--surface-subtle": ["surfaceSubtle", "#f3f6f1"], "--surface-quiet": ["surfaceQuiet", "#fafbf8"],
+      "--border": ["border", "#dfe5de"], "--border-strong": ["borderStrong", "#cfd8cf"], "--danger": ["danger", "#a33f3b"],
+      "--color-primary-foreground": ["colorPrimaryForeground", "#fff"], "--color-card": ["colorCard", "#fff"],
+      "--color-muted": ["colorMuted", "#f0f3ee"], "--color-border": ["colorBorder", "#dfe5de"],
+      "--color-destructive": ["colorDestructive", "#a33f3b"],
     };
-    for (const [v, key] of Object.entries(names)) {
-      const m = css.match(new RegExp(`^\\s*${v}: (#[0-9a-fA-F]+);`, "m"));
+    for (const [v, [key, literal]] of Object.entries(frozen)) {
+      const m = css.match(new RegExp(`^\\s*${v}: (?:(#[0-9a-fA-F]+)|var\\(--ds-legacy-([a-z-]+)\\));`, "m"));
       expect(m, v).not.toBeNull();
-      expect(webLegacy[key as keyof typeof webLegacy], v).toBe(m![1]);
+      expect(webLegacy[key as keyof typeof webLegacy], v).toBe(literal);
+      if (m![2]) expect(m![2], v).toBe(key.replace(/[A-Z]/g, c => "-" + c.toLowerCase()));
+      else expect(m![1], v).toBe(literal);
     }
   });
 });
