@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   description: { maxWidth: 410, marginTop: 13, fontSize: 15, lineHeight: 23, color: colors.textMuted },
   formCard: {
     marginTop: 27,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     padding: 21,
     borderRadius: 23,
     borderWidth: 1,
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#CBD7D0",
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   inputShellFocused: { borderColor: colors.primary, borderWidth: 1.5 },
   textInput: { color: colors.text, fontSize: 15, flex: 1, minWidth: 0, paddingVertical: 13 },

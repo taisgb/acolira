@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import type { CareGoal } from "@/lib/types";
 import { frequencyTarget, goalWeeks } from "@/features/goals/model/goal-weekly-trends";
+import { colors } from "@/theme/tokens";
 
 type Palette = { strong: string; faint: string; border: string };
 /** Descreve registros de execução. Nunca pontua saúde mental ou a ausência de respostas. */
@@ -24,7 +25,7 @@ export function GoalEvolution({ goal, palette }: { goal: CareGoal; palette: Pale
   </View>;
 }
 const styles = StyleSheet.create({
-  container:{gap:9,backgroundColor:"#FFFFFF",borderWidth:1,borderRadius:16,padding:13},
+  container:{gap:9,backgroundColor:colors.surface,borderWidth:1,borderRadius:16,padding:13},
   heading:{fontSize:14,fontWeight:"700",color:"#24382f"},description:{fontSize:12,lineHeight:18,color:"#63776e"},
   grid:{flexDirection:"row",flexWrap:"wrap",gap:9},week:{flexBasis:"46%",flexGrow:1,minWidth:125,padding:10,borderRadius:11,backgroundColor:"#F7FAF8",gap:7},
   label:{fontSize:11,color:"#5c7468"},track:{height:6,backgroundColor:"#DFE9E2",borderRadius:99,overflow:"hidden"},fill:{height:"100%",borderRadius:99},

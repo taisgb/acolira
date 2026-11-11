@@ -237,7 +237,7 @@ export function PatientGoalsPanel() {
               ["history", "Histórico"],
             ] as const).map(([id,label]) => (
               <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:view===id}} onPress={()=>{setView(id);setHistoryPage(1);setDetailId(null);setEditingId(null);setDraft("");setQualitativeNote("");setQualitativeOutcome(null);}}
-                style={[styles.tab, id==="active" && styles.tabWide, {borderColor:view===id?palette.strong:palette.border,backgroundColor:view===id?palette.strong:"#FFFFFF"}]}>
+                style={[styles.tab, id==="active" && styles.tabWide, {borderColor:view===id?palette.strong:palette.border,backgroundColor:view===id?palette.strong:colors.surface}]}>
                 <Text style={[styles.tabText,{color:view===id?"#FFFFFF":colors.text}]}>{label}</Text>
               </Pressable>
             ))}
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   summary: { paddingHorizontal: 15, paddingVertical: 15, borderWidth: 1, borderRadius: 17, flexDirection: "row", alignItems: "center", gap: 12 },
   summaryCopy: { flex: 1, gap: 4 },
   summaryMetric: { fontSize: 13, fontWeight: "800" }, summarySecondary: { color: colors.textMuted, fontSize: 12, lineHeight:18 },
-  goalCard: { padding: 16, borderWidth: 1, borderRadius: 25, backgroundColor: "#FFFFFF", gap: 12,
+  goalCard: { padding: 16, borderWidth: 1, borderRadius: 25, backgroundColor: colors.surface, gap: 12,
     shadowColor: "#162822", shadowOpacity: .045, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
   goalHeading: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 54 },
   goalHeadingCopy: { flex: 1, minWidth: 0, alignItems: "flex-start", gap: 5 },
