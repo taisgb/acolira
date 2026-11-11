@@ -33,9 +33,13 @@ export const feedbackSummarySchema=z.strictObject({
  updatedAt:z.iso.datetime(),
 });
 
+export const feedbackRevealReasonCodes=['AUTHOR_SUPPORT','BUG_INVESTIGATION','SECURITY_OR_ABUSE','DATA_SUBJECT_REQUEST','OTHER'] as const;
+export const feedbackRevealReasonCodeSchema=z.enum(feedbackRevealReasonCodes);
+// Predefined reason; the justification is optional except for OTHER (10-200 characters after trim when sent).
 export const feedbackRevealRequestSchema=z.strictObject({
- reason:z.string().trim().min(10).max(200),
-});
+ reasonCode:feedbackRevealReasonCodeSchema,
+ justification:z.string().trim().min(10).max(200).optional(),
+}).refine(v=>v.reasonCode!=='OTHER'||v.justification!==undefined,{path:['justification'],message:'Justification is required for OTHER'});
 
 // Exceptional, audited access to the free text (may contain clinical content).
 export const feedbackRevealSchema=z.strictObject({
@@ -45,5 +49,6 @@ export const feedbackRevealSchema=z.strictObject({
  revealedAt:z.iso.datetime(),
 });
 
+export type FeedbackRevealRequest=z.infer<typeof feedbackRevealRequestSchema>;
 export type FeedbackSubmission=z.infer<typeof feedbackSubmissionSchema>;
 export type FeedbackStatus=z.infer<typeof feedbackStatusSchema>;

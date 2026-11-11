@@ -10187,7 +10187,7 @@
     },
     "/api/v1/admin/feedback/{id}/reveal": {
       "post": {
-        "summary": "Exceptional, audited reveal of one feedback free text (may contain clinical content); live ADMIN MFA session and a 10-200 character reason are required. The reason is audited, the text never is.",
+        "summary": "Exceptional, audited reveal of one feedback free text (may contain clinical content); live ADMIN MFA session and a predefined reasonCode are required (justification 10-200 characters: mandatory for OTHER, optional otherwise). The reason code and justification are audited, the text never is.",
         "tags": [
           "Administration"
         ],
@@ -10198,14 +10198,24 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "reason": {
+                  "reasonCode": {
+                    "type": "string",
+                    "enum": [
+                      "AUTHOR_SUPPORT",
+                      "BUG_INVESTIGATION",
+                      "SECURITY_OR_ABUSE",
+                      "DATA_SUBJECT_REQUEST",
+                      "OTHER"
+                    ]
+                  },
+                  "justification": {
                     "type": "string",
                     "minLength": 10,
                     "maxLength": 200
                   }
                 },
                 "required": [
-                  "reason"
+                  "reasonCode"
                 ],
                 "additionalProperties": false
               }

@@ -21,7 +21,8 @@ import { totp } from '../../src/modules/admin/totp.js';
 import { loadAuthConfig } from '../../src/modules/auth/config.js';
 import { AuthService } from '../../src/modules/auth/service.js';
 import { FeedbackService } from '../../src/modules/feedback/service.js';
-import { createTestDatabase } from './helpers/database.js';
+import { createTestDatabase, migrationDirectory, rollbackThroughMigration } from './helpers/database.js';
+import { migrate } from '../../src/infrastructure/database/migrate.js';
 
 const config = loadConfig({
   NODE_ENV: 'test',
@@ -439,8 +440,19 @@ describe.sequential('product feedback', () => {
   describe('audited reveal of the free text', () => {
     const text =
       'Minha paciente Joana relatou ideação durante a sessão.';
-    const reason =
+    const justification =
       'Investigar erro reportado no chamado 123';
+    const codes = [
+      'AUTHOR_SUPPORT',
+      'BUG_INVESTIGATION',
+      'SECURITY_OR_ABUSE',
+      'DATA_SUBJECT_REQUEST',
+    ] as const;
+    const auditRows = (id: string) =>
+      db.admin.query(
+        "SELECT a.metadata_safe, to_jsonb(a)::text AS raw FROM app.audit_logs a WHERE a.action='ADMIN_FEEDBACK_REVEALED' AND a.resource_id=$1 ORDER BY a.created_at",
+        [id],
+      );
 
     async function submit(
       role: 'PATIENT' | 'PSYCHOLOGIST' = 'PATIENT',
@@ -468,7 +480,7 @@ describe.sequential('product feedback', () => {
     const reveal = (
       id: string,
       token: string | undefined,
-      payload: unknown = { reason },
+      payload: unknown = { reasonCode: 'BUG_INVESTIGATION' },
     ) =>
       app.inject({
         method: 'POST',
@@ -522,36 +534,91 @@ describe.sequential('product feedback', () => {
       expect(res.body).not.toContain(text);
     });
 
-    it('rejects a missing, short, long or extra-field body', async () => {
+    it('rejects invalid bodies: missing/unknown code, OTHER without justification, short/long justification, legacy reason, extras', async () => {
       const { id } = await submit();
-      const { accessToken } = await signedAdmin();
+      let accessToken = '';
+      let n = 0;
 
       for (const payload of [
         {},
-        { reason: '' },
-        { reason: 'curto' },
-        { reason: 'x'.repeat(201) },
-        { reason, extra: true },
+        { reasonCode: 'NOPE' },
+        { reasonCode: 'bug_investigation' },
+        { reasonCode: 'OTHER' },
+        { reasonCode: 'OTHER', justification: 'curto' },
+        { reasonCode: 'OTHER', justification: '   curto    ' },
+        { reasonCode: 'AUTHOR_SUPPORT', justification: '' },
+        { reasonCode: 'AUTHOR_SUPPORT', justification: 'curto' },
+        { reasonCode: 'AUTHOR_SUPPORT', justification: 'x'.repeat(201) },
+        { reason: justification },
+        { reasonCode: 'AUTHOR_SUPPORT', reason: justification },
+        { reasonCode: 'AUTHOR_SUPPORT', extra: true },
       ]) {
-        const res = await reveal(
-          id,
-          accessToken,
-          payload,
-        );
+        // The reveal route is rate-limited per user (5/min): rotate admins.
+        if (n++ % 4 === 0) accessToken = (await signedAdmin()).accessToken;
+        const res = await reveal(id, accessToken, payload);
         expect(
           res.statusCode,
-          JSON.stringify(payload).slice(0, 40),
+          JSON.stringify(payload).slice(0, 60),
         ).toBe(400);
+        expect(res.body).not.toContain('Joana');
       }
 
-      expect(
-        (
-          await db.admin.query(
-            "SELECT 1 FROM app.audit_logs WHERE action='ADMIN_FEEDBACK_REVEALED' AND resource_id=$1",
-            [id],
-          )
-        ).rowCount,
-      ).toBe(0);
+      expect((await auditRows(id)).rowCount).toBe(0);
+    });
+
+    it('enforces the reason rules in the database function too', async () => {
+      const { id } = await submit();
+      await signedAdmin();
+      const session = (
+        await db.admin.query(
+          "SELECT s.id, s.user_id FROM app.sessions s JOIN app.users u ON u.id=s.user_id WHERE u.role='ADMIN' ORDER BY s.created_at DESC LIMIT 1",
+        )
+      ).rows[0];
+      const identity = {
+        userId: session.user_id as string,
+        role: 'ADMIN' as const,
+        sessionId: session.id as string,
+      };
+      const call = (code: string | null, just: string | null) =>
+        withIdentity(db.runtime, identity, (c) =>
+          c.query(
+            'SELECT admin_api.reveal_product_feedback($1,$2,$3) AS result',
+            [id, code, just],
+          ),
+        );
+      for (const [code, just] of [
+        ['NOPE', null],
+        [null, null],
+        ['OTHER', null],
+        ['OTHER', '  curto '],
+        ['AUTHOR_SUPPORT', 'curto'],
+        ['AUTHOR_SUPPORT', 'x'.repeat(201)],
+      ] as const)
+        await expect(call(code, just), `${code}/${just}`).rejects.toMatchObject({ code: '22023' });
+      expect((await auditRows(id)).rowCount).toBe(0);
+      await expect(call('AUTHOR_SUPPORT', null)).resolves.toBeDefined();
+      expect((await auditRows(id)).rowCount).toBe(1);
+    });
+
+    it('the audit CHECK accepts legacy {reason} records and rejects malformed new ones', async () => {
+      const { id } = await submit();
+      const ins = (meta: object) =>
+        db.admin.query(
+          "INSERT INTO app.audit_logs(action,resource_type,resource_id,metadata_safe) VALUES('ADMIN_FEEDBACK_REVEALED','product_feedback',$1,$2::jsonb)",
+          [id, JSON.stringify(meta)],
+        );
+      await expect(ins({ reason: justification })).resolves.toBeDefined();
+      await expect(ins({ reasonCode: 'OTHER', justification })).resolves.toBeDefined();
+      await expect(ins({ reasonCode: 'AUTHOR_SUPPORT' })).resolves.toBeDefined();
+      for (const bad of [
+        { reasonCode: 'OTHER' },
+        { reasonCode: 'NOPE' },
+        { reasonCode: 'AUTHOR_SUPPORT', justification: 'curto' },
+        { reasonCode: 'AUTHOR_SUPPORT', message: 'texto' },
+        { reason: justification, reasonCode: 'AUTHOR_SUPPORT' },
+        { justification },
+      ])
+        await expect(ins(bad), JSON.stringify(bad)).rejects.toThrow(/audit_logs_metadata_safe_check/);
     });
 
     it('returns 404 for an unknown feedback id and records nothing', async () => {
@@ -572,27 +639,39 @@ describe.sequential('product feedback', () => {
       ).toBe(0);
     });
 
-    it('reveals the text with no-store and audits actor, id and reason but never the text', async () => {
+    it.each(codes)('reveals with %s and no justification, auditing only the code', async (reasonCode) => {
       const { id, author } = await submit();
       const { accessToken } = await signedAdmin();
 
-      const res = await reveal(id, accessToken, {
-        reason: `  ${reason}  `,
-      });
+      const res = await reveal(id, accessToken, { reasonCode });
       expect(res.statusCode, res.body).toBe(200);
-      expect(res.headers['cache-control']).toBe(
-        'no-store',
-      );
+      expect(res.headers['cache-control']).toBe('no-store');
       expect(res.json()).toEqual({
         id,
         userId: author.userId,
         message: text,
         revealedAt: expect.any(String),
       });
+      const rows = (await auditRows(id)).rows;
+      expect(rows).toHaveLength(1);
+      expect(rows[0].metadata_safe).toEqual({ reasonCode });
+      expect(rows[0].raw).not.toContain('Joana');
+    });
+
+    it('accepts an optional justification for a predefined reason and audits actor, code and justification but never the text', async () => {
+      const { id, author } = await submit();
+      const { accessToken } = await signedAdmin();
+
+      const res = await reveal(id, accessToken, {
+        reasonCode: 'SECURITY_OR_ABUSE',
+        justification: `  ${justification}  `,
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json().userId).toBe(author.userId);
 
       const rows = (
         await db.admin.query(
-          `SELECT a.actor_user_id, a.metadata_safe, u.role, to_jsonb(a)::text AS raw
+          `SELECT a.metadata_safe, u.role, to_jsonb(a)::text AS raw
            FROM app.audit_logs a JOIN app.users u ON u.id=a.actor_user_id
            WHERE a.action='ADMIN_FEEDBACK_REVEALED' AND a.resource_id=$1`,
           [id],
@@ -601,7 +680,8 @@ describe.sequential('product feedback', () => {
       expect(rows).toHaveLength(1);
       expect(rows[0].role).toBe('ADMIN');
       expect(rows[0].metadata_safe).toEqual({
-        reason,
+        reasonCode: 'SECURITY_OR_ABUSE',
+        justification,
       });
       expect(rows[0].raw).not.toContain('Joana');
 
@@ -612,6 +692,20 @@ describe.sequential('product feedback', () => {
         headers: bearer(accessToken),
       });
       expect(listed.body).not.toContain('Joana');
+    });
+
+    it('reveals with OTHER when a justification is given', async () => {
+      const { id } = await submit();
+      const { accessToken } = await signedAdmin();
+      const res = await reveal(id, accessToken, {
+        reasonCode: 'OTHER',
+        justification,
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      expect((await auditRows(id)).rows[0].metadata_safe).toEqual({
+        reasonCode: 'OTHER',
+        justification,
+      });
     });
 
     it('rate-limits repeated reveals', async () => {
@@ -654,4 +748,44 @@ describe.sequential('product feedback', () => {
       ).toBe(403);
     },
   );
+
+  it('0064 rolls back to the 0063 state (legacy audit kept, new format dropped) and reapplies', async () => {
+    const { id } = await (async () => {
+      const author = await user('PATIENT');
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/feedback',
+        headers: bearer(author.pair.accessToken),
+        payload: { category: 'BUG', message: 'relato de teste', contactAllowed: false },
+      });
+      return { id: res.json().id as string };
+    })();
+    const ins = (meta: object) =>
+      db.admin.query(
+        "INSERT INTO app.audit_logs(action,resource_type,resource_id,metadata_safe) VALUES('ADMIN_FEEDBACK_REVEALED','product_feedback',$1,$2::jsonb)",
+        [id, JSON.stringify(meta)],
+      );
+    const legacy = 'Motivo legado de dez caracteres';
+    await ins({ reason: legacy });
+    await ins({ reasonCode: 'AUTHOR_SUPPORT' });
+    const sig = (s: string) =>
+      db.admin.query('SELECT to_regprocedure($1) IS NOT NULL AS present', [s]).then((r) => r.rows[0].present as boolean);
+
+    const removed = await rollbackThroughMigration(db.migrator, '0064_feedback_reveal_reason_codes.up.sql');
+    try {
+      expect(await sig('admin_api.reveal_product_feedback(uuid,text)')).toBe(true);
+      expect(await sig('admin_api.reveal_product_feedback(uuid,text,text)')).toBe(false);
+      const kept = (
+        await db.admin.query(
+          "SELECT metadata_safe FROM app.audit_logs WHERE action='ADMIN_FEEDBACK_REVEALED' AND resource_id=$1 ORDER BY created_at",
+          [id],
+        )
+      ).rows.map((r) => r.metadata_safe);
+      expect(kept).toEqual([{ reason: legacy }, {}]);
+    } finally {
+      await migrate(db.migrator, migrationDirectory, 'up', removed);
+    }
+    expect(await sig('admin_api.reveal_product_feedback(uuid,text,text)')).toBe(true);
+    expect(await sig('admin_api.reveal_product_feedback(uuid,text)')).toBe(false);
+  });
 });
