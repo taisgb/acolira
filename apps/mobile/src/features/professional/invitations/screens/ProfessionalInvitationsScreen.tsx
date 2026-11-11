@@ -22,10 +22,10 @@ const statuses: { id: Status; label: string }[] = [
 ];
 const sorts: { id: Sort; label: string }[] = [{ id: "RECENT", label: "Recentes" }, { id: "OLDEST", label: "Mais antigos" }];
 const statusColors = {
-  PENDING: { backgroundColor: "#F7F0DD", color: "#7A5B21" },
-  ACCEPTED: { backgroundColor: "#E8F2EB", color: "#3F6E5D" },
+  PENDING: { backgroundColor: "#F7F0DD", color: colors.warning },
+  ACCEPTED: { backgroundColor: "#E8F2EB", color: colors.positive },
   EXPIRED: { backgroundColor: "#F5EDE8", color: "#875B48" },
-  CANCELED: { backgroundColor: "#EEF0EE", color: "#66736F" },
+  CANCELED: { backgroundColor: "#EEF0EE", color: colors.textMuted },
 };
 const statusLabel = (status: Invitation["status"]) => statuses.find(option => option.id === status)?.label ?? status;
 

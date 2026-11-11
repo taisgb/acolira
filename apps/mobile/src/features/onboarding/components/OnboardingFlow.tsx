@@ -194,7 +194,7 @@ function SectionPreview({ role, step, palette, width, illustrationHeight }: { ro
 
   return (
     <View style={[styles.finishedVisual, { backgroundColor: palette.faint }]}>
-      <View style={[styles.finishedCircle, { backgroundColor: "#FFFFFF" }]}>
+      <View style={[styles.finishedCircle, { backgroundColor: colors.surface }]}>
         <Ionicons name="leaf-outline" size={70} color={palette.strong} accessible={false} />
       </View>
     </View>
@@ -277,7 +277,7 @@ export function OnboardingFlow({ role, stage, userName, palette, space, professi
                 {!isLast && <SectionPreview role={role} step={stepIndex} palette={palette} width={pageWidth} illustrationHeight={illustrationHeight} />}
                 {isLast ? (
                   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hideIntro }} onPress={() => setHideIntro((v) => !v)} style={[styles.checkboxRow, { borderColor: palette.border }]}>
-                    <View style={[styles.checkbox, { borderColor: palette.strong, backgroundColor: hideIntro ? palette.strong : "#FFFFFF" }]}>{hideIntro ? <Ionicons name="checkmark" size={17} color="#FFFFFF" /> : null}</View>
+                    <View style={[styles.checkbox, { borderColor: palette.strong, backgroundColor: hideIntro ? palette.strong : colors.surface }]}>{hideIntro ? <Ionicons name="checkmark" size={17} color="#FFFFFF" /> : null}</View>
                     <Text style={styles.checkboxText}>Não exibir novamente</Text>
                   </Pressable>
                 ) : null}
@@ -289,7 +289,7 @@ export function OnboardingFlow({ role, stage, userName, palette, space, professi
                 <Text style={styles.description}>Uma mensagem preparada por {space?.professionalName || "sua psicóloga"} para seu acompanhamento.</Text>
                 <View style={[styles.guidanceCard, { borderColor: palette.border }]}><Ionicons name="chatbubble-ellipses-outline" size={26} color={palette.strong} /><Text style={styles.guidanceText}>{orientationText}</Text></View>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hideGuidance }} onPress={() => setHideGuidance((v) => !v)} style={[styles.checkboxRow, { borderColor: palette.border }]}>
-                  <View style={[styles.checkbox, { borderColor: palette.strong, backgroundColor: hideGuidance ? palette.strong : "#FFFFFF" }]}>{hideGuidance ? <Ionicons name="checkmark" size={17} color="#FFFFFF" /> : null}</View>
+                  <View style={[styles.checkbox, { borderColor: palette.strong, backgroundColor: hideGuidance ? palette.strong : colors.surface }]}>{hideGuidance ? <Ionicons name="checkmark" size={17} color="#FFFFFF" /> : null}</View>
                   <Text style={styles.checkboxText}>Não exibir novamente</Text>
                 </Pressable>
                 <Text style={styles.helper}>Você pode consultar esta orientação novamente em Perfil.</Text>
@@ -377,9 +377,9 @@ const styles = StyleSheet.create({
   colorDot: { width: 17, height: 17, borderRadius: 9 },
   colorLabel: { flex: 1, color: colors.text, fontSize: 11 },
   inviteGraphic: { width: "100%", height: 105, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  guidanceCard: { backgroundColor: "#FFFFFF", borderRadius: 24, borderWidth: 1, padding: 21, gap: 17, marginTop: 13 },
+  guidanceCard: { backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, padding: 21, gap: 17, marginTop: 13 },
   guidanceText: { color: colors.text, fontSize: 17, lineHeight: 27 },
-  checkboxRow: { minHeight: 59, flexDirection: "row", alignItems: "center", borderRadius: 19, borderWidth: 1, backgroundColor: "#FFFFFF", paddingHorizontal: 16, gap: 13, marginTop: 8 },
+  checkboxRow: { minHeight: 59, flexDirection: "row", alignItems: "center", borderRadius: 19, borderWidth: 1, backgroundColor: colors.surface, paddingHorizontal: 16, gap: 13, marginTop: 8 },
   checkbox: { height: 25, width: 25, borderRadius: 7, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
   checkboxText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
   helper: { color: colors.textMuted, textAlign: "center", fontSize: 12, lineHeight: 18 },

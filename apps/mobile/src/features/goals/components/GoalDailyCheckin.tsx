@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import type { CareGoal } from "@/lib/types";
 import type { SpacePalette } from "@/features/professional-space/model/professional-space";
 import { GoalVisualIcon } from "@/features/goals/model/goal-visuals";
+import { colors } from "@/theme/tokens";
 
 export const isCheckinGoal = (goal: CareGoal) =>
   ["FREQUENCY", "ACTION", "BEHAVIORAL"].includes(goal.trackingType ?? "") ||
@@ -68,7 +69,7 @@ export function GoalDailyCheckin({goal,palette,onSaved,disabled=false}:{goal:Car
       <Text style={styles.question}>{goal.trackingType==="ACTION"?"Como está essa ação?":goal.trackingType==="BEHAVIORAL"?"Como foi tentar praticar hoje?":"Você conseguiu realizar esta meta hoje?"}</Text>
       <View style={styles.answers} accessibilityLabel="Como foi sua meta hoje?">{options.map(option=>{
         const selected=outcome===option.outcome;
-        return <Pressable key={option.outcome} accessibilityRole="radio" accessibilityLabel={option.title} accessibilityState={{selected,disabled:busy||disabled}} onPress={()=>{setOutcome(option.outcome);setError("");}} disabled={busy||disabled} style={[styles.answer,{borderColor:selected?palette.strong:palette.border,backgroundColor:selected?palette.faint:"#FFFFFF",borderWidth:1}]}>
+        return <Pressable key={option.outcome} accessibilityRole="radio" accessibilityLabel={option.title} accessibilityState={{selected,disabled:busy||disabled}} onPress={()=>{setOutcome(option.outcome);setError("");}} disabled={busy||disabled} style={[styles.answer,{borderColor:selected?palette.strong:palette.border,backgroundColor:selected?palette.faint:colors.surface,borderWidth:1}]}>
           <View style={[styles.answerIcon,{backgroundColor:selected?palette.strong:"#F1F5F2"}]}><Ionicons name={option.icon} color={selected?"#FFFFFF":"#536A5E"} size={15}/></View>
           <Text style={styles.answerText}>{option.title}</Text>
         </Pressable>;
@@ -81,7 +82,7 @@ export function GoalDailyCheckin({goal,palette,onSaved,disabled=false}:{goal:Car
  </View>;
 }
 const styles=StyleSheet.create({
- panel:{borderWidth:1,borderRadius:20,padding:18,gap:16,backgroundColor:"#FFFFFF"},
+ panel:{borderWidth:1,borderRadius:20,padding:18,gap:16,backgroundColor:colors.surface},
  head:{flexDirection:"row",alignItems:"flex-start",gap:12},eyebrow:{fontSize:10,fontWeight:"800",letterSpacing:1.2},
  title:{fontSize:20,fontWeight:"800",letterSpacing:-0.45,color:"#23382F",lineHeight:26},hint:{fontSize:12,lineHeight:19,color:"#63776B"},
  today:{width:45,height:45,borderWidth:1,borderRadius:14,alignItems:"center",justifyContent:"center"},
@@ -92,7 +93,7 @@ const styles=StyleSheet.create({
  answer:{flexDirection:"row",alignItems:"center",gap:7,borderRadius:11,paddingHorizontal:11,paddingVertical:8,minHeight:44,maxWidth:"100%",flexShrink:1},
  answerIcon:{width:22,height:22,borderRadius:11,alignItems:"center",justifyContent:"center"},
  answerText:{fontSize:12,fontWeight:"700",lineHeight:18,color:"#23382F",flexShrink:1},
- inputLabel:{fontWeight:"600",color:"#26382F",fontSize:13},input:{minHeight:82,borderWidth:1,borderRadius:12,padding:14,fontSize:14,lineHeight:21,color:"#23382F",backgroundColor:"#FFFFFF"},
+ inputLabel:{fontWeight:"600",color:"#26382F",fontSize:13},input:{minHeight:82,borderWidth:1,borderRadius:12,padding:14,fontSize:14,lineHeight:21,color:"#23382F",backgroundColor:colors.surface},
  button:{minHeight:48,borderRadius:12,flexDirection:"row",gap:10,alignItems:"center",justifyContent:"center"},buttonText:{fontSize:15,fontWeight:"800",color:"#FFFFFF"},
  done:{borderWidth:1,borderRadius:15,flexDirection:"row",alignItems:"center",gap:11,padding:16},doneText:{fontSize:13,fontWeight:"700",lineHeight:20,flex:1,color:"#23382F"},
  footerNote:{fontSize:11,lineHeight:18,color:"#65766C"},error:{fontSize:12,color:"#973C38",lineHeight:18},

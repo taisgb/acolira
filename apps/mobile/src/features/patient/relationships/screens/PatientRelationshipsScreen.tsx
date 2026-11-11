@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
   options: { gap: 8 },
   option: { minHeight: 63, borderRadius: 15, borderWidth: 1, flexDirection: "row", alignItems: "center", paddingVertical: 11, paddingHorizontal: 12, gap: 12, backgroundColor: colors.surface },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.textSubtle, alignItems: "center", justifyContent: "center" },
-  radioSelected: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF" },
+  radioSelected: { backgroundColor: colors.surface, borderColor: "#FFFFFF" },
   optionCopy: { flex: 1, gap: 3 },
   optionTitle: { fontSize: 13.5, fontWeight: "800", color: colors.text },
   optionDescription: { fontSize: 11.5, lineHeight: 17, color: colors.textMuted },
