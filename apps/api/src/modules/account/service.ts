@@ -204,7 +204,10 @@ export class AccountService {
    const emotionCatalog=await rows('SELECT e.id,e.code,e.name,e.valence FROM app.emotions e WHERE EXISTS(SELECT 1 FROM app.emotional_records r WHERE r.patient_id=$1 AND r.emotion_id=e.id) ORDER BY e.id');
    const emotionVariants=await rows('SELECT v.id,v.emotion_id,v.code,v.name FROM app.emotion_variants v WHERE EXISTS(SELECT 1 FROM app.emotional_records r WHERE r.patient_id=$1 AND r.emotion_variant_id=v.id) ORDER BY v.id');
    const careGoals=await new GoalService(this.pool,this.crypto).list(actor,null,true);
-   const exported={careGoals,patientPersonalDetails,schemaVersion:1 as const,generatedAt:new Date().toISOString(),account,relationships,consents,emotionalRecords,sessionItems,assignments,toolSessions,answers,feedback,artifacts,artifactVersions,toolDefinitions,emotionCatalog,emotionVariants,media:{included:'METADATA_ONLY',downloadEndpoint:'/api/v1/session-items/:id/audio-url',requiresActiveAuthentication:true},retention:{includesRetainedSoftDeletedRecords:true,physicalErasurePolicy:'UNDEFINED'}};
+   const productFeedbackRows=(await c.query<Row>('SELECT * FROM care_api.export_own_product_feedback() LIMIT 10001')).rows;if(productFeedbackRows.length>10000)throw new AppError('EXPORT_TOO_LARGE',413);budget(productFeedbackRows);
+   // Mesmo recurso/AAD usado por FeedbackService.submit (resource 'product-feedback', patientId=autor, id=relato).
+   const productFeedback=await decrypt(productFeedbackRows,[{encrypted:'message_encrypted',plain:'message',resource:'product-feedback'}]);
+   const exported={careGoals,productFeedback,patientPersonalDetails,schemaVersion:1 as const,generatedAt:new Date().toISOString(),account,relationships,consents,emotionalRecords,sessionItems,assignments,toolSessions,answers,feedback,artifacts,artifactVersions,toolDefinitions,emotionCatalog,emotionVariants,media:{included:'METADATA_ONLY',downloadEndpoint:'/api/v1/session-items/:id/audio-url',requiresActiveAuthentication:true},retention:{includesRetainedSoftDeletedRecords:true,physicalErasurePolicy:'UNDEFINED'}};
    budget(exported);return JSON.parse(JSON.stringify(exported)) as typeof exported;
   },{repeatableRead:true});
  }
