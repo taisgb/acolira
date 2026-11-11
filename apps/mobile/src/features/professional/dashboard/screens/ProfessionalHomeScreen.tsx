@@ -22,9 +22,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors } from "@/theme/tokens";
 
 
-const GREEN = "#124D3C";
+const GREEN = colors.primary;
 const CREAM = "#F8F6F1";
 const INK = "#213530";
 const MUTED = "#60716B";

@@ -8,6 +8,7 @@ import {
 } from "@/lib/api";
 import type { ProfessionalSpace } from "@/lib/types";
 import { useAuth } from "@/providers/auth-provider";
+import { colors } from "@/theme/tokens";
 
 type PhotoStatus = { available: boolean; version: number };
 type AvatarImage = {
@@ -137,5 +138,5 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#E9F0E7",
   },
-  initials: { color: "#124D3C", fontWeight: "800", includeFontPadding: false },
+  initials: { color: colors.primary, fontWeight: "800", includeFontPadding: false },
 });

@@ -13,6 +13,7 @@ export const nativeColors = Object.freeze({
   text: semantic.text.default,
   textMuted: semantic.text.muted,
   textSubtle: semantic.text.subtle,
+  textOnAction: semantic.text.onAction,
   border: semantic.border.default,
   danger: semantic.feedback.danger,
   dangerSoft: semantic.feedback.dangerSoft,

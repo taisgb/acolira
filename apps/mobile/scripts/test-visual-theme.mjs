@@ -30,7 +30,8 @@ const HEX = /^#[0-9A-F]{6}$/;
 const TONES = ['strong', 'pressed', 'soft', 'faint', 'border'];
 const space = (o = {}) => ({ enabled: true, active: true, accentTheme: 'PLUM', accentHex: null, customColorEnabled: false, ...o });
 const check = t => { for (const k of TONES) assert.match(t[k], HEX, k); };
-const INSTITUTIONAL = { strong: '#124D3C', soft: '#E5F0E8' };
+// Decisão de 11/11/2026: institucional #365D4C = paleta SAGE do pacote.
+const INSTITUTIONAL = { strong: '#365D4C', soft: '#DCE9E2' };
 
 test('named theme keeps previous strong/soft and exposes 5 valid tones', () => {
   const t = resolveTheme('a1', space());
@@ -59,9 +60,9 @@ test('inactive or disabled space falls back to institutional', () => {
     assert.equal(t.canPersonalize, s.enabled === true);
   }
 });
-test('institutional derived tones come from paletteForHex of the institutional green', () => {
+test('institutional tones are the full SAGE palette of the package (no derivation)', () => {
   const t = resolveTheme('a', space({ active: false }));
-  const d = shared.paletteForHex('#124D3C');
-  assert.equal(d.strong, '#124D3C'); // sem escurecimento: strong institucional intacto
-  assert.deepEqual([t.pressed, t.faint, t.border], [d.pressed, d.faint, d.border]);
+  assert.equal(shared.defaultAccentPalette, shared.ACCENT_PALETTES.SAGE);
+  assert.deepEqual(TONES.map(k => t[k]), TONES.map(k => shared.ACCENT_PALETTES.SAGE[k]));
+  assert.equal(t.strong, '#365D4C');
 });

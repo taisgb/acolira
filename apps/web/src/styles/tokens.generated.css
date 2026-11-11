@@ -9,11 +9,12 @@
   --ds-text-default: #1D2A27;
   --ds-text-muted: #66736F;
   --ds-text-subtle: #8A9692;
+  --ds-text-on-action: #FFFFFF;
   --ds-border-default: #D8E0DC;
-  --ds-action-primary: #285B50;
-  --ds-action-primary-pressed: #204B42;
-  --ds-action-primary-soft: #DDEBE6;
-  --ds-action-primary-faint: #EEF6F2;
+  --ds-action-primary: #365D4C;
+  --ds-action-primary-pressed: #2C4D40;
+  --ds-action-primary-soft: #DCE9E2;
+  --ds-action-primary-faint: #F1F6F3;
   --ds-feedback-danger: #8B3A3A;
   --ds-feedback-danger-soft: #F7E8E8;
   --ds-feedback-warning: #7A5B21;

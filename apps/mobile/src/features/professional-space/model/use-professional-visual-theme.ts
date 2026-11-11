@@ -1,19 +1,14 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { mobileProfessionalHomeGreen, mobileProfessionalHomeGreenSoft, paletteForHex } from "@acolira/design-tokens";
+import { defaultAccentPalette } from "@acolira/design-tokens";
 import { ApiError, api } from "@/lib/api";
 import type { ProfessionalSpace } from "@/lib/types";
 import { paletteForTheme } from "@/features/professional-space/model/professional-space";
 import { useAuth } from "@/providers/auth-provider";
 
 
-const INSTITUTIONAL = mobileProfessionalHomeGreen;
-const INSTITUTIONAL_SOFT = mobileProfessionalHomeGreenSoft;
-
-// Estado institucional: strong/soft permanecem os valores atuais da Home. Os tons que não existiam
-// (pressed, faint, border) são derivados do hex institucional por paletteForHex, sem inventar cor
-// (o hex já passa no limite de luminância, então a derivação parte do próprio verde institucional sem escurecê-lo).
-const INSTITUTIONAL_DERIVED = paletteForHex(INSTITUTIONAL)!;
+// Estado sem personalização: paleta SAGE do pacote (cor institucional oficial), sem derivação.
+const INSTITUTIONAL_THEME_TONES = defaultAccentPalette;
 
 type VisualTheme = {
   accountId: string;
@@ -24,14 +19,6 @@ type VisualTheme = {
   border: string;
   canPersonalize: boolean;
 };
-
-const INSTITUTIONAL_THEME_TONES = {
-  strong: INSTITUTIONAL,
-  pressed: INSTITUTIONAL_DERIVED.pressed,
-  soft: INSTITUTIONAL_SOFT,
-  faint: INSTITUTIONAL_DERIVED.faint,
-  border: INSTITUTIONAL_DERIVED.border,
-} as const;
 
 // Memória volátil por conta autenticada, sem AsyncStorage nem acesso a dados clínicos.
 // Compartilhada entre Hoje e Atualizações para evitar verde institucional durante navegação.

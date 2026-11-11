@@ -3,7 +3,7 @@ import { nativeColors } from "../src";
 
 const KEYS = [
   "background", "surface", "surfaceMuted", "surfaceWarm", "primary", "primaryPressed", "primarySoft",
-  "primaryFaint", "text", "textMuted", "textSubtle", "border", "danger", "dangerSoft", "warning",
+  "primaryFaint", "text", "textMuted", "textSubtle", "textOnAction", "border", "danger", "dangerSoft", "warning",
   "warningSoft", "positive",
 ];
 
