@@ -754,6 +754,17 @@ export default function PatientProfileReferenceScreen() {
                         }}
                       />
                       <ProfileActionRow
+                        testID="profile-change-email"
+                        icon="mail-outline"
+                        title="Alterar e-mail"
+                        description="Troque o endereço de acesso com confirmação por e-mail"
+                        color={palette.strong}
+                        onPress={() => {
+                          setPanel(null);
+                          setTimeout(() => router.push("/(patient)/email-change" as never), 320);
+                        }}
+                      />
+                      <ProfileActionRow
                         icon="log-out-outline"
                         title="Sair deste dispositivo"
                         description="Encerra somente esta sessão"

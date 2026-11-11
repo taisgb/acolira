@@ -53,6 +53,7 @@ export const helpCatalog: Record<HelpRole, HelpGroup[]> = {
     ]},
     { id:"privacy", title:"Conta e privacidade", icon:"shield-checkmark-outline", items:[
       { id:"p-privacy-1", question:"Como altero meus dados pessoais?", answer:"Abra Perfil e selecione Editar perfil e Dados pessoais. Você também encontra a opção de alterar a senha em Privacidade e segurança.", supportCategory:"account" },
+      { id:"p-privacy-1b", question:"Posso alterar o e-mail da minha conta?", answer:"Sim. Abra Perfil, Privacidade e segurança e escolha Alterar e-mail. Informe o novo endereço e sua senha atual; enviaremos um link de confirmação ao novo e-mail e um aviso ao antigo. Ao confirmar, você entra novamente em todos os dispositivos.", supportCategory:"account" },
       { id:"p-privacy-2", question:"Esqueci minha senha. O que faço?", answer:"Na tela de entrada, selecione a recuperação de senha e siga as instruções enviadas ao e-mail cadastrado.", supportCategory:"account" },
       { id:"p-privacy-3", question:"Como minhas informações são protegidas?", answer:"O Acolira utiliza autenticação, controles de autorização e regras de acesso para restringir a visualização das informações às situações permitidas.", supportCategory:"privacy" },
       { id:"p-privacy-4", question:"Como posso solicitar ajuda sobre meus dados pessoais?", answer:"Na Central de Ajuda, toque em Preciso de ajuda e escolha Privacidade e dados. Evite informar senhas ou detalhes clínicos na mensagem.", supportCategory:"privacy" },
