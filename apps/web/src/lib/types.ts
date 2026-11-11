@@ -15,16 +15,22 @@ export type FeedbackCreated = {
 };
 export type ProductFeedbackItem = {
   id: string;
-  userId: string;
   userRole: "PATIENT" | "PSYCHOLOGIST";
   category: FeedbackCategory;
-  message: string;
+  hasMessage: boolean;
   route: string | null;
   clientVersion: string | null;
   contactAllowed: boolean;
   status: FeedbackStatus;
   createdAt: string;
   updatedAt: string;
+};
+
+export type ProductFeedbackReveal = {
+  id: string;
+  userId: string;
+  message: string;
+  revealedAt: string;
 };
 
 export type Emotion = {

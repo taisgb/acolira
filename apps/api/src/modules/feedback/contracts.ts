@@ -19,18 +19,30 @@ export const feedbackCreatedSchema=z.strictObject({
  createdAt:z.iso.datetime(),
 });
 
-export const feedbackViewSchema=z.strictObject({
+// Administrative listing: operational metadata only. Never the free text and never the author id.
+export const feedbackSummarySchema=z.strictObject({
  id:z.uuid(),
- userId:z.uuid(),
  userRole:feedbackRoleSchema,
  category:feedbackCategorySchema,
- message:z.string(),
+ hasMessage:z.boolean(),
  route:z.string().nullable(),
  clientVersion:z.string().nullable(),
  contactAllowed:z.boolean(),
  status:feedbackStatusSchema,
  createdAt:z.iso.datetime(),
  updatedAt:z.iso.datetime(),
+});
+
+export const feedbackRevealRequestSchema=z.strictObject({
+ reason:z.string().trim().min(10).max(200),
+});
+
+// Exceptional, audited access to the free text (may contain clinical content).
+export const feedbackRevealSchema=z.strictObject({
+ id:z.uuid(),
+ userId:z.uuid(),
+ message:z.string(),
+ revealedAt:z.iso.datetime(),
 });
 
 export type FeedbackSubmission=z.infer<typeof feedbackSubmissionSchema>;

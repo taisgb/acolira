@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MessageSquareText, ShieldCheck } from "lucide-react";
+import { Eye, MessageSquareText, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import type {
   FeedbackCategory,
@@ -17,6 +17,8 @@ import { Message } from "@/shared/ui/Message";
 import { Pager } from "@/shared/ui/Pager";
 import { Resource } from "@/shared/feedback/Resource";
 import { Status } from "@/shared/ui/Status";
+import { Button } from "@/shared/ui/Button/Button";
+import { RevealFeedbackDialog } from "../components/RevealFeedbackDialog";
 import { useResource } from "@/shared/hooks/useResource";
 
 const categoryLabels: Record<FeedbackCategory, string> = {
@@ -43,6 +45,7 @@ export function AdminFeedback() {
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [revealId, setRevealId] = useState("");
 
   const path = useMemo(() => {
     const query = new URLSearchParams({ limit: "20", offset: String(offset) });
@@ -148,7 +151,7 @@ export function AdminFeedback() {
         <Message>
           <span className="admin-feedback-privacy-message">
             <ShieldCheck size={17} aria-hidden="true" />
-            Este espaço é operacional. O formulário orienta participantes a não enviarem conteúdo clínico ou dados pessoais de terceiros.
+            Este espaço é operacional e mostra apenas dados estruturados. O texto livre pode conter conteúdo sensível e só é aberto de forma excepcional, com motivo, e o acesso fica registrado.
           </span>
         </Message>
 
@@ -173,7 +176,13 @@ export function AdminFeedback() {
                     <span className="admin-feedback-date">{dateTime(item.createdAt)}</span>
                   </div>
 
-                  <p className="admin-feedback-message">{item.message}</p>
+                  {item.hasMessage && (
+                    <div>
+                      <Button type="button" variant="outline" onClick={() => setRevealId(item.id)}>
+                        <Eye size={16} aria-hidden="true" /> Ver relato
+                      </Button>
+                    </div>
+                  )}
 
                   <div className="admin-feedback-meta">
                     <span>
@@ -185,11 +194,6 @@ export function AdminFeedback() {
                     <span>
                       <strong>Contato:</strong> {item.contactAllowed ? "Autorizado" : "Não autorizado"}
                     </span>
-                    {item.contactAllowed && (
-                      <span>
-                        <strong>Usuário:</strong> {item.userId}
-                      </span>
-                    )}
                   </div>
 
                   <div className="admin-feedback-status-control">
@@ -222,6 +226,7 @@ export function AdminFeedback() {
           />
         </Resource>
       </div>
+      {revealId && <RevealFeedbackDialog feedbackId={revealId} onClose={() => setRevealId("")} />}
     </>
   );
 }

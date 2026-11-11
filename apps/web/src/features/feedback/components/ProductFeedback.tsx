@@ -213,7 +213,7 @@ export function ProductFeedback({
             <div className="feedback-privacy-note">
               <ShieldCheck aria-hidden="true" />
               <p>
-                Não inclua nomes de pacientes, conteúdo de sessões, registros emocionais ou outras informações pessoais ou sensíveis.
+                Não inclua informações clínicas ou dados de outras pessoas neste relato. Evite nomes de pacientes, conteúdo de sessões e registros emocionais.
               </p>
             </div>
 
