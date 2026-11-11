@@ -35,6 +35,7 @@ jobs:
       - run: pnpm mobile:typecheck
       - run: pnpm mobile:contracts
       - run: pnpm mobile:tools
+      - run: pnpm mobile:test
       - run: pnpm typecheck
       - run: pnpm test
       - name: Install PostgreSQL 17 backup tools
