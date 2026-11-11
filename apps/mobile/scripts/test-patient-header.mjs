@@ -10,7 +10,8 @@ function render(state, variant = "editorial", width = 390) {
   const modules = {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "react-native": { Image: "Image", View: "View", Text: "Text", Platform: { select: x => x.android }, StyleSheet: { create: x => x, hairlineWidth: 1 }, useWindowDimensions: () => ({ width }) },
-    "@/features/professional-space/components/ProfessionalSpaceBrand": { PatientSpaceHero: "Hero", ProfessionalSpaceMark: "Mark" },
+    "@/features/professional-space/components/ProfessionalSpaceBrand": { ProfessionalSpaceMark: "Mark" },
+    "@/features/professional-space/components/PremiumPatientHomeHeader": { PremiumPatientHomeHeader: "Hero" },
     "@/providers/professional-space-provider": { useProfessionalSpace: () => ({ palette: { strong: "purple" }, ...state }) },
     "@/theme/tokens": { colors: {} },
   };
