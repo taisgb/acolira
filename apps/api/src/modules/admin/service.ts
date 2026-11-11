@@ -42,9 +42,9 @@ export class AdminService {
   const rows=z.array(feedbackRow).parse(await this.query(identity,'SELECT admin_api.list_product_feedback($1,$2,$3,$4,$5) AS result',[filters.status??null,filters.category??null,filters.role??null,filters.limit,filters.offset]));
   return rows.map(row=>({id:row.id,userRole:row.user_role,category:row.category,hasMessage:row.has_message,route:row.route,clientVersion:row.client_version,contactAllowed:row.contact_allowed,status:row.status,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()}));
  }
- // The reason is persisted in the audit log by the database function (same transaction); the text never is.
- async revealFeedback(identity:Identity,id:string,reason:string){
-  const raw=await this.query(identity,'SELECT admin_api.reveal_product_feedback($1,$2) AS result',[id,reason]);
+ // The reason code/justification are persisted in the audit log by the database function (same transaction); the text never is.
+ async revealFeedback(identity:Identity,id:string,reasonCode:string,justification?:string){
+  const raw=await this.query(identity,'SELECT admin_api.reveal_product_feedback($1,$2,$3) AS result',[id,reasonCode,justification??null]);
   if(!raw)throw new AppError('RESOURCE_NOT_FOUND',404);
   const row=feedbackRevealRow.parse(raw);
   return {id:row.id,userId:row.user_id,message:await this.crypto.decrypt(row.message_encrypted,{resource:'product-feedback',patientId:row.user_id,id:row.id}),revealedAt:new Date().toISOString()};

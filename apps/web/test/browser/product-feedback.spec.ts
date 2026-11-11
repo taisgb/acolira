@@ -96,10 +96,13 @@ test("admin triages beta feedback and can update its status", async ({ page }) =
   await page.getByRole("button", { name: "Ver relato" }).click();
   const dialog = page.getByRole("dialog", { name: "Ver relato" });
   await expect(dialog.getByRole("button", { name: "Ver relato" })).toBeDisabled();
-  await dialog.getByLabel(/Motivo do acesso/).fill("Investigar erro do chamado 123");
+  await dialog.getByLabel("Motivo do acesso").selectOption("OTHER");
+  await expect(dialog.getByLabel(/Justificativa \(obrigatória/)).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Ver relato" })).toBeDisabled();
+  await dialog.getByLabel(/Justificativa/).fill("Investigar erro do chamado 123");
   await dialog.getByRole("button", { name: "Ver relato" }).click();
   await expect(dialog.getByTestId("revealed-feedback")).toHaveText("O botão não respondeu na primeira tentativa.");
-  expect(revealBody).toEqual({ reason: "Investigar erro do chamado 123" });
+  expect(revealBody).toEqual({ reasonCode: "OTHER", justification: "Investigar erro do chamado 123" });
   await dialog.getByRole("button", { name: "Fechar" }).click();
   await expect(page.getByText("O botão não respondeu na primeira tentativa.")).toHaveCount(0);
   await page.getByLabel(`Status do feedback ${feedbackId}`).selectOption("REVIEWING");

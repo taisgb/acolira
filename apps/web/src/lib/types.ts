@@ -26,6 +26,18 @@ export type ProductFeedbackItem = {
   updatedAt: string;
 };
 
+export type ProductFeedbackRevealReasonCode =
+  | "AUTHOR_SUPPORT"
+  | "BUG_INVESTIGATION"
+  | "SECURITY_OR_ABUSE"
+  | "DATA_SUBJECT_REQUEST"
+  | "OTHER";
+
+export type ProductFeedbackRevealRequest = {
+  reasonCode: ProductFeedbackRevealReasonCode;
+  justification?: string;
+};
+
 export type ProductFeedbackReveal = {
   id: string;
   userId: string;

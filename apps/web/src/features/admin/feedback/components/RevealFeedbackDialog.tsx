@@ -6,8 +6,8 @@ import { api, ApiError } from "@/lib/api";
 import type { ProductFeedbackReveal } from "@/lib/types";
 import { Button } from "@/shared/ui/Button/Button";
 
-const MIN_REASON = 10;
-const MAX_REASON = 200;
+import { buildRevealRequest, MAX_JUSTIFICATION, MIN_JUSTIFICATION, REVEAL_REASONS } from "../reveal-reasons";
+import type { RevealReasonCode } from "../reveal-reasons";
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
@@ -24,12 +24,13 @@ function errorMessage(error: unknown) {
  * component's state: it is never cached, persisted or lifted to the list, and vanishes on close.
  */
 export function RevealFeedbackDialog({ feedbackId, onClose }: { feedbackId: string; onClose: () => void }) {
-  const [reason, setReason] = useState("");
+  const [reasonCode, setReasonCode] = useState<RevealReasonCode | "">("");
+  const [justification, setJustification] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [revealed, setRevealed] = useState<ProductFeedbackReveal | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const reasonRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -42,17 +43,21 @@ export function RevealFeedbackDialog({ feedbackId, onClose }: { feedbackId: stri
     };
   }, []);
 
-  const trimmed = reason.trim();
-  const valid = trimmed.length >= MIN_REASON && trimmed.length <= MAX_REASON;
+  const request = buildRevealRequest(reasonCode, justification);
+  const justificationRequired = reasonCode === "OTHER";
+  const justificationText = justification.trim();
+  const justificationInvalid =
+    justificationText.length > 0 && (justificationText.length < MIN_JUSTIFICATION || justificationText.length > MAX_JUSTIFICATION);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!valid || busy) return;
+    if (!request || busy) return;
     setBusy(true);
     setError("");
     try {
-      setRevealed(await api<ProductFeedbackReveal>(`/admin/feedback/${feedbackId}/reveal`, "POST", { reason: trimmed }));
-      setReason("");
+      setRevealed(await api<ProductFeedbackReveal>(`/admin/feedback/${feedbackId}/reveal`, "POST", request));
+      setJustification("");
+      setReasonCode("");
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -68,7 +73,7 @@ export function RevealFeedbackDialog({ feedbackId, onClose }: { feedbackId: stri
     }
     if (event.key !== "Tab" || !dialogRef.current) return;
     const focusable = Array.from(
-      dialogRef.current.querySelectorAll<HTMLElement>('button, textarea, [tabindex]:not([tabindex="-1"])'),
+      dialogRef.current.querySelectorAll<HTMLElement>('button, select, textarea, [tabindex]:not([tabindex="-1"])'),
     ).filter((item) => !item.hasAttribute("disabled"));
     if (!focusable.length) return;
     const first = focusable[0];
@@ -109,25 +114,44 @@ export function RevealFeedbackDialog({ feedbackId, onClose }: { feedbackId: stri
         ) : (
           <form onSubmit={submit}>
             <p id="reveal-feedback-description">
-              Acesso excepcional: o texto pode conter conteúdo clínico. Informe o motivo; o acesso e o motivo ficam
-              registrados em auditoria.
+              Acesso excepcional: o texto pode conter conteúdo clínico. Escolha o motivo; o acesso, o motivo e a
+              justificativa ficam registrados em auditoria.
             </p>
             <label>
-              Motivo do acesso ({MIN_REASON} a {MAX_REASON} caracteres)
-              <textarea
+              Motivo do acesso
+              <select
                 ref={reasonRef}
-                value={reason}
-                maxLength={MAX_REASON}
+                value={reasonCode}
                 required
                 disabled={busy}
+                onChange={(event) => setReasonCode(event.target.value as RevealReasonCode | "")}
+              >
+                <option value="">Selecione um motivo</option>
+                {REVEAL_REASONS.map((reason) => (
+                  <option key={reason.code} value={reason.code}>
+                    {reason.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {justificationRequired
+                ? `Justificativa (obrigatória, ${MIN_JUSTIFICATION} a ${MAX_JUSTIFICATION} caracteres)`
+                : `Justificativa (opcional, ${MIN_JUSTIFICATION} a ${MAX_JUSTIFICATION} caracteres)`}
+              <textarea
+                value={justification}
+                maxLength={MAX_JUSTIFICATION}
+                required={justificationRequired}
+                aria-invalid={justificationInvalid || undefined}
+                disabled={busy}
                 rows={3}
-                onChange={(event) => setReason(event.target.value)}
+                onChange={(event) => setJustification(event.target.value)}
               />
             </label>
             {error && <p role="alert">{error}</p>}
             <div className="confirm-dialog-actions">
               <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-              <Button type="submit" disabled={!valid || busy}>{busy ? "Abrindo…" : "Ver relato"}</Button>
+              <Button type="submit" disabled={!request || busy}>{busy ? "Abrindo…" : "Ver relato"}</Button>
             </div>
           </form>
         )}
