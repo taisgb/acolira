@@ -1,17 +1,8 @@
-import { paletteForHex } from "../../../../../../packages/design-tokens/space-palette";
+import { ACCENT_PALETTES, paletteForHex } from "@acolira/design-tokens";
 import type { AccentTheme } from "@/lib/types";
 
-const accents: Record<AccentTheme, string> = {
-  SAGE: "#365d4c",
-  TEAL: "#2f6661",
-  BLUE: "#49677d",
-  PLUM: "#70566d",
-  TERRACOTTA: "#8a5d4a",
-  NEUTRAL: "#59635e",
-};
-
 export function accentForTheme(theme: AccentTheme, accentHex?: string | null) {
-  return paletteForHex(accentHex)?.strong ?? accents[theme];
+  return paletteForHex(accentHex)?.strong ?? ACCENT_PALETTES[theme].strong.toLowerCase();
 }
 
 export function professionalSlugFromHostname(hostname: string, baseDomain = "acolira.com.br") {

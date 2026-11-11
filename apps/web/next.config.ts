@@ -4,6 +4,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
 
+  // Pacote de workspace consumido como TypeScript-fonte.
+  transpilePackages: ["@acolira/design-tokens"],
+
   // Permite acessar o Next.js pelo IP local durante o desenvolvimento.
   allowedDevOrigins: ["127.0.0.1"],
 
