@@ -153,14 +153,12 @@ export class AccountService {
  }
 
  async requestEmail(actor:Identity,password:string,newEmail:string) {
-  if(actor.role==='PATIENT')throw new AppError('EMAIL_CHANGE_NOT_ALLOWED',403);
   authorize('account.manage',actor);const current=await this.auth.reauthenticate(actor,password),token=newRefreshToken(),job=v7(),notice=v7();
   const verification=await this.notice(job,actor,newEmail,'confirm-email-change',token),notification=await this.notice(notice,actor,current.email,'email-change-requested');
   const ok=await withIdentity(this.pool,actor,async c=>(await c.query<{ok:boolean}>('SELECT auth_api.request_email_change($1,$2,$3,$4,$5,$6,$7) AS ok',[current.passwordHash,newEmail,hashRefreshToken(token),job,verification,notice,notification])).rows[0]!.ok);
   if(!ok)throw new AppError('INVALID_CREDENTIALS',401);
  }
  async confirmEmail(actor:Identity,token:string) {
-  if(actor.role==='PATIENT')throw new AppError('EMAIL_CHANGE_NOT_ALLOWED',403);
   authorize('account.manage',actor);const current=await this.auth.me(actor),notice=v7(),notification=await this.notice(notice,actor,current.email,'email-changed');
   const ok=await withIdentity(this.pool,actor,async c=>(await c.query<{ok:boolean}>('SELECT auth_api.confirm_email_change($1,$2,$3) AS ok',[hashRefreshToken(token),notice,notification])).rows[0]!.ok);
   if(!ok)throw new AppError('INVALID_EMAIL_CHANGE_TOKEN',400);
