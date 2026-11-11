@@ -70,6 +70,7 @@ const required = [
   ["patch", "/api/v1/me/notifications/{id}/read"],
   ["put", "/api/v1/me/push-device"],
   ["delete", "/api/v1/me/push-device"],
+  ["post", "/api/v1/me/email-change/request"],
 ];
 const missing = required.filter(([method, path]) => !openapi.paths?.[path]?.[method]);
 if (missing.length) {
