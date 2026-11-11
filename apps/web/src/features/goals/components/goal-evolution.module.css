@@ -1,5 +1,5 @@
 /* CSS Module: isolamento contra estilos antigos de metas. */
-.panel{border:1px solid #dce6df;background:#fff;border-radius:18px;padding:18px;min-width:0;color:#22332d}
+.panel{border:1px solid #dce6df;background:var(--surface);border-radius:18px;padding:18px;min-width:0;color:#22332d}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .head h3{font-size:16px;font-weight:700;line-height:1.4;margin:0}
 .head p{font-size:12px;color:#60746c;margin:4px 0 0}

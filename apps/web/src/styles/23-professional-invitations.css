@@ -15,7 +15,7 @@
 .professional-invites-form label {font-size:12px; color:#273b32;font-weight:600;}
 .professional-invites-form label span {font-weight:400;color:var(--muted);}
 .professional-invites-form label .professional-invites-required{color:#ab544c;}
-.professional-invites-input-with-icon {display:flex;min-width:0;align-items:center;gap:10px;border:1px solid #d5ded5;background:#fff;border-radius:11px;padding:0 12px;height:47px;}
+.professional-invites-input-with-icon {display:flex;min-width:0;align-items:center;gap:10px;border:1px solid #d5ded5;background:var(--surface);border-radius:11px;padding:0 12px;height:47px;}
 .professional-invites-input-with-icon > svg{flex:0 0 auto;color:#698276;}
 .professional-invites-input-with-icon:focus-within{outline:2px solid #8db29a;outline-offset:1px;}
 .professional-invites-input-with-icon input{width:100%;min-width:0;height:100%;border:0;outline:0!important;box-shadow:none!important;background:transparent;padding:0;font-size:13px;color:#163a2f;}
@@ -35,7 +35,7 @@
 .professional-invites-search:focus-within{outline:2px solid #9abda3;outline-offset:1px;}
 .professional-invites-search input{min-width:0;width:100%;height:100%;border:0!important;box-shadow:none!important;outline:0!important;background:transparent;font-size:12px;}
 .professional-invites-select{display:flex;min-width:0;}
-.professional-invites-select select{display:block;height:44px;width:100%;min-width:0;border:1px solid #d9e1d9;background:#fff;border-radius:10px;padding:0 12px;font-size:12px;color:#3a5448;}
+.professional-invites-select select{display:block;height:44px;width:100%;min-width:0;border:1px solid #d9e1d9;background:var(--surface);border-radius:10px;padding:0 12px;font-size:12px;color:#3a5448;}
 .professional-invites-columns,.professional-invites-row{display:grid;grid-template-columns:minmax(210px,2fr) minmax(130px,1.25fr) minmax(125px,1.2fr) minmax(120px,1fr);gap:16px;align-items:center;}
 .professional-invites-columns{background:#f7f9f7;border-radius:9px 9px 0 0;padding:11px 14px;color:#6e8077;font-size:10px;letter-spacing:.08em;font-weight:650;}
 .professional-invites-row{min-width:0;padding:16px 14px;border-bottom:1px solid #edf0ed;}

@@ -1,7 +1,7 @@
 /* Quiet Clinical: layout compact, no color-only state communication. */
 .goal-editor-frequency { margin-top:1rem; padding:1rem; border-radius:1rem; background:var(--surface-soft, #f5f8f6); }
 .goal-editor-frequency-options {display:flex; gap:.5rem; flex-wrap:wrap; margin:.75rem 0; }
-.goal-editor-frequency-options button {min-width:2.6rem;min-height:2.6rem;border:1px solid #bed1c7;border-radius:.75rem;background:#fff;color:#335b4d;font-weight:700;}
+.goal-editor-frequency-options button {min-width:2.6rem;min-height:2.6rem;border:1px solid #bed1c7;border-radius:.75rem;background:var(--surface);color:#335b4d;font-weight:700;}
 .goal-editor-frequency-options button[aria-pressed="true"] {background:#365d4c;color:#fff;border-color:#365d4c;}
 .goal-checkin {border:1px solid #dce7e1;border-radius:1rem;padding:1rem;display:grid;gap:.8rem;margin-block:1rem;}
 .goal-checkin header {display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;}
