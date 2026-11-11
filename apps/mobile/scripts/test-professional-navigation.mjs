@@ -30,6 +30,13 @@ test('each destination and compatibility route is present', () => {
   }
 });
 
+test('orphan legacy routes only redirect to current destinations', () => {
+  assert.match(read('app/(psychologist)/(tabs)/session.tsx'), /<Redirect href="\/\(psychologist\)\/\(tabs\)" \/>/);
+  assert.match(read('app/(psychologist)/session/prepare.tsx'), /<Redirect href="\/\(psychologist\)\/\(tabs\)\/patients" \/>/);
+  assert.equal(existsSync(resolve(mobile, 'src/features/professional/care/screens/ProfessionalCareScreen.tsx')), false);
+  assert.equal(existsSync(resolve(mobile, 'src/features/professional/session-notes/screens/ProfessionalSessionsScreen.tsx')), false);
+});
+
 test('patient routes and patient navigation remain separate', () => {
   const patientTabs = read('app/(patient)/(tabs)/_layout.tsx');
   assert.doesNotMatch(patientTabs, /ProfessionalFollowUpScreen|ProfessionalSpaceHubScreen/);

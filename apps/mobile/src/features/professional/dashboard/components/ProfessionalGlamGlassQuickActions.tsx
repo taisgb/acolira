@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { colors as tokenColors } from '@/theme/tokens';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type ActionId = 'invite' | 'goal' | 'activity';
@@ -19,14 +18,14 @@ type Props = {
   /** Tema já validado pela API e compartilhado com a Home (sem flash institucional). */
   accent: string;
   softAccent: string;
+  /** true = tema de personalização ativa; false = visual institucional (não comparar cores). */
+  personalized: boolean;
   canCreateGoal: boolean | undefined;
   canIndicateActivity: boolean | undefined;
   onInvite: () => void;
   onCreateGoal: () => void;
   onIndicateActivity: () => void;
 };
-
-const INSTITUTIONAL = tokenColors.primary.toUpperCase();
 
 type CardColors = {
   ink: string;
@@ -46,9 +45,9 @@ function lightenHex(hex: string, whiteAmount: number): string {
   return `#${channels.map(value => Math.round(value + (255 - value) * whiteAmount).toString(16).padStart(2, '0')).join('')}`;
 }
 
-function cardColors(id: ActionId, accent: string, softAccent: string): CardColors {
+function cardColors(id: ActionId, accent: string, softAccent: string, personalized: boolean): CardColors {
   // Identidade institucional preserva os três matizes discretos da referência GlamGlass.
-  if (accent.toUpperCase() === INSTITUTIONAL) {
+  if (!personalized) {
     if (id === 'goal') {
       return { ink: '#745836', start: '#FDF1E6', mid: '#F8E0CB', end: '#EFCBAA', tile: '#FFF6EE', wave: '#E2BC96', frame: '#E9D3BE' };
     }
@@ -72,8 +71,8 @@ function cardColors(id: ActionId, accent: string, softAccent: string): CardColor
   };
 }
 
-function GlassCard({ action, accent, softAccent }: { action: Action; accent: string; softAccent: string }) {
-  const colors = cardColors(action.id, accent, softAccent);
+function GlassCard({ action, accent, softAccent, personalized }: { action: Action; accent: string; softAccent: string; personalized: boolean }) {
+  const colors = cardColors(action.id, accent, softAccent, personalized);
   const surfaceId = `gg-surface-${action.id}`;
   // Dimensões medidas: percentuais no Svg absoluto não cobrem o card de forma confiável.
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -128,6 +127,7 @@ function GlassCard({ action, accent, softAccent }: { action: Action; accent: str
 export function ProfessionalGlamGlassQuickActions({
   accent,
   softAccent,
+  personalized,
   canCreateGoal,
   canIndicateActivity,
   onInvite,
@@ -145,7 +145,7 @@ export function ProfessionalGlamGlassQuickActions({
       <Text style={styles.title}>Ações rápidas</Text>
       <View style={styles.row}>
         {actions.map(action => (
-          <GlassCard key={action.id} action={action} accent={accent} softAccent={softAccent} />
+          <GlassCard key={action.id} action={action} accent={accent} softAccent={softAccent} personalized={personalized} />
         ))}
       </View>
     </View>

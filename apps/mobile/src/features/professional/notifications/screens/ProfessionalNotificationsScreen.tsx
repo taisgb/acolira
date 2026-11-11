@@ -22,6 +22,7 @@ import { api } from "@/lib/api";
 import type { ProfessionalDashboard } from "@/lib/types";
 import { useAuth } from "@/providers/auth-provider";
 import { Empty, ErrorText, Skeleton, TextButton } from "@/shared/ui";
+import { colors } from "@/theme/tokens";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState, type ComponentProps } from "react";
@@ -387,8 +388,8 @@ export default function ProfessionalNotificationsScreen() {
                     onPress={() => changeFilter(option.value)}
                     style={({ pressed }) => [styles.filterPill, selected ? { backgroundColor: themeColor } : styles.filterInactive, pressed && styles.pressed]}
                   >
-                    <Ionicons name={option.icon} size={16} color={selected ? "#FFFFFF" : themeColor} />
-                    <Text style={[styles.filterText, { color: selected ? "#FFFFFF" : INK }]}>{option.label}</Text>
+                    <Ionicons name={option.icon} size={16} color={selected ? colors.textOnAction : themeColor} />
+                    <Text style={[styles.filterText, { color: selected ? colors.textOnAction : INK }]}>{option.label}</Text>
                   </Pressable>
                 );
               })}

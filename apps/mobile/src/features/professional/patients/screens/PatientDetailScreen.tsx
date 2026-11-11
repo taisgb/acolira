@@ -120,9 +120,9 @@ export default function PatientDetailScreen() {
     </View>
 
     <Pressable accessibilityRole="button" accessibilityLabel={`Preparar sessão. ${notesLabel(patient.sharedNotesCount)}`} onPress={() => go("prepare")} style={({ pressed }) => [styles.prepare, { backgroundColor: accent }, pressed && styles.pressed]}>
-      <View style={styles.prepareIcon}><Ionicons name="calendar-clear-outline" size={24} color="#FFFFFF"/></View>
+      <View style={styles.prepareIcon}><Ionicons name="calendar-clear-outline" size={24} color={colors.textOnAction}/></View>
       <View style={styles.flex}><Text style={styles.prepareTitle}>Preparar sessão</Text><Text style={styles.prepareMeta}>{notesLabel(patient.sharedNotesCount)}</Text></View>
-      <Ionicons name="chevron-forward" size={20} color="#FFFFFF"/>
+      <Ionicons name="chevron-forward" size={20} color={colors.textOnAction}/>
     </Pressable>
 
     <View style={styles.list}>
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   sinceText: { fontSize: 13, color: colors.textMuted },
   prepare: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 84, padding: spacing.md, borderRadius: radius.lg },
   prepareIcon: { width: 46, height: 46, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.16)" },
-  prepareTitle: { fontSize: 16, fontWeight: "800", color: "#FFFFFF" },
+  prepareTitle: { fontSize: 16, fontWeight: "800", color: colors.textOnAction },
   prepareMeta: { fontSize: 12, lineHeight: 17, color: "rgba(255,255,255,.86)", marginTop: 2 },
   list: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 62 },

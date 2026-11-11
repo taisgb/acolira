@@ -225,6 +225,7 @@ export default function ProfessionalHomeScreen() {
           <ProfessionalGlamGlassQuickActions
             accent={theme.strong}
             softAccent={theme.soft}
+            personalized={theme.personalized}
             canCreateGoal={focusLoading && !actionPermissions ? undefined : Boolean((actionPermissions && actionPermissions.ownerId === user?.id && actionPermissions.rights.CARE_GOALS === true) || focusData?.goalsAvailable === true)}
             canIndicateActivity={focusLoading && !actionPermissions ? undefined : Boolean(actionPermissions && actionPermissions.ownerId === user?.id && actionPermissions.rights.THERAPEUTIC_LIBRARY === true)}
             onInvite={() => navigate("/(psychologist)/invitations/manage")}
