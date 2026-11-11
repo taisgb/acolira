@@ -13,7 +13,7 @@
     "./themes": { "types": "./src/themes.ts", "default": "./src/themes.ts" },
     "./adapters/css": { "types": "./src/adapters/css.ts", "default": "./src/adapters/css.ts" },
     "./adapters/native": { "types": "./src/adapters/native.ts", "default": "./src/adapters/native.ts" },
-    "./space-palette": { "types": "./space-palette.ts", "default": "./space-palette.ts" }
+    "./fixed": { "types": "./src/fixed.ts", "default": "./src/fixed.ts" }
   },
   "scripts": {
     "test": "vitest run",

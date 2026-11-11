@@ -51,7 +51,7 @@
 .care-goals-eyebrow{margin:0 0 7px!important;color:var(--cg-accent);font-size:11px;letter-spacing:.12em;font-weight:780;text-transform:uppercase;}
 .care-goals-panel-header h2{margin:0 0 8px!important;font-size:clamp(21px,2vw,27px);font-weight:740;line-height:1.2;letter-spacing:-.032em;color:var(--cg-ink);}
 .care-goals-description{max-width:68ch;margin:0!important;font-size:13px;line-height:1.7;color:var(--cg-muted);}
-.care-goals-panel .care-goals-create{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:9px 17px;border-radius:12px;border:1px solid var(--cg-accent);background:var(--cg-accent);color:white;font-size:13px;font-weight:720;white-space:nowrap;}
+.care-goals-panel .care-goals-create{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:9px 17px;border-radius:12px;border:1px solid var(--cg-accent);background:var(--cg-accent);color:var(--ds-text-on-action);font-size:13px;font-weight:720;white-space:nowrap;}
 .care-goals-list{display:grid;gap:14px;margin-top:20px;min-width:0;}
 .care-goal-item{display:flex;flex-direction:column;gap:0;min-width:0;padding:clamp(17px,2vw,23px);border:1px solid var(--cg-line,var(--border));border-radius:19px;background:var(--surface);box-shadow:0 2px 12px rgba(24,53,39,.025);}
 .care-goal-topline{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
@@ -138,7 +138,7 @@ section.analysis-insight:has(> .goal-list-heading)>button{order:30;}
   min-height:0;min-width:0;margin:0;padding:0;border:1px solid #dce5df;
   border-radius:50%;background:white;color:var(--cg-muted);font-size:18px;font-weight:760;line-height:1;
 }
-.goal-checkin-progress > span[data-state="done"] .goal-week-mark{background:var(--cg-accent);border-color:var(--cg-accent);color:white;}
+.goal-checkin-progress > span[data-state="done"] .goal-week-mark{background:var(--cg-accent);border-color:var(--cg-accent);color:var(--ds-text-on-action);}
 .goal-checkin-progress > span[data-state="partial"] .goal-week-mark{background:#f1e4cc;border-color:#dfd1b7;color:#705a38;}
 .goal-checkin-question{font-size:15px;line-height:1.5;font-weight:720;color:var(--cg-ink);margin:4px 0 -2px;}
 .goal-checkin-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;}
@@ -147,7 +147,7 @@ section.analysis-insight:has(> .goal-list-heading)>button{order:30;}
 .goal-checkin-choices label input{flex:none;width:19px;height:19px;min-width:19px;margin:0;accent-color:var(--cg-accent);}
 .goal-checkin-note{display:grid;gap:9px;min-width:0;font-size:13px;font-weight:700;color:var(--cg-ink);}
 .goal-checkin-note textarea{display:block;width:100%;min-height:105px;padding:13px 14px;border:1px solid var(--cg-line);border-radius:13px;background:var(--surface);color:var(--cg-ink);resize:vertical;font-size:14px;line-height:1.55;}
-.goal-checkin-submit{display:flex;align-items:center;justify-content:center;width:100%;max-width:440px;min-height:48px;padding:12px 20px;border:1px solid var(--cg-accent);border-radius:13px;background:var(--cg-accent);color:white;font-size:14px;font-weight:750;cursor:pointer;}
+.goal-checkin-submit{display:flex;align-items:center;justify-content:center;width:100%;max-width:440px;min-height:48px;padding:12px 20px;border:1px solid var(--cg-accent);border-radius:13px;background:var(--cg-accent);color:var(--ds-text-on-action);font-size:14px;font-weight:750;cursor:pointer;}
 .goal-checkin-submit:not(:disabled):hover{filter:brightness(.93);}
 .goal-checkin-done{padding:14px 16px;border:1px solid var(--cg-line);border-radius:13px;background:var(--cg-tint);font-size:13px;font-weight:700;color:var(--cg-ink);}
 .goal-checkin-note-small{font-size:11px;line-height:1.55;color:var(--cg-muted);}
@@ -163,7 +163,7 @@ section.analysis-insight:has(> .goal-list-heading)>button{order:30;}
 .goal-editor-steps li:not(:last-child)::after{content:none!important;display:none!important;}
 .goal-editor-steps li>span{display:grid;place-items:center;flex:none;width:39px;height:39px;border:1px solid var(--cg-line);border-radius:50%;background:white;color:var(--cg-muted);}
 .goal-editor-steps li.is-current{color:var(--cg-accent);}
-.goal-editor-steps li.is-current>span{background:var(--cg-accent);border-color:var(--cg-accent);color:white;}
+.goal-editor-steps li.is-current>span{background:var(--cg-accent);border-color:var(--cg-accent);color:var(--ds-text-on-action);}
 .goal-editor-fields{display:grid;gap:14px;border:0;margin:0;padding:0;min-width:0;}
 .goal-editor-card{display:grid;gap:17px;min-width:0;margin:0;padding:clamp(16px,2vw,25px);border:1px solid var(--cg-line);border-radius:18px;background:white;box-shadow:none;}
 .goal-editor-heading{display:flex;align-items:center;gap:12px;}
@@ -191,12 +191,12 @@ section.analysis-insight:has(> .goal-list-heading)>button{order:30;}
 .goal-editor-frequency p{font-size:13px;line-height:1.5;font-weight:700;margin:0;}
 .goal-editor-frequency-options{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0;}
 .goal-editor-frequency-options button{min-width:48px;min-height:46px;border:1px solid var(--cg-line);border-radius:11px;background:white;font-size:14px;font-weight:700;color:var(--cg-ink);}
-.goal-editor-frequency-options button[aria-pressed="true"]{border-color:var(--cg-accent);background:var(--cg-accent);color:white;}
+.goal-editor-frequency-options button[aria-pressed="true"]{border-color:var(--cg-accent);background:var(--cg-accent);color:var(--ds-text-on-action);}
 .goal-editor-notice{display:flex;align-items:start;gap:10px;padding:14px 16px;border:1px solid var(--cg-line);border-radius:13px;background:var(--cg-wash);font-size:12px;line-height:1.6;color:var(--cg-muted);}
 .goal-editor-notice svg{flex:none;}
 .goal-editor-footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:11px;margin-top:18px;}
 .goal-editor-footer button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:49px;padding:12px 20px;border:1px solid var(--cg-line);border-radius:12px;font-weight:710;background:white;color:var(--cg-ink);}
-.goal-editor-footer .goal-editor-next{flex:0 1 250px;background:var(--cg-accent);border-color:var(--cg-accent);color:white;}
+.goal-editor-footer .goal-editor-next{flex:0 1 250px;background:var(--cg-accent);border-color:var(--cg-accent);color:var(--ds-text-on-action);}
 
 /* Objetivos na Home e versão somente leitura dos relatórios. */
 .patient-home-goal-item{border:1px solid var(--cg-line,var(--border));border-radius:15px;}

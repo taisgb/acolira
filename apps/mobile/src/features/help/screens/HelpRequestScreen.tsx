@@ -108,7 +108,7 @@ export default function HelpRequestScreen({ accentColor = colors.primary }: Prop
           <Text style={styles.contact}>Ao enviar, você autoriza o contato da equipe pelo e-mail da sua conta: {user?.email ?? "e-mail cadastrado"}.</Text>
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !valid }} disabled={busy || !valid} onPress={() => void submit()} style={[styles.button, { backgroundColor: accentColor }, (busy || !valid) && styles.disabled]}>
-            {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <><Text style={styles.buttonText}>Enviar solicitação</Text><Ionicons name="arrow-forward" color="#FFFFFF" size={18} /></>}
+            {busy ? <ActivityIndicator size="small" color={colors.textOnAction} /> : <><Text style={styles.buttonText}>Enviar solicitação</Text><Ionicons name="arrow-forward" color={colors.textOnAction} size={18} /></>}
           </Pressable>
           <Text style={styles.footnote}>O envio usa o canal de feedback autenticado do Acolira. Nesta etapa, não há acompanhamento de tickets dentro do aplicativo.</Text>
         </View>
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 13, lineHeight: 19 },
   button: { minHeight: 49, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 15 },
   disabled: { opacity: 0.5 },
-  buttonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  buttonText: { color: colors.textOnAction, fontSize: 14, fontWeight: "800" },
   footnote: { color: colors.textSubtle, fontSize: 11, lineHeight: 17 },
   success: { alignItems: "center", gap: 15, paddingTop: 55 },
   successIcon: { width: 78, height: 78, borderRadius: 39, justifyContent: "center", alignItems: "center" },

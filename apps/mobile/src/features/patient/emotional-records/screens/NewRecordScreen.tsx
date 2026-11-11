@@ -257,7 +257,7 @@ function EmotionOption({ emotion, selected, compact, onPress }: { emotion: Emoti
    style={[styles.emotionCard,selected&&{borderColor:palette.strong}]}>
    <View style={[styles.emotionGlyph,{backgroundColor:look.background}]}><EmotionFace code={emotion.code} selected={selected} color={look.foreground}/></View>
    <Text style={[styles.emotionName,selected&&{color:palette.strong}]}>{emotion.name}</Text>
-   {selected?<View style={[styles.selectedBadge,{backgroundColor:palette.strong}]}><Ionicons name="checkmark" size={10} color="#fff"/></View>:null}
+   {selected?<View style={[styles.selectedBadge,{backgroundColor:palette.strong}]}><Ionicons name="checkmark" size={10} color={colors.textOnAction}/></View>:null}
   </Pressable>
  </View>;
 }
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   intensityOption: { flex: 1, aspectRatio: 1, maxHeight: 58, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   intensityOptionSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   intensityNumber: { color: colors.text, fontSize: 18, fontWeight: "700" },
-  intensityNumberSelected: { color: "#FFFFFF" },
+  intensityNumberSelected: { color: colors.textOnAction },
   intensityLabels: { flexDirection: "row", justifyContent: "space-between", marginTop: -spacing.sm },
   scaleLabel: { color: colors.textSubtle, fontSize: 12 },
   selectionSummary: { color: colors.primary, fontSize: 14, fontWeight: "700", textAlign: "center" },

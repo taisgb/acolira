@@ -134,7 +134,7 @@
   border: 1px solid var(--ci-accent);
   border-radius: 10px;
   background: var(--ci-accent);
-  color: #fff;
+  color: var(--ds-text-on-action);
   font-size: 13px;
   font-weight: 670;
   cursor: pointer;
@@ -175,7 +175,7 @@
   font-size: 13px;
   font-weight: 700;
 }
-.dayDone { color: white; background: var(--ci-accent); border-color: var(--ci-accent); }
+.dayDone { color: var(--ds-text-on-action); background: var(--ci-accent); border-color: var(--ci-accent); }
 .dayPartial { color: #7b621e; background: #fff3d5; border-color: #ecd5a1; }
 .dayNotDone { color: #9c4c4c; background: #fcf0f0; border-color: #ecd0d0; }
 .dayNoOpportunity { color: #66786f; background: #edf1ef; border-color: #dce5df; }

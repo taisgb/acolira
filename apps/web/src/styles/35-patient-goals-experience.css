@@ -32,7 +32,7 @@
 .pgx-tabs { display: flex; gap: 7px; padding: 5px; margin-bottom: 26px; border: 1px solid var(--pgx-border); border-radius: 15px; background: var(--pgx-wash); width: fit-content; max-width: 100%; }
 .pgx-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 41px; padding: 8px 18px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--pgx-muted); font-size: 13px; font-weight: 660; transition: background .15s, color .15s; }
 .pgx-tabs button:hover { background: var(--surface, white); color: var(--pgx-ink); }
-.pgx-tabs button.is-active { color: white; background: var(--pgx-accent); border-color: var(--pgx-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--pgx-accent) 13%, transparent); }
+.pgx-tabs button.is-active { color: var(--ds-text-on-action); background: var(--pgx-accent); border-color: var(--pgx-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--pgx-accent) 13%, transparent); }
 .pgx-section-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(245px,.35fr); align-items: start; gap: 24px; }
 .pgx-main-column, .pgx-aside-column { min-width: 0; }
 .pgx-section { min-width: 0; margin-bottom: 29px; }
@@ -70,7 +70,7 @@
 .pgx-week-day { display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0; }
 .pgx-week-name { color:var(--pgx-muted);font-size:11px;font-weight:650; }
 .pgx-week-dot { display:grid;place-items:center;width:33px;height:33px;border-radius:50%;border:1.5px solid var(--pgx-border);background:var(--surface);color:var(--pgx-muted); }
-.pgx-week-dot[data-outcome="DONE"] { color:#fff;background:var(--pgx-accent);border-color:var(--pgx-accent); }
+.pgx-week-dot[data-outcome="DONE"] { color:var(--ds-text-on-action);background:var(--pgx-accent);border-color:var(--pgx-accent); }
 .pgx-week-dot[data-outcome="PARTIAL"] { color:#98661f;background:#fff3d9;border-color:#edcd8e; }
 .pgx-week-dot[data-outcome="NOT_DONE"] { color:#a14041;background:#fff0ef;border-color:#edc9c5; }
 .pgx-week-dot[data-outcome="NO_OPPORTUNITY"] { color:#557577;background:#e9f1f0;border-color:#bed8d5; }
@@ -89,7 +89,7 @@
 .pgx-state { display:flex; flex-direction:column;align-items:start;gap:8px;padding:35px;border:1px solid var(--pgx-border);border-radius:18px;background:var(--surface); }
 .pgx-state strong,.pgx-state h2 {font-size:18px;color:var(--pgx-ink);}
 .pgx-state p {font-size:13px;color:var(--pgx-muted);}
-.pgx-state button {padding:9px 14px;border:1px solid var(--pgx-accent);border-radius:10px;background:var(--pgx-accent);color:#fff;}
+.pgx-state button {padding:9px 14px;border:1px solid var(--pgx-accent);border-radius:10px;background:var(--pgx-accent);color:var(--ds-text-on-action);}
 .pgx-state--empty {align-items:center;text-align:center;padding:55px 25px;}
 .pgx-state--empty svg {color:var(--pgx-accent);}
 .pgx-back {display:inline-flex;align-items:center;gap:7px;padding:0 0 15px;background:transparent;border:0;color:var(--pgx-accent);font-size:13px;font-weight:750;}
@@ -112,7 +112,7 @@
 .pgx-action-panel > p {font-size:13px;color:var(--pgx-muted);line-height:1.65;}
 .pgx-actions {display:flex;gap:9px;flex-wrap:wrap;margin-top:20px;}
 .pgx-primary,.pgx-secondary {display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:45px;padding:10px 18px;border-radius:12px;font-weight:710;font-size:13px;}
-.pgx-primary {color:#fff;background:var(--pgx-accent);border:1px solid var(--pgx-accent);}
+.pgx-primary {color:var(--ds-text-on-action);background:var(--pgx-accent);border:1px solid var(--pgx-accent);}
 .pgx-secondary {color:var(--pgx-accent);background:var(--surface);border:1px solid var(--pgx-border);}
 .pgx-record-form {display:grid;gap:15px;margin-top:16px;}
 .pgx-record-form fieldset {border:0;margin:0;padding:0;min-width:0;}
@@ -278,7 +278,7 @@
   background:#f2f5f2;
 }
 .goal-checkin .goal-checkin-choices .goal-checkin-chip:has(.goal-checkin-radio:checked) .goal-checkin-chip-icon {
-  color:#fff;
+  color:var(--ds-text-on-action);
   background:var(--pgx-accent,var(--cg-accent,#365d4c));
 }
 .goal-checkin .goal-checkin-choices .goal-checkin-chip-label {

@@ -363,7 +363,7 @@
 }
 .intensity button[aria-pressed="true"] {
   background: var(--primary);
-  color: #fff;
+  color: var(--ds-text-on-action);
   border-color: var(--primary);
 }
 .intensity-labels {

@@ -192,11 +192,11 @@ export default function LoginScreen() {
                 ]}
               >
                 {busy ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.textOnAction} />
                 ) : (
                   <>
                     <Text style={styles.submitText}>Entrar</Text>
-                    <Ionicons name="arrow-forward-outline" size={24} color="#FFFFFF" style={styles.submitArrow} accessible={false} />
+                    <Ionicons name="arrow-forward-outline" size={24} color={colors.textOnAction} style={styles.submitArrow} accessible={false} />
                   </>
                 )}
               </Pressable>
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   },
   submitButtonDisabled: { backgroundColor: "#A8BFB5" },
   submitButtonPressed: { backgroundColor: colors.primaryPressed, transform: [{ scale: 0.992 }] },
-  submitText: { color: "#FFFFFF", fontSize: 17, fontWeight: "700" },
+  submitText: { color: colors.textOnAction, fontSize: 17, fontWeight: "700" },
   submitArrow: { position: "absolute", right: 19 },
   recoverLink: {
     color: colors.primary,

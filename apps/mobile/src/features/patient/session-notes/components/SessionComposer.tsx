@@ -103,8 +103,8 @@ export function SessionComposer({
                 disabled={saving || audioBusy}
                 style={({ pressed }) => [styles.segmentTab, mode === "TEXT" && { backgroundColor: palette.strong }, pressed && styles.pressed]}
               >
-                <Ionicons name="document-text-outline" size={18} color={mode === "TEXT" ? "#FFFFFF" : palette.strong} />
-                <Text style={[styles.segmentLabel, { color: mode === "TEXT" ? "#FFFFFF" : colors.text }]}>Anotação</Text>
+                <Ionicons name="document-text-outline" size={18} color={mode === "TEXT" ? colors.textOnAction : palette.strong} />
+                <Text style={[styles.segmentLabel, { color: mode === "TEXT" ? colors.textOnAction : colors.text }]}>Anotação</Text>
               </Pressable>
               <Pressable
                   accessibilityRole="tab"
@@ -114,8 +114,8 @@ export function SessionComposer({
                   disabled={saving || audioBusy || !canCreateAudio}
                   style={({ pressed }) => [styles.segmentTab, mode === "AUDIO" && { backgroundColor: palette.strong }, !canCreateAudio && styles.disabled, pressed && styles.pressed]}
                 >
-                  <Ionicons name="mic-outline" size={19} color={mode === "AUDIO" ? "#FFFFFF" : palette.strong} />
-                  <Text style={[styles.segmentLabel, { color: mode === "AUDIO" ? "#FFFFFF" : colors.text }]}>Áudio</Text>
+                  <Ionicons name="mic-outline" size={19} color={mode === "AUDIO" ? colors.textOnAction : palette.strong} />
+                  <Text style={[styles.segmentLabel, { color: mode === "AUDIO" ? colors.textOnAction : colors.text }]}>Áudio</Text>
                 </Pressable>
             </View>
 
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   secondaryButton: { flex: 1, minHeight: 50, borderWidth: 1, borderRadius: 999, backgroundColor: colors.surface, justifyContent: "center", alignItems: "center" },
   primaryButton: { flex: 1.25, minHeight: 50, borderRadius: 999, justifyContent: "center", alignItems: "center" },
   secondaryText: { fontSize: 14, fontWeight: "700" },
-  primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  primaryText: { color: colors.textOnAction, fontSize: 14, fontWeight: "700" },
   pressed: { opacity: 0.78 },
   disabled: { opacity: 0.45 },
 });

@@ -875,7 +875,7 @@
 .session-page-stack .session-discussion-button:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 .session-page-stack .session-discussion-tabs { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid color-mix(in srgb, var(--primary) 26%, var(--border));background:color-mix(in srgb, var(--primary) 8%, var(--surface));padding:4px;border-radius:999px;gap:4px; }
 .session-page-stack .session-discussion-tabs button { min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--primary);font:inherit;font-size:13px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer; }
-.session-page-stack .session-discussion-tabs button[aria-selected="true"] {background:var(--primary);color:white;}
+.session-page-stack .session-discussion-tabs button[aria-selected="true"] {background:var(--primary);color:var(--ds-text-on-action);}
 .session-page-stack .session-discussion-button {border:0;background:color-mix(in srgb, var(--primary) 9%, var(--surface));color:var(--primary);min-height:38px;padding:9px 13px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px;}
 .session-page-stack .session-discussion-button:disabled { opacity:.5;cursor:wait; }
 .session-page-stack .session-conversed-date {display:block;color:var(--positive, #42775b);margin-top:7px;}

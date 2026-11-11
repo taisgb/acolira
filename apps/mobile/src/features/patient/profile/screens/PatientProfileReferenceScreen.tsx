@@ -1037,7 +1037,7 @@ const styles = StyleSheet.create({
   primaryText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: colors.textOnAction,
   },
   buttonPressed: {
     opacity: 0.82,

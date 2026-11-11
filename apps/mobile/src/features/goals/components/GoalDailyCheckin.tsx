@@ -36,7 +36,7 @@ function WeekView({days,byDate,palette}:{days:string[];byDate:Map<string,{outcom
    return <View key={day} style={styles.weekDay}>
      <Text style={styles.dayLabel}>{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"][i]}</Text>
      <View accessible accessibilityLabel={`${day}: ${record?names[record.outcome]:"Sem registro"}`} style={[styles.dot,{backgroundColor:done?palette.strong:record?palette.soft:"#F4F6F4",borderColor:day===today?palette.strong:palette.border,borderWidth:day===today?2:1}]}>
-       {record?<Ionicons name={mark} size={17} color={done?"#FFFFFF":palette.strong}/>:<Text style={{color:day===today?palette.strong:"#88958F",fontSize:11,fontWeight:"700"}}>{day===today?"Hoje":"·"}</Text>}
+       {record?<Ionicons name={mark} size={17} color={done?colors.textOnAction:palette.strong}/>:<Text style={{color:day===today?palette.strong:"#88958F",fontSize:11,fontWeight:"700"}}>{day===today?"Hoje":"·"}</Text>}
      </View>
    </View>;
  })}</View>;
@@ -70,12 +70,12 @@ export function GoalDailyCheckin({goal,palette,onSaved,disabled=false}:{goal:Car
       <View style={styles.answers} accessibilityLabel="Como foi sua meta hoje?">{options.map(option=>{
         const selected=outcome===option.outcome;
         return <Pressable key={option.outcome} accessibilityRole="radio" accessibilityLabel={option.title} accessibilityState={{selected,disabled:busy||disabled}} onPress={()=>{setOutcome(option.outcome);setError("");}} disabled={busy||disabled} style={[styles.answer,{borderColor:selected?palette.strong:palette.border,backgroundColor:selected?palette.faint:colors.surface,borderWidth:1}]}>
-          <View style={[styles.answerIcon,{backgroundColor:selected?palette.strong:"#F1F5F2"}]}><Ionicons name={option.icon} color={selected?"#FFFFFF":"#536A5E"} size={15}/></View>
+          <View style={[styles.answerIcon,{backgroundColor:selected?palette.strong:"#F1F5F2"}]}><Ionicons name={option.icon} color={selected?colors.textOnAction:"#536A5E"} size={15}/></View>
           <Text style={styles.answerText}>{option.title}</Text>
         </Pressable>;
       })}</View>
       {outcome&&<View style={{gap:7}}><Text style={styles.inputLabel}>Quer contar como foi? (opcional)</Text><TextInput accessibilityLabel="Reflexão opcional" placeholder="Escreva se desejar…" placeholderTextColor="#75847B" multiline maxLength={500} textAlignVertical="top" value={note} onChangeText={setNote} style={[styles.input,{borderColor:palette.border}]}/></View>}
-      <Pressable accessibilityRole="button" accessibilityState={{disabled:!outcome||busy||disabled}} disabled={!outcome||busy||disabled} onPress={()=>void submit()} style={[styles.button,{backgroundColor:palette.strong,opacity:(!outcome||busy||disabled) ? 0.5 : 1}]}>{busy?<ActivityIndicator color="#FFFFFF"/>:<><Text style={styles.buttonText}>Salvar check-in</Text><Ionicons name="arrow-forward" size={18} color="#FFFFFF"/></>}</Pressable>
+      <Pressable accessibilityRole="button" accessibilityState={{disabled:!outcome||busy||disabled}} disabled={!outcome||busy||disabled} onPress={()=>void submit()} style={[styles.button,{backgroundColor:palette.strong,opacity:(!outcome||busy||disabled) ? 0.5 : 1}]}>{busy?<ActivityIndicator color={colors.textOnAction}/>:<><Text style={styles.buttonText}>Salvar check-in</Text><Ionicons name="arrow-forward" size={18} color={colors.textOnAction}/></>}</Pressable>
    </>}
    {error?<Text accessibilityRole="alert" style={styles.error}>{error}</Text>:null}
    <Text style={styles.footerNote}>Sem registro não significa que a meta não foi cumprida.</Text>
@@ -94,7 +94,7 @@ const styles=StyleSheet.create({
  answerIcon:{width:22,height:22,borderRadius:11,alignItems:"center",justifyContent:"center"},
  answerText:{fontSize:12,fontWeight:"700",lineHeight:18,color:"#23382F",flexShrink:1},
  inputLabel:{fontWeight:"600",color:"#26382F",fontSize:13},input:{minHeight:82,borderWidth:1,borderRadius:12,padding:14,fontSize:14,lineHeight:21,color:"#23382F",backgroundColor:colors.surface},
- button:{minHeight:48,borderRadius:12,flexDirection:"row",gap:10,alignItems:"center",justifyContent:"center"},buttonText:{fontSize:15,fontWeight:"800",color:"#FFFFFF"},
+ button:{minHeight:48,borderRadius:12,flexDirection:"row",gap:10,alignItems:"center",justifyContent:"center"},buttonText:{fontSize:15,fontWeight:"800",color:colors.textOnAction},
  done:{borderWidth:1,borderRadius:15,flexDirection:"row",alignItems:"center",gap:11,padding:16},doneText:{fontSize:13,fontWeight:"700",lineHeight:20,flex:1,color:"#23382F"},
  footerNote:{fontSize:11,lineHeight:18,color:"#65766C"},error:{fontSize:12,color:"#973C38",lineHeight:18},
 });

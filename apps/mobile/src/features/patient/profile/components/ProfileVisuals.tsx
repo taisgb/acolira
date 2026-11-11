@@ -75,7 +75,7 @@ export function ProfileAccountCard({
           available={photoAvailable} revision={photoRevision} identityKey={photoIdentityKey} size={66} tint={palette.strong}/>
 
         <View style={[styles.avatarEdit, { backgroundColor: palette.strong }]}>
-          <Ionicons name="pencil" size={10} color="#FFFFFF" />
+          <Ionicons name="pencil" size={10} color={colors.textOnAction} />
         </View>
       </View>
       <View style={styles.copy}>
