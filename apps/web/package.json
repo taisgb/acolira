@@ -9,6 +9,7 @@
     "start": "next start --port 5173",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
+    "tokens": "node scripts/generate-tokens-css.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:live": "node scripts/smoke-live.mjs"
