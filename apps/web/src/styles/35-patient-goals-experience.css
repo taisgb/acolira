@@ -1,7 +1,7 @@
 /* Acolira · Minhas metas do paciente (web). CSS isolado da gestão da psicóloga,
    da Home e dos relatórios. Utiliza a cor do Espaço Profissional (--primary). */
 .patient-goals-page.pgx {
-  --pgx-accent: var(--primary, #365d4c);
+  --pgx-accent: var(--primary);
   --pgx-ink: var(--ink, #22332d);
   --pgx-muted: var(--muted, #697770);
   --pgx-border: var(--border, #dce5dd);

@@ -1,7 +1,7 @@
 /* Acolira · Check-in de metas (web). CSS Module: não reutiliza classes globais
    goal-checkin*, evitando as colisões das folhas 31, 32, 33 e 35. */
 .root {
-  --ci-accent: var(--primary, var(--cg-accent, #365d4c));
+  --ci-accent: var(--primary);
   --ci-ink: var(--ink, #22332d);
   --ci-muted: var(--muted, #66786f);
   --ci-border: var(--border, #dce5df);

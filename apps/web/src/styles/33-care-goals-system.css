@@ -9,7 +9,7 @@
   box-sizing:border-box;
 }
 :is(.care-goals-panel,.care-goals-summary,.goal-editor,.goal-checkin) {
-  --cg-accent:var(--primary,#365d4c);
+  --cg-accent:var(--primary);
   --cg-ink:var(--ink,#24352e);
   --cg-muted:var(--muted,#63736b);
   --cg-line:var(--border,#dce6df);
@@ -21,7 +21,7 @@
 }
 :is(.care-goals-panel,.care-goals-summary,.goal-editor,.goal-checkin) :is(button,input,textarea,select):focus-visible,
 :is(.care-goal-item,.patient-home-goal-item) :is(button,input,textarea,summary):focus-visible {
-  outline:2px solid var(--cg-accent,var(--primary,#365d4c));outline-offset:3px;
+  outline:2px solid var(--cg-accent,var(--primary));outline-offset:3px;
 }
 :is(.care-goals-panel,.goal-editor,.goal-checkin) button:not(:disabled) {transition:background-color .16s,border-color .16s,transform .16s;}
 :is(.care-goals-panel,.goal-editor,.goal-checkin) button:disabled {opacity:.55;cursor:not-allowed;}
@@ -264,7 +264,7 @@ section.analysis-insight:has(> .goal-list-heading)>button{order:30;}
    .care-goal-item novo. Sem este bloco, o cadastro fica visualmente diferente
    dos cartões do paciente e de outros pontos de entrada. */
 section.analysis-insight:has(> .goal-list-heading) {
-  --cg-accent:var(--primary,#365d4c);
+  --cg-accent:var(--primary);
   --cg-ink:var(--ink,#24352e);
   --cg-muted:var(--muted,#63736b);
   --cg-line:var(--border,#dce6df);
@@ -418,7 +418,7 @@ section.analysis-insight:has(> .goal-list-heading) > details td p {
   background:#e9f0f2; border-color:#d7e0e3; color:#46616a;
 }
 .goal-checkin-progress > span[data-today="true"] {
-  outline:2px solid var(--cg-accent,var(--primary,#365d4c));
+  outline:2px solid var(--cg-accent,var(--primary));
   outline-offset:1px;
 }
 .goal-checkin-progress .goal-week-mark {

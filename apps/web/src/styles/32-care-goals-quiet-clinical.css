@@ -3,10 +3,10 @@
    --primary já recebe a cor configurada no Espaço Profissional (paciente).
    Estado não depende somente de cor: textos, ícones e checkboxes/radios continuam visíveis.
 */
-:root { --goal-ink: var(--ink,#26382f); --goal-muted: var(--muted,#65736c); --goal-accent: var(--primary,#365d4c); --goal-border: var(--border,#dfe5de); }
+:root { --goal-ink: var(--ink,#26382f); --goal-muted: var(--muted,#65736c); --goal-accent: var(--primary); --goal-border: var(--border,#dfe5de); }
 /* Formulário de criação e edição — psicóloga / web */
 .goal-editor {
-  --goal-accent:var(--primary,#365d4c);
+  --goal-accent:var(--primary);
   max-width: 940px;
   padding: clamp(18px, 2.5vw, 34px);
   border-radius: clamp(18px, 2.8vw, 28px);
@@ -65,7 +65,7 @@ section.analysis-insight:has(> .goal-list-heading) details summary {cursor:point
 section.analysis-insight:has(> .goal-list-heading) table {background:var(--surface);}
 section.analysis-insight:has(> .goal-list-heading)>button { margin-top:12px; }
 /* Check-in + visão semanal; no painel profissional e paciente */
-.goal-checkin { --goal-accent:var(--primary,#365d4c);display:grid;gap:16px;padding:clamp(16px,2.4vw,23px);margin-block:15px;border:1px solid var(--goal-border);border-radius:20px;background:var(--surface);box-shadow:0 1px 3px rgba(25,50,35,.025); }
+.goal-checkin { --goal-accent:var(--primary);display:grid;gap:16px;padding:clamp(16px,2.4vw,23px);margin-block:15px;border:1px solid var(--goal-border);border-radius:20px;background:var(--surface);box-shadow:0 1px 3px rgba(25,50,35,.025); }
 .goal-checkin-head {display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:10px;}
 .goal-checkin-heading {display:flex;flex-direction:column;gap:2px;}
 .goal-checkin-eyebrow {color:var(--goal-accent);font-size:10px;font-weight:780;letter-spacing:.13em;text-transform:uppercase;}

@@ -1,6 +1,6 @@
 /* Acolira · metas da psicóloga: escopo isolado das folhas globais e do modo PDF. */
 .dashboard {
-  --pg-accent: var(--professional-accent, var(--primary, #365d4c));
+  --pg-accent: var(--professional-accent, var(--primary));
   --pg-line: #dfe7e1;
   --pg-muted: #64756d;
   --pg-ink: #1f3129;

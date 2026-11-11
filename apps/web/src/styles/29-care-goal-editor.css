@@ -1,6 +1,6 @@
 /* Acolira · formulário de metas. Escopo intencionalmente restrito ao editor. */
 .goal-editor-premium {
-  --goal-accent: var(--primary, #365d4c);
+  --goal-accent: var(--primary);
   --goal-soft: color-mix(in srgb, var(--goal-accent) 9%, white);
   --goal-faint: color-mix(in srgb, var(--goal-accent) 4%, white);
   --goal-border: color-mix(in srgb, var(--goal-accent) 20%, #e5e8e7);

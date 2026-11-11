@@ -22,7 +22,7 @@
 .activity-body-silhouette { width: 220px; height: 396px; position: relative; justify-self: center; }
 .activity-body-silhouette svg { width: 100%; height: 100%; fill: #deebe5; stroke: #7c9f93; stroke-width: 1.5; }
 .activity-body-region { position: absolute; transform: translate(-50%, -50%); width: 32px; height: 32px; border-radius: 50%; color: #244f44; background: white; border: 1px solid #639287; cursor: pointer; }
-.activity-body-region[aria-pressed=true] { background: #244f44; color: white; }
+.activity-body-region[aria-pressed=true] { background: var(--primary); color: var(--ds-text-on-action); }
 .activity-body-region:focus-visible { outline: 3px solid #3f8bde; outline-offset: 2px; }
 .activity-body-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 @media (prefers-reduced-motion: reduce) { .activity-breath-orb { transition: none; transform: none !important; } }

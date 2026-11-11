@@ -11,7 +11,7 @@
 .patient-tool-chooser-search:focus-within { outline:2px solid #6b9a7d; outline-offset:2px; }
 .patient-tool-chooser-filters { display:flex; flex-wrap:wrap; gap:8px; }
 .patient-tool-chooser-filters button { min-height:37px; padding:7px 12px; border:1px solid #d8e1da; border-radius:10px; background:var(--surface); color:#355646; cursor:pointer; font-size:12px; }
-.patient-tool-chooser-filters button.is-selected { background:#355e4d; color:#fff; border-color:#355e4d; }
+.patient-tool-chooser-filters button.is-selected { background:var(--primary); color:var(--ds-text-on-action); border-color:var(--primary); }
 .patient-tool-chooser-filters button:focus-visible { outline:2px solid #355e4d; outline-offset:2px; }
 .patient-tool-chooser-count { margin:0; color:var(--muted); font-size:12px; }
 .patient-tool-chooser-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }

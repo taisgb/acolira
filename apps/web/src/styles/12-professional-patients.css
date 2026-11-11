@@ -407,14 +407,14 @@
   min-height: 43px;
   padding: 10px 19px;
   border-radius: 11px;
-  color: #fff;
-  background: #365d4c;
+  color: var(--ds-text-on-action);
+  background: var(--primary);
   font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
   box-shadow: 0 2px 3px rgba(35,75,58,.06);
 }
-.professional-patients-invite:hover { background: #294d3d; }
+.professional-patients-invite:hover { background: var(--ds-accent-pressed); }
 .professional-patients-invite:focus-visible { outline: 3px solid #99b9a6; outline-offset: 3px; }
 
 /* Search, segmented filters and sorting must share a baseline.
@@ -581,7 +581,7 @@
 .professional-patients-pagination { display: flex; align-items: center; gap: 8px; }
 .professional-patients-pagination button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: #526d5e; font-size: 11px; }
 .professional-patients-pagination button:disabled { opacity: .42; cursor: not-allowed; }
-.professional-patients-pagination [aria-current] { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #365d4c; color: #fff; }
+.professional-patients-pagination [aria-current] { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--primary); color: var(--ds-text-on-action); }
 .professional-patients-footnote { margin: 14px 0 0; color: var(--muted); font-size: 11px; }
 
 /* Adapt to the *workspace* width, not just to the browser width: on
