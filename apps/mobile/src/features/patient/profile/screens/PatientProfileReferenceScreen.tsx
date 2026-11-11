@@ -371,25 +371,6 @@ export default function PatientProfileReferenceScreen() {
     ? `https://${professionalPageHost}/`
     : null;
 
-  // Diagnóstico temporário — remover após validar.
-  useEffect(() => {
-    if (!__DEV__) return;
-
-    console.log("[Perfil URL V9]", {
-      recebido: sourceHostname,
-      slug: professionalSlug,
-      normalizado: professionalPageHost,
-      valid: professionalPageHostValid,
-      url: professionalPageUrl,
-    });
-  }, [
-    sourceHostname,
-    professionalSlug,
-    professionalPageHost,
-    professionalPageHostValid,
-    professionalPageUrl,
-  ]);
-
   const openProfessionalPage = async () => {
     if (!professionalPageUrl || openingProfessionalPage) return;
 
