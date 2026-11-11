@@ -9,7 +9,7 @@
 .controls { display: flex; align-items: stretch; gap: 10px; min-width: 0; }
 .hexInputWrap {
   min-width: 0; flex: 1; display: flex; align-items: center; overflow: hidden;
-  border: 1px solid #D3DCD6; border-radius: 10px; background: #FFFFFF;
+  border: 1px solid #D3DCD6; border-radius: 10px; background: var(--surface);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .hexInputWrap:focus-within { border-color: #365D4C; box-shadow: 0 0 0 2px #DCE9E2; }
@@ -29,7 +29,7 @@
 .picker {
   position: relative; isolation: isolate; width: 48px; min-width: 48px; min-height: 46px;
   border: 1px solid #D3DCD6; border-radius: 10px;
-  display: grid; place-items: center; background: #FFFFFF;
+  display: grid; place-items: center; background: var(--surface);
 }
 .picker:focus-within { outline: 2px solid #365D4C; outline-offset: 2px; }
 .pickerSwatch { width: 27px; height: 27px; border-radius: 7px; border: 1px solid #00000014; }

@@ -97,7 +97,7 @@
   padding: clamp(28px, 3vw, 43px);
   border: 1px solid #e0e8df;
   border-radius: 22px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 20px 72px rgb(40 75 54 / 5%), 0 3px 12px rgb(40 75 54 / 3%);
 }
 
