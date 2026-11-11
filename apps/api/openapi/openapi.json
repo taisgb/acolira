@@ -13082,7 +13082,7 @@
     },
     "/api/v1/psychologist/patients/{patientId}/analytics/advanced": {
       "get": {
-        "summary": "Requires ADVANCED_ANALYTICS; compare equal adjacent UTC periods without diagnostic classification",
+        "summary": "Requires ADVANCED_ANALYTICS and ADVANCED_REPORTS; compare equal adjacent UTC periods without diagnostic classification",
         "tags": [
           "Descriptive analytics"
         ],

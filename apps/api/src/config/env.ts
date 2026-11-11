@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const isValidTimeZone = (value: string) => { try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; } catch { return false; } };
+
 const pgUrl = z.string().url().refine((value) => {
   const url = new URL(value);
   return ['postgres:', 'postgresql:'].includes(url.protocol) && !url.search;
@@ -17,6 +19,7 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default('').transform(v => v.split(',').map(s => s.trim()).filter(Boolean)),
   PUBLIC_ROOT_DOMAIN: z.string().regex(/^(?:localhost|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})$/).default('acolira.com.br'),
   TRIAL_DAYS: z.coerce.number().refine(v=>v===30,'Official trial is 30 days').default(30),
+  ACTIVITY_TIME_ZONE: z.string().default('America/Sao_Paulo').refine(isValidTimeZone, 'Invalid IANA time zone'),
   TRIAL_PATIENT_LIMIT: z.coerce.number().refine(v=>v===4,'Official trial limit is 4').default(4),
 }).superRefine((value, ctx) => {
   const deployed = ['production', 'staging'].includes(value.NODE_ENV);

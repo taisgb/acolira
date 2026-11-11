@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { Identity } from '../../security/authentication.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
+import { DEFAULT_ACTIVITY_TIME_ZONE } from './home-focus-rules.js';
 
 export type PatientListOverviewQuery = {
   limit: number;
@@ -24,7 +25,7 @@ type PatientListRow = {
 
 /** A psychologist-only, consent-scoped list. Never selects clinical text or private notes. */
 export class ProfessionalPatientListRepository {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(private readonly pool: pg.Pool, private readonly timeZone: string = DEFAULT_ACTIVITY_TIME_ZONE) {}
 
   /** Direct, permission-scoped lookup; never relies on the first page of patients. */
   async get(identity: Identity, patientId: string) {
@@ -70,7 +71,7 @@ export class ProfessionalPatientListRepository {
       const dailyCounts = Array.from({ length: 7 }, (_, index) => {
         const start = index - 6;
         const end = start + 1;
-        return `COUNT(*) FILTER (WHERE e.occurred_at >= (((now() AT TIME ZONE 'UTC')::date + interval '${start} days') AT TIME ZONE 'UTC') AND e.occurred_at < (((now() AT TIME ZONE 'UTC')::date + interval '${end} days') AT TIME ZONE 'UTC'))::int`;
+        return `COUNT(*) FILTER (WHERE e.occurred_at >= (((now() AT TIME ZONE $6::text)::date + interval '${start} days') AT TIME ZONE $6::text) AND e.occurred_at < (((now() AT TIME ZONE $6::text)::date + interval '${end} days') AT TIME ZONE $6::text))::int`;
       }).join(', ');
       const result = await client.query<{ total: string; counts_all: string; counts_with: string; counts_without: string; patients: PatientListRow[] }>(`
         WITH authorized AS (
@@ -130,7 +131,7 @@ export class ProfessionalPatientListRepository {
             'records30Days', records_30_days, 'dailyCounts', daily_counts,
             'topEmotions', top_emotions
           ) ORDER BY position) FROM page), '[]'::jsonb) AS patients
-      `, [identity.userId, query.limit, query.offset, query.search, query.activity]);
+      `, [identity.userId, query.limit, query.offset, query.search, query.activity, this.timeZone]);
       const row = result.rows[0];
       return {
         total: Number(row?.total ?? 0),
