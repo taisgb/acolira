@@ -11,6 +11,7 @@ import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import { colors, radius } from "@/theme/tokens";
 import { GoalVisualIcon } from "@/features/goals/model/goal-visuals";
 import { weeklyFrequencyProgress } from "@/features/goals/model/goal-weekly-progress";
+import { timesPerWeek, weeklyProgress, weeklyProgressSpoken } from "@/features/goals/model/frequency-text";
 
 const stateLabel: Record<CareGoal["status"], string> = {
   PROPOSED: "Aguardando sua decisão",
@@ -304,11 +305,11 @@ export function PatientGoalsPanel() {
                 {(() => {
                   const progress = weeklyFrequencyProgress(goal);
                   if (progress) return (
-                    <View style={styles.progressArea} accessible accessibilityLabel={`Realizações registradas nesta semana: ${progress.done} de ${progress.target} dias. Sem registro não significa falha.`}>
+                    <View style={styles.progressArea} accessible accessibilityLabel={`Realizações registradas nesta semana: ${weeklyProgressSpoken(progress.done, progress.target)}. Sem registro não significa falha.`}>
                       <View style={[styles.progressTrack, { backgroundColor: palette.soft }]}>
                         <View style={[styles.progressFill, {backgroundColor:palette.strong,width: `${Math.min(100,(progress.done / progress.target) * 100)}%` as `${number}%`}]} />
                       </View>
-                      <Text style={styles.progressCount}>{progress.done} de {progress.target}</Text>
+                      <Text style={styles.progressCount}>{weeklyProgress(progress.done, progress.target)}</Text>
                     </View>
                   );
                   if (goal.trackingType === "ACTION" && isCompleted) return (
@@ -322,7 +323,7 @@ export function PatientGoalsPanel() {
                 {detailId===goal.id ? <View style={styles.goalDetails}>
                 {view==="active" && <GoalEvolution goal={goal} palette={palette}/>}
                 {dailyGoal ? (
-                  <View style={[styles.qualitativeInfo,{backgroundColor:palette.faint}]}><Ionicons name="calendar-outline" size={19} color={palette.strong}/><Text style={styles.qualitativeText}>{goal.trackingType==="FREQUENCY"?`Acompanhamento de ${goal.frequencyTarget} dias por semana com check-in.`:goal.trackingType==="ACTION"?"Acompanhamento de uma ação pontual.":goal.trackingType==="BEHAVIORAL"?"Registro de tentativas e oportunidades.":"Acompanhamento diário (meta antiga em dias)."}</Text></View>
+                  <View style={[styles.qualitativeInfo,{backgroundColor:palette.faint}]}><Ionicons name="calendar-outline" size={19} color={palette.strong}/><Text style={styles.qualitativeText}>{goal.trackingType==="FREQUENCY"?`Meta de ${timesPerWeek(goal.frequencyTarget ?? 0)}, com check-in.`:goal.trackingType==="ACTION"?"Acompanhamento de uma ação pontual.":goal.trackingType==="BEHAVIORAL"?"Registro de tentativas e oportunidades.":"Acompanhamento diário (meta antiga em dias)."}</Text></View>
                 ) : measuredGoal ? (
                   <View style={styles.goalMetrics}>
                     {goal.baseline !== null ? <View style={styles.metric}><Text style={styles.metricLabel}>Referência inicial</Text><Text style={styles.metricValue}>{formatValue(goal.baseline)} {goal.unit}</Text></View> : null}

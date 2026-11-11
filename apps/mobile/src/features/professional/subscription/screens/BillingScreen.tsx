@@ -324,12 +324,12 @@ export default function BillingScreen() {
 
   // Sem tema confirmado não há cor a exibir (evita flash institucional em espaços personalizados).
   if (!theme.ready) return <ThemePending />;
-  if (loading) return <Loading />;
+  if (loading) return <Loading color={theme.ready ? theme.strong : undefined} />;
 
   return (
     <Screen>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.back()} style={[styles.backButton, { backgroundColor: theme.faint }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} onPress={() => router.back()} style={[styles.backButton, { backgroundColor: theme.faint }]}>
           <Ionicons name="chevron-back" size={22} color={theme.strong} />
         </Pressable>
         <View style={styles.headerCopy}>
@@ -395,11 +395,11 @@ export default function BillingScreen() {
         </View>
       ) : (
         <>
-          <View style={styles.cycleRow}>
-            <Pressable onPress={() => setCycle("MONTHLY")} style={[styles.cycleButton, cycle === "MONTHLY" && { backgroundColor: theme.strong }]}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Periodicidade do plano" style={styles.cycleRow}>
+            <Pressable accessibilityRole="radio" accessibilityLabel="Mensal" accessibilityState={{ selected: cycle === "MONTHLY" }} hitSlop={{ top: 3, bottom: 3 }} onPress={() => setCycle("MONTHLY")} style={[styles.cycleButton, cycle === "MONTHLY" && { backgroundColor: theme.strong }]}>
               <Text style={[styles.cycleText, cycle === "MONTHLY" && styles.cycleTextActive]}>Mensal</Text>
             </Pressable>
-            <Pressable onPress={() => setCycle("ANNUAL")} style={[styles.cycleButton, cycle === "ANNUAL" && { backgroundColor: theme.strong }]}>
+            <Pressable accessibilityRole="radio" accessibilityLabel="Anual" accessibilityState={{ selected: cycle === "ANNUAL" }} hitSlop={{ top: 3, bottom: 3 }} onPress={() => setCycle("ANNUAL")} style={[styles.cycleButton, cycle === "ANNUAL" && { backgroundColor: theme.strong }]}>
               <Text style={[styles.cycleText, cycle === "ANNUAL" && styles.cycleTextActive]}>Anual</Text>
             </Pressable>
           </View>

@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { VoiceNoteRecorder } from "@/features/patient/session-notes/components/VoiceNoteRecorder";
 import type { SpacePalette } from "@/features/professional-space/model/professional-space";
+import { composerReminder, type SharingStatus } from "@/features/patient/session-notes/model/sharing-notice";
 import { colors } from "@/theme/tokens";
 
 type ComposerMode = "TEXT" | "AUDIO";
@@ -17,6 +18,9 @@ type Props = {
   canCreateAudio: boolean;
   onChangeContent(value: string): void;
   onSave(): Promise<void>;
+  /** Situação do vínculo, para o lembrete de compartilhamento. Ausente = texto neutro. */
+  sharingStatus?: SharingStatus;
+  recipientName?: string | null;
   onClose(): void;
   onAudioReady(wav: ArrayBuffer, durationSeconds: number): Promise<void>;
 };
@@ -25,7 +29,7 @@ type Props = {
 // gravações idempotentes, segurança de áudio e capacidades do servidor.
 
 export function SessionComposer({
-  palette, content, saving, error, canCreateAudio, onChangeContent, onSave, onClose, onAudioReady, initialMode = 'TEXT',
+  palette, content, saving, error, canCreateAudio, onChangeContent, onSave, onClose, onAudioReady, initialMode = 'TEXT', sharingStatus = 'error', recipientName,
 }: Props) {
   const [mode, setMode] = useState<ComposerMode>(initialMode);
   const [audioBusy, setAudioBusy] = useState(false);
@@ -144,7 +148,7 @@ export function SessionComposer({
                 />
                 <View style={styles.counterRow}>
                   <Ionicons name="information-circle-outline" size={17} color={palette.strong} />
-                  <Text style={styles.counterText}>O acesso à anotação é controlado pelas permissões da sua conta.</Text>
+                  <Text style={styles.counterText}>{composerReminder("TEXT", sharingStatus, recipientName)}</Text>
                 </View>
               </View>
             ) : (
@@ -159,7 +163,7 @@ export function SessionComposer({
                 <View style={[styles.audioRecorderFrame, { borderColor: palette.border }]}>
                   <VoiceNoteRecorder disabled={saving || audioBusy} onReady={handleAudio} />
                 </View>
-                <Text style={styles.audioNotice}>Ao concluir a gravação, o áudio será enviado conforme as permissões da sua conta.</Text>
+                <Text style={styles.audioNotice}>{composerReminder("AUDIO", sharingStatus, recipientName)}</Text>
               </View>
             )}
           </ScrollView>

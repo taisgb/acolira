@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
   },
-  activeTab: { backgroundColor: "#E6F0E7" },
+  activeTab: {},
   label: {
     color: colors.textMuted,
     fontSize: 10.5,
@@ -133,6 +133,6 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   labelCompact: { fontSize: 10, lineHeight: 12 },
-  activeLabel: { color: "#17563F", fontWeight: "800" },
+  activeLabel: { fontWeight: "800" },
   pressed: { opacity: 0.73 },
 });

@@ -7,6 +7,7 @@ import { api, apiBinary } from "@/lib/api";
 import type { Relationship, SessionItem } from "@/lib/types";
 import { PatientSpaceIdentityHeader } from "@/features/professional-space/components/PatientSpaceIdentityHeader";
 import { RemoteAudio } from "@/shared/media/RemoteAudio";
+import { sharingNotice } from "@/features/patient/session-notes/model/sharing-notice";
 import { SessionComposer } from "@/features/patient/session-notes/components/SessionComposer";
 import { Button, ErrorText, Field, Skeleton, TextButton } from "@/shared/ui";
 import { colors } from "@/theme/tokens";
@@ -183,12 +184,7 @@ export default function SessionItemsScreen() {
     return () => { current = false; };
   }, [user?.id]));
 
-  const recipientName = space?.professionalName?.trim() || "quem acompanha você em terapia";
-  const sharingDescription = relationshipStatus === "active"
-    ? `Seus registros ficam disponíveis para ${recipientName} enquanto houver vínculo ativo e autorização de acesso.`
-    : relationshipStatus === "none"
-      ? "Seus registros permanecem disponíveis para você. Não há vínculo profissional ativo para compartilhamento."
-      : "A disponibilidade dos registros depende de vínculo ativo e autorização de acesso.";
+  const sharingDescription = sharingNotice(relationshipStatus, space?.professionalName);
 
   useEffect(() => {
     if (!success) return;
@@ -584,6 +580,8 @@ export default function SessionItemsScreen() {
           saving={saving}
           error={error}
           canCreateAudio={canCreateAudio}
+          sharingStatus={relationshipStatus}
+          recipientName={space?.professionalName}
           onChangeContent={(value) => {
             setContent(value);
             if (textCreateRef.current?.content !== value.trim()) textCreateRef.current = null;

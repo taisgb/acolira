@@ -40,7 +40,7 @@ export default function ProfessionalToolsScreen() {
     return !needle || mobileLibrarySearch([definition.name, definition.description, ...definition.goals, ...definition.approaches].join(" ")).includes(needle);
   }), [catalog, objective, query]);
   // Sem tema confirmado não há cor a exibir (evita flash institucional em espaços personalizados).
-  if (loading || !theme.ready) return <Loading />;
+  if (loading || !theme.ready) return <Loading color={theme.ready ? theme.strong : undefined} />;
 
   return (
     <Screen>

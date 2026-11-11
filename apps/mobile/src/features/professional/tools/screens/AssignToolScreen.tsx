@@ -72,13 +72,13 @@ export default function AssignToolScreen() {
     <Text style={[styles.eyebrow,{color:theme.strong}]}>INDICAÇÃO TERAPÊUTICA</Text>
     <Title>{tool?.definition.name??'Indicar ferramenta'}</Title>
     <Subtitle>Configure a orientação antes de disponibilizar a ferramenta para este paciente.</Subtitle>
-    {loading?<Loading/>:null}
+    {loading?<Loading color={theme.strong}/>:null}
     {error?<ErrorText message={error}/>:null}
     {!loading&&!tool?<Button accentColor={theme.strong} variant="secondary" onPress={()=>void load()}>Recarregar</Button>:null}
     {tool&&configuration?<>
       <View style={[styles.notice,{backgroundColor:theme.faint}]}><Ionicons name="shield-checkmark-outline" size={19} color={theme.strong}/><Text style={styles.noticeText}>A indicação será vinculada ao paciente selecionado. O acesso continua sujeito às permissões da API e do plano.</Text></View>
       <Text style={styles.description}>{tool.definition.description}</Text>
-      {tool.definition.assignmentFields.filter(item=>!['priorGuidanceConfirmed','contentReviewConfirmed'].includes(item.key)).map(item=><View key={item.key} style={styles.field}><Text style={styles.label}>{fieldLabel(item.key)}{item.required?' *':''}</Text><ToolFieldEditor field={item.field} value={configuration[item.key]} context={configuration} emotions={emotions} disabled={busy} onChange={value=>updateConfig(item.key,value)}/></View>)}
+      {tool.definition.assignmentFields.filter(item=>!['priorGuidanceConfirmed','contentReviewConfirmed'].includes(item.key)).map(item=><View key={item.key} style={styles.field}><Text style={styles.label}>{fieldLabel(item.key)}{item.required?' *':''}</Text><ToolFieldEditor accent={theme} field={item.field} value={configuration[item.key]} context={configuration} emotions={emotions} disabled={busy} onChange={value=>updateConfig(item.key,value)}/></View>)}
       {tool.definition.rules.requiresGuidance?<Pressable accessibilityRole="checkbox" accessibilityState={{checked:configuration.priorGuidanceConfirmed===true}} disabled={busy} onPress={()=>updateConfig('priorGuidanceConfirmed',configuration.priorGuidanceConfirmed!==true)} style={styles.confirm}><Ionicons name={configuration.priorGuidanceConfirmed===true?'checkbox':'square-outline'} size={23} color={theme.strong}/><Text style={styles.confirmText}>Confirmei a orientação prévia ao paciente.</Text></Pressable>:null}
       {tool.definition.rules.requiresContentReview?<Pressable accessibilityRole="checkbox" accessibilityState={{checked:configuration.contentReviewConfirmed===true}} disabled={busy} onPress={()=>updateConfig('contentReviewConfirmed',configuration.contentReviewConfirmed!==true)} style={styles.confirm}><Ionicons name={configuration.contentReviewConfirmed===true?'checkbox':'square-outline'} size={23} color={theme.strong}/><Text style={styles.confirmText}>Revisei o conteúdo e as condições de uso desta adaptação.</Text></Pressable>:null}
       <View style={styles.field}><Text style={styles.label}>Orientação para o paciente{tool.definition.rules.firstAssignmentInstruction?' *':''}</Text>
