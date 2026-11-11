@@ -5,3 +5,4 @@ export * from "./accent";
 export * from "./contrast";
 export * from "./adapters/css";
 export * from "./adapters/native";
+export * from "./fixed";

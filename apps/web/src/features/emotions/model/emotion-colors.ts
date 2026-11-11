@@ -1,26 +1,33 @@
-/** Paleta semântica das 12 emoções oficiais do Acolira.
+/** Paleta semântica das 13 emoções oficiais do Acolira.
  * Identidade da emoção é independente do tema do espaço profissional.
  * Não codificar intensidade, diagnóstico ou valência por estas cores.
  */
+import { EMOTION_FALLBACK_COLORS, EMOTION_FIXED_COLORS, type EmotionCode } from "@acolira/design-tokens/fixed";
+
 export type EmotionColors = Readonly<{ foreground: string; background: string; family: string }>;
 
-export const EMOTION_COLORS = {
-  JOY: { foreground: "#916000", background: "#FFF2CA", family: "expansao" },
-  TRANQUILITY: { foreground: "#2C7863", background: "#E8F5ED", family: "serenidade" },
-  ANXIETY: { foreground: "#A9503F", background: "#FBE8E3", family: "alerta" },
-  SADNESS: { foreground: "#3F6F9D", background: "#E8F1FA", family: "recolhimento" },
-  ANGER: { foreground: "#A83C42", background: "#FBE7E7", family: "tensao" },
-  FEAR: { foreground: "#7351A0", background: "#F0E9FA", family: "alerta" },
-  GUILT: { foreground: "#866027", background: "#F8F0E1", family: "autoavaliacao" },
-  FRUSTRATION: { foreground: "#98552C", background: "#FAECE1", family: "tensao" },
-  SHAME: { foreground: "#8D5578", background: "#F7EAF2", family: "autoavaliacao" },
-  LONELINESS: { foreground: "#50678A", background: "#EBF0F8", family: "recolhimento" },
-  HOPE: { foreground: "#40733C", background: "#EDF5DF", family: "expansao" },
-  AFFECTION: { foreground: "#B76E79", background: "#F8ECEF", family: "vinculo" },
-  RELIEF: { foreground: "#267885", background: "#E4F5F5", family: "serenidade" },
-} as const satisfies Record<string, EmotionColors>;
+const FAMILIES = {
+  JOY: "expansao",
+  TRANQUILITY: "serenidade",
+  ANXIETY: "alerta",
+  SADNESS: "recolhimento",
+  ANGER: "tensao",
+  FEAR: "alerta",
+  GUILT: "autoavaliacao",
+  FRUSTRATION: "tensao",
+  SHAME: "autoavaliacao",
+  LONELINESS: "recolhimento",
+  HOPE: "expansao",
+  AFFECTION: "vinculo",
+  RELIEF: "serenidade",
+} as const satisfies Record<EmotionCode, string>;
 
-const NEUTRAL_COLORS: EmotionColors = { foreground: "#526860", background: "#EDF2EF", family: "nao_classificada" };
+/** Cores vêm de `@acolira/design-tokens/fixed` (fonte única, fixas); aqui só a família. */
+export const EMOTION_COLORS = Object.fromEntries(
+  (Object.keys(FAMILIES) as EmotionCode[]).map((code) => [code, { ...EMOTION_FIXED_COLORS[code], family: FAMILIES[code] }]),
+) as { readonly [C in EmotionCode]: { readonly foreground: (typeof EMOTION_FIXED_COLORS)[C]["foreground"]; readonly background: (typeof EMOTION_FIXED_COLORS)[C]["background"]; readonly family: (typeof FAMILIES)[C] } };
+
+const NEUTRAL_COLORS: EmotionColors = { ...EMOTION_FALLBACK_COLORS, family: "nao_classificada" };
 
 /** Preferir o código oficial retornado por /emotions. */
 export function emotionColors(code: string | null | undefined): EmotionColors {

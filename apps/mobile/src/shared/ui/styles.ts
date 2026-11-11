@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
   buttonCompact: { alignSelf: "flex-start", minHeight: 42, paddingHorizontal: spacing.lg },
   secondaryButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   dangerButton: { backgroundColor: colors.danger },
-  buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
+  buttonText: { color: colors.textOnAction, fontWeight: "700", fontSize: 15 },
   secondaryButtonText: { color: colors.primary },
   textButton: { minHeight: 36, justifyContent: "center", alignSelf: "flex-start" },
   textButtonText: { color: colors.primary, fontWeight: "700", fontSize: 14 },

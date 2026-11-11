@@ -62,7 +62,7 @@ export function ToolFeedbackSheet({ visible, rating, onRating, comment, onCommen
             ) : null}
             {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: !rating || saving, busy: saving }} disabled={!rating || saving} onPress={onSubmit} style={[styles.button, { backgroundColor: accent }, (!rating || saving) && styles.buttonDisabled]}>
-              {saving ? <ActivityIndicator color="#FFFFFF"/> : <><Text style={styles.buttonText}>Enviar feedback</Text><Ionicons name="arrow-forward" size={20} color="#FFFFFF"/></>}
+              {saving ? <ActivityIndicator color={colors.textOnAction}/> : <><Text style={styles.buttonText}>Enviar feedback</Text><Ionicons name="arrow-forward" size={20} color={colors.textOnAction}/></>}
             </Pressable>
             <Pressable accessibilityRole="button" disabled={saving} onPress={onSkip} style={styles.skip}><Text style={[styles.skipText, { color: accent }]}>Agora não</Text></Pressable>
           </ScrollView>
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 13, lineHeight: 19 },
   button: { minHeight: 54, borderRadius: 15, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10 },
   buttonDisabled: { opacity: .42 },
-  buttonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
+  buttonText: { color: colors.textOnAction, fontWeight: "700", fontSize: 15 },
   skip: { alignItems: "center", justifyContent: "center", minHeight: 36 },
   skipText: { fontWeight: "700", fontSize: 13 },
 });

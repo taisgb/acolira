@@ -1,14 +1,4 @@
-
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-
-// Simula apenas a interface nativa necessária nos testes web.
-// Evita carregar o código Flow do React Native.
-vi.mock("react-native", () => ({
-  Platform: {
-    OS: "android",
-    select: (options) => options.android ?? options.default,
-  },
-}));
 
 // Simula o armazenamento seguro sem utilizar o dispositivo.
 const store = vi.hoisted(() => ({

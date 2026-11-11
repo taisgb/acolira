@@ -277,7 +277,7 @@ export function OnboardingFlow({ role, stage, userName, palette, space, professi
                 {!isLast && <SectionPreview role={role} step={stepIndex} palette={palette} width={pageWidth} illustrationHeight={illustrationHeight} />}
                 {isLast ? (
                   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hideIntro }} onPress={() => setHideIntro((v) => !v)} style={[styles.checkboxRow, { borderColor: palette.border }]}>
-                    <View style={[styles.checkbox, { borderColor: palette.strong, backgroundColor: hideIntro ? palette.strong : colors.surface }]}>{hideIntro ? <Ionicons name="checkmark" size={17} color="#FFFFFF" /> : null}</View>
+                    <View style={[styles.checkbox, { borderColor: palette.strong, backgroundColor: hideIntro ? palette.strong : colors.surface }]}>{hideIntro ? <Ionicons name="checkmark" size={17} color={colors.textOnAction} /> : null}</View>
                     <Text style={styles.checkboxText}>Não exibir novamente</Text>
                   </Pressable>
                 ) : null}
@@ -289,7 +289,7 @@ export function OnboardingFlow({ role, stage, userName, palette, space, professi
                 <Text style={styles.description}>Uma mensagem preparada por {space?.professionalName || "sua psicóloga"} para seu acompanhamento.</Text>
                 <View style={[styles.guidanceCard, { borderColor: palette.border }]}><Ionicons name="chatbubble-ellipses-outline" size={26} color={palette.strong} /><Text style={styles.guidanceText}>{orientationText}</Text></View>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: hideGuidance }} onPress={() => setHideGuidance((v) => !v)} style={[styles.checkboxRow, { borderColor: palette.border }]}>
-                  <View style={[styles.checkbox, { borderColor: palette.strong, backgroundColor: hideGuidance ? palette.strong : colors.surface }]}>{hideGuidance ? <Ionicons name="checkmark" size={17} color="#FFFFFF" /> : null}</View>
+                  <View style={[styles.checkbox, { borderColor: palette.strong, backgroundColor: hideGuidance ? palette.strong : colors.surface }]}>{hideGuidance ? <Ionicons name="checkmark" size={17} color={colors.textOnAction} /> : null}</View>
                   <Text style={styles.checkboxText}>Não exibir novamente</Text>
                 </Pressable>
                 <Text style={styles.helper}>Você pode consultar esta orientação novamente em Perfil.</Text>
@@ -307,7 +307,7 @@ export function OnboardingFlow({ role, stage, userName, palette, space, professi
               <View style={styles.dots}>{steps.slice(0, -1).map((_, index) => <View key={index} style={[styles.dot, { backgroundColor: index === stepIndex ? palette.strong : palette.border }]} />)}</View>
               <Pressable accessibilityRole="button" onPress={() => setStepIndex((idx) => idx + 1)} style={[styles.primaryButton, { backgroundColor: palette.strong }]}>
                 <Text style={styles.primaryText}>{stepIndex === steps.length - 2 ? "Concluir" : "Avançar"}</Text>
-                <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+                <Ionicons name="arrow-forward" size={20} color={colors.textOnAction} />
               </Pressable>
             </>
           )) : (
@@ -389,6 +389,6 @@ const styles = StyleSheet.create({
   dots: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
   dot: { height: 7, width: 7, borderRadius: 4 },
   primaryButton: { minWidth: 126, minHeight: 49, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, borderRadius: 19, paddingHorizontal: 14 },
-  primaryText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
+  primaryText: { color: colors.textOnAction, fontWeight: "700", fontSize: 15 },
   wideButton: { flex: 1, minHeight: 50, borderRadius: 18, alignItems: "center", justifyContent: "center" },
 });

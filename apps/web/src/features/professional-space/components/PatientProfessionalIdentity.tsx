@@ -2,7 +2,7 @@
 import type { CSSProperties } from "react";
 import { Leaf } from "lucide-react";
 import type { PatientProfessionalSpace } from "@/lib/types";
-import { accentForTheme } from "@/features/professional-space/model/professional-space";
+import { accentStyleVars } from "@/features/professional-space/model/professional-space";
 
 /**
  * The featured presentation is exclusively for the patient's Home.
@@ -27,7 +27,7 @@ export function PatientProfessionalIdentity({
 
   return (
     <section
-      style={{ "--primary": accentForTheme(space.accentTheme, space.accentHex) } as CSSProperties}
+      style={accentStyleVars(space.accentTheme, space.accentHex) as CSSProperties}
       className={`professional-welcome patient-professional-context${featured ? " patient-identity-featured" : ""}`}
       aria-label={`Espaço de acompanhamento com ${space.professionalName}`}
     >

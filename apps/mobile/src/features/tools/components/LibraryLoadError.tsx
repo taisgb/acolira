@@ -53,7 +53,7 @@ export const LibraryLoadError = memo(function LibraryLoadError({ palette, onRetr
         onPress={onRetry}
         style={({ pressed }) => [styles.button, { backgroundColor: palette.strong }, pressed && { backgroundColor: palette.pressed }, retrying && styles.disabled]}
       >
-        {retrying ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="refresh-outline" size={22} color="#FFFFFF" />}
+        {retrying ? <ActivityIndicator size="small" color={colors.textOnAction} /> : <Ionicons name="refresh-outline" size={22} color={colors.textOnAction} />}
         <Text style={styles.buttonText}>{retrying ? "Carregando..." : "Tentar novamente"}</Text>
       </Pressable>
     </View>
@@ -98,6 +98,6 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     gap: 10,
   },
-  buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  buttonText: { color: colors.textOnAction, fontSize: 15, fontWeight: "800" },
   disabled: { opacity: 0.65 },
 });

@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src/**/*.ts", "space-palette.ts"]
+  "include": ["src/**/*.ts"]
 }

@@ -176,6 +176,6 @@ const styles = StyleSheet.create({
   visibilityText: { fontSize: 13, fontWeight: "600" },
   error: { color: colors.danger, fontSize: 13, lineHeight: 19 },
   submit: { marginTop: 8, minHeight: 52, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  submitText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  submitText: { color: colors.textOnAction, fontSize: 14, fontWeight: "700" },
   disabled: { opacity: 0.5 },
 });

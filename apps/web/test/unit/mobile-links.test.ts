@@ -1,15 +1,4 @@
-
-import { expect, it, vi } from "vitest";
-
-// Impede o carregamento do código Flow do React Native
-// durante os testes executados no ambiente web.
-vi.mock("react-native", () => ({
-  Platform: {
-    OS: "android",
-    select: (options: Record<string, unknown>) =>
-      options.android ?? options.default,
-  },
-}));
+import { expect, it } from "vitest";
 
 import { invitationTokenFromUrl } from "../../../mobile/src/lib/links";
 import { mobileEnvironment } from "../../../mobile/src/lib/environment";

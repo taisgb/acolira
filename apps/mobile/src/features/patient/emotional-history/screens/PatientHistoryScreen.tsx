@@ -449,7 +449,7 @@ function FilterChip({ label, selected, palette, small = false, onPress }: {
 }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
     style={({ pressed }) => [styles.filterChip, small && styles.filterChipSmall, { borderColor: selected ? palette.strong : palette.border, backgroundColor: selected ? palette.strong : colors.surface }, pressed && styles.pressed]}>
-    <Text style={[styles.filterChipText, { color: selected ? "#FFFFFF" : colors.textMuted }]}>{label}</Text>
+    <Text style={[styles.filterChipText, { color: selected ? colors.textOnAction : colors.textMuted }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
   weekDay: { width: "100%", minHeight: 75, borderRadius: 17, alignItems: "center", paddingTop: 8, paddingBottom: 8, justifyContent: "flex-start" },
   weekdayLabel: { color: colors.textSubtle, fontSize: 10, fontWeight: "800", letterSpacing: .6 },
   weekNumber: { fontFamily: serif, fontSize: 23, lineHeight: 27, marginTop: 5, color: colors.text },
-  selectedWhite: { color: "#FFFFFF" },
+  selectedWhite: { color: colors.textOnAction },
   dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, marginTop: 7, minHeight: 6 },
   dot: { width: 6, height: 6, borderRadius: 4, borderWidth: 0 },
   selectedDot: { borderWidth: 1 },
@@ -598,6 +598,6 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 18, fontWeight: "800", textAlign: "center", color: colors.text },
   emptyDescription: { textAlign: "center", color: colors.textMuted, fontSize: 13, lineHeight: 20 },
   emptyCta: { minHeight: 42, justifyContent: "center", paddingHorizontal: 18, borderRadius: 14, marginTop: 8 },
-  emptyCtaText: { fontSize: 13, color: "#FFFFFF", fontWeight: "800" },
+  emptyCtaText: { fontSize: 13, color: colors.textOnAction, fontWeight: "800" },
   skeleton: { gap: 17, marginTop: 20 },
 });

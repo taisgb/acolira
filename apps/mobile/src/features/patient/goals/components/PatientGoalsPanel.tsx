@@ -238,7 +238,7 @@ export function PatientGoalsPanel() {
             ] as const).map(([id,label]) => (
               <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:view===id}} onPress={()=>{setView(id);setHistoryPage(1);setDetailId(null);setEditingId(null);setDraft("");setQualitativeNote("");setQualitativeOutcome(null);}}
                 style={[styles.tab, id==="active" && styles.tabWide, {borderColor:view===id?palette.strong:palette.border,backgroundColor:view===id?palette.strong:colors.surface}]}>
-                <Text style={[styles.tabText,{color:view===id?"#FFFFFF":colors.text}]}>{label}</Text>
+                <Text style={[styles.tabText,{color:view===id?colors.textOnAction:colors.text}]}>{label}</Text>
               </Pressable>
             ))}
           </View>
@@ -390,7 +390,7 @@ export function PatientGoalsPanel() {
                         </View>
                       </View>
                     ) : (
-                      <Pressable accessibilityRole="button" onPress={() => { setDraft(""); setEditingId(goal.id); }} style={[styles.observeButton, { backgroundColor: palette.strong }]}><Ionicons name="add" size={18} color="#FFFFFF" /><Text style={styles.actionPrimaryText}>Registrar observação</Text></Pressable>
+                      <Pressable accessibilityRole="button" onPress={() => { setDraft(""); setEditingId(goal.id); }} style={[styles.observeButton, { backgroundColor: palette.strong }]}><Ionicons name="add" size={18} color={colors.textOnAction} /><Text style={styles.actionPrimaryText}>Registrar observação</Text></Pressable>
                     )}
                     <Pressable accessibilityRole="button" disabled={isBusy} onPress={() => Alert.alert("Retirar compartilhamento?", "Os registros anteriores não serão apagados. Você deixará de compartilhar novas observações desta meta.", [{ text: "Cancelar", style: "cancel" }, { text: "Retirar", style: "destructive", onPress: () => void changeStatus(goal, "WITHDRAWN") }])} style={styles.withdrawButton}><Text style={styles.withdrawText}>Retirar compartilhamento</Text></Pressable>
                   </View>
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
   qualitativeExplanation: { fontSize: 13, lineHeight: 20, color: colors.textMuted },
   goalMetrics: { flexDirection: "row", flexWrap:"wrap",gap:12,borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 14 }, metric: { flex: 1, gap: 4, minWidth: 95 }, metricLabel: { color: colors.textSubtle, fontSize: 11 }, metricValue: { color: colors.text, fontSize: 13, fontWeight: "700" },
   lastMeasurement: { padding: 11, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 13 }, lastText: { flex: 1, color: colors.textMuted, fontSize: 12, lineHeight: 18 }, lastStrong: { color: colors.text, fontWeight: "700" },
-  consentArea: { gap: 11 }, consentText: { color: colors.textMuted, fontSize: 12, lineHeight: 19 }, actionRow: { flexDirection: "row", gap: 10, flexWrap: "wrap",alignItems:"stretch" }, actionPrimary: { paddingHorizontal: 17, minHeight: 49, alignItems: "center", justifyContent: "center", borderRadius: 13,flexGrow:1 }, actionPrimaryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  consentArea: { gap: 11 }, consentText: { color: colors.textMuted, fontSize: 12, lineHeight: 19 }, actionRow: { flexDirection: "row", gap: 10, flexWrap: "wrap",alignItems:"stretch" }, actionPrimary: { paddingHorizontal: 17, minHeight: 49, alignItems: "center", justifyContent: "center", borderRadius: 13,flexGrow:1 }, actionPrimaryText: { color: colors.textOnAction, fontSize: 13, fontWeight: "700" },
   actionSecondary: { borderWidth: 1, paddingHorizontal: 17, minHeight: 49, alignItems: "center", justifyContent: "center", borderRadius: 999,flexGrow:1 }, actionSecondaryText: { fontSize: 13, fontWeight: "700" }, activeArea: { gap: 14, paddingTop: 6 },
   observeButton: { minHeight: 48, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }, withdrawButton: { minHeight: 39, alignItems: "center", justifyContent: "center" }, withdrawText: { color: colors.textMuted, textDecorationLine: "underline", fontSize: 12, fontWeight: "600" },
   measureForm: { gap: 9 }, measureLabel: { fontSize: 13, fontWeight: "700", color: colors.text }, measureInput: { backgroundColor: colors.surface, borderWidth: 1, borderRadius: 14, paddingHorizontal: 15, minHeight: 52, color: colors.text, fontSize: 16 },

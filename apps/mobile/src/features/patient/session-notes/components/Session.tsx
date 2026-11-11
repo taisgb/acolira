@@ -414,7 +414,7 @@ export default function SessionItemsScreen() {
         onPress={openComposer}
         style={({ pressed }) => [styles.addButton, { backgroundColor: palette.strong }, pressed && styles.pressed]}
       >
-        <Ionicons name="add" size={23} color="#FFFFFF" />
+        <Ionicons name="add" size={23} color={colors.textOnAction} />
         <Text style={styles.addButtonText}>Adicionar assunto</Text>
       </Pressable>
 
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
   successText: { flex: 1, color: colors.positive, fontSize: 13, fontWeight: "600" },
   errorWrap: { gap: 8 },
   addButton: { borderRadius: 17, minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
-  addButtonText: { color: "#FFF", fontWeight: "700", fontSize: 16 },
+  addButtonText: { color: colors.textOnAction, fontWeight: "700", fontSize: 16 },
   composer: { gap: 13, backgroundColor: colors.surface, borderWidth: 1, borderRadius: 22, padding: 16 },
   composerHeader: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
   composerTitleWrap: { flex: 1, gap: 5 },
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
   filterChips: { flex: 1, flexDirection: "row", gap: 7, alignItems: "center" },
   filterChip: { flexGrow: 1, minHeight: 41, borderWidth: 1, paddingHorizontal: 8, borderRadius: 15, justifyContent: "center", alignItems: "center", backgroundColor: colors.surface },
   filterChipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  filterChipSelected: { color: "#FFF" },
+  filterChipSelected: { color: colors.textOnAction },
   searchButton: { borderWidth: 1, backgroundColor: colors.surface, borderRadius: 14, width: 44, height: 43, alignItems: "center", justifyContent: "center" },
   searchBox: { flexDirection: "row", borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, minHeight: 47, alignItems: "center", backgroundColor: colors.surface, gap: 9 },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 7, color: colors.text },
