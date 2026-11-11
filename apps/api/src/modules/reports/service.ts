@@ -24,7 +24,8 @@ export class ReportService {
    const calculated=calculate(patientId,data.relationshipId,data.historyFrom,data.groups,range,data.premium,now,data.premium);
    if("preparation" in calculated && calculated.preparation)calculated.preparation.activities=data.activities;
    if(query.mode==='SESSION'&&(!data.premium||!data.advanced))throw new AppError('FEATURE_NOT_AVAILABLE',403);
-   const goals=data.premium&&this.goals?await this.goals.list(identity,patientId):[];
+   // Análise avançada de metas exige ADVANCED_REPORTS e CARE_GOALS; sem a segunda, o PDF omite metas em vez de falhar.
+   const goals=data.premium&&this.goals&&await this.entitlements.hasFeature(identity,'CARE_GOALS')?await this.goals.list(identity,patientId):[];
    const view=data.premium?advancedView.parse(calculated):basicView.parse(calculated);
    return await renderReport(view,new Date(now),{mode:query.mode??'FULL',goals,...(data.patientName?{patientName:data.patientName}:{}),...(data.professionalName?{professionalName:data.professionalName}:{})});
   } finally {this.active--;}
