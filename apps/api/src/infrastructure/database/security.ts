@@ -239,3 +239,55 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     if(pushTrigger.rows[0]?.ready!==true)throw unavailable();
   });
 }
+
+/**
+ * Invariantes de segurança INDEPENDENTES DE VERSÃO. Leitura apenas.
+ *
+ * `assertDatabaseSecurity` descreve o esquema atual (exige objetos de migrations
+ * posteriores) e por isso não serve para um banco revertido a uma versão antiga.
+ * Esta função não conhece nenhuma tabela/função específica: avalia somente o que
+ * EXISTE nos esquemas da aplicação no momento da chamada, e precisa valer em
+ * qualquer ponto do histórico de migrations.
+ *  I1 papel de runtime sem superuser/BYPASSRLS/posse de objetos/membership em outros papéis;
+ *  I2 toda tabela comum com RLS habilitado e forçado (o contrato atual não tem exceções);
+ *  I3 PUBLIC sem privilégio em tabelas, colunas, sequências, funções nem nos esquemas;
+ *  I4 runtime sem privilégio direto (nem por coluna) em tabelas dos esquemas *_private;
+ *  I5 toda função SECURITY DEFINER com search_path fixado (sem public/$user).
+ */
+export async function assertDatabaseSecurityInvariants(pool: pg.Pool): Promise<void> {
+  await withSecurityCheck(pool, async (client) => {
+    const role = await client.query<{ safe: boolean }>(`
+      SELECT NOT r.rolsuper AND NOT r.rolbypassrls AND NOT r.rolcreaterole AND NOT r.rolcreatedb AND NOT r.rolreplication
+        AND NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member=r.oid)
+        AND NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+          WHERE c.relowner=r.oid AND n.nspname=ANY($1))
+        AND NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE p.proowner=r.oid AND n.nspname=ANY($1))
+        AND NOT EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspowner=r.oid AND n.nspname=ANY($1)) AS safe
+      FROM pg_roles r WHERE r.rolname='acolira_app'`, [schemas]);
+    if (role.rows[0]?.safe !== true) throw unavailable();
+
+    const violations = await client.query<{ bad: boolean }>(`
+      WITH ns AS (SELECT oid, nspname, nspacl, nspowner FROM pg_namespace WHERE nspname=ANY($1)),
+      rel AS (SELECT c.oid, c.relkind, c.relrowsecurity, c.relforcerowsecurity, c.relacl, c.relowner, ns.nspname
+        FROM pg_class c JOIN ns ON ns.oid=c.relnamespace)
+      SELECT (
+        EXISTS (SELECT 1 FROM rel WHERE relkind IN ('r','p') AND NOT (relrowsecurity AND relforcerowsecurity))
+        OR EXISTS (SELECT 1 FROM ns, aclexplode(COALESCE(ns.nspacl, acldefault('n'::"char", ns.nspowner))) a WHERE a.grantee=0)
+        OR EXISTS (SELECT 1 FROM rel, aclexplode(COALESCE(rel.relacl, acldefault((CASE WHEN rel.relkind='S' THEN 's' ELSE 'r' END)::"char", rel.relowner))) a
+          WHERE rel.relkind IN ('r','p','v','m','f','S') AND a.grantee=0)
+        OR EXISTS (SELECT 1 FROM rel JOIN pg_attribute at ON at.attrelid=rel.oid AND at.attnum>0 AND NOT at.attisdropped,
+          aclexplode(at.attacl) a WHERE a.grantee=0)
+        OR EXISTS (SELECT 1 FROM pg_proc p JOIN ns ON ns.oid=p.pronamespace,
+          aclexplode(COALESCE(p.proacl, acldefault('f'::"char", p.proowner))) a WHERE a.grantee=0)
+        OR EXISTS (SELECT 1 FROM rel WHERE relkind IN ('r','p','v','m','f') AND nspname LIKE '%\\_private'
+          AND (has_any_column_privilege('acolira_app', oid, 'SELECT,INSERT,UPDATE,REFERENCES')
+            OR has_table_privilege('acolira_app', oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')))
+        OR EXISTS (SELECT 1 FROM ns WHERE nspname LIKE '%\\_private' AND has_schema_privilege('acolira_app', oid, 'USAGE,CREATE'))
+        OR EXISTS (SELECT 1 FROM pg_proc p JOIN ns ON ns.oid=p.pronamespace
+          WHERE p.prosecdef AND NOT COALESCE((SELECT bool_or(cfg LIKE 'search_path=%' AND cfg !~ '(^|[=, ])("?\\$user"?|"?public"?)(,|$)')
+            FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) cfg), false))
+      ) AS bad`, [schemas]);
+    if (violations.rows[0]?.bad !== false) throw unavailable();
+  });
+}
