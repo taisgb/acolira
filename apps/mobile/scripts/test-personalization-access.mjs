@@ -35,8 +35,9 @@ test('eligible accounts reuse the existing editor as a separate tab root', () =>
 test('space permission remains available when the eligible professional deactivates their branding', () => {
   const module = compile('../src/features/professional-space/model/use-professional-visual-theme.ts', {
     react: {}, 'expo-router': {}, '@/lib/api': {}, '@/providers/auth-provider': {},
+    '@acolira/design-tokens': { mobileProfessionalHomeGreen: '#124D3C', mobileProfessionalHomeGreenSoft: '#E5F0E8', paletteForHex: () => ({ pressed: 'p', faint: 'f', border: 'b' }) },
     '@/features/professional-space/model/professional-space': { paletteForTheme: () => ({ strong: 'custom', soft: 'soft' }) },
-  }, source => source.replace('function resolveTheme(', 'export function resolveTheme('));
+  });
   const inactive = module.resolveTheme('owner', { enabled: true, active: false });
   assert.equal(inactive.canPersonalize, true); assert.equal(inactive.strong, '#124D3C');
   assert.equal(module.resolveTheme('owner', { enabled: false, active: true }).canPersonalize, false);

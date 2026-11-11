@@ -1,26 +1,44 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
+import { mobileProfessionalHomeGreen, mobileProfessionalHomeGreenSoft, paletteForHex } from "@acolira/design-tokens";
 import { ApiError, api } from "@/lib/api";
 import type { ProfessionalSpace } from "@/lib/types";
 import { paletteForTheme } from "@/features/professional-space/model/professional-space";
 import { useAuth } from "@/providers/auth-provider";
 
-const INSTITUTIONAL = "#124D3C";
-const INSTITUTIONAL_SOFT = "#E5F0E8";
+
+const INSTITUTIONAL = mobileProfessionalHomeGreen;
+const INSTITUTIONAL_SOFT = mobileProfessionalHomeGreenSoft;
+
+// Estado institucional: strong/soft permanecem os valores atuais da Home. Os tons que não existiam
+// (pressed, faint, border) são derivados do hex institucional por paletteForHex, sem inventar cor
+// (o hex já passa no limite de luminância, então a derivação parte do próprio verde institucional sem escurecê-lo).
+const INSTITUTIONAL_DERIVED = paletteForHex(INSTITUTIONAL)!;
 
 type VisualTheme = {
   accountId: string;
   strong: string;
+  pressed: string;
   soft: string;
+  faint: string;
+  border: string;
   canPersonalize: boolean;
 };
+
+const INSTITUTIONAL_THEME_TONES = {
+  strong: INSTITUTIONAL,
+  pressed: INSTITUTIONAL_DERIVED.pressed,
+  soft: INSTITUTIONAL_SOFT,
+  faint: INSTITUTIONAL_DERIVED.faint,
+  border: INSTITUTIONAL_DERIVED.border,
+} as const;
 
 // Memória volátil por conta autenticada, sem AsyncStorage nem acesso a dados clínicos.
 // Compartilhada entre Hoje e Atualizações para evitar verde institucional durante navegação.
 let lastVerifiedTheme: VisualTheme | null = null;
 let inFlight: { accountId: string; promise: Promise<VisualTheme> } | null = null;
 
-function resolveTheme(accountId: string, space: ProfessionalSpace): VisualTheme {
+export function resolveTheme(accountId: string, space: ProfessionalSpace): VisualTheme {
   const palette = space.enabled && space.active
     ? paletteForTheme(
         space.accentTheme,
@@ -31,8 +49,9 @@ function resolveTheme(accountId: string, space: ProfessionalSpace): VisualTheme 
   return {
     accountId,
     canPersonalize: space.enabled === true,
-    strong: palette?.strong ?? INSTITUTIONAL,
-    soft: palette?.soft ?? INSTITUTIONAL_SOFT,
+    ...(palette
+      ? { strong: palette.strong, pressed: palette.pressed, soft: palette.soft, faint: palette.faint, border: palette.border }
+      : INSTITUTIONAL_THEME_TONES),
   };
 }
 
@@ -49,11 +68,11 @@ function reloadTheme(accountId: string): Promise<VisualTheme> {
       // A revogação explícita da permissão descarta imediatamente o tema.
       if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
         if (lastVerifiedTheme?.accountId === accountId) lastVerifiedTheme = null;
-        return { accountId, strong: INSTITUTIONAL, soft: INSTITUTIONAL_SOFT, canPersonalize: false };
+        return { accountId, ...INSTITUTIONAL_THEME_TONES, canPersonalize: false };
       }
       // Queda momentânea de rede: apenas a última cor confirmada NESTA conta.
       if (lastVerifiedTheme?.accountId === accountId) return lastVerifiedTheme;
-      return { accountId, strong: INSTITUTIONAL, soft: INSTITUTIONAL_SOFT, canPersonalize: false };
+      return { accountId, ...INSTITUTIONAL_THEME_TONES, canPersonalize: false };
     });
 
   inFlight = { accountId, promise };
@@ -92,7 +111,10 @@ export function useProfessionalVisualTheme(refreshKey?: string) {
   return {
     ready: accountId !== null && current !== null,
     canPersonalize: current?.canPersonalize ?? false,
-    strong: current?.strong ?? INSTITUTIONAL,
-    soft: current?.soft ?? INSTITUTIONAL_SOFT,
+    strong: current?.strong ?? INSTITUTIONAL_THEME_TONES.strong,
+    pressed: current?.pressed ?? INSTITUTIONAL_THEME_TONES.pressed,
+    soft: current?.soft ?? INSTITUTIONAL_THEME_TONES.soft,
+    faint: current?.faint ?? INSTITUTIONAL_THEME_TONES.faint,
+    border: current?.border ?? INSTITUTIONAL_THEME_TONES.border,
   };
 }

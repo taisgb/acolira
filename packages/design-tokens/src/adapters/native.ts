@@ -1,7 +1,7 @@
 import { semantic } from "../semantic";
 
-/** Mesmas chaves e valores de `colors` em apps/mobile/src/theme/tokens.ts (ainda não substitui). */
-export const nativeColors = {
+/** Fonte de `colors` em apps/mobile/src/theme/tokens.ts (reexportado como `colors`). */
+export const nativeColors = Object.freeze({
   background: semantic.surface.background,
   surface: semantic.surface.default,
   surfaceMuted: semantic.surface.muted,
@@ -19,6 +19,6 @@ export const nativeColors = {
   warning: semantic.feedback.warning,
   warningSoft: semantic.feedback.warningSoft,
   positive: semantic.feedback.positive,
-} as const;
+} as const);
 
 export type NativeColors = typeof nativeColors;

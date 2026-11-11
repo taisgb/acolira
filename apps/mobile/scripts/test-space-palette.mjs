@@ -17,7 +17,7 @@ function load(file, modules = {}) {
   return context.exports;
 }
 const shared = load('../../../packages/design-tokens/src/index.ts');
-const { colors } = load('../src/theme/tokens.ts');
+const { colors } = load('../src/theme/tokens.ts', { '@acolira/design-tokens': shared });
 const { paletteForTheme } = load('../src/features/professional-space/model/professional-space.ts', {
   '@acolira/design-tokens': shared, '@/theme/tokens': { colors },
 });
