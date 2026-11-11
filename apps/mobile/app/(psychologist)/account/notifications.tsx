@@ -1,1 +1,6 @@
-export { default } from "@/features/professional/notifications/screens/ProfessionalNotificationsScreen";
+import { Redirect } from "expo-router";
+
+// Rota legada duplicada: preservada só para links antigos.
+export default function LegacyAccountNotificationsRoute() {
+  return <Redirect href="/(psychologist)/notifications" />;
+}

@@ -30,11 +30,36 @@ test('each destination and compatibility route is present', () => {
   }
 });
 
+test('duplicate legacy routes redirect to their active equivalents', () => {
+  const expected = {
+    '(tabs)/follow-up.tsx': '/(psychologist)/(tabs)',
+    '(tabs)/tools.tsx': '/(psychologist)/(tabs)/library',
+    '(tabs)/space.tsx': '/(psychologist)/(tabs)/personalization',
+    'invitations/manage.tsx': '/(psychologist)/(tabs)/invitations',
+    'account/profile.tsx': '/(psychologist)/(tabs)/profile',
+    'account/settings.tsx': '/(psychologist)/(tabs)/profile',
+    'account/notifications.tsx': '/(psychologist)/notifications',
+    'account/professional-address.tsx': '/(psychologist)/(tabs)/personalization',
+  };
+  for (const [file, href] of Object.entries(expected)) {
+    assert.ok(read(`app/(psychologist)/${file}`).includes(`<Redirect href="${href}" />`), file);
+  }
+  const prepare = read('app/(psychologist)/patients/[id]/prepare.tsx');
+  assert.match(prepare, /<Redirect/);
+  assert.match(prepare, /patients\/\[id\]\/session-items/);
+  assert.doesNotMatch(read('app/(psychologist)/patients/[id]/session-items.tsx'), /Redirect/);
+});
+
 test('orphan legacy routes only redirect to current destinations', () => {
   assert.match(read('app/(psychologist)/(tabs)/session.tsx'), /<Redirect href="\/\(psychologist\)\/\(tabs\)" \/>/);
   assert.match(read('app/(psychologist)/session/prepare.tsx'), /<Redirect href="\/\(psychologist\)\/\(tabs\)\/patients" \/>/);
   assert.equal(existsSync(resolve(mobile, 'src/features/professional/care/screens/ProfessionalCareScreen.tsx')), false);
   assert.equal(existsSync(resolve(mobile, 'src/features/professional/session-notes/screens/ProfessionalSessionsScreen.tsx')), false);
+  for (const removed of ['follow-up/screens/ProfessionalFollowUpScreen', 'space/screens/ProfessionalSpaceHubScreen',
+    'components/ProfessionalActionCard', 'components/ProfessionalMetricCard', 'goals/screens/ProfessionalPatientGoalsScreen']) {
+    assert.equal(existsSync(resolve(mobile, `src/features/professional/${removed}.tsx`)), false, removed);
+  }
+  assert.equal(existsSync(resolve(mobile, 'src/features/patient/session-notes/components/Session.tsx')), false);
 });
 
 test('patient routes and patient navigation remain separate', () => {
@@ -120,7 +145,7 @@ test('patient follow-up is split into an overview and four dedicated sub-screens
   assert.match(overview, /sharedNotesCount/);
   assert.match(overview, /Gerenciar vínculo/);
   assert.match(overview, /Alert\.alert\("Encerrar vínculo\?"/);
-  assert.match(read('app/(psychologist)/patients/[id]/prepare.tsx'), /PatientSessionItemsScreen/);
+  assert.match(read('app/(psychologist)/patients/[id]/prepare.tsx'), /<Redirect[\s\S]*session-items/);
   assert.match(read('app/(psychologist)/patients/[id]/session-items.tsx'), /PatientSessionItemsScreen/);
   assert.doesNotMatch(read('src/features/professional/analytics/components/AnalyticsDetails.tsx'), /Preparar sessão/);
 });
