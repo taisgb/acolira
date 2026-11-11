@@ -146,6 +146,8 @@ test('shared audio and photos use authenticated endpoints and no clinical conten
   const overview = read('src/features/professional/patients/screens/PatientDetailScreen.tsx');
   assert.match(overview, /path=\{`\/psychologist\/patients\/\$\{patient\.id\}\/photo`\}/);
   const tools = read('src/features/professional/tools/screens/PatientToolsScreen.tsx');
-  assert.match(tools, /THERAPEUTIC_LIBRARY !== true/);
+  assert.match(tools, /featureAccess\(ents, "THERAPEUTIC_LIBRARY"\)/);
+  assert.match(tools, /BILLING_ROUTE/);
+  assert.doesNotMatch(tools, /\.catch\(\(\) => \{\}\)/);
   assert.match(tools, /params: \{ id, toolVersionId: tool\.toolVersionId \}/);
 });

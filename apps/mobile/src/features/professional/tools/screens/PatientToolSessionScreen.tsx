@@ -11,6 +11,10 @@ import { ThemePending } from "@/features/professional/patients/components/Patien
 import { Button, Empty, ErrorText, Loading, Screen, Subtitle, Title } from "@/shared/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
 
+// minHeight 34 + 5 + 5 = 44 pt de área de toque, sem mudar o desenho.
+const BACK_HIT_SLOP = { top: 5, bottom: 5, left: 8, right: 8 } as const;
+const FEEDBACK_LABELS = { USEFUL: "Útil", PARTIALLY_USEFUL: "Parcialmente útil", NOT_USEFUL: "Não útil" } as const;
+
 export default function ProfessionalToolSession() {
   const { sessionId } = useLocalSearchParams<{ id: string; sessionId: string }>();
   const router = useRouter();
@@ -52,12 +56,12 @@ export default function ProfessionalToolSession() {
 
   // Sem tema confirmado não há cor a exibir (evita flash institucional em espaços personalizados).
   if (!theme.ready) return <ThemePending />;
-  if (loading) return <Loading />;
-  if (!session) return <Screen><Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={18} color={theme.strong} /><Text style={[styles.backText, { color: theme.strong }]}>Voltar</Text></Pressable>{error ? <ErrorText message={error} /> : null}</Screen>;
+  if (loading) return <Loading color={theme.ready ? theme.strong : undefined} />;
+  if (!session) return <Screen><Pressable accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={BACK_HIT_SLOP} onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={18} color={theme.strong} /><Text style={[styles.backText, { color: theme.strong }]}>Voltar</Text></Pressable>{error ? <ErrorText message={error} /> : null}</Screen>;
 
   return (
     <Screen>
-      <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={18} color={theme.strong} /><Text style={[styles.backText, { color: theme.strong }]}>Ferramentas</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Voltar para ferramentas" hitSlop={BACK_HIT_SLOP} onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={18} color={theme.strong} /><Text style={[styles.backText, { color: theme.strong }]}>Ferramentas</Text></Pressable>
       <Text style={[styles.eyebrow, { color: theme.strong }]}>{session.definition.code}</Text>
       <Title>{session.definition.name}</Title>
       <Subtitle>{sessionStatus(session.status)} · iniciada em {dateTime(session.startedAt)}</Subtitle>
@@ -81,7 +85,7 @@ export default function ProfessionalToolSession() {
         <View style={styles.card}>
           <View style={styles.cardHeading}><Ionicons name="checkmark-done-outline" size={19} color={theme.strong} /><Text style={styles.cardTitle}>Avaliação profissional da atividade</Text></View>
           <Text style={styles.bodyMuted}>Registre apenas a utilidade percebida da atividade. Este campo não representa medida de eficácia clínica.</Text>
-          <View style={styles.feedback}>{(["USEFUL", "PARTIALLY_USEFUL", "NOT_USEFUL"] as const).map((rating) => <Pressable key={rating} onPress={() => setFeedback(rating)} style={[styles.feedbackOption, feedback === rating && { borderColor: theme.strong, backgroundColor: theme.soft }]}><Text style={[styles.feedbackText, feedback === rating && [styles.feedbackTextActive, { color: theme.strong }]]}>{rating === "USEFUL" ? "Útil" : rating === "PARTIALLY_USEFUL" ? "Parcialmente útil" : "Não útil"}</Text></Pressable>)}</View>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Utilidade percebida da atividade" style={styles.feedback}>{(["USEFUL", "PARTIALLY_USEFUL", "NOT_USEFUL"] as const).map((rating) => <Pressable key={rating} accessibilityRole="radio" accessibilityLabel={FEEDBACK_LABELS[rating]} accessibilityState={{ selected: feedback === rating, disabled: busy }} disabled={busy} onPress={() => setFeedback(rating)} style={[styles.feedbackOption, feedback === rating && { borderColor: theme.strong, backgroundColor: theme.soft }]}><Text style={[styles.feedbackText, feedback === rating && [styles.feedbackTextActive, { color: theme.strong }]]}>{FEEDBACK_LABELS[rating]}</Text></Pressable>)}</View>
           <TextInput multiline value={comment} maxLength={500} onChangeText={setComment} placeholder="Comentário opcional" placeholderTextColor={colors.textMuted} style={styles.comment} />
           <Button accentColor={theme.strong} disabled={!feedback || busy} onPress={() => void sendFeedback()}>{busy ? "Enviando…" : "Enviar feedback"}</Button>
         </View>

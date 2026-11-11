@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import type { CareGoal } from "@/lib/types";
 import { frequencyTarget, goalWeeks } from "@/features/goals/model/goal-weekly-trends";
+import { timesPerWeek } from "@/features/goals/model/frequency-text";
 import { colors } from "@/theme/tokens";
 
 type Palette = { strong: string; faint: string; border: string };
@@ -11,13 +12,13 @@ export function GoalEvolution({ goal, palette }: { goal: CareGoal; palette: Pale
   const weeks = goalWeeks(goal);
   return <View style={[styles.container, { borderColor: palette.border }]} accessibilityLabel={`Evolução semanal de ${goal.title}`}>
     <Text style={styles.heading}>Evolução nas últimas 4 semanas</Text>
-    <Text style={styles.description}>{target} {target === 1 ? "dia" : "dias"} por semana · check-ins registrados</Text>
+    <Text style={styles.description}>{timesPerWeek(target)} · check-ins registrados</Text>
     <View style={styles.grid}>{weeks.map((week,index)=>{
       const percentage = Math.min(100,100*week.done/target);
       return <View style={styles.week} key={week.from}>
         <Text style={styles.label} numberOfLines={1}>{index===3?"Semana atual":week.label}</Text>
         <View style={styles.track}><View style={[styles.fill,{backgroundColor:palette.strong,width:`${percentage}%` as `${number}%`}]}/></View>
-        <Text style={styles.value}>{week.records ? `${week.done} de ${target} dias` : "Sem registros"}</Text>
+        <Text style={styles.value}>{week.records ? `${week.done} de ${target} vezes` : "Sem registros"}</Text>
         {week.records>0&&<Text style={styles.minor}>{week.records} registro{week.records===1?"":"s"}{week.partial?` · ${week.partial} parcial${week.partial===1?"":"is"}`:""}</Text>}
       </View>;
     })}</View>

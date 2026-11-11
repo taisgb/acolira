@@ -2,12 +2,14 @@ import {useCallback,useEffect,useState} from "react";
 import {Pressable,StyleSheet,Switch,Text,View} from "react-native";
 import {api} from "@/lib/api";
 import {colors,spacing} from "@/theme/tokens";
+import {useProfessionalVisualTheme} from "@/features/professional-space/model/use-professional-visual-theme";
 type Kind="LINK_ACCEPTED"|"ACTIVITY_COMPLETED"|"GOAL_CHECKIN";
 type Preference={kind:Kind;enabled:boolean};
 type Notice={id:string;kind:Kind;message:string;createdAt:string;readAt:string|null};
 type Cursor={before:string;beforeId:string};
 const labels:Record<Kind,string>={LINK_ACCEPTED:"Convites aceitos e vínculos concluídos",ACTIVITY_COMPLETED:"Atividades indicadas concluídas",GOAL_CHECKIN:"Check-ins de metas"};
 export function ProfessionalNotificationSettings(){
+ const theme=useProfessionalVisualTheme();
  const [preferences,setPreferences]=useState<Preference[]>([]);
  const [available,setAvailable]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -47,17 +49,17 @@ export function ProfessionalNotificationSettings(){
   <Text style={styles.hint}>Escolha quais avisos deseja receber. Eventos repetitivos são agrupados por vínculo e categoria, em janelas de uma hora.</Text>
   {preferences.map(p=><View key={p.kind} style={styles.row}>
    <Text style={styles.label}>{labels[p.kind]}</Text>
-   <Switch accessibilityLabel={labels[p.kind]} accessibilityState={{checked:p.enabled,disabled:busy}} value={p.enabled} disabled={busy} onValueChange={value=>void change(p.kind,value)} trackColor={{false:colors.border,true:colors.primarySoft}} thumbColor={p.enabled?colors.primary:colors.surface}/>
+   <Switch accessibilityLabel={labels[p.kind]} accessibilityState={{checked:p.enabled,disabled:busy}} value={p.enabled} disabled={busy} onValueChange={value=>void change(p.kind,value)} trackColor={{false:colors.border,true:theme.ready?theme.soft:colors.primarySoft}} thumbColor={p.enabled?(theme.ready?theme.strong:colors.primary):colors.surface}/>
   </View>)}
   <Pressable accessibilityRole="button" accessibilityState={{expanded:opened,disabled:busy}} disabled={busy} style={styles.action} onPress={()=>opened?setOpened(false):void show()}>
-   <Text style={styles.actionText}>{opened?"Ocultar avisos":"Ver avisos recentes"}</Text>
+   <Text style={[styles.actionText,theme.ready&&{color:theme.strong}]}>{opened?"Ocultar avisos":"Ver avisos recentes"}</Text>
   </Pressable>
   {opened&&items.length===0?<Text style={styles.hint}>Nenhum aviso disponível.</Text>:null}
   {opened?items.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.message+(item.readAt?". Lido":". Marcar como lido")} disabled={busy||Boolean(item.readAt)} onPress={()=>void read(item.id)} style={styles.notice}>
    <Text style={[styles.label,!item.readAt&&styles.unread]}>{item.message}</Text>
    <Text style={styles.hint}>{new Date(item.createdAt).toLocaleString("pt-BR")}{item.readAt?" · Lido":""}</Text>
   </Pressable>):null}
-  {opened&&next?<Pressable accessibilityRole="button" disabled={busy} style={styles.action} onPress={()=>void show(next)}><Text style={styles.actionText}>Carregar mais avisos</Text></Pressable>:null}
+  {opened&&next?<Pressable accessibilityRole="button" disabled={busy} style={styles.action} onPress={()=>void show(next)}><Text style={[styles.actionText,theme.ready&&{color:theme.strong}]}>Carregar mais avisos</Text></Pressable>:null}
   {error?<Text accessibilityRole="alert" style={styles.error}>{error}</Text>:null}
  </View>;
 }

@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import type { CareGoal } from "@/lib/types";
 import type { SpacePalette } from "@/features/professional-space/model/professional-space";
 import { GoalVisualIcon } from "@/features/goals/model/goal-visuals";
+import { weeklyProgress } from "@/features/goals/model/frequency-text";
 import { colors } from "@/theme/tokens";
 
 export const isCheckinGoal = (goal: CareGoal) =>
@@ -25,6 +26,10 @@ function weekDates() {
   start.setDate(start.getDate() - (start.getDay()+6)%7);
   return Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return localISO(d);});
 }
+const weekdayNames = ["segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado","domingo"];
+/** Rótulo acessível do dia: "segunda-feira, 09/11 (hoje): Consegui". */
+export const dayAccessibilityLabel = (day: string, index: number, isToday: boolean, outcome?: Answer) =>
+  `${weekdayNames[index]}, ${day.slice(8,10)}/${day.slice(5,7)}${isToday?" (hoje)":""}: ${outcome?names[outcome]:"sem registro"}`;
 function WeekView({days,byDate,palette}:{days:string[];byDate:Map<string,{outcome:Answer}>;palette:SpacePalette}) {
  const today=localISO(new Date());
  return <View style={styles.week}>{days.map((day,i)=>{
@@ -35,7 +40,7 @@ function WeekView({days,byDate,palette}:{days:string[];byDate:Map<string,{outcom
      : "time-outline" as const;
    return <View key={day} style={styles.weekDay}>
      <Text style={styles.dayLabel}>{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"][i]}</Text>
-     <View accessible accessibilityLabel={`${day}: ${record?names[record.outcome]:"Sem registro"}`} style={[styles.dot,{backgroundColor:done?palette.strong:record?palette.soft:"#F4F6F4",borderColor:day===today?palette.strong:palette.border,borderWidth:day===today?2:1}]}>
+     <View accessible accessibilityLabel={dayAccessibilityLabel(day,i,day===today,record?.outcome)} style={[styles.dot,{backgroundColor:done?palette.strong:record?palette.soft:"#F4F6F4",borderColor:day===today?palette.strong:palette.border,borderWidth:day===today?2:1}]}>
        {record?<Ionicons name={mark} size={17} color={done?colors.textOnAction:palette.strong}/>:<Text style={{color:day===today?palette.strong:"#88958F",fontSize:11,fontWeight:"700"}}>{day===today?"Hoje":"·"}</Text>}
      </View>
    </View>;
@@ -64,7 +69,7 @@ export function GoalDailyCheckin({goal,palette,onSaved,disabled=false}:{goal:Car
  }
  return <View style={[styles.panel,{borderColor:palette.border}]}>
    <View style={styles.head}><GoalVisualIcon visual={goal.visual} badgeSize={40} size={20}/><View style={{flex:1,gap:3}}><Text style={[styles.eyebrow,{color:palette.strong}]}>SEU ACOMPANHAMENTO</Text><Text style={styles.title}>Check-in de hoje</Text><Text style={styles.hint}>Um registro breve sobre sua experiência.</Text></View><View style={[styles.today,{backgroundColor:palette.faint,borderColor:palette.border}]}><Ionicons name="calendar-outline" color={palette.strong} size={18}/></View></View>
-   {showWeek&&<><View style={styles.progressHead}><Text style={styles.progressTitle}>{target!==null?`${weeklyDone} de ${target} dias nesta semana`:`${weeklyDone} dia(s) com realização registrada`}</Text><Text style={styles.hint}>Seg – Dom</Text></View><WeekView days={days} byDate={byDate} palette={palette}/></>}
+   {showWeek&&<><View style={styles.progressHead}><Text style={styles.progressTitle}>{target!==null?weeklyProgress(weeklyDone,target??0):`${weeklyDone} dia(s) com realização registrada`}</Text><Text style={styles.hint}>Seg – Dom</Text></View><WeekView days={days} byDate={byDate} palette={palette}/></>}
    {todayEntry||reachedOnce?<View style={[styles.done,{backgroundColor:palette.faint,borderColor:palette.border}]}><Ionicons name="checkmark-circle" size={23} color={palette.strong}/><Text style={styles.doneText}>{todayEntry?"Check-in registrado hoje.":"Esta ação já foi registrada como concluída."}</Text></View>:<>
       <Text style={styles.question}>{goal.trackingType==="ACTION"?"Como está essa ação?":goal.trackingType==="BEHAVIORAL"?"Como foi tentar praticar hoje?":"Você conseguiu realizar esta meta hoje?"}</Text>
       <View style={styles.answers} accessibilityLabel="Como foi sua meta hoje?">{options.map(option=>{

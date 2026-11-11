@@ -114,14 +114,14 @@ export default function PatientAnalytics() {
         <Pressable
           accessibilityRole="button"
           onPress={() => setAdvanced((value) => !value)}
-          style={({ pressed }) => [styles.advancedToggle, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.advancedToggle, { backgroundColor: theme.faint }, pressed && styles.pressed]}
         >
-          <View style={styles.advancedIcon}><Ionicons name="options-outline" size={18} color={colors.primary} /></View>
+          <View style={styles.advancedIcon}><Ionicons name="options-outline" size={18} color={accent} /></View>
           <View style={styles.advancedCopy}>
             <Text style={styles.advancedTitle}>{advanced ? "Visão avançada" : "Visão essencial"}</Text>
             <Text style={styles.advancedMeta}>{advanced ? "Variabilidade e comparação estão visíveis" : "Toque para ampliar os indicadores deste período"}</Text>
           </View>
-          <Ionicons name={advanced ? "chevron-up" : "chevron-down"} size={18} color={colors.primary} />
+          <Ionicons name={advanced ? "chevron-up" : "chevron-down"} size={18} color={accent} />
         </Pressable>
       ) : null}
 
@@ -168,7 +168,7 @@ export default function PatientAnalytics() {
           <View style={[styles.rhythmCard, { backgroundColor: soft }]}>
             <View style={styles.rhythmHeader}>
               <View>
-                <Text style={styles.cardEyebrow}>RITMO DE REGISTRO</Text>
+                <Text style={[styles.cardEyebrow, { color: accent }]}>RITMO DE REGISTRO</Text>
                 <Text style={styles.cardTitle}>{data.quality.daysWithRecords} de {data.quality.completeAccessibleDays} dias completos com registro</Text>
               </View>
               <Text style={[styles.rhythmPercent, { color: accent }]}>{Math.round(coverage)}%</Text>
@@ -187,7 +187,7 @@ export default function PatientAnalytics() {
           ) : (
             <View style={styles.card}>
               <View style={styles.cardHeading}>
-                <View style={styles.cardIcon}><Ionicons name="pie-chart-outline" size={18} color={colors.primary} /></View>
+                <View style={[styles.cardIcon, { backgroundColor: soft }]}><Ionicons name="pie-chart-outline" size={18} color={accent} /></View>
                 <View style={styles.cardHeadingCopy}>
                   <Text style={styles.cardTitle}>Emoções registradas</Text>
                   <Text style={styles.cardMeta}>{topEmotion ? `${topEmotion.name ?? "Emoção"} foi a mais registrada no período.` : "Distribuição dos registros no período."}</Text>
@@ -203,7 +203,7 @@ export default function PatientAnalytics() {
                         <Text style={styles.frequencyMeta}>{row.count} registro(s){row.meanIntensity != null ? ` · média ${row.meanIntensity.toFixed(1)}/5` : ""}</Text>
                       </View>
                     </View>
-                    <Text style={styles.frequencyValue}>{row.percentage.toFixed(0)}%</Text>
+                    <Text style={[styles.frequencyValue, { color: accent }]}>{row.percentage.toFixed(0)}%</Text>
                   </View>
                   <View style={styles.bar}>
                     <View style={[styles.fill, { width: `${Math.max(0, Math.min(100, row.percentage))}%`, backgroundColor: accent }]} />
@@ -217,19 +217,19 @@ export default function PatientAnalytics() {
             <Text style={styles.sectionTitle}>Evolução no período</Text>
             <Text style={styles.sectionMeta}>Intensidade média ao longo do tempo, padrões e contextos dos registros autorizados.</Text>
           </View>
-          <AnalyticsDetails key={`${id}-${String(period)}-${advanced}`} data={data}/>
+          <AnalyticsDetails key={`${id}-${String(period)}-${advanced}`} data={data} accent={{strong:accent,faint:theme.faint}}/>
 
           {advanced && data.variability ? (
             <View style={styles.card}>
               <View style={styles.cardHeading}>
-                <View style={styles.cardIcon}><Ionicons name="pulse-outline" size={18} color={colors.primary} /></View>
+                <View style={[styles.cardIcon, { backgroundColor: soft }]}><Ionicons name="pulse-outline" size={18} color={accent} /></View>
                 <View style={styles.cardHeadingCopy}>
                   <Text style={styles.cardTitle}>Variabilidade da intensidade</Text>
                   <Text style={styles.cardMeta}>Mostra o quanto as intensidades registradas variaram entre si.</Text>
                 </View>
               </View>
               <View style={styles.singleMetricRow}>
-                <Text style={styles.big}>{data.variability.intensityStandardDeviation?.toFixed(2) ?? "—"}</Text>
+                <Text style={[styles.big, { color: accent }]}>{data.variability.intensityStandardDeviation?.toFixed(2) ?? "—"}</Text>
                 <Text style={styles.singleMetricLabel}>desvio-padrão populacional</Text>
               </View>
             </View>
@@ -238,7 +238,7 @@ export default function PatientAnalytics() {
           {advanced && data.comparison ? (
             <View style={styles.card}>
               <View style={styles.cardHeading}>
-                <View style={styles.cardIcon}><Ionicons name="git-compare-outline" size={18} color={colors.primary} /></View>
+                <View style={[styles.cardIcon, { backgroundColor: soft }]}><Ionicons name="git-compare-outline" size={18} color={accent} /></View>
                 <View style={styles.cardHeadingCopy}>
                   <Text style={styles.cardTitle}>Período anterior</Text>
                   <Text style={styles.cardMeta}>{comparisonCopy(data.comparison)}</Text>
@@ -247,12 +247,12 @@ export default function PatientAnalytics() {
               {data.comparison.status === "COMPARABLE" ? (
                 <View style={styles.comparisonGrid}>
                   <View style={styles.comparisonItem}>
-                    <Ionicons name="documents-outline" size={18} color={colors.primary} />
+                    <Ionicons name="documents-outline" size={18} color={accent} />
                     <Text style={styles.comparisonValue}>{signed(data.comparison.recordCountDelta)}</Text>
                     <Text style={styles.comparisonLabel}>registros</Text>
                   </View>
                   <View style={styles.comparisonItem}>
-                    <Ionicons name="speedometer-outline" size={18} color={colors.primary} />
+                    <Ionicons name="speedometer-outline" size={18} color={accent} />
                     <Text style={styles.comparisonValue}>{signed(data.comparison.meanIntensityDelta, 1)}</Text>
                     <Text style={styles.comparisonLabel}>intensidade média</Text>
                   </View>

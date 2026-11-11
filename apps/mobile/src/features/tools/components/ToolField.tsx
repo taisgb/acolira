@@ -17,8 +17,16 @@ function selectedPillStyle(palette: SpacePalette) {
   return { backgroundColor: palette.soft, borderColor: palette.strong };
 }
 
-function ChoicePills({ options, value, onChange, disabled }: { options: { id: string; label: string }[]; value: unknown; onChange(value: unknown): void; disabled?: boolean }) {
-  const { palette } = useProfessionalSpace();
+/** Acento opcional (tela da psicóloga). Ausente = paleta do espaço, como antes. */
+export type ToolFieldAccent = { strong: string; soft: string; pressed?: string; faint?: string; border?: string };
+
+function withAccent(base: SpacePalette, accent?: ToolFieldAccent): SpacePalette {
+  if (!accent) return base;
+  return { ...base, strong: accent.strong, soft: accent.soft, pressed: accent.pressed ?? accent.strong, faint: accent.faint ?? accent.soft, ...(accent.border ? { border: accent.border } : {}) };
+}
+
+function ChoicePills({ options, value, onChange, disabled, accent }: { options: { id: string; label: string }[]; value: unknown; onChange(value: unknown): void; disabled?: boolean; accent?: ToolFieldAccent }) {
+  const palette = withAccent(useProfessionalSpace().palette, accent);
   return <View style={styles.pills}>{options.map((option) => {
     const selected = value === option.id;
     return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} key={option.id} onPress={() => { hapticSelection(); onChange(option.id); }} style={({ pressed }) => [styles.pill, selected && selectedPillStyle(palette), pressed && !selected && { backgroundColor: palette.faint }, pressed && styles.pressed, disabled && styles.disabled]}>
@@ -49,8 +57,8 @@ function DateTimeField({ value, onChange, disabled }: { value: unknown; onChange
   </View>;
 }
 
-export function ToolFieldEditor({ field, value, onChange, emotions = [], context = {}, disabled = false }: { field: ToolField; value: unknown; onChange(value: unknown): void; emotions?: Emotion[]; context?: Record<string, unknown>; disabled?: boolean }) {
-  const { palette } = useProfessionalSpace();
+export function ToolFieldEditor({ field, value, onChange, emotions = [], context = {}, disabled = false, accent }: { field: ToolField; value: unknown; onChange(value: unknown): void; emotions?: Emotion[]; context?: Record<string, unknown>; disabled?: boolean; accent?: ToolFieldAccent }) {
+  const palette = withAccent(useProfessionalSpace().palette, accent);
   if (field.kind === "text") {
     return <TextInput editable={!disabled} multiline={field.max > 220} value={typeof value === "string" ? value : ""} maxLength={field.max} placeholderTextColor={colors.textMuted} onChangeText={onChange} style={[styles.input, field.max > 220 && styles.multiline, disabled && styles.disabled]} />;
   }
@@ -67,11 +75,11 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
   if (field.kind === "boolean") {
     return <View style={styles.switchRow}><Text style={styles.optionText}>{value === true ? "Sim" : "Não"}</Text><Switch disabled={disabled} value={value === true} onValueChange={onChange} trackColor={{ false: colors.border, true: palette.soft }} thumbColor={value === true ? palette.strong : colors.surface} /></View>;
   }
-  if (field.kind === "choice") return <ChoicePills options={field.options} value={value} onChange={onChange} disabled={disabled} />;
-  if (field.kind === "emotion") return <ChoicePills options={emotions.map((emotion) => ({ id: emotion.id, label: emotion.name }))} value={value} onChange={onChange} disabled={disabled} />;
+  if (field.kind === "choice") return <ChoicePills options={field.options} value={value} onChange={onChange} disabled={disabled} accent={accent} />;
+  if (field.kind === "emotion") return <ChoicePills options={emotions.map((emotion) => ({ id: emotion.id, label: emotion.name }))} value={value} onChange={onChange} disabled={disabled} accent={accent} />;
   if (field.kind === "date_time") return <DateTimeField value={value} onChange={onChange} disabled={disabled} />;
   if (field.kind === "reference") {
-    return <ChoicePills options={referenceOptions(context[field.key])} value={value} onChange={onChange} disabled={disabled} />;
+    return <ChoicePills options={referenceOptions(context[field.key])} value={value} onChange={onChange} disabled={disabled} accent={accent} />;
   }
   if (field.kind === "list" && field.item.kind === "choice") {
     const current = Array.isArray(value) ? value.map(String) : [];
@@ -105,7 +113,7 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
     const itemFields = field.item.fields;
     const current = Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object" && !Array.isArray(item)) : [];
     return <View style={styles.stack}>{current.map((item, index) => <View key={String(item.id ?? index)} style={[styles.nested, { borderLeftColor: palette.soft }]}>
-      <ToolFieldEditor field={field.item} value={item} onChange={(next) => onChange(current.map((row, rowIndex) => rowIndex === index ? next : row))} emotions={emotions} context={context} disabled={disabled} />
+      <ToolFieldEditor field={field.item} value={item} onChange={(next) => onChange(current.map((row, rowIndex) => rowIndex === index ? next : row))} emotions={emotions} context={context} disabled={disabled} accent={accent} />
       {!disabled ? <Pressable onPress={() => onChange(current.filter((_, rowIndex) => rowIndex !== index))}><Text style={styles.linkDanger}>Remover item</Text></Pressable> : null}
     </View>)}
     {!disabled && current.length < field.max ? <Pressable onPress={() => {
@@ -116,7 +124,7 @@ export function ToolFieldEditor({ field, value, onChange, emotions = [], context
   }
   if (field.kind === "object") {
     const current = objectValue(value);
-    return <View style={styles.stack}>{field.fields.filter((item) => item.key !== "id").map((item) => <View key={item.key} style={styles.stack}><Text style={styles.label}>{((item.key === "partA" || item.key === "partB") ? String(context[item.key] || fieldLabel(item.key)) : fieldLabel(item.key))}{item.required ? " *" : ""}</Text><ToolFieldEditor field={item.field} value={current[item.key]} onChange={(next) => { const result = { ...current, [item.key]: next }; if (next === undefined || (!item.required && next === "")) delete result[item.key]; if (item.key === "primary" && Array.isArray(result.secondary)) result.secondary = result.secondary.filter(v => v !== next); onChange(result); }} emotions={item.key === "secondary" ? emotions.filter(e => e.id !== current.primary) : emotions} context={context} disabled={disabled} /></View>)}</View>;
+    return <View style={styles.stack}>{field.fields.filter((item) => item.key !== "id").map((item) => <View key={item.key} style={styles.stack}><Text style={styles.label}>{((item.key === "partA" || item.key === "partB") ? String(context[item.key] || fieldLabel(item.key)) : fieldLabel(item.key))}{item.required ? " *" : ""}</Text><ToolFieldEditor field={item.field} value={current[item.key]} onChange={(next) => { const result = { ...current, [item.key]: next }; if (next === undefined || (!item.required && next === "")) delete result[item.key]; if (item.key === "primary" && Array.isArray(result.secondary)) result.secondary = result.secondary.filter(v => v !== next); onChange(result); }} emotions={item.key === "secondary" ? emotions.filter(e => e.id !== current.primary) : emotions} context={context} disabled={disabled} accent={accent} /></View>)}</View>;
   }
   return <Text style={styles.hint}>Este campo não possui um editor disponível nesta versão.</Text>;
 }
