@@ -20,7 +20,7 @@ async function fixture() {
   const auth = {
     authenticate: async (header?:string) => {
       if (!header) throw new AppError('AUTHENTICATION_REQUIRED',401);
-      return { identity:{userId:v7(),role:header==='Bearer professional'?'PSYCHOLOGIST':'PATIENT'},sessionId:v7()};
+      return { identity:{userId:v7(),role:header==='Bearer professional'?'PSYCHOLOGIST':header==='Bearer admin'?'ADMIN':'PATIENT'},sessionId:v7()};
     },
   } as unknown as AuthService;
   const app = await buildApp(loadConfig({NODE_ENV:'test',LOG_LEVEL:'silent',DATABASE_URL:'postgresql://localhost/acolira_test'}),
@@ -35,6 +35,12 @@ it.each(['/api/v1/me/updates/unread-count','/api/v1/me/emotional-updates'])(
     expect((await app.inject({url})).statusCode).toBe(401);
     expect((await app.inject({url,headers:{authorization:'Bearer patient'}})).statusCode).toBe(403);
     expect(unreadCount).not.toHaveBeenCalled();expect(emotionList).not.toHaveBeenCalled();
+  });
+it.each(['/api/v1/me/updates/unread-count','/api/v1/me/emotional-updates','/api/v1/me/session-updates'])(
+  'denies ADMIN at %s without reaching the service', async url => {
+    const {app,unreadCount,emotionList,sessionList} = await fixture();
+    expect((await app.inject({url,headers:{authorization:'Bearer admin'}})).statusCode).toBe(403);
+    expect(unreadCount).not.toHaveBeenCalled();expect(emotionList).not.toHaveBeenCalled();expect(sessionList).not.toHaveBeenCalled();
   });
 it('validates pagination and returns a private no-store unread count', async () => {
   const {app,unreadCount,emotionList} = await fixture();

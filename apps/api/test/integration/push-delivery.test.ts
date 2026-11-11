@@ -17,6 +17,8 @@ async function fixture(){
  await db.admin.query("INSERT INTO app.psychologist_patient_relationships(id,patient_id,psychologist_id,status,started_at,history_access_from) VALUES($1,$2,$3,'ACTIVE',now(),now())",[relationship,patient,professional]);
  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ADVANCED'),status='ACTIVE',amount=14990,billing_cycle='MONTHLY',current_period_start=now(),current_period_end=now()+interval '30 days' WHERE psychologist_id=$1",[professional]);
  await db.admin.query('INSERT INTO app.tool_beta_access(psychologist_id,enabled) VALUES($1,true)',[professional]);
+ // 0054: o push do paciente exige opt-in explícito por tipo (require_patient_push_opt_in); sem isso nenhum job é enfileirado.
+ await db.admin.query("INSERT INTO auth_private.notification_preferences(user_id,kind,enabled) SELECT $1,k,true FROM unnest(ARRAY['GOAL','ACTIVITY','INVITATION']) k",[patient]);
  const token='ExpoPushToken['+patient.replaceAll('-','')+']';
  const identity={userId:patient,role:'PATIENT' as const};
  const devices=new PushDeviceService(db.runtime,crypto);

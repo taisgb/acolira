@@ -2,7 +2,8 @@ import {beforeAll,afterAll,beforeEach,describe,it,expect,vi} from 'vitest';
 
 import {v7} from 'uuid';
 import {createHash,randomBytes} from 'node:crypto';
-import {createTestDatabase,rollbackThroughMigration} from './helpers/database.js';
+import {createTestDatabase,rollbackThroughMigration,migrationDirectory} from './helpers/database.js';
+import {migrate} from '../../src/infrastructure/database/migrate.js';
 import {withIdentity} from '../../src/infrastructure/database/transaction.js';
 import {PushDeviceService} from '../../src/modules/push-devices/service.js';
 import {CryptoService} from '../../src/infrastructure/crypto/service.js';
@@ -144,9 +145,11 @@ describe.sequential('professional notifications through migration runner (isolat
  });
  it('rolls back 0045 through the runner without changing clinical rows or the existing security contract',async()=>{
   const before=(await db.admin.query('SELECT count(*)::int AS n FROM app.care_goal_observations')).rows[0].n;
-  await rollbackThroughMigration(db.migrator,'0045_professional_notifications.up.sql');
+  const removed=await rollbackThroughMigration(db.migrator,'0045_professional_notifications.up.sql');
   expect((await db.admin.query('SELECT count(*)::int AS n FROM app.care_goal_observations')).rows[0].n).toBe(before);
   expect((await db.admin.query("SELECT to_regclass('auth_private.professional_notifications') AS table_name")).rows[0].table_name).toBeNull();
+  // security.ts descreve o schema atual (inclui objetos de migrations posteriores): a verificação vale após reaplicar o que foi revertido.
+  await migrate(db.migrator,migrationDirectory,'up',removed);
   await assertDatabaseSecurity(db.runtime);
  });
 });

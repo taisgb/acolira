@@ -135,7 +135,7 @@ describe.sequential('official emotional taxonomy and record integrity',()=>{
   const r=await create(patient,{emotionId:v.emotion_id,emotionVariantId:v.id});
   expect(r.statusCode).toBe(201);
   const removed = await rollbackThroughMigration(db.migrator,'0043_emotion_catalog_expansion.up.sql');
-  await assertDatabaseSecurity(db.runtime);
+  // O contrato de segurança (security.ts) descreve o schema atual e exige objetos de migrations posteriores; só é válido após reaplicar (abaixo).
   try {
    expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(72);
    const archived=(await db.admin.query('SELECT id, name, is_active FROM app.emotion_variants WHERE id=$1',[v.id])).rows[0];
@@ -200,9 +200,11 @@ describe.sequential('isolated 0046 rollout with 0047 still pending', () => {
   const catalogFile='0046_emotion_affection_reorganization.up.sql';
   const audioFile='0047_audio_aac_m4a.up.sql';
   const removed=await rollbackThroughMigration(db.migrator,catalogFile);
-  expect(removed).toEqual([catalogFile,audioFile]);
+  // A lista cresce a cada migration nova: 0046 e 0047 vêm primeiro; todas as posteriores também ficam pendentes.
+  expect(removed.slice(0,2)).toEqual([catalogFile,audioFile]);
+  const laterPending=removed.slice(1);
   try {
-   await migrate(db.migrator,migrationDirectory,'up',[catalogFile],{allowedLaterPending:[audioFile]});
+   await migrate(db.migrator,migrationDirectory,'up',[catalogFile],{allowedLaterPending:laterPending});
    const names=(await db.migrator.query<{name:string}>('SELECT name FROM migrations.applied ORDER BY name')).rows.map(row=>row.name);
    expect(names.at(-1)).toBe(catalogFile);
    expect(names).not.toContain(audioFile);
@@ -212,7 +214,7 @@ describe.sequential('isolated 0046 rollout with 0047 still pending', () => {
   } finally {
    const remaining=(await db.migrator.query<{name:string}>('SELECT name FROM migrations.applied ORDER BY name')).rows.map(row=>row.name);
    if(!remaining.includes(catalogFile)) await migrate(db.migrator,migrationDirectory,'up',removed);
-   else if(!remaining.includes(audioFile)) await migrate(db.migrator,migrationDirectory,'up',[audioFile]);
+   else if(!remaining.includes(audioFile)) await migrate(db.migrator,migrationDirectory,'up',laterPending);
   }
  });
 });
