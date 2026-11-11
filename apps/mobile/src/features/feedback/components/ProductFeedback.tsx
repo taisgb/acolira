@@ -182,7 +182,7 @@ export function ProductFeedbackSheet({
 
               <View style={styles.privacyNote}>
                 <Ionicons name="shield-checkmark-outline" size={19} color={accentColor} />
-                <Text style={styles.privacyText}>Não inclua nomes de pacientes, conteúdo de sessões, registros emocionais ou outras informações pessoais ou sensíveis.</Text>
+                <Text style={styles.privacyText}>Não inclua informações clínicas ou dados de outras pessoas neste relato. Evite nomes de pacientes, conteúdo de sessões e registros emocionais.</Text>
               </View>
 
               <View style={styles.contactRow}>

@@ -60,10 +60,9 @@ test("admin triages beta feedback and can update its status", async ({ page }) =
   const rows = [
     {
       id: feedbackId,
-      userId,
       userRole: "PATIENT",
       category: "BUG",
-      message: "O botão não respondeu na primeira tentativa.",
+      hasMessage: true,
       route: "/app/historico",
       clientVersion: "web-0.1.0",
       contactAllowed: true,
@@ -74,7 +73,15 @@ test("admin triages beta feedback and can update its status", async ({ page }) =
   ];
   let patched: Record<string, unknown> | null = null;
 
+  let revealBody: Record<string, unknown> | null = null;
+  await page.route("**/api/backend/admin/feedback/*/reveal", async (route) => {
+    revealBody = route.request().postDataJSON();
+    await route.fulfill({
+      json: { id: feedbackId, userId, message: "O botão não respondeu na primeira tentativa.", revealedAt: "2026-10-07T18:05:00.000Z" },
+    });
+  });
   await page.route("**/api/backend/admin/feedback**", async (route) => {
+    if (route.request().url().endsWith("/reveal")) return route.fallback();
     if (route.request().method() === "PATCH") {
       patched = route.request().postDataJSON();
       rows[0].status = String(patched?.status);
@@ -85,7 +92,16 @@ test("admin triages beta feedback and can update its status", async ({ page }) =
 
   await page.goto("/admin/feedback");
   await expect(page.getByRole("heading", { name: "Feedback do beta" })).toBeVisible();
-  await expect(page.getByText("O botão não respondeu na primeira tentativa.")).toBeVisible();
+  await expect(page.getByText("O botão não respondeu na primeira tentativa.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Ver relato" }).click();
+  const dialog = page.getByRole("dialog", { name: "Ver relato" });
+  await expect(dialog.getByRole("button", { name: "Ver relato" })).toBeDisabled();
+  await dialog.getByLabel(/Motivo do acesso/).fill("Investigar erro do chamado 123");
+  await dialog.getByRole("button", { name: "Ver relato" }).click();
+  await expect(dialog.getByTestId("revealed-feedback")).toHaveText("O botão não respondeu na primeira tentativa.");
+  expect(revealBody).toEqual({ reason: "Investigar erro do chamado 123" });
+  await dialog.getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByText("O botão não respondeu na primeira tentativa.")).toHaveCount(0);
   await page.getByLabel(`Status do feedback ${feedbackId}`).selectOption("REVIEWING");
   await expect.poll(() => patched).toEqual({ status: "REVIEWING" });
 });

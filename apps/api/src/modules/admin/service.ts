@@ -13,7 +13,8 @@ import { AppError } from '../../shared/errors.js';
 import { verifyTotp } from './totp.js';
 import { feedbackCategorySchema,feedbackRoleSchema,feedbackStatusSchema,type FeedbackStatus } from '../feedback/contracts.js';
 export type AdminResource='users'|'relationships'|'invitations'|'plans'|'subscriptions'|'audit';
-const feedbackRow=z.strictObject({id:z.uuid(),user_id:z.uuid(),user_role:feedbackRoleSchema,category:feedbackCategorySchema,message_encrypted:z.unknown(),route:z.string().nullable(),client_version:z.string().nullable(),contact_allowed:z.boolean(),status:feedbackStatusSchema,created_at:z.iso.datetime({offset:true}),updated_at:z.iso.datetime({offset:true})});
+const feedbackRow=z.strictObject({id:z.uuid(),user_role:feedbackRoleSchema,category:feedbackCategorySchema,has_message:z.boolean(),route:z.string().nullable(),client_version:z.string().nullable(),contact_allowed:z.boolean(),status:feedbackStatusSchema,created_at:z.iso.datetime({offset:true}),updated_at:z.iso.datetime({offset:true})});
+const feedbackRevealRow=z.strictObject({id:z.uuid(),user_id:z.uuid(),message_encrypted:z.unknown(),contact_allowed:z.boolean()});
 export class AdminService {
  private readonly credentials:AuthRepository;private readonly tokens:TokenService;
  private constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly config:AuthConfig,private readonly passwords:PasswordService){this.credentials=new AuthRepository(pool);this.tokens=new TokenService(config);}
@@ -39,7 +40,14 @@ export class AdminService {
  list(identity:Identity,resource:AdminResource,limit:number,offset:number){return this.query(identity,'SELECT admin_api.list($1,$2,$3) AS result',[resource,limit,offset]);}
  async listFeedback(identity:Identity,filters:{status:FeedbackStatus|undefined;category:'BUG'|'CONFUSING'|'SUGGESTION'|'POSITIVE'|'OTHER'|undefined;role:'PATIENT'|'PSYCHOLOGIST'|undefined;limit:number;offset:number}){
   const rows=z.array(feedbackRow).parse(await this.query(identity,'SELECT admin_api.list_product_feedback($1,$2,$3,$4,$5) AS result',[filters.status??null,filters.category??null,filters.role??null,filters.limit,filters.offset]));
-  return Promise.all(rows.map(async row=>({id:row.id,userId:row.user_id,userRole:row.user_role,category:row.category,message:await this.crypto.decrypt(row.message_encrypted,{resource:'product-feedback',patientId:row.user_id,id:row.id}),route:row.route,clientVersion:row.client_version,contactAllowed:row.contact_allowed,status:row.status,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()})));
+  return rows.map(row=>({id:row.id,userRole:row.user_role,category:row.category,hasMessage:row.has_message,route:row.route,clientVersion:row.client_version,contactAllowed:row.contact_allowed,status:row.status,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()}));
+ }
+ // The reason is persisted in the audit log by the database function (same transaction); the text never is.
+ async revealFeedback(identity:Identity,id:string,reason:string){
+  const raw=await this.query(identity,'SELECT admin_api.reveal_product_feedback($1,$2) AS result',[id,reason]);
+  if(!raw)throw new AppError('RESOURCE_NOT_FOUND',404);
+  const row=feedbackRevealRow.parse(raw);
+  return {id:row.id,userId:row.user_id,message:await this.crypto.decrypt(row.message_encrypted,{resource:'product-feedback',patientId:row.user_id,id:row.id}),revealedAt:new Date().toISOString()};
  }
  async setFeedbackStatus(identity:Identity,id:string,status:FeedbackStatus){if(!await this.query(identity,'SELECT admin_api.set_product_feedback_status($1,$2) AS result',[id,status]))throw new AppError('RESOURCE_NOT_FOUND',404);}
  workerStatus(identity:Identity,limit:number,offset:number){return this.query(identity,'SELECT admin_api.worker_status($1,$2) AS result',[limit,offset]);}
