@@ -63,11 +63,12 @@ describe.sequential('care domain isolation with real PostgreSQL',()=>{
     const publicPaths=new Set(['/api/v1/auth/register-invitation','/api/v1/invitations/resolve','/api/v1/health/live','/api/v1/health/ready','/api/v1/auth/register','/api/v1/auth/login','/api/v1/auth/refresh','/api/v1/auth/password-recovery/request','/api/v1/auth/password-recovery/confirm','/api/v1/admin/auth/login','/api/v1/billing/webhooks/mercadopago','/api/v1/public/professional-spaces/{slug}','/api/v1/public/professional-spaces/{slug}/logo']);
     await app.ready();
     const paths=app.swagger().paths!;
+    let probe=0;// Limite global (100/min por IP): cada sondagem usa um IP de origem distinto para exercitar autenticação, não o rate limit.
     for(const [path,operations] of Object.entries(paths)) {
       if(publicPaths.has(path))continue;
       for(const method of Object.keys(operations!)) {
         if(!['get','post','put','patch','delete'].includes(method))continue;
-        const response=await app.inject({method:method.toUpperCase() as HTTPMethods,url:path.replace(/\{[^}]+\}/g,v7())});
+        const response=await app.inject({method:method.toUpperCase() as HTTPMethods,url:path.replace(/\{[^}]+\}/g,v7()),remoteAddress:`10.${(++probe>>8)&255}.${probe&255}.1`});
         expect(response.statusCode,`${method} ${path}`).toBe(401);
       }
     }

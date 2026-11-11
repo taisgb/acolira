@@ -11,6 +11,7 @@ import { LocalKeyProvider } from '../../src/infrastructure/crypto/providers.js';
 import { ProfessionalNotificationService } from '../../src/modules/notifications/service.js';
 import type { EmailDelivery, EmailMessage } from '../../src/infrastructure/email/service.js';
 import { createTestDatabase } from './helpers/database.js';
+import { withIdentity } from '../../src/infrastructure/database/transaction.js';
 class FakeMail implements EmailDelivery {
   messages: EmailMessage[]=[];
   async send(message: EmailMessage) { this.messages.push(message); }
@@ -94,8 +95,10 @@ it('excludes logically deleted records from the unread count',async()=>{
 it('counts one emotion, one note and one audio separately and revokes session access',async()=>{
  const professional=await person('PSYCHOLOGIST'),other=await person('PSYCHOLOGIST'),patient=await person('PATIENT');
  const relationship=await link(professional,patient);await emotion(patient);
+ // guard_session_audio exige AUDIO_SESSION_ITEMS do profissional vinculado, avaliado sob a identidade do paciente (não como admin).
+ await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='PROFESSIONAL'),status='ACTIVE',amount=8990,billing_cycle='MONTHLY',current_period_start=now(),current_period_end=now()+interval '1 month' WHERE psychologist_id=$1",[professional.id]);
  await db.admin.query(`INSERT INTO app.session_items(id,patient_id,type,text_content_encrypted) VALUES($1,$2,'TEXT','{}'::jsonb)`,[v7(),patient.id]);
- await db.admin.query(`INSERT INTO app.session_items(id,patient_id,type,audio_storage_key,audio_duration_seconds,audio_size_bytes) VALUES($1,$2,'AUDIO',$3,1,100)`,[v7(),patient.id,`session-audio/${v7()}.wav`]);
+ await withIdentity(db.runtime,patient.identity,c=>c.query(`INSERT INTO app.session_items(id,patient_id,type,audio_storage_key,audio_duration_seconds,audio_size_bytes) VALUES($1,$2,'AUDIO',$3,1,100)`,[v7(),patient.id,`session-audio/${v7()}.m4a`]));
  expect((await count(professional)).json()).toEqual({count:3});
  const page=await req(professional,'GET','/api/v1/me/session-updates');expect(page.statusCode).toBe(200);expect(page.json().items).toHaveLength(2);
  const id=page.json().items[0].id;
