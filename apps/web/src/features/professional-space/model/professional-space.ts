@@ -1,20 +1,39 @@
-import { ACCENT_PALETTES, paletteForHex } from "@acolira/design-tokens";
-import type { AccentTheme } from "@/lib/types";
+import type { CSSProperties } from "react";
+import { ACCENT_PALETTES, paletteForHex, resolveAccentPalette } from "@acolira/design-tokens";
+import type { AccentTheme, ProfessionalSpace } from "@/lib/types";
 
 export function accentForTheme(theme: AccentTheme, accentHex?: string | null) {
   return paletteForHex(accentHex)?.strong ?? ACCENT_PALETTES[theme].strong.toLowerCase();
 }
 
-/** Variáveis CSS do tema da conta: `--primary` (legado, inalterado) + 5 tons aditivos `--ds-accent-*`. */
-export function accentStyleVars(theme: AccentTheme, accentHex?: string | null) {
-  const palette = paletteForHex(accentHex) ?? ACCENT_PALETTES[theme];
+/**
+ * Variáveis CSS do tema da conta: `--primary` (legado, inalterado) + 5 tons aditivos `--ds-accent-*`.
+ * `customColorEnabled === false` ignora o HEX (omitido = autorizado, como nos chamadores públicos).
+ */
+export function accentStyleVars(theme: AccentTheme, accentHex?: string | null, customColorEnabled?: boolean) {
+  const palette = resolveAccentPalette({ theme, accentHex, customColorEnabled });
+  const hexPalette = customColorEnabled === false ? null : paletteForHex(accentHex);
   return {
-    "--primary": accentForTheme(theme, accentHex),
+    "--primary": hexPalette ? hexPalette.strong : ACCENT_PALETTES[theme].strong.toLowerCase(),
     "--ds-accent-strong": palette.strong,
     "--ds-accent-pressed": palette.pressed,
     "--ds-accent-soft": palette.soft,
     "--ds-accent-faint": palette.faint,
     "--ds-accent-border": palette.border,
+  };
+}
+
+/**
+ * Tema efetivo do painel da psicóloga (mesma regra do mobile): personalizado ⇔ `enabled && active`;
+ * HEX só com `customColorEnabled`. Caso contrário, institucional (sem variáveis inline).
+ */
+export function professionalEffectiveAccent(
+  space: Pick<ProfessionalSpace, "enabled" | "active" | "accentTheme" | "accentHex" | "customColorEnabled"> | null | undefined,
+): { personalized: boolean; vars: CSSProperties | undefined } {
+  if (!space || !space.enabled || !space.active) return { personalized: false, vars: undefined };
+  return {
+    personalized: true,
+    vars: accentStyleVars(space.accentTheme, space.accentHex, space.customColorEnabled === true) as CSSProperties,
   };
 }
 

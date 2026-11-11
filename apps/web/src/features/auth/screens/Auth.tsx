@@ -241,7 +241,7 @@ export function Auth({
   }
 
   return (
-    <div className={`auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`} style={authStyle}>
+    <div className={`auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
       <aside className="auth-story">
         <Link href="/" className="brand">
           <Leaf />

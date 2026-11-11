@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { PatientIdentityContext, usePatientIdentitySource } from "@/features/professional-space/hooks/usePatientIdentity";
+import { ProfessionalOwnSpaceProvider } from "@/features/professional-space/hooks/useProfessionalOwnSpace";
 import { Auth } from "@/features/auth/screens/Auth";
 import { Shell } from "@/app/_components/Shell";
 import { ProfessionalPatientsPage } from "@/features/professional/patients/screens/ProfessionalPatientsPage";
@@ -205,6 +206,7 @@ export function Workspace() {
   }
   return (
     <PatientIdentityContext.Provider value={identity}>
+    <ProfessionalOwnSpaceProvider key={user.id} enabled={user.role === "PSYCHOLOGIST"}>
     <Shell user={user} onLogout={logout}>
       <div key={`${path}-${user.id}`}>
         {content || (
@@ -223,6 +225,7 @@ export function Workspace() {
         )}
       </div>
     </Shell>
+    </ProfessionalOwnSpaceProvider>
     </PatientIdentityContext.Provider>
   );
 }

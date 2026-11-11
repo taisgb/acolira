@@ -27,9 +27,10 @@ import {
 import type { User } from "@/lib/types";
 import { Button } from "@/shared/ui/Button/Button";
 import { session } from "@/lib/api";
-import { accentStyleVars } from "@/features/professional-space/model/professional-space";
+import { accentStyleVars, professionalEffectiveAccent } from "@/features/professional-space/model/professional-space";
 import { ErrorText } from "@/shared/lib/error-text";
 import "@/styles/34-patient-goals-navigation.css";
+import { useProfessionalOwnSpace } from "@/features/professional-space/hooks/useProfessionalOwnSpace";
 import { usePatientIdentity } from "@/features/professional-space/hooks/usePatientIdentity";
 
 export function Shell({
@@ -44,6 +45,7 @@ export function Shell({
   const path = usePathname();
   const identity = usePatientIdentity();
   const patientSpace = identity.data;
+  const ownSpace = useProfessionalOwnSpace();
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false),
     [error, setError] = useState("");
@@ -166,9 +168,11 @@ export function Shell({
     return isActive(href);
   };
 
+  const professionalAccent = psych ? professionalEffectiveAccent(ownSpace.data) : null;
+  const personalized = patient ? Boolean(patientSpace) : Boolean(professionalAccent?.personalized);
   const layoutStyle = patientSpace
     ? (accentStyleVars(patientSpace.accentTheme, patientSpace.accentHex) as CSSProperties)
-    : undefined;
+    : professionalAccent?.vars;
 
   async function logout() {
     try {
@@ -182,7 +186,7 @@ export function Shell({
   const roleClass = admin ? "role-admin" : psych ? "role-professional" : "role-patient";
 
   return (
-    <div className={`app-layout ${roleClass}${brandedPatient ? " patient-space-branded-shell" : ""}${brandedHome ? " patient-home-branded-shell" : ""}`} style={layoutStyle}>
+    <div className={`app-layout ${roleClass}${brandedPatient ? " patient-space-branded-shell" : ""}${brandedHome ? " patient-home-branded-shell" : ""}`} style={layoutStyle} data-accent={personalized ? "personalized" : "institutional"}>
       <div className="mobile-bar">
         <Link href={admin ? "/admin" : "/app"} className={patientSpace ? "brand patient-mobile-brand" : "brand"}>
           {patientSpace ? (
