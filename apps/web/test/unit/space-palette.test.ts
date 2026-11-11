@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paletteForHex } from "../../../../packages/design-tokens/space-palette";
+import { paletteForHex } from "@acolira/design-tokens";
 import { accentForTheme } from "../../src/features/professional-space/model/professional-space";
 function luminance(hex: string) {
   return [1,3,5].reduce((sum, index, i) => {
@@ -19,5 +19,9 @@ describe("custom professional color", () => {
     expect(accentForTheme("PLUM")).toBe("#70566d");
     expect(accentForTheme("PLUM",null)).toBe("#70566d");
     expect(accentForTheme("PLUM","#112233")).toBe("#112233");
+  });
+  it("keeps the original web accent of every theme", () => {
+    const original = { SAGE: "#365d4c", TEAL: "#2f6661", BLUE: "#49677d", PLUM: "#70566d", TERRACOTTA: "#8a5d4a", NEUTRAL: "#59635e" } as const;
+    for (const [theme, hex] of Object.entries(original)) expect(accentForTheme(theme as keyof typeof original)).toBe(hex);
   });
 });
