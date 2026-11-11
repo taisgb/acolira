@@ -2,7 +2,7 @@ import pg from 'pg';
 import { withSecurityCheck, DatabaseSecurityTimeoutError } from '../../src/infrastructure/database/security-check.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase } from './helpers/database.js';
-import { assertDatabaseSecurity } from '../../src/infrastructure/database/security.js';
+import { assertDatabaseSecurity, assertDatabaseSecurityInvariants } from '../../src/infrastructure/database/security.js';
 import { assertRuntimeRole } from '../../src/infrastructure/database/pool.js';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config/env.js';
@@ -129,5 +129,49 @@ describe('security-check timeout isolation', () => {
       await expect(assertDatabaseSecurity(pool)).resolves.toBeUndefined();
       expect((await pool.query('SHOW statement_timeout')).rows[0].statement_timeout).toBe('5s');
     } finally { await pool.end(); }
+  });
+});
+
+describe.sequential('version-independent security invariants', () => {
+  async function violates(pool: pg.Pool, change: string, restore: string) {
+    try {
+      await pool.query(change);
+      await expect(assertDatabaseSecurityInvariants(db.runtime)).rejects.toThrow('Unsafe database security configuration');
+    } finally { await pool.query(restore); }
+    await expect(assertDatabaseSecurityInvariants(db.runtime)).resolves.toBeUndefined();
+  }
+  it('accepts the complete current schema', async () => {
+    await expect(assertDatabaseSecurityInvariants(db.runtime)).resolves.toBeUndefined();
+  });
+  it('detects tables in app without enabled and forced RLS', async () => {
+    await violates(db.migrator, 'CREATE TABLE app.invariant_probe(id integer)', 'DROP TABLE app.invariant_probe');
+    await violates(db.migrator,
+      'CREATE TABLE app.invariant_probe(id integer); ALTER TABLE app.invariant_probe ENABLE ROW LEVEL SECURITY',
+      'DROP TABLE app.invariant_probe');
+  });
+  it('detects SECURITY DEFINER functions without a fixed search_path', async () => {
+    const create = (config: string) => `CREATE FUNCTION app.invariant_probe() RETURNS integer LANGUAGE sql SECURITY DEFINER ${config} AS 'SELECT 1'`;
+    await violates(db.migrator, create(''), 'DROP FUNCTION app.invariant_probe()');
+    await violates(db.migrator, create('SET search_path=public,pg_catalog'), 'DROP FUNCTION app.invariant_probe()');
+    await db.migrator.query(create('SET search_path=pg_catalog'));
+    try { await expect(assertDatabaseSecurityInvariants(db.runtime)).resolves.toBeUndefined(); }
+    finally { await db.migrator.query('DROP FUNCTION app.invariant_probe()'); }
+  });
+  it('detects PUBLIC privileges on tables, functions and private schemas', async () => {
+    await violates(db.migrator, 'GRANT SELECT ON app.plans TO PUBLIC', 'REVOKE SELECT ON app.plans FROM PUBLIC');
+    await violates(db.migrator, 'GRANT EXECUTE ON FUNCTION app.current_user_id() TO PUBLIC', 'REVOKE EXECUTE ON FUNCTION app.current_user_id() FROM PUBLIC');
+    await violates(db.migrator, 'GRANT USAGE ON SCHEMA auth_private TO PUBLIC', 'REVOKE USAGE ON SCHEMA auth_private FROM PUBLIC');
+  });
+  it('detects direct runtime access to private tables', async () => {
+    await violates(db.migrator, 'GRANT SELECT ON auth_private.credentials TO acolira_app', 'REVOKE SELECT ON auth_private.credentials FROM acolira_app');
+    await violates(db.migrator, 'GRANT UPDATE (user_id) ON auth_private.credentials TO acolira_app', 'REVOKE UPDATE (user_id) ON auth_private.credentials FROM acolira_app');
+  });
+  it('detects an elevated or owning runtime role', async () => {
+    await violates(db.admin, 'GRANT pg_read_all_data TO acolira_app', 'REVOKE pg_read_all_data FROM acolira_app');
+    await violates(db.admin, 'ALTER ROLE acolira_app BYPASSRLS', 'ALTER ROLE acolira_app NOBYPASSRLS');
+    await violates(db.admin, 'ALTER ROLE acolira_app CREATEDB', 'ALTER ROLE acolira_app NOCREATEDB');
+    await db.migrator.query('CREATE TABLE app.invariant_probe(id integer); ALTER TABLE app.invariant_probe ENABLE ROW LEVEL SECURITY; ALTER TABLE app.invariant_probe FORCE ROW LEVEL SECURITY');
+    try { await violates(db.admin, 'ALTER TABLE app.invariant_probe OWNER TO acolira_app', 'ALTER TABLE app.invariant_probe OWNER TO acolira_migrator'); }
+    finally { await db.migrator.query('DROP TABLE app.invariant_probe'); }
   });
 });

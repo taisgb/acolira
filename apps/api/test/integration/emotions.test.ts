@@ -7,7 +7,7 @@ import expected from '../fixtures/official-emotions.json' with { type:'json' };
 import previous from '../../catalog/emotions-v0.43.json' with { type:'json' };
 import baseline from '../../catalog/emotions-v0.23.json' with { type:'json' };
 import additions from '../../catalog/emotions-v0.43-additions.json' with { type:'json' };
-import { assertDatabaseSecurity } from '../../src/infrastructure/database/security.js';
+import { assertDatabaseSecurity, assertDatabaseSecurityInvariants } from '../../src/infrastructure/database/security.js';
 import { migrate } from '../../src/infrastructure/database/migrate.js';
 import { migrationDirectory, rollbackThroughMigration } from './helpers/database.js';
 import { createTestDatabase } from './helpers/database.js';
@@ -135,8 +135,10 @@ describe.sequential('official emotional taxonomy and record integrity',()=>{
   const r=await create(patient,{emotionId:v.emotion_id,emotionVariantId:v.id});
   expect(r.statusCode).toBe(201);
   const removed = await rollbackThroughMigration(db.migrator,'0043_emotion_catalog_expansion.up.sql');
-  // O contrato de segurança (security.ts) descreve o schema atual e exige objetos de migrations posteriores; só é válido após reaplicar (abaixo).
+  // assertDatabaseSecurity descreve o schema atual (exige objetos de migrations posteriores): o contrato completo só vale após reaplicar (abaixo).
+  // No ponto intermediário valem as invariantes independentes de versão.
   try {
+   await assertDatabaseSecurityInvariants(db.runtime);
    expect((await db.admin.query('SELECT count(*)::int AS n FROM app.emotion_variants WHERE is_active')).rows[0].n).toBe(72);
    const archived=(await db.admin.query('SELECT id, name, is_active FROM app.emotion_variants WHERE id=$1',[v.id])).rows[0];
    expect(archived).toMatchObject({id:v.id,name:v.name,is_active:false});
@@ -159,6 +161,7 @@ describe.sequential('0046 historical classification and logical rollback',()=>{
   const calm=expected.find(e=>e.code==='TRANQUILITY')!;
   const affection=expected.find(e=>e.code==='AFFECTION')!;
   const removed = await rollbackThroughMigration(db.migrator,'0046_emotion_affection_reorganization.up.sql');
+  try{await assertDatabaseSecurityInvariants(db.runtime);}catch(error){await migrate(db.migrator,migrationDirectory,'up',removed);throw error;}
   const old=await create(u,{emotionId:relief.id,emotionVariantId:relief.variants[0]!.id});
   expect(old.statusCode,old.body).toBe(201);
   await migrate(db.migrator,migrationDirectory,'up',removed);
@@ -182,6 +185,7 @@ describe.sequential('0046 historical classification and logical rollback',()=>{
   const before=(await db.admin.query('SELECT id,emotion_id,emotion_variant_id FROM app.emotional_records ORDER BY id')).rows;
   await rollbackThroughMigration(db.migrator,'0046_emotion_affection_reorganization.up.sql');
   try{
+   await assertDatabaseSecurityInvariants(db.runtime);
    expect((await catalog(u)).json().flatMap((e:{variants:unknown[]})=>e.variants)).toHaveLength(82);
    expect((await db.admin.query('SELECT id,emotion_id,emotion_variant_id FROM app.emotional_records ORDER BY id')).rows).toEqual(before);
    for(const id of made)expect((await app.inject({url:'/api/v1/emotional-records/'+id,headers:headers(u)})).statusCode).toBe(200);
@@ -204,10 +208,12 @@ describe.sequential('isolated 0046 rollout with 0047 still pending', () => {
   expect(removed.slice(0,2)).toEqual([catalogFile,audioFile]);
   const laterPending=removed.slice(1);
   try {
+   await assertDatabaseSecurityInvariants(db.runtime);
    await migrate(db.migrator,migrationDirectory,'up',[catalogFile],{allowedLaterPending:laterPending});
    const names=(await db.migrator.query<{name:string}>('SELECT name FROM migrations.applied ORDER BY name')).rows.map(row=>row.name);
    expect(names.at(-1)).toBe(catalogFile);
    expect(names).not.toContain(audioFile);
+   await assertDatabaseSecurityInvariants(db.runtime);
    const count=(await db.admin.query(`SELECT count(*)::int AS n FROM app.emotion_variants v
      JOIN app.emotions e ON e.id=v.emotion_id WHERE v.is_active AND e.is_active`)).rows[0].n;
    expect(count).toBe(84);
