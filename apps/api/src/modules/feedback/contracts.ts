@@ -31,6 +31,41 @@ export const feedbackSummarySchema=z.strictObject({
  status:feedbackStatusSchema,
  createdAt:z.iso.datetime(),
  updatedAt:z.iso.datetime(),
+ // Retention (phase 1, simulation only): resolution date and the calculated date on which the free text WOULD be removed.
+ resolvedAt:z.iso.datetime().nullable(),
+ purgeDueAt:z.iso.datetime().nullable(),
+});
+
+// Retention simulation (phase 1). Read-only: no free text, no author id, nothing is ever removed by this endpoint.
+// Phase 2 (actual deletion) is NOT implemented. Prerequisites: legal validation, backup retention (initial target
+// 30 days) and a restore test. Target rule: text removed 90 days after RESOLVED/REJECTED, or 180 days after creation
+// only for reports still NEW; REVIEWING/PLANNED never expire; metadata stays. Deadlines live in the database
+// (care_private.product_feedback_retention_days), never here.
+export const feedbackRetentionRuleSchema=z.enum(['RESOLVED_90D','NEW_180D','NOT_SUBJECT']);
+const count=z.number().int().nonnegative();
+export const feedbackRetentionSummarySchema=z.strictObject({
+ referenceAt:z.iso.datetime(),
+ resolvedDays:count,
+ newDays:count,
+ totalWithMessage:count,
+ notSubject:count,
+ wouldPurgeNow:count,
+ wouldPurgeNowByRule:z.strictObject({RESOLVED_90D:count,NEW_180D:count}),
+ dueNext30Days:count,
+ dueNext30DaysByRule:z.strictObject({RESOLVED_90D:count,NEW_180D:count}),
+});
+export const feedbackRetentionItemSchema=z.strictObject({
+ id:z.uuid(),
+ status:feedbackStatusSchema,
+ category:feedbackCategorySchema,
+ rule:feedbackRetentionRuleSchema,
+ purgeDueAt:z.iso.datetime().nullable(),
+ wouldPurgeNow:z.boolean(),
+});
+export const feedbackRetentionSimulationSchema=z.strictObject({
+ simulation:z.literal(true),
+ summary:feedbackRetentionSummarySchema,
+ items:z.array(feedbackRetentionItemSchema),
 });
 
 export const feedbackRevealReasonCodes=['AUTHOR_SUPPORT','BUG_INVESTIGATION','SECURITY_OR_ABUSE','DATA_SUBJECT_REQUEST','OTHER'] as const;
