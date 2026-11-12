@@ -51,7 +51,7 @@
 }
 .patient-premium-home .patient-identity-featured .patient-professional-guidance {
   border-color: color-mix(in srgb, var(--primary) 11%, var(--border));
-  background: #fff;
+  background: var(--surface);
 }
 
 /* Fixed dimensions + flex-shrink protection keep the professional logo legible

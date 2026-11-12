@@ -371,8 +371,8 @@ export default function ToolsScreen() {
         ] as const).map((item) => (
           <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: mainTab === item.id }}
             onPress={() => chooseMain(item.id)} style={[styles.primaryTab, mainTab === item.id && { backgroundColor: palette.strong }]}>
-            <Ionicons name={item.icon} size={17} color={mainTab === item.id ? "#FFFFFF" : palette.strong} />
-            <Text style={[styles.primaryTabLabel, { color: mainTab === item.id ? "#FFFFFF" : palette.strong }]}>{item.label}</Text>
+            <Ionicons name={item.icon} size={17} color={mainTab === item.id ? colors.textOnAction : palette.strong} />
+            <Text style={[styles.primaryTabLabel, { color: mainTab === item.id ? colors.textOnAction : palette.strong }]}>{item.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -399,8 +399,8 @@ export default function ToolsScreen() {
                     style={[styles.secondaryChip, { borderColor: selected ? palette.strong : palette.border,
                       backgroundColor: selected ? palette.strong : colors.surface }]}
                     onPress={() => chooseLibrary(item.id)}>
-                    <Ionicons name={item.icon} size={16} color={selected ? "#FFFFFF" : colors.textMuted} />
-                    <Text style={[styles.secondaryLabel, { color: selected ? "#FFFFFF" : colors.textMuted }]}>{item.label}</Text>
+                    <Ionicons name={item.icon} size={16} color={selected ? colors.textOnAction : colors.textMuted} />
+                    <Text style={[styles.secondaryLabel, { color: selected ? colors.textOnAction : colors.textMuted }]}>{item.label}</Text>
                   </Pressable>
                 );
               })}
@@ -633,7 +633,7 @@ export default function ToolsScreen() {
                 <Pressable accessibilityRole="button" disabled={Boolean(busy)}
                   onPress={() => { hapticSelection(); void start(preview.tool.toolVersionId, preview.assignment?.id); }}
                   style={({ pressed }) => [styles.beginButton, { backgroundColor: palette.strong }, pressed && styles.pressed, Boolean(busy) && styles.disabled]}>
-                  {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <><Text style={styles.beginText}>Começar atividade</Text><Ionicons name="arrow-forward" color="#FFFFFF" size={20} /></>}
+                  {busy ? <ActivityIndicator size="small" color={colors.textOnAction} /> : <><Text style={styles.beginText}>Começar atividade</Text><Ionicons name="arrow-forward" color={colors.textOnAction} size={20} /></>}
                 </Pressable>
               </View>
             ) : null}
@@ -837,7 +837,7 @@ function ToolCard({ title, description, code, objective, time, palette, reduced,
               <Text style={[styles.cardTime, { color: palette.strong }]}>{time}</Text>
             </View> : <Text style={styles.cardTime}>No seu ritmo</Text>}
             <View style={[styles.cardPlay, { backgroundColor: palette.strong }]}>
-              <Ionicons name="play" size={19} color="#FFFFFF" style={{ marginLeft: 2 }} />
+              <Ionicons name="play" size={19} color={colors.textOnAction} style={{ marginLeft: 2 }} />
             </View>
           </View>
         </View>
@@ -949,5 +949,5 @@ const styles = StyleSheet.create({
   ruleText: { flex: 1, color: colors.textMuted, lineHeight: 19, fontSize: 12 },
   modalFooter: { paddingHorizontal: 20, paddingTop: 13, paddingBottom: 16, borderTopColor: colors.border, borderTopWidth: 1 },
   beginButton: { borderRadius: 999, minHeight: 53, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
-  beginText: { fontWeight: "800", fontSize: 15, color: "#FFFFFF" },
+  beginText: { fontWeight: "800", fontSize: 15, color: colors.textOnAction },
 });

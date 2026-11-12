@@ -34,7 +34,7 @@ export function SessionActionButton({
   const primary = variant === "primary";
   const ghost = variant === "ghost";
   const danger = variant === "danger";
-  const foreground = primary ? "#FFFFFF" : danger ? colors.danger : palette.strong;
+  const foreground = primary ? colors.textOnAction : danger ? colors.danger : palette.strong;
   return (
     <Pressable
       accessibilityRole="button"

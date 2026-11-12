@@ -14,9 +14,11 @@
     "start:android": "pnpm android:connect && expo start --android",
     "push:check": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/validate-push-config.mjs",
     "android:push:build": "pnpm push:check && expo prebuild --platform android --no-install && expo run:android --device",
-    "push:test": "node --test scripts/test-push-consent.mjs"
+    "push:test": "node --test scripts/test-push-consent.mjs",
+    "test": "node --test scripts/test-*.mjs"
   },
   "dependencies": {
+    "@acolira/design-tokens": "workspace:*",
     "@expo/metro-runtime": "~57.0.18",
     "@expo/vector-icons": "^15.1.1",
     "expo": "~57.0.31",

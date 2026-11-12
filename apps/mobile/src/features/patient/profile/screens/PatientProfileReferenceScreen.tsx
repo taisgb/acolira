@@ -371,25 +371,6 @@ export default function PatientProfileReferenceScreen() {
     ? `https://${professionalPageHost}/`
     : null;
 
-  // Diagnóstico temporário — remover após validar.
-  useEffect(() => {
-    if (!__DEV__) return;
-
-    console.log("[Perfil URL V9]", {
-      recebido: sourceHostname,
-      slug: professionalSlug,
-      normalizado: professionalPageHost,
-      valid: professionalPageHostValid,
-      url: professionalPageUrl,
-    });
-  }, [
-    sourceHostname,
-    professionalSlug,
-    professionalPageHost,
-    professionalPageHostValid,
-    professionalPageUrl,
-  ]);
-
   const openProfessionalPage = async () => {
     if (!professionalPageUrl || openingProfessionalPage) return;
 
@@ -773,6 +754,17 @@ export default function PatientProfileReferenceScreen() {
                         }}
                       />
                       <ProfileActionRow
+                        testID="profile-change-email"
+                        icon="mail-outline"
+                        title="Alterar e-mail"
+                        description="Troque o endereço de acesso com confirmação por e-mail"
+                        color={palette.strong}
+                        onPress={() => {
+                          setPanel(null);
+                          setTimeout(() => router.push("/(patient)/email-change" as never), 320);
+                        }}
+                      />
+                      <ProfileActionRow
                         icon="log-out-outline"
                         title="Sair deste dispositivo"
                         description="Encerra somente esta sessão"
@@ -1045,7 +1037,7 @@ const styles = StyleSheet.create({
   primaryText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: colors.textOnAction,
   },
   buttonPressed: {
     opacity: 0.82,

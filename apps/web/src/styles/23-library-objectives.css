@@ -12,7 +12,7 @@
 .library-page .library-objective-filters { display: flex; flex: none; width: 100%; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; }
 .library-page .library-objective-filters button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-strong); background: var(--surface); border-radius: 11px; padding: 8px 12px; font-size: 12px; font-weight: 560; color: var(--ink); white-space: nowrap; }
 .library-page .library-objective-filters button:hover { border-color: var(--primary); background: var(--surface-subtle); }
-.library-page .library-objective-filters button.is-selected { background: var(--primary); border-color: var(--primary); color: #fff; }
+.library-page .library-objective-filters button.is-selected { background: var(--primary); border-color: var(--primary); color: var(--ds-text-on-action); }
 .library-page .library-objective-filters button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .library-page .library-result-count { margin: 9px 0 15px; color: var(--muted); font-size: 12px; }
 .library-page .library-objective-card { gap: 12px; min-width: 0; min-height: 245px; padding: 24px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }

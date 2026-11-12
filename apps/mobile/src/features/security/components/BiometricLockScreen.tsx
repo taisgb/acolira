@@ -17,7 +17,7 @@ export function BiometricLockScreen({ onUnlock, onPassword, busy, error }: {
         <Text style={styles.text}>Confirme sua identidade para continuar seu acompanhamento.</Text>
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Pressable accessibilityRole="button" disabled={busy} onPress={onUnlock} style={[styles.primary, busy && styles.disabled]}>
-          {busy ? <ActivityIndicator color="#fff"/> : <><Ionicons name="finger-print-outline" size={21} color="#fff"/><Text style={styles.primaryText}>Desbloquear com biometria</Text></>}
+          {busy ? <ActivityIndicator color={colors.textOnAction}/> : <><Ionicons name="finger-print-outline" size={21} color={colors.textOnAction}/><Text style={styles.primaryText}>Desbloquear com biometria</Text></>}
         </Pressable>
         <Pressable accessibilityRole="button" disabled={busy} onPress={onPassword} style={styles.secondary}>
           <Text style={styles.secondaryText}>Entrar com e-mail e senha</Text>
@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   error: { fontSize: 13, lineHeight: 20, color: colors.danger, textAlign: "center" },
   primary: { minHeight: 54, width: "100%", maxWidth: 340, borderRadius: 16, backgroundColor: colors.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   disabled: { opacity: .55 },
-  primaryText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  primaryText: { color: colors.textOnAction, fontSize: 14, fontWeight: "700" },
   secondary: { minHeight: 48, justifyContent: "center", alignItems: "center" },
   secondaryText: { color: colors.primary, fontSize: 14, fontWeight: "700", textDecorationLine: "underline" },
 });

@@ -132,7 +132,7 @@
   padding: 17px 18px;
   border: 1px solid var(--border);
   border-radius: 13px;
-  background: #fff;
+  background: var(--surface);
 }
 .patient-activities-v2 .professional-assignment-main {
   display: flex;
@@ -295,7 +295,7 @@
   padding: 13px 17px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   color: inherit;
   text-decoration: none;
 }

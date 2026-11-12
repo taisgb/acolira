@@ -1,1 +1,44 @@
-{"name":"@acolira/design-tokens","version":"0.1.0","private":true,"type":"module","description":"Reserved for UI tokens; no frontend changes in backend phase 1."}
+{
+  "name": "@acolira/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fonte única de cores e temas (primitivas, tokens semânticos, temas de acento, adaptadores CSS e React Native). Consumido como TypeScript-fonte, sem build.",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./accent": {
+      "types": "./src/accent.ts",
+      "default": "./src/accent.ts"
+    },
+    "./themes": {
+      "types": "./src/themes.ts",
+      "default": "./src/themes.ts"
+    },
+    "./adapters/css": {
+      "types": "./src/adapters/css.ts",
+      "default": "./src/adapters/css.ts"
+    },
+    "./adapters/native": {
+      "types": "./src/adapters/native.ts",
+      "default": "./src/adapters/native.ts"
+    },
+    "./fixed": {
+      "types": "./src/fixed.ts",
+      "default": "./src/fixed.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

@@ -7,6 +7,7 @@ import { api, apiBinary } from "@/lib/api";
 import type { Relationship, SessionItem } from "@/lib/types";
 import { PatientSpaceIdentityHeader } from "@/features/professional-space/components/PatientSpaceIdentityHeader";
 import { RemoteAudio } from "@/shared/media/RemoteAudio";
+import { sharingNotice } from "@/features/patient/session-notes/model/sharing-notice";
 import { SessionComposer } from "@/features/patient/session-notes/components/SessionComposer";
 import { Button, ErrorText, Field, Skeleton, TextButton } from "@/shared/ui";
 import { colors } from "@/theme/tokens";
@@ -183,12 +184,7 @@ export default function SessionItemsScreen() {
     return () => { current = false; };
   }, [user?.id]));
 
-  const recipientName = space?.professionalName?.trim() || "quem acompanha você em terapia";
-  const sharingDescription = relationshipStatus === "active"
-    ? `Seus registros ficam disponíveis para ${recipientName} enquanto houver vínculo ativo e autorização de acesso.`
-    : relationshipStatus === "none"
-      ? "Seus registros permanecem disponíveis para você. Não há vínculo profissional ativo para compartilhamento."
-      : "A disponibilidade dos registros depende de vínculo ativo e autorização de acesso.";
+  const sharingDescription = sharingNotice(relationshipStatus, space?.professionalName);
 
   useEffect(() => {
     if (!success) return;
@@ -466,7 +462,7 @@ export default function SessionItemsScreen() {
           <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: conversationTab === key }}
             onPress={() => { hapticSelection(); setConversationTab(key); setDetailId(null); }}
             style={[styles.conversationTab, conversationTab === key && { backgroundColor: palette.strong }]}>
-            <Text numberOfLines={1} style={[styles.conversationTabText, { color: conversationTab === key ? "#FFF" : palette.strong }]}>{label}</Text>
+            <Text numberOfLines={1} style={[styles.conversationTabText, { color: conversationTab === key ? colors.textOnAction : palette.strong }]}>{label}</Text>
           </Pressable>
         ))}
       </View>
@@ -584,6 +580,8 @@ export default function SessionItemsScreen() {
           saving={saving}
           error={error}
           canCreateAudio={canCreateAudio}
+          sharingStatus={relationshipStatus}
+          recipientName={space?.professionalName}
           onChangeContent={(value) => {
             setContent(value);
             if (textCreateRef.current?.content !== value.trim()) textCreateRef.current = null;
@@ -689,7 +687,7 @@ const styles = StyleSheet.create({
   successText: { flex: 1, color: colors.positive, fontSize: 13, fontWeight: "600" },
   errorWrap: { gap: 8 },
   addButton: { borderRadius: 17, minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
-  addButtonText: { color: "#FFF", fontWeight: "700", fontSize: 16 },
+  addButtonText: { color: colors.textOnAction, fontWeight: "700", fontSize: 16 },
   composer: { gap: 13, backgroundColor: colors.surface, borderWidth: 1, borderRadius: 22, padding: 16 },
   composerHeader: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
   composerTitleWrap: { flex: 1, gap: 5 },
@@ -702,7 +700,7 @@ const styles = StyleSheet.create({
   filterChips: { flex: 1, flexDirection: "row", gap: 7, alignItems: "center" },
   filterChip: { flexGrow: 1, minHeight: 41, borderWidth: 1, paddingHorizontal: 8, borderRadius: 15, justifyContent: "center", alignItems: "center", backgroundColor: colors.surface },
   filterChipText: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
-  filterChipSelected: { color: "#FFF" },
+  filterChipSelected: { color: colors.textOnAction },
   searchButton: { borderWidth: 1, backgroundColor: colors.surface, borderRadius: 14, width: 44, height: 43, alignItems: "center", justifyContent: "center" },
   searchBox: { flexDirection: "row", borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, minHeight: 47, alignItems: "center", backgroundColor: colors.surface, gap: 9 },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 7, color: colors.text },

@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { EMOTION_FALLBACK_COLORS, EMOTION_FIXED_COLORS, type EmotionCode } from "@acolira/design-tokens/fixed";
 
 export type EmotionLook = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -6,24 +7,28 @@ export type EmotionLook = {
   foreground: string;
 };
 
-/** Mantém ícones compatíveis com Ionicons e cores consistentes com o web. */
-const looks: Record<string, EmotionLook> = {
-  JOY: { icon: "happy-outline", foreground: "#916000", background: "#FFF2CA" },
-  TRANQUILITY: { icon: "water-outline", foreground: "#2C7863", background: "#E8F5ED" },
-  ANXIETY: { icon: "pulse-outline", foreground: "#A9503F", background: "#FBE8E3" },
-  SADNESS: { icon: "rainy-outline", foreground: "#3F6F9D", background: "#E8F1FA" },
-  ANGER: { icon: "flame-outline", foreground: "#A83C42", background: "#FBE7E7" },
-  FEAR: { icon: "shield-outline", foreground: "#7351A0", background: "#F0E9FA" },
-  GUILT: { icon: "chatbubble-ellipses-outline", foreground: "#866027", background: "#F8F0E1" },
-  FRUSTRATION: { icon: "close-circle-outline", foreground: "#98552C", background: "#FAECE1" },
-  SHAME: { icon: "eye-off-outline", foreground: "#8D5578", background: "#F7EAF2" },
-  LONELINESS: { icon: "person-outline", foreground: "#50678A", background: "#EBF0F8" },
-  HOPE: { icon: "leaf-outline", foreground: "#40733C", background: "#EDF5DF" },
-  AFFECTION: { icon: "heart-outline", foreground: "#B76E79", background: "#F8ECEF" },
-  RELIEF: { icon: "cloudy-outline", foreground: "#267885", background: "#E4F5F5" },
+/** Ícones compatíveis com Ionicons; cores fixas vêm de `@acolira/design-tokens/fixed` (iguais às do web). */
+const icons: Record<EmotionCode, EmotionLook["icon"]> = {
+  JOY: "happy-outline",
+  TRANQUILITY: "water-outline",
+  ANXIETY: "pulse-outline",
+  SADNESS: "rainy-outline",
+  ANGER: "flame-outline",
+  FEAR: "shield-outline",
+  GUILT: "chatbubble-ellipses-outline",
+  FRUSTRATION: "close-circle-outline",
+  SHAME: "eye-off-outline",
+  LONELINESS: "person-outline",
+  HOPE: "leaf-outline",
+  AFFECTION: "heart-outline",
+  RELIEF: "cloudy-outline",
 };
 
-const neutralLook: EmotionLook = { icon: "help-outline", foreground: "#526860", background: "#EDF2EF" };
+const looks: Record<string, EmotionLook> = Object.fromEntries(
+  (Object.keys(icons) as EmotionCode[]).map((code) => [code, { icon: icons[code], ...EMOTION_FIXED_COLORS[code] }]),
+);
+
+const neutralLook: EmotionLook = { icon: "help-outline", ...EMOTION_FALLBACK_COLORS };
 
 const codeByName: Record<string, string> = {
   "alegria": "JOY",

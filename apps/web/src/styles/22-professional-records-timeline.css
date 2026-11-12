@@ -328,7 +328,7 @@
   padding: 12px 13px;
   border: 1px solid var(--timeline-border);
   border-radius: 11px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 12px 25px rgba(32, 53, 39, .14);
   color: #4d6558;
   font-size: 11px;

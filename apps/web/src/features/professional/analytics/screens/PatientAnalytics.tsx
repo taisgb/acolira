@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { download } from "@/lib/api";
+import { addDays, todayLocal } from "@/lib/calendar-date";
 import type { Analytics, AnalyticsFrequency } from "@/lib/types";
 import { contextLabels } from "@/features/emotions/components/ContextCategories";
 import { emotionColorsByName } from "@/features/emotions/model/emotion-colors";
@@ -26,13 +27,12 @@ const formatNumber = (value: number | null | undefined, digits = 1) =>
 const formatDate = (value: string) => value.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
 
 function recentDays(count: number) {
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  return {
-    from: new Date(today.getTime() - count * 86400000).toISOString().slice(0, 10),
-    to: today.toISOString().slice(0, 10),
-  };
+  const today = todayLocal();
+  return { from: addDays(today, -count), to: today };
 }
+
+/** Descreve o calendário das datas/horas: fuso local do paciente (API atual) ou UTC (API anterior). */
+const calendarNote = (timezone: string | undefined) => timezone === "UTC" ? "UTC" : "fuso local do paciente";
 
 function ChartNote({ children }: { children: ReactNode }) {
   return <p className="report-chart-note"><Info size={14} aria-hidden="true" />{children}</p>;
@@ -75,7 +75,7 @@ function EmotionBreakdown({ frequencies, recordCount }: { frequencies: Analytics
     cumulative += count * 100 / total;
     return `${emotionColorsByName(top[index]?.name).foreground} ${start}% ${cumulative}%`;
   });
-  const donut = { background: `conic-gradient(${stops.join(", ") || "#eef1ee 0% 100%"})` };
+  const donut = { background: `conic-gradient(${stops.join(", ") || "var(--surface-subtle) 0% 100%"})` };
   return <ReportCard title="Distribuição das emoções" icon={ChartNoAxesCombined} className="report-distribution">
     {recordCount ? <div className="report-distribution-layout">
       <div className="report-donut" style={donut} role="img" aria-label={`Distribuição de ${recordCount} registros por emoção`}>
@@ -128,7 +128,7 @@ function EmotionalEventsChart({ value }: { value: Analytics }) {
         <text x="28" y={y(tick) + 4} fill="currentColor" fontSize="12">{tick}</text>
       </g>)}
       {days.filter((_, i) => i % steps === 0 || i === days.length - 1).map((d) => <text key={d.date} x={x(d.date)} y="208" fill="currentColor" fontSize="11" textAnchor="middle">{formatDate(d.date)}</text>)}
-      {valid.map((point, index) => <circle key={`${point.date}:${point.emotionId}`} cx={x(point.date)} cy={y(point.medianIntensity!) - (index % 3 - 1) * 2} r="6.5" fill={palette.get(point.emotionId) ?? colors[0]} stroke="#fff" strokeWidth="2">
+      {valid.map((point, index) => <circle key={`${point.date}:${point.emotionId}`} cx={x(point.date)} cy={y(point.medianIntensity!) - (index % 3 - 1) * 2} r="6.5" fill={palette.get(point.emotionId) ?? colors[0]} stroke="var(--surface)" strokeWidth="2">
         <title>{formatDate(point.date)} · {point.name ?? "Emoção"} · mediana {formatNumber(point.medianIntensity)}/5 · {point.recordCount} registro(s)</title>
       </circle>)}
     </svg></div> : <p className="report-empty-text">Ainda não há pontos de intensidade disponíveis para o período.</p>}
@@ -137,7 +137,7 @@ function EmotionalEventsChart({ value }: { value: Analytics }) {
         <tbody>{observations.map((o) => <tr key={`${o.date}:${o.emotionId}`}><td>{formatDate(o.date)}</td><td>{o.name ?? "Emoção"}</td><td>{formatNumber(o.medianIntensity)}/5</td><td>{o.recordCount}</td></tr>)}</tbody>
       </table></div>
     </details>
-    <ChartNote>Os pontos resumem cada emoção por dia, sem ligar emoções diferentes ou preencher dias sem registro. Horário e datas de referência: UTC.</ChartNote>
+    <ChartNote>Os pontos resumem cada emoção por dia, sem ligar emoções diferentes ou preencher dias sem registro. Datas de referência: {calendarNote(value.window.timezone)}.</ChartNote>
   </ReportCard>;
 }
 
@@ -188,7 +188,7 @@ function AdvancedAnalyses({ value, enabled, patientId }: { value: Analytics; ena
       </div>) : <p className="hint">Sem contextos compartilhados para cruzamento.</p>}
     </details>
     <details className="report-details"><summary>{analyses[2]}</summary>
-      <p className="hint">Os horários são derivados da data informada no registro (UTC); não representam tempo de permanência em uma emoção.</p>
+      <p className="hint">Os horários são derivados da data informada no registro ({calendarNote(value.patterns?.timezone ?? value.window.timezone)}); não representam tempo de permanência em uma emoção.</p>
       {value.patterns?.heatmap.filter((h) => h.recordCount).sort((a, b) => b.recordCount - a.recordCount).slice(0, 8).map((h) => <p key={`${h.weekday}-${h.hour}`}>{["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][h.weekday]}, {h.hour}h–{h.hour + 1}h: {h.recordCount} registros</p>) ?? null}
     </details>
     <details className="report-details report-goals-detail"><summary>Metas estruturadas</summary><CareGoals patientId={patientId} view="summary" /></details>
@@ -197,29 +197,30 @@ function AdvancedAnalyses({ value, enabled, patientId }: { value: Analytics; ena
 
 export function PatientAnalytics({ id }: { id: string }) {
   const [period, setPeriod] = useState("30");
-  const [range, setRange] = useState(() => recentDays(30));
-  const [draft, setDraft] = useState(range);
+  // Períodos recentes: o servidor monta a janela no calendário do paciente (days). Só o personalizado envia from/to.
+  const [selection, setSelection] = useState<{ days: number } | { from: string; to: string }>({ days: 30 });
+  const [draft, setDraft] = useState(() => recentDays(30));
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   const entitlements = useResource<Record<string, boolean | number>>("/subscriptions/me/entitlements");
   const hasReports = entitlements.data?.ADVANCED_ANALYTICS === true;
   const isAdvanced = entitlements.data?.ADVANCED_REPORTS === true;
-  const query = new URLSearchParams(range).toString();
+  const query = new URLSearchParams("days" in selection ? { days: String(selection.days) } : selection).toString();
   const route = hasReports ? `/psychologist/patients/${id}/analytics/${isAdvanced ? "advanced" : "summary"}?${query}` : null;
   const report = useResource<Analytics>(route);
 
   function changePeriod(value: string) {
     setPeriod(value);
     setError("");
-    if (value !== "custom") { const next = recentDays(Number(value)); setRange(next); setDraft(next); }
+    if (value !== "custom") { setSelection({ days: Number(value) }); setDraft(recentDays(Number(value))); }
   }
   function applyCustom(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const numberOfDays = (Date.parse(draft.to + "T00:00:00Z") - Date.parse(draft.from + "T00:00:00Z")) / 86400000;
-    if (!(numberOfDays >= 1 && numberOfDays <= MAX_ANALYTICS_DAYS) || Date.parse(draft.to + "T00:00:00Z") > Date.now() + 86400000) {
+    if (!(numberOfDays >= 1 && numberOfDays <= MAX_ANALYTICS_DAYS) || draft.to > addDays(todayLocal(), 1)) {
       setError("Selecione um intervalo válido de até 366 dias, sem datas futuras."); return;
     }
-    setError(""); setRange(draft);
+    setError(""); setSelection(draft);
   }
   async function exportPDF() {
     setExporting(true); setError("");

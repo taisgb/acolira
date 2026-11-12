@@ -5,7 +5,7 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Leaf, ShieldCheck } from "lucide-react";
 import { api, session } from "@/lib/api";
 import type { PublicProfessionalSpace } from "@/lib/types";
-import { accentForTheme, professionalSlugFromHostname } from "@/features/professional-space/model/professional-space";
+import { accentStyleVars, professionalSlugFromHostname } from "@/features/professional-space/model/professional-space";
 import { Button } from "@/shared/ui/Button/Button";
 import { ErrorText } from "@/shared/lib/error-text";
 import { Loading } from "@/shared/ui/Loading";
@@ -91,7 +91,7 @@ export function Auth({
   }, [admin]);
 
   const authStyle = professionalSpace
-    ? ({ "--primary": accentForTheme(professionalSpace.accentTheme, professionalSpace.accentHex) } as CSSProperties)
+    ? (accentStyleVars(professionalSpace.accentTheme, professionalSpace.accentHex) as CSSProperties)
     : undefined;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -241,7 +241,7 @@ export function Auth({
   }
 
   return (
-    <div className={`auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`} style={authStyle}>
+    <div className={`auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
       <aside className="auth-story">
         <Link href="/" className="brand">
           <Leaf />

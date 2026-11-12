@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import type { Identity } from '../../security/authentication.js';
+import { DEFAULT_ACTIVITY_TIME_ZONE } from './home-focus-rules.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
 
 /**
@@ -10,7 +11,7 @@ import { withIdentity } from '../../infrastructure/database/transaction.js';
  * metadata can be returned only for patients with active, consent-scoped access.
  */
 export class ProfessionalDashboardRepository {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(private readonly pool: pg.Pool, private readonly fallbackTimeZone: string = DEFAULT_ACTIVITY_TIME_ZONE) {}
 
   async overview(identity: Identity) {
     return withIdentity(this.pool, identity, async client => {
@@ -71,15 +72,27 @@ export class ProfessionalDashboardRepository {
           AND app.can_access_patient(r.patient_id)
         ORDER BY activity.last_record_at DESC NULLS LAST, r.created_at DESC, r.id DESC
         LIMIT 5`, [identity.userId]);
+      // R2: série agregada de vários pacientes no fuso da PSICÓLOGA (armazenado, senão o fallback),
+      // sempre com os 30 dias completos (dias sem registro: contagem 0 e média nula).
+      const timeZone = (await client.query<{ tz: string }>(
+        'SELECT COALESCE(care_api.own_time_zone(), $1::text) AS tz', [this.fallbackTimeZone])).rows[0]!.tz;
       const dailyRows = await client.query<{
-        day: Date | string; record_count: string; mean_intensity: number;
+        day: string; record_count: string; mean_intensity: number | null;
       }>(`
-        SELECT (e.occurred_at AT TIME ZONE 'UTC')::date AS day,
-          COUNT(*)::text AS record_count,
-          AVG(e.intensity)::double precision AS mean_intensity
-        ${records} AND e.occurred_at >= (now() AT TIME ZONE 'UTC')::date - interval '29 days'
-          AND e.occurred_at < ((now() AT TIME ZONE 'UTC')::date + interval '1 day')
-        GROUP BY day ORDER BY day`, [identity.userId]);
+        WITH days AS (
+          SELECT d::date AS day
+          FROM generate_series(((now() AT TIME ZONE $2::text)::date - 29)::timestamp,
+            (now() AT TIME ZONE $2::text)::date::timestamp, interval '1 day') AS d
+        ), agg AS (
+          SELECT (e.occurred_at AT TIME ZONE $2::text)::date AS day,
+            COUNT(*) AS record_count, AVG(e.intensity)::double precision AS mean_intensity
+          ${records}
+            AND e.occurred_at >= (((now() AT TIME ZONE $2::text)::date - 29)::timestamp AT TIME ZONE $2::text)
+            AND e.occurred_at < (((now() AT TIME ZONE $2::text)::date + 1)::timestamp AT TIME ZONE $2::text)
+          GROUP BY 1
+        )
+        SELECT days.day::text AS day, COALESCE(agg.record_count, 0)::text AS record_count, agg.mean_intensity
+        FROM days LEFT JOIN agg USING (day) ORDER BY days.day`, [identity.userId, timeZone]);
       const recentRows = await client.query<{
         id: string; patient_id: string; display_name: string; emotion_name: string; emotion_code: string;
         intensity: number; occurred_at: Date;
@@ -118,7 +131,7 @@ export class ProfessionalDashboardRepository {
         WHERE s.deleted_at IS NULL AND app.can_access_patient(s.patient_id)
           AND s.created_at>=now()-interval '7 days'`, [identity.userId]);
       const daily = dailyRows.rows.map(row => ({
-        date: typeof row.day === 'string' ? row.day.slice(0, 10) : row.day.toISOString().slice(0, 10),
+        date: row.day.slice(0, 10),
         recordCount: Number(row.record_count), meanIntensity: row.mean_intensity,
       }));
       return {
@@ -138,6 +151,7 @@ export class ProfessionalDashboardRepository {
           recordsThisWeek: Number(row.records_this_week),
         })),
         daily,
+        timeZone,
         recent: recentRows.rows.map(row => ({
           id: row.id, patientId: row.patient_id, patientName: row.display_name,
           emotionName: row.emotion_name, emotionCode: row.emotion_code, intensity: row.intensity,

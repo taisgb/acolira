@@ -448,8 +448,8 @@ function FilterChip({ label, selected, palette, small = false, onPress }: {
   label: string; selected: boolean; palette: { strong: string; border: string; faint: string }; small?: boolean; onPress(): void;
 }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
-    style={({ pressed }) => [styles.filterChip, small && styles.filterChipSmall, { borderColor: selected ? palette.strong : palette.border, backgroundColor: selected ? palette.strong : "#FFFFFF" }, pressed && styles.pressed]}>
-    <Text style={[styles.filterChipText, { color: selected ? "#FFFFFF" : colors.textMuted }]}>{label}</Text>
+    style={({ pressed }) => [styles.filterChip, small && styles.filterChipSmall, { borderColor: selected ? palette.strong : palette.border, backgroundColor: selected ? palette.strong : colors.surface }, pressed && styles.pressed]}>
+    <Text style={[styles.filterChipText, { color: selected ? colors.textOnAction : colors.textMuted }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -539,11 +539,11 @@ const styles = StyleSheet.create({
   weekDay: { width: "100%", minHeight: 75, borderRadius: 17, alignItems: "center", paddingTop: 8, paddingBottom: 8, justifyContent: "flex-start" },
   weekdayLabel: { color: colors.textSubtle, fontSize: 10, fontWeight: "800", letterSpacing: .6 },
   weekNumber: { fontFamily: serif, fontSize: 23, lineHeight: 27, marginTop: 5, color: colors.text },
-  selectedWhite: { color: "#FFFFFF" },
+  selectedWhite: { color: colors.textOnAction },
   dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, marginTop: 7, minHeight: 6 },
   dot: { width: 6, height: 6, borderRadius: 4, borderWidth: 0 },
   selectedDot: { borderWidth: 1 },
-  monthGrid: { marginTop: 12, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: "#FFFFFF", padding: 8 },
+  monthGrid: { marginTop: 12, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 8 },
   monthWeekdays: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingVertical: 8 },
   gridWeekday: { width: "14.28%", textAlign: "center", fontSize: 10, color: colors.textSubtle, fontWeight: "700" },
   monthRows: { flexDirection: "row", flexWrap: "wrap" },
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
   gridDay: { minHeight: 52, borderRadius: 11, paddingTop: 4 },
   gridNumber: { fontSize: 17, lineHeight: 19, marginTop: 1 },
   outsideMonth: { opacity: .37 },
-  filtersBox: { borderWidth: 1, borderRadius: 17, marginTop: 15, padding: 12, backgroundColor: "#FFFFFF", gap: 10 },
+  filtersBox: { borderWidth: 1, borderRadius: 17, marginTop: 15, padding: 12, backgroundColor: colors.surface, gap: 10 },
   filterTitleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   filterHeading: { fontSize: 14, color: colors.text, fontWeight: "700" },
   filterChips: { flexDirection: "row", gap: 7 },
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
   filterIcon: { width: 32, height: 32, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   viewAll: { fontSize: 12, fontWeight: "700", textDecorationLine: "underline" },
   dayDate: { fontSize: 12.5, color: colors.textSubtle, lineHeight: 18, marginTop: 4 },
-  dayHint: { flexDirection: "row", alignItems: "center", gap: 12, padding: 13, marginTop: 17, borderWidth: 1, borderColor: colors.border, borderRadius: 16, backgroundColor: "#FFFFFF" },
+  dayHint: { flexDirection: "row", alignItems: "center", gap: 12, padding: 13, marginTop: 17, borderWidth: 1, borderColor: colors.border, borderRadius: 16, backgroundColor: colors.surface },
   dayHintTitle: { fontSize: 13.5, lineHeight: 18, fontWeight: "700", color: colors.text },
   dayHintSubtitle: { fontSize: 11.5, lineHeight: 16, color: colors.textSubtle },
   moodMarks: { flexDirection: "row", gap: 4 },
@@ -598,6 +598,6 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 18, fontWeight: "800", textAlign: "center", color: colors.text },
   emptyDescription: { textAlign: "center", color: colors.textMuted, fontSize: 13, lineHeight: 20 },
   emptyCta: { minHeight: 42, justifyContent: "center", paddingHorizontal: 18, borderRadius: 14, marginTop: 8 },
-  emptyCtaText: { fontSize: 13, color: "#FFFFFF", fontWeight: "800" },
+  emptyCtaText: { fontSize: 13, color: colors.textOnAction, fontWeight: "800" },
   skeleton: { gap: 17, marginTop: 20 },
 });

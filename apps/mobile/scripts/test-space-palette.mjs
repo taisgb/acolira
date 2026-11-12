@@ -1,17 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
+// Carrega TS-fonte via CommonJS; imports relativos são resolvidos recursivamente.
 function load(file, modules = {}) {
-  const context = { exports: {}, require: key => { assert.ok(key in modules, key); return modules[key]; } };
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText, context);
+  const path = fileURLToPath(new URL(file, import.meta.url));
+  const context = { exports: {}, require: key => {
+    if (key in modules) return modules[key];
+    assert.ok(key.startsWith('.'), key);
+    return load(resolve(dirname(path), key + '.ts'), modules);
+  } };
+  vm.runInNewContext(ts.transpileModule(readFileSync(path, 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText, context);
   return context.exports;
 }
-const shared = load('../../../packages/design-tokens/space-palette.ts');
-const { colors } = load('../src/theme/tokens.ts');
+const shared = load('../../../packages/design-tokens/src/index.ts');
+const { colors } = load('../src/theme/tokens.ts', { '@acolira/design-tokens': shared });
 const { paletteForTheme } = load('../src/features/professional-space/model/professional-space.ts', {
-  '../../../../../../packages/design-tokens/space-palette': shared, '@/theme/tokens': { colors },
+  '@acolira/design-tokens': shared, '@/theme/tokens': { colors },
 });
 test('mobile uses the shared contrast-safe palette for authorized HEX', () => {
   assert.deepEqual(paletteForTheme('PLUM', '#FFFF00'), shared.paletteForHex('#FFFF00'));

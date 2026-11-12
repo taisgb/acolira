@@ -11,6 +11,7 @@ import { useProfessionalSpace } from "@/providers/professional-space-provider";
 import { colors, radius } from "@/theme/tokens";
 import { GoalVisualIcon } from "@/features/goals/model/goal-visuals";
 import { weeklyFrequencyProgress } from "@/features/goals/model/goal-weekly-progress";
+import { timesPerWeek, weeklyProgress, weeklyProgressSpoken } from "@/features/goals/model/frequency-text";
 
 const stateLabel: Record<CareGoal["status"], string> = {
   PROPOSED: "Aguardando sua decisão",
@@ -237,8 +238,8 @@ export function PatientGoalsPanel() {
               ["history", "Histórico"],
             ] as const).map(([id,label]) => (
               <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:view===id}} onPress={()=>{setView(id);setHistoryPage(1);setDetailId(null);setEditingId(null);setDraft("");setQualitativeNote("");setQualitativeOutcome(null);}}
-                style={[styles.tab, id==="active" && styles.tabWide, {borderColor:view===id?palette.strong:palette.border,backgroundColor:view===id?palette.strong:"#FFFFFF"}]}>
-                <Text style={[styles.tabText,{color:view===id?"#FFFFFF":colors.text}]}>{label}</Text>
+                style={[styles.tab, id==="active" && styles.tabWide, {borderColor:view===id?palette.strong:palette.border,backgroundColor:view===id?palette.strong:colors.surface}]}>
+                <Text style={[styles.tabText,{color:view===id?colors.textOnAction:colors.text}]}>{label}</Text>
               </Pressable>
             ))}
           </View>
@@ -304,11 +305,11 @@ export function PatientGoalsPanel() {
                 {(() => {
                   const progress = weeklyFrequencyProgress(goal);
                   if (progress) return (
-                    <View style={styles.progressArea} accessible accessibilityLabel={`Realizações registradas nesta semana: ${progress.done} de ${progress.target} dias. Sem registro não significa falha.`}>
+                    <View style={styles.progressArea} accessible accessibilityLabel={`Realizações registradas nesta semana: ${weeklyProgressSpoken(progress.done, progress.target)}. Sem registro não significa falha.`}>
                       <View style={[styles.progressTrack, { backgroundColor: palette.soft }]}>
                         <View style={[styles.progressFill, {backgroundColor:palette.strong,width: `${Math.min(100,(progress.done / progress.target) * 100)}%` as `${number}%`}]} />
                       </View>
-                      <Text style={styles.progressCount}>{progress.done} de {progress.target}</Text>
+                      <Text style={styles.progressCount}>{weeklyProgress(progress.done, progress.target)}</Text>
                     </View>
                   );
                   if (goal.trackingType === "ACTION" && isCompleted) return (
@@ -322,7 +323,7 @@ export function PatientGoalsPanel() {
                 {detailId===goal.id ? <View style={styles.goalDetails}>
                 {view==="active" && <GoalEvolution goal={goal} palette={palette}/>}
                 {dailyGoal ? (
-                  <View style={[styles.qualitativeInfo,{backgroundColor:palette.faint}]}><Ionicons name="calendar-outline" size={19} color={palette.strong}/><Text style={styles.qualitativeText}>{goal.trackingType==="FREQUENCY"?`Acompanhamento de ${goal.frequencyTarget} dias por semana com check-in.`:goal.trackingType==="ACTION"?"Acompanhamento de uma ação pontual.":goal.trackingType==="BEHAVIORAL"?"Registro de tentativas e oportunidades.":"Acompanhamento diário (meta antiga em dias)."}</Text></View>
+                  <View style={[styles.qualitativeInfo,{backgroundColor:palette.faint}]}><Ionicons name="calendar-outline" size={19} color={palette.strong}/><Text style={styles.qualitativeText}>{goal.trackingType==="FREQUENCY"?`Meta de ${timesPerWeek(goal.frequencyTarget ?? 0)}, com check-in.`:goal.trackingType==="ACTION"?"Acompanhamento de uma ação pontual.":goal.trackingType==="BEHAVIORAL"?"Registro de tentativas e oportunidades.":"Acompanhamento diário (meta antiga em dias)."}</Text></View>
                 ) : measuredGoal ? (
                   <View style={styles.goalMetrics}>
                     {goal.baseline !== null ? <View style={styles.metric}><Text style={styles.metricLabel}>Referência inicial</Text><Text style={styles.metricValue}>{formatValue(goal.baseline)} {goal.unit}</Text></View> : null}
@@ -390,7 +391,7 @@ export function PatientGoalsPanel() {
                         </View>
                       </View>
                     ) : (
-                      <Pressable accessibilityRole="button" onPress={() => { setDraft(""); setEditingId(goal.id); }} style={[styles.observeButton, { backgroundColor: palette.strong }]}><Ionicons name="add" size={18} color="#FFFFFF" /><Text style={styles.actionPrimaryText}>Registrar observação</Text></Pressable>
+                      <Pressable accessibilityRole="button" onPress={() => { setDraft(""); setEditingId(goal.id); }} style={[styles.observeButton, { backgroundColor: palette.strong }]}><Ionicons name="add" size={18} color={colors.textOnAction} /><Text style={styles.actionPrimaryText}>Registrar observação</Text></Pressable>
                     )}
                     <Pressable accessibilityRole="button" disabled={isBusy} onPress={() => Alert.alert("Retirar compartilhamento?", "Os registros anteriores não serão apagados. Você deixará de compartilhar novas observações desta meta.", [{ text: "Cancelar", style: "cancel" }, { text: "Retirar", style: "destructive", onPress: () => void changeStatus(goal, "WITHDRAWN") }])} style={styles.withdrawButton}><Text style={styles.withdrawText}>Retirar compartilhamento</Text></Pressable>
                   </View>
@@ -430,7 +431,7 @@ const styles = StyleSheet.create({
   summary: { paddingHorizontal: 15, paddingVertical: 15, borderWidth: 1, borderRadius: 17, flexDirection: "row", alignItems: "center", gap: 12 },
   summaryCopy: { flex: 1, gap: 4 },
   summaryMetric: { fontSize: 13, fontWeight: "800" }, summarySecondary: { color: colors.textMuted, fontSize: 12, lineHeight:18 },
-  goalCard: { padding: 16, borderWidth: 1, borderRadius: 25, backgroundColor: "#FFFFFF", gap: 12,
+  goalCard: { padding: 16, borderWidth: 1, borderRadius: 25, backgroundColor: colors.surface, gap: 12,
     shadowColor: "#162822", shadowOpacity: .045, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
   goalHeading: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 54 },
   goalHeadingCopy: { flex: 1, minWidth: 0, alignItems: "flex-start", gap: 5 },
@@ -455,7 +456,7 @@ const styles = StyleSheet.create({
   qualitativeExplanation: { fontSize: 13, lineHeight: 20, color: colors.textMuted },
   goalMetrics: { flexDirection: "row", flexWrap:"wrap",gap:12,borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 14 }, metric: { flex: 1, gap: 4, minWidth: 95 }, metricLabel: { color: colors.textSubtle, fontSize: 11 }, metricValue: { color: colors.text, fontSize: 13, fontWeight: "700" },
   lastMeasurement: { padding: 11, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 13 }, lastText: { flex: 1, color: colors.textMuted, fontSize: 12, lineHeight: 18 }, lastStrong: { color: colors.text, fontWeight: "700" },
-  consentArea: { gap: 11 }, consentText: { color: colors.textMuted, fontSize: 12, lineHeight: 19 }, actionRow: { flexDirection: "row", gap: 10, flexWrap: "wrap",alignItems:"stretch" }, actionPrimary: { paddingHorizontal: 17, minHeight: 49, alignItems: "center", justifyContent: "center", borderRadius: 13,flexGrow:1 }, actionPrimaryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  consentArea: { gap: 11 }, consentText: { color: colors.textMuted, fontSize: 12, lineHeight: 19 }, actionRow: { flexDirection: "row", gap: 10, flexWrap: "wrap",alignItems:"stretch" }, actionPrimary: { paddingHorizontal: 17, minHeight: 49, alignItems: "center", justifyContent: "center", borderRadius: 13,flexGrow:1 }, actionPrimaryText: { color: colors.textOnAction, fontSize: 13, fontWeight: "700" },
   actionSecondary: { borderWidth: 1, paddingHorizontal: 17, minHeight: 49, alignItems: "center", justifyContent: "center", borderRadius: 999,flexGrow:1 }, actionSecondaryText: { fontSize: 13, fontWeight: "700" }, activeArea: { gap: 14, paddingTop: 6 },
   observeButton: { minHeight: 48, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }, withdrawButton: { minHeight: 39, alignItems: "center", justifyContent: "center" }, withdrawText: { color: colors.textMuted, textDecorationLine: "underline", fontSize: 12, fontWeight: "600" },
   measureForm: { gap: 9 }, measureLabel: { fontSize: 13, fontWeight: "700", color: colors.text }, measureInput: { backgroundColor: colors.surface, borderWidth: 1, borderRadius: 14, paddingHorizontal: 15, minHeight: 52, color: colors.text, fontSize: 16 },

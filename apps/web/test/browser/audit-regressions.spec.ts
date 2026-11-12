@@ -33,17 +33,69 @@ for(const fail of [false,true])test(`edits during slow save remain visible; fail
  await expect(page.locator("textarea")).toHaveValue("Versão digitada durante o envio");
  await expect(page.getByText(/Alterações ainda não salvas/)).toBeVisible();
 });
-test("TCC-002 removes 11A after choosing sim and keeps one step visible",async({page})=>{
- const f=await fixture(page,{code:"TCC-002"});const target=f.definition.steps.find((x:{key:string})=>x.key==="10");
- // This fixture starts in REVIEW, so step 10 is already the first visible step.
- // Wait for the asynchronous session to render instead of clicking through required steps.
- await expect(page.getByRole("heading",{name:target.title,exact:true})).toBeVisible();
- await page.locator("select").selectOption("sim");await page.getByRole("button",{name:"Salvar progresso"}).click();
- await expect.poll(()=>f.calls.length).toBe(1);expect(f.calls[0].answers).toContainEqual({stepId:f.definition.steps.find((x:{key:string})=>x.key==="11A").id,value:null});
- await expect(page.locator("textarea")).toHaveCount(0);
+test("TCC-002 removes 11A after choosing sim and keeps one step visible", async ({ page }) => {
+  const f = await fixture(page, { code: "TCC-002" });
+  const target = f.definition.steps.find((x: { key: string }) => x.key === "10");
+
+  await expect(
+    page.getByRole("heading", { name: target.title, exact: true })
+  ).toBeVisible();
+
+  const option = page
+    .getByRole("group", { name: "Selecione uma opção" })
+    .getByRole("button", { name: "sim", exact: true });
+
+  await option.click();
+  await expect(option).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Salvar progresso" }).click();
+
+  await expect.poll(() => f.calls.length).toBe(1);
+
+  expect(f.calls[0].answers).toContainEqual({
+    stepId: f.definition.steps.find((x: { key: string }) => x.key === "11A").id,
+    value: null,
+  });
+
+  await expect(page.locator("textarea")).toHaveCount(0);
 });
-test("self-guided feedback has no text field and sends null",async({page})=>{
- const f=await fixture(page,{code:"SG-001",status:"COMPLETED"});await expect(page.locator("textarea[name=comment]")).toHaveCount(0);
- await page.getByLabel("Resposta").selectOption("EASY");await page.getByRole("button",{name:"Enviar feedback"}).click();await expect.poll(()=>f.calls.length).toBe(1);expect(f.calls[0].comment).toBeNull();
+test("self-guided feedback has no text field and sends null", async ({ page }) => {
+  const f = await fixture(page, {
+    code: "SG-001",
+    status: "COMPLETED",
+  });
+
+  // Abrir o modal de feedback.
+  await page
+    .locator(".tool-feedback-entry")
+    .getByRole("button", { name: "Enviar feedback" })
+    .click();
+
+  const dialog = page.getByRole("dialog");
+
+  await expect(dialog).toBeVisible();
+
+  // Ferramentas autoguiadas não permitem comentário textual.
+  await expect(
+    dialog.locator('textarea[name="comment"]')
+  ).toHaveCount(0);
+
+  // Selecionar a avaliação.
+  const rating = dialog.getByRole("button", {
+    name: "Fácil de realizar",
+  });
+
+  await rating.click();
+  await expect(rating).toHaveAttribute("aria-pressed", "true");
+
+  // Enviar feedback.
+  await dialog
+    .getByRole("button", { name: "Enviar feedback" })
+    .click();
+
+  await expect.poll(() => f.calls.length).toBe(1);
+
+  // Preservar a regra de ausência de comentário.
+  expect(f.calls[0].comment).toBeNull();
 });
 test("CSP is restrictive report-only hardening",async({request})=>{const response=await request.get("/entrar");const csp=response.headers()["content-security-policy-report-only"];expect(csp).toContain("object-src 'none'");expect(csp).not.toContain("script-src *");});

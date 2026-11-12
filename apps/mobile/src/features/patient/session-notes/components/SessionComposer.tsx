@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { VoiceNoteRecorder } from "@/features/patient/session-notes/components/VoiceNoteRecorder";
 import type { SpacePalette } from "@/features/professional-space/model/professional-space";
+import { composerReminder, type SharingStatus } from "@/features/patient/session-notes/model/sharing-notice";
 import { colors } from "@/theme/tokens";
 
 type ComposerMode = "TEXT" | "AUDIO";
@@ -17,6 +18,9 @@ type Props = {
   canCreateAudio: boolean;
   onChangeContent(value: string): void;
   onSave(): Promise<void>;
+  /** Situação do vínculo, para o lembrete de compartilhamento. Ausente = texto neutro. */
+  sharingStatus?: SharingStatus;
+  recipientName?: string | null;
   onClose(): void;
   onAudioReady(wav: ArrayBuffer, durationSeconds: number): Promise<void>;
 };
@@ -25,7 +29,7 @@ type Props = {
 // gravações idempotentes, segurança de áudio e capacidades do servidor.
 
 export function SessionComposer({
-  palette, content, saving, error, canCreateAudio, onChangeContent, onSave, onClose, onAudioReady, initialMode = 'TEXT',
+  palette, content, saving, error, canCreateAudio, onChangeContent, onSave, onClose, onAudioReady, initialMode = 'TEXT', sharingStatus = 'error', recipientName,
 }: Props) {
   const [mode, setMode] = useState<ComposerMode>(initialMode);
   const [audioBusy, setAudioBusy] = useState(false);
@@ -103,8 +107,8 @@ export function SessionComposer({
                 disabled={saving || audioBusy}
                 style={({ pressed }) => [styles.segmentTab, mode === "TEXT" && { backgroundColor: palette.strong }, pressed && styles.pressed]}
               >
-                <Ionicons name="document-text-outline" size={18} color={mode === "TEXT" ? "#FFFFFF" : palette.strong} />
-                <Text style={[styles.segmentLabel, { color: mode === "TEXT" ? "#FFFFFF" : colors.text }]}>Anotação</Text>
+                <Ionicons name="document-text-outline" size={18} color={mode === "TEXT" ? colors.textOnAction : palette.strong} />
+                <Text style={[styles.segmentLabel, { color: mode === "TEXT" ? colors.textOnAction : colors.text }]}>Anotação</Text>
               </Pressable>
               <Pressable
                   accessibilityRole="tab"
@@ -114,8 +118,8 @@ export function SessionComposer({
                   disabled={saving || audioBusy || !canCreateAudio}
                   style={({ pressed }) => [styles.segmentTab, mode === "AUDIO" && { backgroundColor: palette.strong }, !canCreateAudio && styles.disabled, pressed && styles.pressed]}
                 >
-                  <Ionicons name="mic-outline" size={19} color={mode === "AUDIO" ? "#FFFFFF" : palette.strong} />
-                  <Text style={[styles.segmentLabel, { color: mode === "AUDIO" ? "#FFFFFF" : colors.text }]}>Áudio</Text>
+                  <Ionicons name="mic-outline" size={19} color={mode === "AUDIO" ? colors.textOnAction : palette.strong} />
+                  <Text style={[styles.segmentLabel, { color: mode === "AUDIO" ? colors.textOnAction : colors.text }]}>Áudio</Text>
                 </Pressable>
             </View>
 
@@ -144,7 +148,7 @@ export function SessionComposer({
                 />
                 <View style={styles.counterRow}>
                   <Ionicons name="information-circle-outline" size={17} color={palette.strong} />
-                  <Text style={styles.counterText}>O acesso à anotação é controlado pelas permissões da sua conta.</Text>
+                  <Text style={styles.counterText}>{composerReminder("TEXT", sharingStatus, recipientName)}</Text>
                 </View>
               </View>
             ) : (
@@ -159,7 +163,7 @@ export function SessionComposer({
                 <View style={[styles.audioRecorderFrame, { borderColor: palette.border }]}>
                   <VoiceNoteRecorder disabled={saving || audioBusy} onReady={handleAudio} />
                 </View>
-                <Text style={styles.audioNotice}>Ao concluir a gravação, o áudio será enviado conforme as permissões da sua conta.</Text>
+                <Text style={styles.audioNotice}>{composerReminder("AUDIO", sharingStatus, recipientName)}</Text>
               </View>
             )}
           </ScrollView>
@@ -218,7 +222,7 @@ const styles = StyleSheet.create({
   secondaryButton: { flex: 1, minHeight: 50, borderWidth: 1, borderRadius: 999, backgroundColor: colors.surface, justifyContent: "center", alignItems: "center" },
   primaryButton: { flex: 1.25, minHeight: 50, borderRadius: 999, justifyContent: "center", alignItems: "center" },
   secondaryText: { fontSize: 14, fontWeight: "700" },
-  primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  primaryText: { color: colors.textOnAction, fontSize: 14, fontWeight: "700" },
   pressed: { opacity: 0.78 },
   disabled: { opacity: 0.45 },
 });

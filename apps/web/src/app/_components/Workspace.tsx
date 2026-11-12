@@ -1,10 +1,12 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import type { User } from "@/lib/types";
+import { deviceTimeZoneSync } from "@/lib/device-time-zone";
 import { PatientIdentityContext, usePatientIdentitySource } from "@/features/professional-space/hooks/usePatientIdentity";
+import { ProfessionalOwnSpaceProvider } from "@/features/professional-space/hooks/useProfessionalOwnSpace";
 import { Auth } from "@/features/auth/screens/Auth";
 import { Shell } from "@/app/_components/Shell";
 import { ProfessionalPatientsPage } from "@/features/professional/patients/screens/ProfessionalPatientsPage";
@@ -81,6 +83,22 @@ export function Workspace() {
     window.addEventListener("acolira:signed-out", logout);
     return () => window.removeEventListener("acolira:signed-out", logout);
   }, [user, logout]);
+  // Fuso do aparelho: uma vez por sessão autenticada e quando a aba volta a ficar visível (paciente e psicóloga).
+  const accountId = user && (user.role === "PATIENT" || user.role === "PSYCHOLOGIST") ? user.id : null;
+  const profileRef = useRef(user);
+  useEffect(() => { profileRef.current = user; }, [user]);
+  useEffect(() => {
+    if (!accountId) { deviceTimeZoneSync.reset(); return; }
+    const sync = () => {
+      void deviceTimeZoneSync.run(accountId, profileRef.current).then(view => {
+        if (view) setUser(current => current && current.id === accountId ? { ...current, timeZone: view.timeZone, timeZoneSource: view.source } : current);
+      });
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") sync(); };
+    sync();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [accountId]);
   const action = [
     "verify-email",
     "accept-invitation",
@@ -208,6 +226,7 @@ export function Workspace() {
   }
   return (
     <PatientIdentityContext.Provider value={identity}>
+    <ProfessionalOwnSpaceProvider key={user.id} enabled={user.role === "PSYCHOLOGIST"}>
     <Shell user={user} onLogout={logout}>
       <div key={`${path}-${user.id}`}>
         {content || (
@@ -226,6 +245,7 @@ export function Workspace() {
         )}
       </div>
     </Shell>
+    </ProfessionalOwnSpaceProvider>
     </PatientIdentityContext.Provider>
   );
 }

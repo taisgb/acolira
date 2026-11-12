@@ -67,6 +67,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               host,
               pathPrefix: "/accept-invitation",
             },
+            {
+              scheme: "https",
+              host,
+              path: "/confirm-email-change",
+            },
           ],
           category: ["BROWSABLE", "DEFAULT"],
         },

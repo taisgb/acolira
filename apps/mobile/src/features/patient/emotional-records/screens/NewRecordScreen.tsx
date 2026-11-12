@@ -9,6 +9,8 @@ import { api } from "@/lib/api";
 import { markEmotionRecordedToday } from "@/lib/emotion-reminder";
 import { useAuth } from "@/providers/auth-provider";
 import { uuidV7 } from "@/lib/id";
+import { getDeviceTimeZone } from "@/lib/time-zone";
+import { recordRequestBody, resolveRecordAttempt, type RecordAttempt } from "@/features/patient/emotional-records/model/record-attempt";
 import type { Emotion } from "@/lib/types";
 import type { PsychoeducationResult } from "@/features/emotions/model/psychoeducation";
 import { Button, ErrorText, Field, Loading, Screen, TextButton } from "@/shared/ui";
@@ -30,7 +32,7 @@ export default function NewRecordScreen() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const submissionRef = useRef<{ fingerprint: string; clientGeneratedId: string; operationId: string; occurredAt: string } | null>(null);
+  const submissionRef = useRef<RecordAttempt | null>(null);
   const [step, setStep] = useState<RecordStep>("Emoção");
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -63,11 +65,8 @@ export default function NewRecordScreen() {
     try {
       const base = { emotionId: emotion.id, emotionVariantId: variantId, intensity, context: context.trim() || null, contextTags };
       const fingerprint = JSON.stringify(base);
-      if (!submissionRef.current || submissionRef.current.fingerprint !== fingerprint) {
-        submissionRef.current = { fingerprint, clientGeneratedId: uuidV7(), operationId: uuidV7(), occurredAt: new Date().toISOString() };
-      }
-      const { clientGeneratedId, operationId, occurredAt } = submissionRef.current;
-      await api("/emotional-records", { method: "POST", body: JSON.stringify({ clientGeneratedId, operationId, ...base, occurredAt }) });
+      submissionRef.current = resolveRecordAttempt(submissionRef.current, fingerprint, { newId: uuidV7, now: () => new Date(), deviceTimeZone: getDeviceTimeZone });
+      await api("/emotional-records", { method: "POST", body: JSON.stringify(recordRequestBody(submissionRef.current, base)) });
       if (user?.role === "PATIENT") {
         await markEmotionRecordedToday(user.id).catch(() => undefined);
       }
@@ -257,7 +256,7 @@ function EmotionOption({ emotion, selected, compact, onPress }: { emotion: Emoti
    style={[styles.emotionCard,selected&&{borderColor:palette.strong}]}>
    <View style={[styles.emotionGlyph,{backgroundColor:look.background}]}><EmotionFace code={emotion.code} selected={selected} color={look.foreground}/></View>
    <Text style={[styles.emotionName,selected&&{color:palette.strong}]}>{emotion.name}</Text>
-   {selected?<View style={[styles.selectedBadge,{backgroundColor:palette.strong}]}><Ionicons name="checkmark" size={10} color="#fff"/></View>:null}
+   {selected?<View style={[styles.selectedBadge,{backgroundColor:palette.strong}]}><Ionicons name="checkmark" size={10} color={colors.textOnAction}/></View>:null}
   </Pressable>
  </View>;
 }
@@ -298,7 +297,7 @@ const styles = StyleSheet.create({
   intensityOption: { flex: 1, aspectRatio: 1, maxHeight: 58, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   intensityOptionSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   intensityNumber: { color: colors.text, fontSize: 18, fontWeight: "700" },
-  intensityNumberSelected: { color: "#FFFFFF" },
+  intensityNumberSelected: { color: colors.textOnAction },
   intensityLabels: { flexDirection: "row", justifyContent: "space-between", marginTop: -spacing.sm },
   scaleLabel: { color: colors.textSubtle, fontSize: 12 },
   selectionSummary: { color: colors.primary, fontSize: 14, fontWeight: "700", textAlign: "center" },

@@ -209,6 +209,7 @@ ${spaceIdentity}${context}${action}${help}
 
 export function renderEmail(message: EmailMessage, origin: string, rootDomain = 'acolira.com.br') {
   const spec = contentFor(message);
+  // eslint-disable-next-line no-control-regex -- sanitização intencional de caracteres de controle
   const subject = spec.subject.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
   const invite = message.kind === 'invitation';
   const space = invite && message.invitationType !== 'BETA' ? message.professionalSpace : undefined;

@@ -359,11 +359,11 @@
   border: 1px solid #dde4d7;
   border-radius: 8px;
   padding: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 .intensity button[aria-pressed="true"] {
   background: var(--primary);
-  color: #fff;
+  color: var(--ds-text-on-action);
   border-color: var(--primary);
 }
 .intensity-labels {

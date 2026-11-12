@@ -4,7 +4,7 @@ import { useProfessionalVisualTheme } from "@/features/professional-space/model/
 import { dateTime } from "@/features/professional/model/psychologist";
 import { PatientSubscreenHeader, ThemePending } from "@/features/professional/patients/components/PatientSubscreen";
 import { PeriodButton, PeriodSheet } from "@/features/professional/patients/components/PeriodSheet";
-import { periodLabel, periodRange, periodStart, type CarePeriod } from "@/features/professional/patients/model/period";
+import { periodDays, periodLabel, periodStart, type CarePeriod } from "@/features/professional/patients/model/period";
 import { api, apiAudioBytes } from "@/lib/api";
 import type { Analytics, Entitlements, SessionItem } from "@/lib/types";
 import { RemoteAudio } from "@/shared/media/RemoteAudio";
@@ -46,10 +46,9 @@ export default function PrepareSessionScreen() {
     const current = ++generation.current;
     setLoading(true); setError(""); setItems([]); setHasMore(false); setContext(null); setContextError(false);
     const from = periodStart(period);
-    const range = periodRange(period);
     const notes = api<SharedItem[]>(`/psychologist/patients/${id}/session-items?limit=${PAGE}&offset=0${from ? `&from=${encodeURIComponent(from)}` : ""}`);
     const summary = api<Entitlements>("/subscriptions/me/entitlements").catch(() => ({} as Entitlements))
-      .then(ents => api<Analytics>(`/psychologist/patients/${id}/analytics/${ents.ADVANCED_ANALYTICS === true && ents.ADVANCED_REPORTS === true ? "advanced" : "summary"}?from=${range.from}&to=${range.to}`));
+      .then(ents => api<Analytics>(`/psychologist/patients/${id}/analytics/${ents.ADVANCED_ANALYTICS === true && ents.ADVANCED_REPORTS === true ? "advanced" : "summary"}?days=${periodDays(period)}`));
     void notes.then(rows => { if (current === generation.current) { setItems(rows); setHasMore(rows.length === PAGE); } })
       .catch(e => { if (current === generation.current) setError(e instanceof Error ? e.message : "Não foi possível carregar as notas compartilhadas."); })
       .finally(() => { if (current === generation.current) setLoading(false); });

@@ -1,17 +1,45 @@
-import { paletteForHex } from "../../../../../../packages/design-tokens/space-palette";
-import type { AccentTheme } from "@/lib/types";
+import type { CSSProperties } from "react";
+import { ACCENT_PALETTES, defaultAccentPalette, paletteForHex, resolveAccentPalette } from "@acolira/design-tokens";
+import type { AccentTheme, ProfessionalSpace } from "@/lib/types";
 
-const accents: Record<AccentTheme, string> = {
-  SAGE: "#365d4c",
-  TEAL: "#2f6661",
-  BLUE: "#49677d",
-  PLUM: "#70566d",
-  TERRACOTTA: "#8a5d4a",
-  NEUTRAL: "#59635e",
-};
+/** Paleta do tema; tema ausente ou desconhecido usa a paleta padrão do pacote (SAGE). */
+function themePalette(theme: AccentTheme | null | undefined) {
+  return (theme && Object.prototype.hasOwnProperty.call(ACCENT_PALETTES, theme) ? ACCENT_PALETTES[theme] : undefined) ?? defaultAccentPalette;
+}
 
-export function accentForTheme(theme: AccentTheme, accentHex?: string | null) {
-  return paletteForHex(accentHex)?.strong ?? accents[theme];
+export function accentForTheme(theme: AccentTheme | null | undefined, accentHex?: string | null) {
+  return paletteForHex(accentHex)?.strong ?? themePalette(theme).strong.toLowerCase();
+}
+
+/**
+ * Variáveis CSS do tema da conta: `--primary` (legado, inalterado) + 5 tons aditivos `--ds-accent-*`.
+ * `customColorEnabled === false` ignora o HEX (omitido = autorizado, como nos chamadores públicos).
+ */
+export function accentStyleVars(theme: AccentTheme | null | undefined, accentHex?: string | null, customColorEnabled?: boolean) {
+  const palette = resolveAccentPalette({ theme: theme && Object.prototype.hasOwnProperty.call(ACCENT_PALETTES, theme) ? theme : undefined, accentHex, customColorEnabled });
+  const hexPalette = customColorEnabled === false ? null : paletteForHex(accentHex);
+  return {
+    "--primary": hexPalette ? hexPalette.strong : themePalette(theme).strong.toLowerCase(),
+    "--ds-accent-strong": palette.strong,
+    "--ds-accent-pressed": palette.pressed,
+    "--ds-accent-soft": palette.soft,
+    "--ds-accent-faint": palette.faint,
+    "--ds-accent-border": palette.border,
+  };
+}
+
+/**
+ * Tema efetivo do painel da psicóloga (mesma regra do mobile): personalizado ⇔ `enabled && active`;
+ * HEX só com `customColorEnabled`. Caso contrário, institucional (sem variáveis inline).
+ */
+export function professionalEffectiveAccent(
+  space: Pick<ProfessionalSpace, "enabled" | "active" | "accentTheme" | "accentHex" | "customColorEnabled"> | null | undefined,
+): { personalized: boolean; vars: CSSProperties | undefined } {
+  if (!space || !space.enabled || !space.active) return { personalized: false, vars: undefined };
+  return {
+    personalized: true,
+    vars: accentStyleVars(space.accentTheme, space.accentHex, space.customColorEnabled === true) as CSSProperties,
+  };
 }
 
 export function professionalSlugFromHostname(hostname: string, baseDomain = "acolira.com.br") {

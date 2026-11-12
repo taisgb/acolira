@@ -15,6 +15,8 @@ import { PushNotificationSetting } from "@/features/notifications/components/Pus
 import { useAuth } from "@/providers/auth-provider";
 import { spacing } from "@/theme/tokens";
 import { ChangePasswordSheet } from "@/features/security/components/ChangePasswordSheet";
+import { TimeZoneSheet, useTimeZoneSummary } from "@/features/profile/components/TimeZoneSheet";
+import { useProfessionalVisualTheme } from "@/features/professional-space/model/use-professional-visual-theme";
 
 function statusLabel(status: string) {
   if (status === "TRIALING") return "Período de teste";
@@ -37,6 +39,9 @@ export default function PsychologistProfile() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [timeZoneOpen, setTimeZoneOpen] = useState(false);
+  const timeZoneSummary = useTimeZoneSummary();
+  const theme = useProfessionalVisualTheme();
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoRevision, setPhotoRevision] = useState(0);
 
@@ -164,6 +169,13 @@ export default function PsychologistProfile() {
 
       <SectionHeader title="Preferências" />
       <SettingsList>
+        <SettingsRow
+          icon="time-outline"
+          title="Fuso horário"
+          description={timeZoneSummary}
+          accentColor={theme.strong}
+          onPress={() => setTimeZoneOpen(true)}
+        />
         <PushNotificationSetting last />
       </SettingsList>
 
@@ -192,6 +204,12 @@ export default function PsychologistProfile() {
           description="Atualize sua senha e encerre as sessões ativas"
           onPress={() => setChangePasswordOpen(true)}
         />
+        <SettingsRow
+          icon="mail-outline"
+          title="Alterar e-mail"
+          description="Use outro endereço para acessar, com confirmação por e-mail"
+          onPress={() => router.push("/(psychologist)/email-change" as never)}
+        />
         <BiometricSetting />
         <SettingsRow
           icon="log-out-outline"
@@ -215,6 +233,8 @@ export default function PsychologistProfile() {
         visible={changePasswordOpen}
         onClose={() => setChangePasswordOpen(false)}
       />
+
+      <TimeZoneSheet visible={timeZoneOpen} onClose={() => setTimeZoneOpen(false)} accentColor={theme.strong} />
 
       <ProfessionalAboutSheet
         visible={aboutOpen}

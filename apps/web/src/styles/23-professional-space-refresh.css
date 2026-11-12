@@ -81,7 +81,7 @@
 .professional-space-editor .space-editor-tabs button[aria-pressed="true"] {
   border-color: var(--primary);
   background: var(--primary);
-  color: white;
+  color: var(--ds-text-on-action);
 }
 .professional-space-editor .space-editor-tabs button[aria-pressed="true"] small {
   color: rgba(255,255,255,.86);

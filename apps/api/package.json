@@ -27,16 +27,16 @@
     "@fastify/swagger": "9.9.0",
     "argon2": "0.45.1",
     "drizzle-orm": "0.45.3",
-    "fastify": "5.12.5",
+    "fastify": "5.12.6",
     "fastify-type-provider-zod": "6.1.0",
     "jose": "6.2.12",
-    "nodemailer": "10.0.10",
+    "nodemailer": "10.1.4",
     "pdfkit": "0.20.2",
     "pg": "8.23.0",
     "pino": "10.3.1",
     "sharp": "0.35.5",
     "uuid": "13.0.2",
-    "zod": "4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -47,6 +47,6 @@
     "eslint": "10.11.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.70.1",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   }
 }

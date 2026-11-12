@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ianaTimeZone } from '../users/time-zone.js';
 import { emailSchema } from '../auth/contracts.js';
 import {clientId,mutationFields} from '../../shared/sync.js';
 export const idParams=z.strictObject({id:z.uuid()});
@@ -21,7 +22,7 @@ export const historyScope=z.enum(['NONE','LAST_30_DAYS','LAST_90_DAYS','ALL_HIST
 export type HistoryScope=z.infer<typeof historyScope>;
 export const contextTags=z.array(z.enum(['WORK','RELATIONSHIPS','FAMILY','HEALTH','SLEEP','STUDY','LEISURE','OTHER'])).max(4).refine(v=>new Set(v).size===v.length);
 export const requiredContextTags=contextTags.min(1);
-export const recordCreate=z.strictObject({clientGeneratedId:clientId.optional(),operationId:clientId.optional(),emotionId:z.uuid(),emotionVariantId:z.uuid().nullable().optional(),contextTags:requiredContextTags,contextAnalysisAllowed:z.literal(true).optional(),intensity:z.number().int().min(1).max(5),occurredAt:z.iso.datetime({offset:true}),context:z.string().max(4000).nullable().optional()});
+export const recordCreate=z.strictObject({clientGeneratedId:clientId.optional(),operationId:clientId.optional(),emotionId:z.uuid(),emotionVariantId:z.uuid().nullable().optional(),contextTags:requiredContextTags,contextAnalysisAllowed:z.literal(true).optional(),intensity:z.number().int().min(1).max(5),occurredAt:z.iso.datetime({offset:true}),context:z.string().max(4000).nullable().optional(),timeZone:ianaTimeZone.optional()});
 export const recordUpdate=z.strictObject({...mutationFields,contextTags:requiredContextTags.optional(),contextAnalysisAllowed:z.literal(true).optional(),emotionId:z.uuid().optional(),emotionVariantId:z.uuid().nullable().optional(),intensity:z.number().int().min(1).max(5).optional(),context:z.string().max(4000).nullable().optional()}).refine(v=>Object.keys(v).some(k=>k!=='operationId'&&k!=='expectedVersion'));
 export type RecordCreate=z.infer<typeof recordCreate>;
 export type RecordUpdate=z.infer<typeof recordUpdate>;
@@ -29,6 +30,7 @@ export const recordView=z.strictObject({clientGeneratedId:z.uuid().nullable(),ve
 export const relationshipView=z.strictObject({id:z.uuid(),psychologistId:z.uuid(),patientId:z.uuid(),status:z.enum(['PENDING','ACTIVE','ENDED','REVOKED']),startedAt:z.iso.datetime(),endedAt:z.iso.datetime().nullable(),historyAccessFrom:z.iso.datetime()});
 export const consentView=z.strictObject({id:z.uuid(),relationshipId:z.uuid(),scope:historyScope,historyAccessFrom:z.iso.datetime(),createdAt:z.iso.datetime(),revokedAt:z.iso.datetime().nullable()});
 // Optional as a pair for backwards compatibility with existing email-only clients.
+// eslint-disable-next-line no-control-regex -- sanitização intencional de caracteres de controle
 const invitationName=z.string().trim().min(1).max(100).regex(/^[^\u0000-\u001f\u007f]+$/);
 export const invitationCreate=z.strictObject({email:emailSchema,firstName:invitationName.optional(),lastName:invitationName.optional()}).superRefine((value,ctx)=>{
   if((value.firstName!==undefined)!==(value.lastName!==undefined))ctx.addIssue({code:'custom',path:[value.firstName===undefined?'firstName':'lastName'],message:'Name and surname must be provided together'});

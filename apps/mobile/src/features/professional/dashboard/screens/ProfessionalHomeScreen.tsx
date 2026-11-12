@@ -22,9 +22,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors } from "@/theme/tokens";
 
 
-const GREEN = "#124D3C";
+const GREEN = colors.primary;
 const CREAM = "#F8F6F1";
 const INK = "#213530";
 const MUTED = "#60716B";
@@ -224,6 +225,7 @@ export default function ProfessionalHomeScreen() {
           <ProfessionalGlamGlassQuickActions
             accent={theme.strong}
             softAccent={theme.soft}
+            personalized={theme.personalized}
             canCreateGoal={focusLoading && !actionPermissions ? undefined : Boolean((actionPermissions && actionPermissions.ownerId === user?.id && actionPermissions.rights.CARE_GOALS === true) || focusData?.goalsAvailable === true)}
             canIndicateActivity={focusLoading && !actionPermissions ? undefined : Boolean(actionPermissions && actionPermissions.ownerId === user?.id && actionPermissions.rights.THERAPEUTIC_LIBRARY === true)}
             onInvite={() => navigate("/(psychologist)/invitations/manage")}
@@ -245,7 +247,7 @@ const styles = StyleSheet.create({
   mainCompact: { paddingHorizontal: 13, gap: 16 },
   summaryCard: { backgroundColor: "#FFFCF8", borderRadius: 23, padding: 16, borderColor: "#EEEFE9", borderWidth: 1, shadowColor: "#233B2C", shadowOpacity: 0.09, shadowRadius: 15, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   summaryHeading: { flexDirection: "row", alignItems: "center", gap: 10 },
-  summaryBadge: { width: 44, height: 44, borderRadius: 16, backgroundColor: "#E7EEE6", alignItems: "center", justifyContent: "center" },
+  summaryBadge: { width: 44, height: 44, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   summaryHeadingCopy: { flex: 1, minWidth: 0 },
   summaryTitle: { color: INK, fontSize: 16.5, lineHeight: 21, fontWeight: "800", letterSpacing: -0.35 },
   summarySubtitle: { color: MUTED, fontSize: 12, lineHeight: 16, marginTop: 2 },

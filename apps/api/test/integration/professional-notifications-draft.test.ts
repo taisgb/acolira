@@ -2,14 +2,15 @@ import {beforeAll,afterAll,beforeEach,describe,it,expect,vi} from 'vitest';
 
 import {v7} from 'uuid';
 import {createHash,randomBytes} from 'node:crypto';
-import {createTestDatabase,rollbackThroughMigration} from './helpers/database.js';
+import {createTestDatabase,rollbackThroughMigration,migrationDirectory} from './helpers/database.js';
+import {migrate} from '../../src/infrastructure/database/migrate.js';
 import {withIdentity} from '../../src/infrastructure/database/transaction.js';
 import {PushDeviceService} from '../../src/modules/push-devices/service.js';
 import {CryptoService} from '../../src/infrastructure/crypto/service.js';
 import {LocalKeyProvider} from '../../src/infrastructure/crypto/providers.js';
 import {PushWorker} from '../../src/modules/notifications/worker.js';
 import {ProfessionalNotificationService} from '../../src/modules/notifications/service.js';
-import {assertDatabaseSecurity} from '../../src/infrastructure/database/security.js';
+import {assertDatabaseSecurity,assertDatabaseSecurityInvariants} from '../../src/infrastructure/database/security.js';
 const crypto=new CryptoService(new LocalKeyProvider(new Map([['test',randomBytes(32)]]),'test'));
 let db:Awaited<ReturnType<typeof createTestDatabase>>;
 async function fixture(){
@@ -144,9 +145,12 @@ describe.sequential('professional notifications through migration runner (isolat
  });
  it('rolls back 0045 through the runner without changing clinical rows or the existing security contract',async()=>{
   const before=(await db.admin.query('SELECT count(*)::int AS n FROM app.care_goal_observations')).rows[0].n;
-  await rollbackThroughMigration(db.migrator,'0045_professional_notifications.up.sql');
+  const removed=await rollbackThroughMigration(db.migrator,'0045_professional_notifications.up.sql');
   expect((await db.admin.query('SELECT count(*)::int AS n FROM app.care_goal_observations')).rows[0].n).toBe(before);
   expect((await db.admin.query("SELECT to_regclass('auth_private.professional_notifications') AS table_name")).rows[0].table_name).toBeNull();
+  // No ponto intermediário valem só as invariantes independentes de versão; assertDatabaseSecurity (schema atual) vale após reaplicar.
+  try{await assertDatabaseSecurityInvariants(db.runtime);}
+  finally{await migrate(db.migrator,migrationDirectory,'up',removed);}
   await assertDatabaseSecurity(db.runtime);
  });
 });

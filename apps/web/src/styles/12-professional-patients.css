@@ -407,14 +407,14 @@
   min-height: 43px;
   padding: 10px 19px;
   border-radius: 11px;
-  color: #fff;
-  background: #365d4c;
+  color: var(--ds-text-on-action);
+  background: var(--primary);
   font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
   box-shadow: 0 2px 3px rgba(35,75,58,.06);
 }
-.professional-patients-invite:hover { background: #294d3d; }
+.professional-patients-invite:hover { background: var(--ds-accent-pressed); }
 .professional-patients-invite:focus-visible { outline: 3px solid #99b9a6; outline-offset: 3px; }
 
 /* Search, segmented filters and sorting must share a baseline.
@@ -451,7 +451,7 @@
   padding: 0 13px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   color: #687c71;
 }
 .professional-patients-search > svg { flex: 0 0 auto; width: 19px; height: 19px; }
@@ -481,7 +481,7 @@
   padding: 9px 11px;
   border: 1px solid #e2e9e3;
   border-radius: 9px;
-  background: #fff;
+  background: var(--surface);
   color: #576c60;
   font-size: 11px;
   white-space: nowrap;
@@ -509,7 +509,7 @@
   padding: 0 33px 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   color: #53695f;
   font-size: 12px;
   font-weight: 500;
@@ -570,18 +570,18 @@
 .professional-patients-options > summary { display: flex; align-items: center; justify-content: center; width: 28px; height: 38px; border-radius: 8px; list-style: none; cursor: pointer; color: #788980; }
 .professional-patients-options > summary::-webkit-details-marker { display: none; }
 .professional-patients-options > summary:hover { background: #eef4ef; }
-.professional-patients-options-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; min-width: 185px; padding: 5px; border: 1px solid var(--border); border-radius: 10px; background: #fff; box-shadow: 0 10px 28px rgba(21,55,40,.11); }
+.professional-patients-options-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; min-width: 185px; padding: 5px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 10px 28px rgba(21,55,40,.11); }
 .professional-patients-options-menu :is(a,button) { display: block; width: 100%; padding: 10px 9px; border: 0; border-radius: 7px; background: transparent; color: #314e40; text-align: left; font-size: 12px; }
-.professional-patients-options-menu :is(a,button):hover { background: #f3f6f1; }
+.professional-patients-options-menu :is(a,button):hover { background: var(--surface-subtle); }
 .professional-patients-options-menu button { color: #994b44; }
 .professional-patients-empty { padding: 28px 18px; text-align: center; }
-.professional-patients-clear { padding: 8px 13px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.professional-patients-clear { padding: 8px 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .professional-patients-alert { padding: 12px 18px 0; }
 .professional-patients-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 22px; border-top: 1px solid #e9eee9; color: var(--muted); font-size: 12px; }
 .professional-patients-pagination { display: flex; align-items: center; gap: 8px; }
-.professional-patients-pagination button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: #fff; color: #526d5e; font-size: 11px; }
+.professional-patients-pagination button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: #526d5e; font-size: 11px; }
 .professional-patients-pagination button:disabled { opacity: .42; cursor: not-allowed; }
-.professional-patients-pagination [aria-current] { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #365d4c; color: #fff; }
+.professional-patients-pagination [aria-current] { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--primary); color: var(--ds-text-on-action); }
 .professional-patients-footnote { margin: 14px 0 0; color: var(--muted); font-size: 11px; }
 
 /* Adapt to the *workspace* width, not just to the browser width: on

@@ -4,7 +4,7 @@ import { withIdentity } from '../../infrastructure/database/transaction.js';
 
 /**
  * Somente métricas operacionais dos pacientes com vínculo ativo.
- * Metas: função SECURITY DEFINER audita e aplica autorização + plano.
+ * Metas: função SECURITY DEFINER audita e aplica autorização + CARE_GOALS (indicador básico; não depende de ADVANCED_REPORTS).
  * Ferramentas: SELECT sob RLS, sem acessar respostas ou conteúdo criptografado.
  */
 type GoalRow = {patientId:string;activeGoals:number;proposedGoals:number;completedGoals:number;observations7Days:number};
@@ -18,7 +18,7 @@ export class ProfessionalCareOverviewRepository {
     return withIdentity(this.pool,identity,async client=>{
       await client.query("SET LOCAL statement_timeout='5s'");
       const access = await client.query<{enabled:boolean}>(
-        "SELECT billing_api.has_feature($1,'ADVANCED_REPORTS') AS enabled",[identity.userId]);
+        "SELECT billing_api.has_feature($1,'CARE_GOALS') AS enabled",[identity.userId]);
       const goalsAvailable=access.rows[0]?.enabled===true;
       const goalResponse=await client.query<{result:GoalRow[]}>(
         'SELECT care_api.professional_goal_overview() AS result');

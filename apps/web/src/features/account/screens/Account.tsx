@@ -7,6 +7,7 @@ import {
   CreditCard,
   Download,
   HeartHandshake,
+  Clock3,
   Mail,
   MessageSquareText,
   Palette,
@@ -18,6 +19,7 @@ import { api, download } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { dateTime } from "@/shared/lib/utils";
 import { SensitiveForm } from "@/shared/ui/SensitiveForm";
+import { TimeZoneSettings } from "@/features/account/components/TimeZoneSettings";
 import { Relationships } from "@/features/patient/relationships/screens/Relationships";
 import { ProductFeedback } from "@/features/feedback/components/ProductFeedback";
 import { Button } from "@/shared/ui/Button/Button";
@@ -329,6 +331,18 @@ export function Account({
             </AccountDisclosure>
           )}
 
+          {!admin && (
+            <AccountDisclosure
+              icon={<Clock3 size={19} />}
+              title="Fuso horário"
+              description="Define em que dia seus registros são contados."
+              open={openPanel === "timezone"}
+              onToggle={() => setOpenPanel((value) => value === "timezone" ? "" : "timezone")}
+            >
+              <TimeZoneSettings user={user} onChanged={onChanged} />
+            </AccountDisclosure>
+          )}
+
           <AccountDisclosure
             icon={<ShieldCheck size={19} />}
             title="Segurança"
@@ -384,16 +398,18 @@ export function Account({
             <Sessions onLogout={onLogout} embedded />
           </AccountDisclosure>
 
-          {patient && (
+          {!admin && (
             <AccountDisclosure
               icon={<Download size={19} />}
               title="Privacidade e dados"
-              description="Exporte seus dados em JSON para guardar ou consultar quando precisar."
+              description={psych ? "Exporte os dados da sua conta em JSON, sem dados de pacientes." : "Exporte seus dados em JSON para guardar ou consultar quando precisar."}
               open={openPanel === "privacy"}
               onToggle={() => setOpenPanel((value) => value === "privacy" ? "" : "privacy")}
             >
               <p className="hint account-section-copy">
-                Exporte seus dados em JSON. O arquivo contém informações pessoais; guarde-o em local seguro. Áudios são referenciados por metadados, sem os arquivos de mídia.
+                {psych
+                  ? "Exporte os dados da sua conta profissional em JSON. O arquivo contém apenas os dados da sua própria conta e não inclui dados de pacientes. Fotos e logo são referenciados por metadados, sem os arquivos de mídia. Guarde-o em local seguro."
+                  : "Exporte seus dados em JSON. O arquivo contém informações pessoais; guarde-o em local seguro. Fotos e áudios são referenciados por metadados, sem os arquivos de mídia."}
               </p>
               <SensitiveForm
                 className="stack"

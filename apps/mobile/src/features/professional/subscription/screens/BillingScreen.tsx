@@ -13,6 +13,8 @@ import {
 import { Button, Card, ErrorText, Loading, Screen, SectionHeader, TextButton, uiStyles } from "@/shared/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
 import { idempotencyKey } from "@/lib/id";
+import { useProfessionalVisualTheme } from "@/features/professional-space/model/use-professional-visual-theme";
+import { ThemePending } from "@/features/professional/patients/components/PatientSubscreen";
 
 type BillingCycle = "MONTHLY" | "ANNUAL";
 type Plan = {
@@ -100,6 +102,7 @@ function featureLines(plan: Plan) {
 
 export default function BillingScreen() {
   const router = useRouter();
+  const theme = useProfessionalVisualTheme();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [entitlements, setEntitlements] = useState<Entitlements>({});
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -319,16 +322,18 @@ export default function BillingScreen() {
     );
   }
 
-  if (loading) return <Loading />;
+  // Sem tema confirmado não há cor a exibir (evita flash institucional em espaços personalizados).
+  if (!theme.ready) return <ThemePending />;
+  if (loading) return <Loading color={theme.ready ? theme.strong : undefined} />;
 
   return (
     <Screen>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={22} color={colors.primary} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} onPress={() => router.back()} style={[styles.backButton, { backgroundColor: theme.faint }]}>
+          <Ionicons name="chevron-back" size={22} color={theme.strong} />
         </Pressable>
         <View style={styles.headerCopy}>
-          <Text style={styles.eyebrow}>CONTA PROFISSIONAL</Text>
+          <Text style={[styles.eyebrow, { color: theme.strong }]}>CONTA PROFISSIONAL</Text>
           <Text style={styles.title}>Plano e pagamentos</Text>
           <Text style={styles.subtitle}>Gerencie assinatura, contratação e histórico financeiro pelo celular.</Text>
         </View>
@@ -340,7 +345,7 @@ export default function BillingScreen() {
         <Card>
           <View style={styles.spread}>
             <View style={styles.flex}>
-              <Text style={styles.eyebrow}>PLANO ATUAL</Text>
+              <Text style={[styles.eyebrow, { color: theme.strong }]}>PLANO ATUAL</Text>
               <Text style={styles.planCurrent}>{subscription.plan_name}</Text>
             </View>
             <View style={[styles.statusPill, statusTone(subscription.status)]}>
@@ -375,8 +380,8 @@ export default function BillingScreen() {
       ) : null}
 
       {internalPlan ? (
-        <View style={styles.internalPlanNotice}>
-          <Ionicons name="shield-checkmark-outline" size={21} color={colors.primary} />
+        <View style={[styles.internalPlanNotice, { backgroundColor: theme.faint }]}>
+          <Ionicons name="shield-checkmark-outline" size={21} color={theme.strong} />
           <View style={styles.flex}>
             <Text style={styles.noticeTitle}>
               {subscription?.status === "GUEST" ? "Conta Convidado" : "Participação no Beta"}
@@ -390,11 +395,11 @@ export default function BillingScreen() {
         </View>
       ) : (
         <>
-          <View style={styles.cycleRow}>
-            <Pressable onPress={() => setCycle("MONTHLY")} style={[styles.cycleButton, cycle === "MONTHLY" && styles.cycleButtonActive]}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Periodicidade do plano" style={styles.cycleRow}>
+            <Pressable accessibilityRole="radio" accessibilityLabel="Mensal" accessibilityState={{ selected: cycle === "MONTHLY" }} hitSlop={{ top: 3, bottom: 3 }} onPress={() => setCycle("MONTHLY")} style={[styles.cycleButton, cycle === "MONTHLY" && { backgroundColor: theme.strong }]}>
               <Text style={[styles.cycleText, cycle === "MONTHLY" && styles.cycleTextActive]}>Mensal</Text>
             </Pressable>
-            <Pressable onPress={() => setCycle("ANNUAL")} style={[styles.cycleButton, cycle === "ANNUAL" && styles.cycleButtonActive]}>
+            <Pressable accessibilityRole="radio" accessibilityLabel="Anual" accessibilityState={{ selected: cycle === "ANNUAL" }} hitSlop={{ top: 3, bottom: 3 }} onPress={() => setCycle("ANNUAL")} style={[styles.cycleButton, cycle === "ANNUAL" && { backgroundColor: theme.strong }]}>
               <Text style={[styles.cycleText, cycle === "ANNUAL" && styles.cycleTextActive]}>Anual</Text>
             </Pressable>
           </View>
@@ -406,14 +411,14 @@ export default function BillingScreen() {
               <View style={styles.flex}>
                 <Text style={styles.noticeTitle}>Contratação pendente de confirmação</Text>
                 <Text style={uiStyles.muted}>Podemos consultar a solicitação existente sem criar uma nova cobrança.</Text>
-                <TextButton disabled={busy || refreshing} onPress={() => void recoverCheckout()}>Retomar contratação</TextButton>
+                <TextButton accentColor={theme.strong} disabled={busy || refreshing} onPress={() => void recoverCheckout()}>Retomar contratação</TextButton>
               </View>
             </View>
           ) : null}
 
           {checkout?.url ? (
-            <View style={styles.checkoutReady}>
-              <Ionicons name={awaitingProvider ? "time-outline" : "shield-checkmark-outline"} size={22} color={colors.primary} />
+            <View style={[styles.checkoutReady, { backgroundColor: theme.faint }]}>
+              <Ionicons name={awaitingProvider ? "time-outline" : "shield-checkmark-outline"} size={22} color={theme.strong} />
               <View style={styles.flex}>
                 <Text style={styles.noticeTitle}>{awaitingProvider ? "Aguardando confirmação financeira" : "Checkout pronto"}</Text>
                 <Text style={uiStyles.muted}>
@@ -421,8 +426,8 @@ export default function BillingScreen() {
                     ? "Ao voltar para o Acolira, atualizamos sua assinatura. A liberação ocorre somente após a confirmação do provedor."
                     : "O plano só muda após a confirmação financeira do provedor."}
                 </Text>
-                <Button compact disabled={busy || refreshing} onPress={() => void openCheckout()}>Continuar para pagamento</Button>
-                <TextButton disabled={busy || refreshing} onPress={() => void reconcileCurrentCheckout()}>
+                <Button accentColor={theme.strong} compact disabled={busy || refreshing} onPress={() => void openCheckout()}>Continuar para pagamento</Button>
+                <TextButton accentColor={theme.strong} disabled={busy || refreshing} onPress={() => void reconcileCurrentCheckout()}>
                   {refreshing ? "Atualizando…" : "Já paguei · atualizar situação"}
                 </TextButton>
               </View>
@@ -442,7 +447,7 @@ export default function BillingScreen() {
                     <Text style={styles.planName}>{plan.name}</Text>
                     <Text style={uiStyles.muted}>Até {plan.patient_limit} pacientes ativos</Text>
                   </View>
-                  {current ? <View style={styles.currentBadge}><Text style={styles.currentBadgeText}>Atual</Text></View> : null}
+                  {current ? <View style={[styles.currentBadge, { backgroundColor: theme.soft }]}><Text style={[styles.currentBadgeText, { color: theme.strong }]}>Atual</Text></View> : null}
                 </View>
                 <Text style={styles.price}>{price ? money(price.amount) : "Indisponível"}<Text style={styles.priceSuffix}> / {cycle === "ANNUAL" ? "ano" : "mês"}</Text></Text>
                 <View style={styles.features}>
@@ -454,6 +459,7 @@ export default function BillingScreen() {
                   ))}
                 </View>
                 <Button
+                  accentColor={theme.strong}
                   disabled={busy || refreshing || !price || Boolean(pending) || current}
                   variant={current ? "secondary" : "primary"}
                   onPress={() => {
@@ -472,14 +478,14 @@ export default function BillingScreen() {
 
       <SectionHeader title="Pagamento" />
       <View style={styles.paymentInfo}>
-        <Ionicons name="card-outline" size={22} color={colors.primary} />
+        <Ionicons name="card-outline" size={22} color={theme.strong} />
         <View style={styles.flex}>
           <Text style={styles.noticeTitle}>Pagamento seguro pelo provedor</Text>
           <Text style={uiStyles.muted}>A contratação abre no provedor de pagamento pelo seu celular. O Acolira não armazena os dados do seu cartão.</Text>
         </View>
       </View>
 
-      <SectionHeader title="Histórico financeiro" action={refreshing ? "Atualizando…" : "Atualizar"} onAction={() => void load(true)} />
+      <SectionHeader accentColor={theme.strong} title="Histórico financeiro" action={refreshing ? "Atualizando…" : "Atualizar"} onAction={() => void load(true)} />
       {events.length === 0 ? (
         <Card muted><Text style={uiStyles.muted}>Nenhum evento financeiro registrado.</Text></Card>
       ) : (
@@ -504,9 +510,9 @@ export default function BillingScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  backButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryFaint, marginTop: 2 },
+  backButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", marginTop: 2 },
   headerCopy: { flex: 1, gap: 5 },
-  eyebrow: { color: colors.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1.15 },
+  eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.15 },
   title: { color: colors.text, fontSize: 27, lineHeight: 32, fontWeight: "800", letterSpacing: -0.7 },
   subtitle: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   spread: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.sm },
@@ -523,16 +529,15 @@ const styles = StyleSheet.create({
   summaryLabel: { color: colors.textMuted, fontSize: 11, lineHeight: 15 },
   cycleRow: { flexDirection: "row", alignSelf: "flex-start", padding: 3, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
   cycleButton: { minWidth: 92, minHeight: 38, paddingHorizontal: spacing.md, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  cycleButtonActive: { backgroundColor: colors.primary },
   cycleText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
-  cycleTextActive: { color: "#FFFFFF" },
+  cycleTextActive: { color: colors.textOnAction },
   notice: { flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
-  internalPlanNotice: { flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryFaint },
-  checkoutReady: { flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryFaint },
+  internalPlanNotice: { flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
+  checkoutReady: { flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
   noticeTitle: { color: colors.text, fontSize: 14, fontWeight: "700", marginBottom: 3 },
   planName: { color: colors.text, fontSize: 18, fontWeight: "800" },
-  currentBadge: { backgroundColor: colors.primarySoft, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 5 },
-  currentBadgeText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+  currentBadge: { borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 5 },
+  currentBadgeText: { fontSize: 11, fontWeight: "800" },
   price: { color: colors.text, fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
   priceSuffix: { color: colors.textMuted, fontSize: 13, fontWeight: "500" },
   features: { gap: 7 },

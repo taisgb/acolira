@@ -51,7 +51,7 @@ const tables: Record<string, Access> = {
   'app.emotions': { select: true },
   'app.emotion_variants': { select: true },
   'app.emotional_records': { select: true,
-    insert: ['id', 'patient_id', 'emotion_id', 'emotion_variant_id', 'intensity', 'occurred_at', 'context_encrypted','client_generated_id','context_tags','context_analysis_allowed'],
+    insert: ['id', 'patient_id', 'emotion_id', 'emotion_variant_id', 'intensity', 'occurred_at', 'context_encrypted','client_generated_id','context_tags','context_analysis_allowed','time_zone'],
     update: ['emotion_id', 'emotion_variant_id', 'intensity', 'context_encrypted','context_tags','context_analysis_allowed', 'updated_at', 'deleted_at'] },
   'auth_private.credentials': {},
   'auth_private.admin_mfa': {},
@@ -198,7 +198,8 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       'care_api.clear_own_patient_photo()',
       'care_api.own_patient_photo_status()',
       'care_api.read_patient_photo(uuid)',
-      'care_api.visible_patient_photo_ids()'
+      'care_api.visible_patient_photo_ids()',
+      'care_api.export_own_product_feedback()'
     ]) AS signature`);
     if(photos.rows[0]?.ready!==true)throw unavailable();
     // A foto profissional e privada precisa existir apenas via funções escopadas à própria psicóloga.
@@ -212,6 +213,16 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       'care_api.read_own_professional_photo()'
     ]) AS signature`);
     if(professionalPhotos.rows[0]?.ready!==true)throw unavailable();
+    // Exportação dos próprios dados (foto, dispositivos de push, eventos de conta): leituras escopadas ao titular.
+    const ownExport=await client.query<{ready:boolean}>(`SELECT bool_and(
+      to_regprocedure(signature) IS NOT NULL
+      AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)
+    ) AS ready FROM unnest(ARRAY[
+      'care_api.export_own_photo_metadata()',
+      'auth_api.export_own_push_devices()',
+      'auth_api.export_own_account_events()'
+    ]) AS signature`);
+    if(ownExport.rows[0]?.ready!==true)throw unavailable();
     const storage=await client.query<{ready:boolean}>(`SELECT has_function_privilege('care_api.lock_storage_upload(text)','EXECUTE') AND EXISTS(
       SELECT 1 FROM pg_trigger WHERE tgrelid='app.session_items'::regclass AND tgname='storage_reference_guard'
       AND tgenabled='O' AND tgtype=23 AND tgqual IS NULL
@@ -231,11 +242,66 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     const tools=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
       FROM unnest(ARRAY['care_api.tool_event(text,uuid)','care_api.lock_tool_assignment(uuid)','care_api.lock_tool_session(uuid)']) AS signature`);
     if(tools.rows[0]?.ready!==true)throw unavailable();
-    const feedback=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.create_product_feedback(uuid,text,jsonb,text,text,boolean)','admin_api.list_product_feedback(text,text,text,integer,integer)','admin_api.set_product_feedback_status(uuid,text)']) AS signature`);
+    const feedback=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.create_product_feedback(uuid,text,jsonb,text,text,boolean)','admin_api.list_product_feedback(text,text,text,integer,integer)','admin_api.set_product_feedback_status(uuid,text)','admin_api.reveal_product_feedback(uuid,text,text)','admin_api.simulate_product_feedback_retention(integer,integer)']) AS signature`);
     if(feedback.rows[0]?.ready!==true)throw unavailable();
+    const timeZones=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
+      FROM unnest(ARRAY['app.is_valid_time_zone(text)','care_api.set_own_time_zone(text,text)','care_api.clear_own_time_zone()','care_api.patient_time_zone(uuid)']) AS signature`);
+    if(timeZones.rows[0]?.ready!==true)throw unavailable();
     const pushDevices=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['auth_api.register_push_device(uuid,uuid,text,text,text,jsonb,text)','auth_api.revoke_push_device(uuid)']) AS signature`);
     if(pushDevices.rows[0]?.ready!==true)throw unavailable();
     const pushTrigger=await client.query<{ready:boolean}>(`SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='app.sessions'::regclass AND tgname='revoke_push_after_session_revoke' AND tgenabled='O' AND tgfoid=(SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth_private' AND p.proname='revoke_push_on_session_change' AND p.pronargs=0)) AS ready`);
     if(pushTrigger.rows[0]?.ready!==true)throw unavailable();
+  });
+}
+
+/**
+ * Invariantes de segurança INDEPENDENTES DE VERSÃO. Leitura apenas.
+ *
+ * `assertDatabaseSecurity` descreve o esquema atual (exige objetos de migrations
+ * posteriores) e por isso não serve para um banco revertido a uma versão antiga.
+ * Esta função não conhece nenhuma tabela/função específica: avalia somente o que
+ * EXISTE nos esquemas da aplicação no momento da chamada, e precisa valer em
+ * qualquer ponto do histórico de migrations.
+ *  I1 papel de runtime sem superuser/BYPASSRLS/posse de objetos/membership em outros papéis;
+ *  I2 toda tabela comum com RLS habilitado e forçado (o contrato atual não tem exceções);
+ *  I3 PUBLIC sem privilégio em tabelas, colunas, sequências, funções nem nos esquemas;
+ *  I4 runtime sem privilégio direto (nem por coluna) em tabelas dos esquemas *_private;
+ *  I5 toda função SECURITY DEFINER com search_path fixado (sem public/$user).
+ */
+export async function assertDatabaseSecurityInvariants(pool: pg.Pool): Promise<void> {
+  await withSecurityCheck(pool, async (client) => {
+    const role = await client.query<{ safe: boolean }>(`
+      SELECT NOT r.rolsuper AND NOT r.rolbypassrls AND NOT r.rolcreaterole AND NOT r.rolcreatedb AND NOT r.rolreplication
+        AND NOT EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member=r.oid)
+        AND NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+          WHERE c.relowner=r.oid AND n.nspname=ANY($1))
+        AND NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE p.proowner=r.oid AND n.nspname=ANY($1))
+        AND NOT EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspowner=r.oid AND n.nspname=ANY($1)) AS safe
+      FROM pg_roles r WHERE r.rolname='acolira_app'`, [schemas]);
+    if (role.rows[0]?.safe !== true) throw unavailable();
+
+    const violations = await client.query<{ bad: boolean }>(`
+      WITH ns AS (SELECT oid, nspname, nspacl, nspowner FROM pg_namespace WHERE nspname=ANY($1)),
+      rel AS (SELECT c.oid, c.relkind, c.relrowsecurity, c.relforcerowsecurity, c.relacl, c.relowner, ns.nspname
+        FROM pg_class c JOIN ns ON ns.oid=c.relnamespace)
+      SELECT (
+        EXISTS (SELECT 1 FROM rel WHERE relkind IN ('r','p') AND NOT (relrowsecurity AND relforcerowsecurity))
+        OR EXISTS (SELECT 1 FROM ns, aclexplode(COALESCE(ns.nspacl, acldefault('n'::"char", ns.nspowner))) a WHERE a.grantee=0)
+        OR EXISTS (SELECT 1 FROM rel, aclexplode(COALESCE(rel.relacl, acldefault((CASE WHEN rel.relkind='S' THEN 's' ELSE 'r' END)::"char", rel.relowner))) a
+          WHERE rel.relkind IN ('r','p','v','m','f','S') AND a.grantee=0)
+        OR EXISTS (SELECT 1 FROM rel JOIN pg_attribute at ON at.attrelid=rel.oid AND at.attnum>0 AND NOT at.attisdropped,
+          aclexplode(at.attacl) a WHERE a.grantee=0)
+        OR EXISTS (SELECT 1 FROM pg_proc p JOIN ns ON ns.oid=p.pronamespace,
+          aclexplode(COALESCE(p.proacl, acldefault('f'::"char", p.proowner))) a WHERE a.grantee=0)
+        OR EXISTS (SELECT 1 FROM rel WHERE relkind IN ('r','p','v','m','f') AND nspname LIKE '%\\_private'
+          AND (has_any_column_privilege('acolira_app', oid, 'SELECT,INSERT,UPDATE,REFERENCES')
+            OR has_table_privilege('acolira_app', oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')))
+        OR EXISTS (SELECT 1 FROM ns WHERE nspname LIKE '%\\_private' AND has_schema_privilege('acolira_app', oid, 'USAGE,CREATE'))
+        OR EXISTS (SELECT 1 FROM pg_proc p JOIN ns ON ns.oid=p.pronamespace
+          WHERE p.prosecdef AND NOT COALESCE((SELECT bool_or(cfg LIKE 'search_path=%' AND cfg !~ '(^|[=, ])("?\\$user"?|"?public"?)(,|$)')
+            FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) cfg), false))
+      ) AS bad`, [schemas]);
+    if (violations.rows[0]?.bad !== false) throw unavailable();
   });
 }

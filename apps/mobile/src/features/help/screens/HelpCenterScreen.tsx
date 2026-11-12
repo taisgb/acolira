@@ -132,7 +132,7 @@ export default function HelpCenterScreen({ accentColor = colors.primary }: Props
         <Text style={styles.additionalText}>Entre em contato com o suporte do Acolira.</Text>
         <Pressable accessibilityRole="button" onPress={() => openSupport()} style={({ pressed }) => [styles.primaryButton, { backgroundColor: accentColor }, pressed && { opacity: 0.85 }]}>
           <Text style={styles.primaryText}>Preciso de ajuda</Text>
-          <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+          <Ionicons name="arrow-forward" size={18} color={colors.textOnAction} />
         </Pressable>
       </View>
     </Screen>
@@ -178,5 +178,5 @@ const styles = StyleSheet.create({
   additionalTitle: { color: colors.text, fontWeight: "800", fontSize: 17 },
   additionalText: { color: colors.textMuted, fontSize: 13, lineHeight: 20, textAlign: "center" },
   primaryButton: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: 20, alignSelf: "stretch", flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 9, marginTop: 8 },
-  primaryText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
+  primaryText: { color: colors.textOnAction, fontWeight: "800", fontSize: 14 },
 });

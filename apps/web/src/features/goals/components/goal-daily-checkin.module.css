@@ -1,7 +1,7 @@
 /* Acolira · Check-in de metas (web). CSS Module: não reutiliza classes globais
    goal-checkin*, evitando as colisões das folhas 31, 32, 33 e 35. */
 .root {
-  --ci-accent: var(--primary, var(--cg-accent, #365d4c));
+  --ci-accent: var(--primary);
   --ci-ink: var(--ink, #22332d);
   --ci-muted: var(--muted, #66786f);
   --ci-border: var(--border, #dce5df);
@@ -73,7 +73,7 @@
   padding: 9px 12px;
   border: 1px solid var(--ci-border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ci-ink);
   font-size: 12.5px;
   font-weight: 620;
@@ -114,7 +114,7 @@
   resize: vertical;
   border: 1px solid var(--ci-border);
   border-radius: 11px;
-  background: #fff;
+  background: var(--surface);
   padding: 10px 12px;
   color: var(--ci-ink);
   font: inherit;
@@ -134,7 +134,7 @@
   border: 1px solid var(--ci-accent);
   border-radius: 10px;
   background: var(--ci-accent);
-  color: #fff;
+  color: var(--ds-text-on-action);
   font-size: 13px;
   font-weight: 670;
   cursor: pointer;
@@ -170,12 +170,12 @@
   max-width: 100%;
   border: 1px solid var(--ci-border);
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   color: var(--ci-muted);
   font-size: 13px;
   font-weight: 700;
 }
-.dayDone { color: white; background: var(--ci-accent); border-color: var(--ci-accent); }
+.dayDone { color: var(--ds-text-on-action); background: var(--ci-accent); border-color: var(--ci-accent); }
 .dayPartial { color: #7b621e; background: #fff3d5; border-color: #ecd5a1; }
 .dayNotDone { color: #9c4c4c; background: #fcf0f0; border-color: #ecd0d0; }
 .dayNoOpportunity { color: #66786f; background: #edf1ef; border-color: #dce5df; }
@@ -199,7 +199,7 @@
   padding: 15px;
   border: 1px solid var(--ci-border);
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
 }
 /* O espaço interno do detalhe /app/metas já tem seu próprio cartão. */
 :global(.pgx-action-panel) .root {

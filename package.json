@@ -9,8 +9,8 @@
     "dev": "pnpm --filter @acolira/api dev",
     "build": "pnpm --filter @acolira/api build && pnpm --filter @acolira/web build",
     "lint": "pnpm --filter @acolira/api lint && pnpm --filter @acolira/web lint",
-    "typecheck": "pnpm --filter @acolira/api typecheck && pnpm --filter @acolira/web typecheck",
-    "test": "pnpm --filter @acolira/api test && pnpm --filter @acolira/web test",
+    "typecheck": "pnpm --filter @acolira/api typecheck && pnpm --filter @acolira/web typecheck && pnpm --filter @acolira/design-tokens typecheck",
+    "test": "pnpm --filter @acolira/api test && pnpm --filter @acolira/web test && pnpm --filter @acolira/design-tokens test",
     "test:integration": "pnpm --filter @acolira/api test:integration",
     "db:migrate": "pnpm --filter @acolira/api db:migrate",
     "db:rollback": "pnpm --filter @acolira/api db:rollback",
@@ -23,6 +23,7 @@
     "mobile:start": "pnpm --dir apps/mobile start",
     "mobile:contracts": "node apps/mobile/scripts/validate-contracts.mjs",
     "mobile:tools": "node apps/mobile/scripts/validate-tool-renderer.mjs",
+    "mobile:test": "pnpm --filter @acolira/mobile test",
     "mobile:typecheck": "pnpm --filter @acolira/mobile typecheck",
     "clean:generated": "node tools/clean-generated.mjs",
     "verify:beta:local": "node tools/beta-readiness-local.mjs"

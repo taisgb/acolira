@@ -1,15 +1,4 @@
-
-import { expect, it, vi } from "vitest";
-
-// Impede o carregamento do código Flow do React Native
-// durante os testes executados no ambiente web.
-vi.mock("react-native", () => ({
-  Platform: {
-    OS: "android",
-    select: (options: Record<string, unknown>) =>
-      options.android ?? options.default,
-  },
-}));
+import { expect, it } from "vitest";
 
 import { invitationTokenFromUrl } from "../../../mobile/src/lib/links";
 import { mobileEnvironment } from "../../../mobile/src/lib/environment";
@@ -38,4 +27,18 @@ it.each([
   "not a URL",
 ])("rejects unrelated or malformed URL %s", (url) => {
   expect(invitationTokenFromUrl(url)).toBeNull();
+});
+
+import { emailChangeTokenFromUrl } from "../../../mobile/src/lib/links";
+
+it("accepts the email change link only as verified https with fragment token", () => {
+  expect(emailChangeTokenFromUrl(`https://${mobileEnvironment.linkHost}/confirm-email-change#token=${token}`)).toBe(token);
+  for (const url of [
+    `acolira://confirm-email-change#token=${token}`,
+    `http://${mobileEnvironment.linkHost}/confirm-email-change#token=${token}`,
+    `https://${mobileEnvironment.linkHost}/confirm-email-change?token=${token}`,
+    `https://${mobileEnvironment.linkHost}/confirm-email-change/x#token=${token}`,
+    `https://${mobileEnvironment.linkHost}:8443/confirm-email-change#token=${token}`,
+    `https://evil.example/confirm-email-change#token=${token}`,
+  ]) expect(emailChangeTokenFromUrl(url)).toBeNull();
 });

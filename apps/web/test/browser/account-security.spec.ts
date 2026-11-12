@@ -40,8 +40,19 @@ async function setup(page: Page, failure = false) {
               displayName: "Pessoa Teste",
               email: "fixture@example.test",
               emailVerified: true,
+              timeZone: "America/Sao_Paulo",
+              timeZoneSource: "MANUAL",
             }
           : { code: "AUTHENTICATION_REQUIRED" },
+      });
+    if (path === "/psychologist/patients/overview")
+      return route.fulfill({
+        status: 200,
+        json: {
+          total: 0,
+          counts: { all: 0, withRecords: 0, withoutRecords: 0 },
+          patients: [],
+        },
       });
     return route.fulfill({ status: 200, json: [] });
   });
@@ -94,7 +105,7 @@ test("account starts empty, profile excludes credentials, route navigation clear
   await page.getByRole("link", { name: "Pacientes", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/pacientes$/);
   await expect(
-    page.getByRole("heading", { name: "Seus pacientes", exact: true }),
+    page.getByRole("heading", { name: "Pacientes", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("link", { name: "Perfil e configurações", exact: true })

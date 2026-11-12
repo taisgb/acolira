@@ -20,9 +20,18 @@ for(const width of [390,1440]){
   await expect(page.getByText("Todo o histórico anterior está compartilhado.")).toBeVisible();
   await expect(page.getByRole("link",{name:"Acompanhamento",exact:true})).toHaveCount(0);
   await page.goto("/app/historico");
-  const row=page.locator(".emotional-record-main").first();
-  await expect(row.getByLabel("Ações do registro")).toBeVisible();
-  await row.getByLabel("Ações do registro").click();await row.getByRole("button",{name:"Editar",exact:true}).click();
+  const menu = page.locator(".record-entry-menu").first();
+  const trigger = menu.locator("summary");
+
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+
+  await expect(menu).toHaveAttribute("open", "");
+
+  await menu.getByRole("button", {
+    name: "Editar",
+    exact: true,
+  }).click();
   await expect(page.getByRole("button",{name:/Cancelar/})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  });
@@ -39,18 +48,55 @@ for(const width of [390,1440]){
   await expect(page.locator(".context-consent")).toHaveCount(0);
   await page.screenshot({path:`test-results/context-${width}.png`,fullPage:true});
  });
- test(`preview contains logo and long text at ${width}`,async({page})=>{
-  await page.setViewportSize({width,height:1000});await fixture(page,true);await page.goto("/app/espaco");
-  const preview=page.getByLabel("Resultado da personalização");
-  await expect(preview.locator(".professional-public-brand")).toHaveCSS("color","rgb(112, 86, 109)");
-  const card=await preview.locator(".professional-public-card").boundingBox();
-  const logo=await preview.locator(".professional-public-logo").boundingBox();
-  expect(logo!.y-card!.y).toBeGreaterThanOrEqual(20);
-  await page.getByRole("button",{name:"Espaço do paciente",exact:true}).click();
-  const content=preview.locator(".patient-professional-content");await expect(content).toContainText(space.guidance);
-  expect(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  const frame=await preview.boundingBox(),box=await content.boundingBox();
-  expect(box!.x+box!.width).toBeLessThanOrEqual(frame!.x+frame!.width-15);
-  await page.screenshot({path:`test-results/preview-long-${width}.png`,fullPage:true});
- });
+
+test(`patient Home shows linked space and long text at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 });
+
+  // A identidade profissional é exibida na Home do paciente.
+  await fixture(page);
+  await page.goto("/app");
+
+  const banner = page.locator(".patient-identity-featured");
+
+  await expect(banner).toBeVisible();
+
+  // Identidade do profissional e nome do espaço.
+  await expect(
+    banner.getByRole("heading", {
+      name: space.professionalName,
+      exact: true,
+    })
+  ).toBeVisible();
+
+  await expect(banner).toContainText(space.spaceName);
+
+  // Logotipo personalizado.
+  const logo = banner.locator(".patient-professional-mark .space-image");
+
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveCSS("background-image", /url\(/);
+
+  // Mensagens longas devem permanecer acessíveis.
+  await expect(banner).toContainText(space.welcomeMessage);
+  await expect(banner).toContainText(space.guidance);
+
+  // Informações públicas não substituem a orientação do paciente.
+  await expect(banner).not.toContainText(space.publicBio);
+
+  // Responsividade: sem rolagem horizontal.
+  const dimensions = await page.evaluate(() => ({
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+  }));
+
+  expect(dimensions.documentWidth).toBeLessThanOrEqual(
+    dimensions.viewportWidth + 1
+  );
+
+  await page.screenshot({
+    path: `test-results/patient-space-${width}.png`,
+    fullPage: true,
+  });
+});
+
 }
