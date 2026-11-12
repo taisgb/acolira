@@ -2,9 +2,9 @@ import pg from 'pg';
 import process from 'node:process';
 import console from 'node:console';
 import { URL } from 'node:url';
-import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { decodeMigrationSql, matchesMigrationChecksum, migrationChecksum } from '../dist/src/infrastructure/database/migration-checksum.js';
 
 // Diagnóstico seguro: leitura do histórico por padrão; nunca aplica migrações.
 // --teste-sql: testa SOMENTE a migration pendente 0035 em transação ROLLBACK,
@@ -21,7 +21,8 @@ if (!migrationUrl) {
     const localHost = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(connection.hostname.toLowerCase());
     console.log(`Destino (sem senha): ${connection.hostname}:${connection.port || '5432'}${connection.pathname}`);
     console.log(`Tipo de execução: ${process.argv.includes('--teste-sql') ? 'simulação SQL com ROLLBACK' : 'somente leitura'}`);
-    const pool = new pg.Pool({ connectionString: migrationUrl, connectionTimeoutMillis: 5000, max: 1 });
+    const pool = new pg.Pool({ connectionString: migrationUrl, connectionTimeoutMillis: 5000, max: 1,
+      ...(!process.argv.includes('--teste-sql') ? { options: '-c default_transaction_read_only=on' } : {}) });
     let client;
     try {
       client = await pool.connect();
@@ -38,12 +39,12 @@ if (!migrationUrl) {
         const directory = resolve('migrations');
         const names = (await readdir(directory)).filter(name => /^\d{4}_[a-z0-9_]+\.up\.sql$/.test(name)).sort();
         const files = await Promise.all(names.map(async name => {
-          const sql = await readFile(resolve(directory, name), 'utf8');
-          return { name, sql, checksum: createHash('sha256').update(sql).digest('hex') };
+          const sql = decodeMigrationSql(await readFile(resolve(directory, name)));
+          return { name, sql, checksum: migrationChecksum(sql) };
         }));
         console.log(`Histórico: ${applied.length} aplicadas; ${files.length} arquivos locais.`);
         console.log(`Última aplicada: ${applied.at(-1)?.name ?? '(nenhuma)'}`);
-        const problem = applied.findIndex((row, i) => files[i]?.name !== row.name || files[i]?.checksum !== row.checksum);
+        const problem = applied.findIndex((row, i) => files[i]?.name !== row.name || !matchesMigrationChecksum(row.name, files[i].sql, row.checksum));
         if (problem !== -1) {
           console.log(`DIVERGÊNCIA no item ${problem + 1}: banco=${applied[problem].name}; arquivo=${files[problem]?.name ?? '(ausente)'}`);
           console.log(`Tipo: ${files[problem]?.name === applied[problem].name ? 'checksum diferente' : 'nome/ordem diferente'}`);

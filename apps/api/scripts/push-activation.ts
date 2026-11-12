@@ -1,4 +1,3 @@
-import {createHash} from 'node:crypto';
 import {mkdir,readFile,readdir,chmod} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
@@ -8,6 +7,7 @@ import {createPool} from '../src/infrastructure/database/pool.js';
 import {assertDatabaseSecurity} from '../src/infrastructure/database/security.js';
 import {verifiedBackup} from './verified-backup.js';
 import {migrate} from '../src/infrastructure/database/migrate.js';
+import {decodeMigrationSql,matchesMigrationChecksum} from '../src/infrastructure/database/migration-checksum.js';
 const emotionOnly=process.argv.includes('--emotion-reorganization');
 const target=process.argv.includes('--professional')?'0045_professional_notifications.up.sql':'0044_generic_push_notifications.up.sql';
 const expected=emotionOnly?['0046_emotion_affection_reorganization.up.sql']:process.argv.includes('--with-approved-catalog')?['0043_emotion_catalog_expansion.up.sql','0044_generic_push_notifications.up.sql','0045_professional_notifications.up.sql']:process.argv.includes('--all-notifications')?['0044_generic_push_notifications.up.sql','0045_professional_notifications.up.sql']:[target];
@@ -24,7 +24,7 @@ async function main(){
  safeDiagnosticStage = 'read_migration_files';
  try{
   const names=(await readdir(directory)).filter(n=>/^\d{4}_[a-z0-9_]+\.up\.sql$/.test(n)).sort();
-  const checksums=await Promise.all(names.map(async n=>createHash('sha256').update(await readFile(join(directory,n))).digest('hex')));
+  const sqlFiles=await Promise.all(names.map(async n=>decodeMigrationSql(await readFile(join(directory,n)))));
   safeDiagnosticStage = 'connect_migration_database';
   const c=await pool.connect();
   let pending:string[]=[];
@@ -36,7 +36,10 @@ async function main(){
    if(!role)throw Error('MIGRATION_ROLE_REQUIRED');
    safeDiagnosticStage = 'read_applied_migrations';
    const applied=(await c.query<{name:string;checksum:string}>('SELECT name,checksum FROM migrations.applied ORDER BY name')).rows;
-   if(!applied.every((row,i)=>row.name===names[i]&&row.checksum===checksums[i]))throw Error('MIGRATION_HISTORY_MISMATCH');
+   if(!applied.every((row,i)=>{
+    const sql=sqlFiles[i];
+    return row.name===names[i]&&sql!==undefined&&matchesMigrationChecksum(row.name,sql,row.checksum);
+   }))throw Error('MIGRATION_HISTORY_MISMATCH');
    pending=names.slice(applied.length);
    await c.query('ROLLBACK');
   }finally{await c.query('ROLLBACK').catch(()=>undefined);c.release();}

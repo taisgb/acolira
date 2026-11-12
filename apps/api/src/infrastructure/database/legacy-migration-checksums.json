@@ -1,0 +1,37 @@
+{
+  "0005_saas.up.sql": {
+    "canonical": "76f40dd0c8a92885c6ff94688d1e75e9b8a68817ccc0fdb9e81bc998d0297b43",
+    "legacy": "e66e34320a65ed6b3eb62e0952cdc63bec8e8db057ad94f3a630c2c86db9c0cc",
+    "crlfLines": [340]
+  },
+  "0008_analytics.up.sql": {
+    "canonical": "158ba394570fac5d47ce23c1f7e6ca6acadec59237b612e4c1cddfbf3e50c68d",
+    "legacy": "528a0a851ab7c814ba429a0f5c9f012f32f146a77c5f3658b8552afb1cc0acca",
+    "crlfLines": [13]
+  },
+  "0009_password_recovery.up.sql": {
+    "canonical": "0e335b71158aa3c7ac73d185b3cafadc356b45d575f66308836c2b99f96513ec",
+    "legacy": "51f528b86f8653c8702612978dae5e369c35f73506b7d5ec28997d8689fbb8f2",
+    "crlfLines": [117]
+  },
+  "0014_tool_security.up.sql": {
+    "canonical": "ab4c123a5063d54a3de94fe3f5d2d54962d6136deb100a8d0dae67f5ed2484cd",
+    "legacy": "b4c9e214eb577d6bacb0a533fdf8a385c422c82d7ff904c07946e85e43e13356",
+    "crlfLines": [211, 212, 267, 268, 278, 279]
+  },
+  "0022_care_mail.up.sql": {
+    "canonical": "b08cb7a2adf2cbade9c8236c79bc975b23d0c96622675d1a3610654552623bd9",
+    "legacy": "1c2bde5b8c15282728fde535d4eead6bbabfbbbbe7cf94d86db3d39aa40bc415",
+    "crlfLines": [78]
+  },
+  "0029_invitation_onboarding.up.sql": {
+    "canonical": "666b7cfc50245b7a427966bf8fe75d64d4ab7ad2e96aa72b73df2f42037be8f1",
+    "legacy": "c0cf798ca67720e150e4e2f72a491d0fffed4c7970db49be07847fc616f38d96",
+    "crlfLines": [136]
+  },
+  "0045_professional_notifications.up.sql": {
+    "canonical": "07e77d876f3293e56941af73d3fdb5307bf336b7aaf3e9eb5ae62c87d119f4da",
+    "legacy": "be99bf478862b44e475f0f9ca00a2a6c35de80a1a782425f1c144e2ce0cc86f5",
+    "crlfLines": [30, 117, 214]
+  }
+}
