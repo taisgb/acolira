@@ -88,7 +88,7 @@ export function sameOrigin(request: Request): boolean {
 
 export function permittedPath(path: string): boolean {
   return (
-    /^\/(?:me(?:\/|$)|emotions(?:\/(?:psychoeducation|history))?$|emotional-records(?:\/|$)|session-items(?:\/|$)|care-goals(?:$|\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:\/(?:observations|check-ins))?$)|relationships(?:\/|$)|consents$|invitations(?:\/|$)|psychologist\/(?:dashboard$|patients(?:\/|$))|patient\/professional-space(?:\/|$)|feedback$|patient\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$|public\/professional-spaces(?:\/|$)|plans$|subscriptions\/me(?:\/|$)|billing\/(?:checkouts|events)(?:\/|$)|tools\/self-guided(?:\/|$)|therapeutic-tools(?:\/|$)|tool-(?:sessions|assignments|artifacts)(?:\/|$)|admin\/(?:overview|users|relationships|invitations|subscriptions|plans|audit|background-jobs|beta|feedback)(?:\/|$)|auth\/(?:register|password-recovery\/(?:request|confirm)|email-verification\/(?:request|confirm)|sessions(?:\/[^/]+)?|password|logout-all)$)/.test(
+    /^\/(?:me(?:\/|$)|emotions(?:\/(?:psychoeducation|history))?$|emotional-records(?:\/|$)|session-items(?:\/|$)|care-goals(?:$|\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:\/(?:observations|check-ins))?$)|relationships(?:\/|$)|consents$|invitations(?:\/|$)|psychologist\/(?:dashboard$|patients(?:\/|$))|patient\/professional-space(?:\/|$)|feedback$|patient\/professional-spaces\/[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]$|public\/professional-spaces(?:\/|$)|plans$|subscriptions\/me(?:\/|$)|billing\/(?:checkouts|events)(?:\/|$)|tools\/self-guided(?:\/|$)|therapeutic-tools(?:\/|$)|tool-(?:sessions|assignments|artifacts)(?:\/|$)|admin\/auth\/password-recovery\/(?:request|confirm)$|admin\/(?:overview|users|relationships|invitations|subscriptions|plans|audit|background-jobs|beta|feedback)(?:\/|$)|auth\/(?:register|password-recovery\/(?:request|confirm)|email-verification\/(?:request|confirm)|sessions(?:\/[^/]+)?|password|logout-all)$)/.test(
       path,
     ) &&
     !/[\\%?#]/.test(path) &&
@@ -103,6 +103,8 @@ export function publicPath(path: string) {
     [
       "/invitations/resolve",
       "/auth/register",
+      "/admin/auth/password-recovery/request",
+      "/admin/auth/password-recovery/confirm",
       "/auth/password-recovery/request",
       "/auth/password-recovery/confirm",
     ].includes(path) ||

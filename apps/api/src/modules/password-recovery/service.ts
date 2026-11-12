@@ -11,26 +11,26 @@ const token=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const recoveryRequest=z.strictObject({email:emailSchema});
 export const recoveryConfirm=z.strictObject({token,newPassword:passwordSchema});
 const message=z.discriminatedUnion('kind',[
- z.strictObject({kind:z.literal('reset-password'),to:emailSchema,token}),
- z.strictObject({kind:z.literal('password-changed'),to:emailSchema,token:z.literal('')}),
+ z.strictObject({kind:z.literal('reset-password'),to:emailSchema,token,adminRecovery:z.literal(true).optional()}),
+ z.strictObject({kind:z.literal('password-changed'),to:emailSchema,token:z.literal(''),adminRecovery:z.literal(true).optional()}),
 ]);
 const binding=(id:string)=>({resource:'recovery-email' as const,patientId:id,id});
 export class PasswordRecoveryService {
  private constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly email:EmailDelivery,private readonly passwords:PasswordService){}
  static async create(pool:pg.Pool,crypto:CryptoService,email:EmailDelivery){return new PasswordRecoveryService(pool,crypto,email,await PasswordService.create());}
- async request(input:{email:string}){
+ async request(input:{email:string},admin=false){
   const {email}=recoveryRequest.parse(input),id=v7(),token=newRefreshToken();
   // Identical path for every syntactically valid address. No account lookup or SMTP here.
-  const encrypted=await this.crypto.encrypt(JSON.stringify({to:email,kind:'reset-password',token}),binding(id));
-  await this.pool.query('SELECT auth_api.request_recovery($1,$2,$3)',[hashRefreshToken(email),id,encrypted]);
+  const encrypted=await this.crypto.encrypt(JSON.stringify({to:email,kind:'reset-password',token,...(admin?{adminRecovery:true}:{})}),binding(id));
+  await this.pool.query(admin?'SELECT auth_api.request_admin_recovery($1,$2,$3)':'SELECT auth_api.request_recovery($1,$2,$3)',[hashRefreshToken(email),id,encrypted]);
  }
- async confirm(input:{token:string;newPassword:string}){
+ async confirm(input:{token:string;newPassword:string},admin=false){
   const parsed=recoveryConfirm.parse(input),hash=hashRefreshToken(parsed.token);
   const passwordHash=await this.passwords.hash(parsed.newPassword);
-  const target=(await this.pool.query<{email:string}>('SELECT * FROM auth_api.recovery_target($1)',[hash])).rows[0];
+  const target=(await this.pool.query<{email:string}>(admin?'SELECT * FROM auth_api.admin_recovery_target($1)':'SELECT * FROM auth_api.recovery_target($1)',[hash])).rows[0];
   if(!target)throw new AppError('INVALID_RECOVERY_TOKEN',400);
-  const notice=v7(),encrypted=await this.crypto.encrypt(JSON.stringify({to:target.email,kind:'password-changed',token:''}),binding(notice));
-  if(!(await this.pool.query<{result:boolean}>('SELECT auth_api.confirm_recovery($1,$2,$3,$4) AS result',[hash,passwordHash,notice,encrypted])).rows[0]?.result)throw new AppError('INVALID_RECOVERY_TOKEN',400);
+  const notice=v7(),encrypted=await this.crypto.encrypt(JSON.stringify({to:target.email,kind:'password-changed',token:'',...(admin?{adminRecovery:true}:{})}),binding(notice));
+  if(!(await this.pool.query<{result:boolean}>(admin?'SELECT auth_api.confirm_admin_recovery($1,$2,$3,$4) AS result':'SELECT auth_api.confirm_recovery($1,$2,$3,$4) AS result',[hash,passwordHash,notice,encrypted])).rows[0]?.result)throw new AppError('INVALID_RECOVERY_TOKEN',400);
  }
  /** Internal worker entrypoint; intentionally absent from HTTP/OpenAPI. */
  async deliverOne():Promise<'EMPTY'|'DELIVERED'|'SKIPPED'|'RETRY'>{

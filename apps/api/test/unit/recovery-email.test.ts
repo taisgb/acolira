@@ -15,3 +15,8 @@ describe('recovery mail content',()=>{
   await delivery().send({kind:'password-changed',to:'test@example.com',token:''});const sent=mocks.sendMail.mock.calls[0]![0];expect(sent.subject).toBe('Senha do Acolira alterada');expect(sent.text).toContain('sessões anteriores foram encerradas');expect(sent.text).not.toMatch(/https?:|token=|senha:/);
  });
 });
+
+it('uses the admin reset page with a fragment-only token',async()=>{
+ const token=randomBytes(32).toString('base64url');await delivery().send({kind:'reset-password',to:'test@example.com',token,adminRecovery:true});
+ const sent=mocks.sendMail.mock.calls[0]![0];expect(sent.text).toContain(`https://app.acolira.example/admin/reset-password#token=${token}`);expect(sent.text).not.toContain('?token=');
+});

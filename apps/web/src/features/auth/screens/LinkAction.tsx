@@ -10,10 +10,12 @@ import { Message } from "@/shared/ui/Message";
 import { PasswordResetScreen } from "@/features/auth/screens/PasswordResetScreen";
 export function LinkAction({
   kind,
+  adminRecovery = false,
   authenticated,
   onChanged,
 }: {
   kind: string;
+  adminRecovery?: boolean;
   authenticated: boolean;
   onChanged: () => Promise<void>;
 }) {
@@ -61,7 +63,7 @@ export function LinkAction({
     setError("");
     try {
       const path = reset
-        ? "/auth/password-recovery/confirm"
+        ? (adminRecovery ? "/admin/auth/password-recovery/confirm" : "/auth/password-recovery/confirm")
         : kind === "verify-email"
           ? "/auth/email-verification/confirm"
           : kind === "confirm-email-change"
@@ -94,6 +96,7 @@ export function LinkAction({
   }
   if (reset) return (
     <PasswordResetScreen
+      adminRecovery={adminRecovery}
       token={token}
       tokenReady={tokenReady}
       busy={busy}

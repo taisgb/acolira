@@ -52,3 +52,5 @@ mobile-backup/
 .github/
 backups/
 CLAUDE.MD
+AGENTS.md
+.env.example

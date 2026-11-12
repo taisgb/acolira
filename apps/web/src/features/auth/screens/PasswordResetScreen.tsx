@@ -7,6 +7,7 @@ import { Button } from "@/shared/ui/Button/Button";
 import { Message } from "@/shared/ui/Message";
 
 type ResetScreenProps = {
+  adminRecovery?: boolean;
   token: string;
   tokenReady: boolean;
   busy: boolean;
@@ -16,7 +17,7 @@ type ResetScreenProps = {
 };
 
 /** Reuses the general-login visual language; token confirmation remains in LinkAction. */
-export function PasswordResetScreen({ token, tokenReady, busy, error, message, onSubmit }: ResetScreenProps) {
+export function PasswordResetScreen({ adminRecovery = false, token, tokenReady, busy, error, message, onSubmit }: ResetScreenProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmationVisible, setConfirmationVisible] = useState(false);
   const [mismatch, setMismatch] = useState("");
@@ -60,14 +61,14 @@ export function PasswordResetScreen({ token, tokenReady, busy, error, message, o
             <div className="auth-password-flow-success" role="status">
               <CheckCircle2 size={24} aria-hidden="true" />
               <div><strong>Senha atualizada</strong><p>{message}</p></div>
-              <Button asChild><Link href="/entrar">Entrar na conta <ArrowRight aria-hidden="true" size={16} /></Link></Button>
+              <Button asChild><Link href={adminRecovery ? "/admin/entrar" : "/entrar"}>Entrar na conta <ArrowRight aria-hidden="true" size={16} /></Link></Button>
             </div>
           ) : !tokenReady ? (
             <p className="auth-password-flow-check" role="status">Verificando link de recuperação…</p>
           ) : !token ? (
             <div className="auth-password-flow-unavailable">
               <Message error>Este link está incompleto, expirou ou não contém o código necessário. Abra novamente o e-mail de recuperação ou solicite outro link.</Message>
-              <Button asChild><Link href="/recuperar">Solicitar novo link <ArrowRight aria-hidden="true" size={16} /></Link></Button>
+              <Button asChild><Link href={adminRecovery ? "/admin/recuperar" : "/recuperar"}>Solicitar novo link <ArrowRight aria-hidden="true" size={16} /></Link></Button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="stack auth-fields" noValidate={false}>
@@ -96,7 +97,7 @@ export function PasswordResetScreen({ token, tokenReady, busy, error, message, o
             </form>
           )}
           {!message && (
-            <div className="auth-switch"><Link href="/recuperar"><ArrowLeft size={15} aria-hidden="true" /> Solicitar outro link</Link></div>
+            <div className="auth-switch"><Link href={adminRecovery ? "/admin/recuperar" : "/recuperar"}><ArrowLeft size={15} aria-hidden="true" /> Solicitar outro link</Link></div>
           )}
           <div className="auth-note">Seus dados de acesso são pessoais e não devem ser compartilhados.</div>
         </section>
