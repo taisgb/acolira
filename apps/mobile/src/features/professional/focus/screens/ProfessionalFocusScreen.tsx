@@ -73,7 +73,7 @@ export default function ProfessionalFocusScreen(){
         {data.comparison?<View style={styles.summary}>
           <Text style={styles.summaryTitle}>Participação dos pacientes</Text>
           <Text style={styles.summaryNumbers}>{data.comparison.previousRate}%  →  {data.comparison.currentRate}%</Text>
-          <Text style={styles.summaryMeta}>Períodos consecutivos de 14 dias completos, UTC. {data.comparison.eligiblePatients} pacientes com histórico comparável; porcentagem de dias com registros.</Text>
+          <Text style={styles.summaryMeta}>Períodos consecutivos de 14 dias completos, no horário local de cada paciente.{data.comparison.eligiblePatients} pacientes com histórico comparável; porcentagem de dias com registros.</Text>
         </View>:null}
         {current!=='frequency'?<PatientsSection color={theme.strong} title="Sem registros recentes"
           description="Pacientes com pelo menos 7 dias de vínculo e acesso consentido, sem registros nos últimos 7 dias completos."

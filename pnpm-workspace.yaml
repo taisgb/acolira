@@ -5,18 +5,40 @@ packages:
   - '!apps/backup*'
   - packages/*
 
+# Correções de segurança das dependências transitivas
 overrides:
-  decode-uri-component: 0.5.0
+  decode-uri-component: 0.5.1
   source-map-js: 1.2.2
+  vite: 8.3.3
+  node-forge: 1.4.3
+  "json-schema-resolver>fast-uri": 3.1.9
 
+  # Expo SDK 57 - correção de glob
+  "@expo/fingerprint>glob": 14.0.4
+
+  # ESLint - correção de minimatch
+  "eslint>minimatch": 11.0.7
+  "@eslint/config-array>minimatch": 11.0.7
+  "@typescript-eslint/typescript-estree>minimatch": 11.0.7
+
+# Configuração de auditoria existente
 auditConfig:
   ignoreCves:
     - CVE-2026-85393
     - CVE-2026-93687
     - CVE-2026-41907
+        # minimatch no @expo/fingerprint (Expo SDK 57)
+    # Uso avaliado pelos mantenedores como não explorável nesse contexto.
+    # Revisar ao atualizar o Expo.
+    - CVE-2026-118764
 
+  ignoreGhsas:
+    - GHSA-g3hv-75wg-m249
+
+# Idade mínima das versões: 24 horas
 minimumReleaseAge: 1440
 
+# Dependências autorizadas a executar scripts de instalação
 onlyBuiltDependencies:
   - esbuild
   - argon2

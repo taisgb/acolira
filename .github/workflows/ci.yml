@@ -1,13 +1,19 @@
+
 name: Acolira security gates
+
 on:
   pull_request:
   push:
     branches: [main]
+
 permissions:
   contents: read
+  pull-requests: read
+
 jobs:
   verify:
     runs-on: ubuntu-24.04
+
     services:
       postgres:
         image: postgres:17
@@ -18,26 +24,52 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres -d acolira_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
       TEST_DATABASE_ADMIN_URL: postgresql://postgres@localhost:5432/acolira_test
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm mobile:typecheck
-      - run: pnpm mobile:contracts
-      - run: pnpm mobile:tools
-      - run: pnpm mobile:test
-      - run: pnpm typecheck
-      - run: pnpm test
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Mobile TypeScript
+        run: pnpm mobile:typecheck
+
+      - name: Mobile contracts
+        run: pnpm mobile:contracts
+
+      - name: Mobile tools
+        run: pnpm mobile:tools
+
+      - name: Mobile tests
+        run: pnpm mobile:test
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
       - name: Install PostgreSQL 17 backup tools
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -48,14 +80,30 @@ jobs:
           /usr/lib/postgresql/17/bin/pg_dump --version
           /usr/lib/postgresql/17/bin/pg_restore --version
           echo "PG_BIN=/usr/lib/postgresql/17/bin" >> "$GITHUB_ENV"
-      - run: pnpm test:integration
-      - run: pnpm build
-      - run: pnpm --filter @acolira/web exec playwright install --with-deps chromium
-      - run: pnpm test:web:e2e
-      - run: pnpm openapi
-      - run: git diff --exit-code -- apps/api/openapi/openapi.json
-      - run: pnpm audit --audit-level=low
-      - uses: gitleaks/gitleaks-action@v2
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @acolira/web exec playwright install --with-deps chromium
+
+      - name: Playwright E2E
+        run: pnpm test:web:e2e
+
+      - name: Generate OpenAPI
+        run: pnpm openapi
+
+      - name: Validate OpenAPI
+        run: git diff --exit-code -- apps/api/openapi/openapi.json
+
+      - name: Dependency security audit
+        run: pnpm audit --audit-level=low
+
+      - name: Scan secrets with Gitleaks
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+          GITLEAKS_ENABLE_COMMENTS: "false"

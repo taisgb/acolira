@@ -149,6 +149,8 @@ Consulte [segurança do banco](docs/database-security.md), [identidade](docs/ide
    Defina `JWT_SECRET_BASE64` sem expor o valor em logs ou commits. Configure separadamente `LOCAL_CRYPTO_KEYS_JSON` segundo `docs/care.md`.
 7. Execute `pnpm db:migrate`, `pnpm db:seed` e `pnpm dev`, após validar a necessidade de seed para o ambiente.
 
+As variáveis de ambiente estão documentadas em `.env.example`, na raiz do repositório. O arquivo `.env` real não é versionado e deve ser preenchido por ambiente. `ACTIVITY_TIME_ZONE` define o fuso IANA usado como padrão na contagem de dias de inatividade (default `America/Sao_Paulo`).
+
 **Serviços locais:** Mailpit disponibiliza a interface em `http://localhost:8025` no Compose documentado. Executar mobile em dispositivo físico exige configurar a URL acessível da API; `adb reverse` é uma opção de desenvolvimento USB, não de produção.
 
 **Endpoints de saúde**

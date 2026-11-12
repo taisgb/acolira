@@ -5,10 +5,11 @@ import type { Identity } from '../../security/authentication.js';
 import type { CryptoService } from '../../infrastructure/crypto/service.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
 import { AppError } from '../../shared/errors.js';
+import { calendarDay,DEFAULT_ACTIVITY_TIME_ZONE,isValidTimeZone } from '../care/home-focus-rules.js';
 import { goalInput,goalStatus,goalView,goalObservation,goalMeasurementObservation,goalCheckin,completesOneTimeAction,goalUpdate } from './contracts.js';
 const row=z.object({id:z.uuid(),patient_id:z.uuid(),psychologist_id:z.uuid(),definition_encrypted:z.unknown(),status:z.string(),version:z.number(),created_at:z.string(),accepted_at:z.string().nullable(),observations:z.array(z.object({id:z.uuid(),value_encrypted:z.unknown(),created_at:z.string()}))});
 export class GoalService {
- constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService){}
+ constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly fallbackTimeZone:string=DEFAULT_ACTIVITY_TIME_ZONE){}
  private allow(actor:Identity,role?:'PATIENT'|'PSYCHOLOGIST') {if((role && actor.role!==role)||!['PATIENT','PSYCHOLOGIST'].includes(actor.role))throw new AppError('ACCESS_DENIED',403);}
  private async call(actor:Identity,sql:string,args:unknown[]) {
   try{return await withIdentity(this.pool,actor,async c=>{await c.query("SET LOCAL statement_timeout='5s'");return (await c.query<{result:unknown}>(sql,args)).rows[0]?.result;});}
@@ -75,11 +76,11 @@ export class GoalService {
  async checkin(actor:Identity,goalId:string,input:z.infer<typeof goalCheckin>){
   this.allow(actor,'PATIENT');
   const valid=goalCheckin.parse(input);
-  let dateParts:Intl.DateTimeFormatPart[];
-  try {dateParts=new Intl.DateTimeFormat('en-US',{timeZone:valid.timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());}
-  catch {throw new AppError('VALIDATION_ERROR',400);}
-  const part=(name:string)=>dateParts.find(part=>part.type===name)?.value??'';
-  const currentDate=`${part('year')}-${part('month')}-${part('day')}`;
+  // C3/R4: o fuso ARMAZENADO do paciente prevalece; sem ele, o do corpo (validado); sem os dois, o fallback.
+  const stored=await this.call(actor,'SELECT care_api.own_time_zone() AS result',[]);
+  const zone=typeof stored==='string'&&stored?stored:valid.timeZone??this.fallbackTimeZone;
+  if(!isValidTimeZone(zone))throw new AppError('VALIDATION_ERROR',400);
+  const currentDate=calendarDay(Date.now(),zone);
   const delta=Math.round((Date.parse(`${currentDate}T00:00:00Z`)-Date.parse(`${valid.date}T00:00:00Z`))/86400000);
   if (!Number.isInteger(delta)||delta<0||delta>7)throw new AppError('VALIDATION_ERROR',400);
   const visible=await this.list(actor);

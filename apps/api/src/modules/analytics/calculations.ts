@@ -2,15 +2,37 @@ import { round, moments, intensityDistribution, summarize } from './statistics.j
 export { intensityDistribution, summarize } from './statistics.js';
 import { enrich, quality } from './enrichment.js';
 import { AppError } from '../../shared/errors.js';
-import type { AnalyticsQuery } from './contracts.js';
+import { localWallMs } from '../care/home-focus-rules.js';
+import { MAX_PERIOD_DAYS,type AnalyticsQuery } from './contracts.js';
 import type { AggregateGroup } from './repository.js';
 // Keep a bounded query window: a full calendar year can include a leap day.
-export const MAX_ANALYTICS_DAYS=366;
+export const MAX_ANALYTICS_DAYS=MAX_PERIOD_DAYS;
 export const DAY=86400000;
+/** Datas e horas das análises estão no calendário local do paciente (o nome do fuso nunca é devolvido). */
+export const PATIENT_LOCAL='PATIENT_LOCAL';
 
-export function period(query:AnalyticsQuery,advanced:boolean,now=Date.now()){
+/**
+ * from/to são DATAS locais do paciente (to exclusivo). Apps antigos enviam datas calculadas em UTC; por isso o
+ * limite superior aceita o maior entre "amanhã" em UTC e "amanhã" no fuso do paciente.
+ */
+/**
+ * Resolve a seleção de período em datas locais do paciente [from,to). Com `days`, o servidor usa o calendário do
+ * paciente: to = amanhã local (exclusivo), from = to − days. Com from/to explícitos, devolve-os como vieram.
+ */
+export function resolveRange(query:Pick<AnalyticsQuery,'from'|'to'|'days'>,now=Date.now(),timeZone:string='UTC'):{from:string;to:string}{
+ const {from,to,days}=query;
+ if(days!==undefined){
+  if(from!==undefined||to!==undefined||!Number.isInteger(days)||days<1||days>MAX_ANALYTICS_DAYS)throw new AppError('VALIDATION_ERROR',400);
+  const end=Math.floor(localWallMs(now,timeZone)/DAY)*DAY+DAY,iso=(ms:number)=>new Date(ms).toISOString().slice(0,10);
+  return {from:iso(end-days*DAY),to:iso(end)};
+ }
+ if(from===undefined||to===undefined)throw new AppError('VALIDATION_ERROR',400);
+ return {from,to};
+}
+export function period(query:{from:string;to:string},advanced:boolean,now=Date.now(),timeZone:string='UTC'){
  const from=Date.parse(query.from+'T00:00:00.000Z'),to=Date.parse(query.to+'T00:00:00.000Z');
- const days=(to-from)/DAY,previousFrom=from-(to-from),tomorrow=Math.floor(now/DAY)*DAY+DAY;
+ const localToday=Math.floor(localWallMs(now,timeZone)/DAY)*DAY;
+ const days=(to-from)/DAY,previousFrom=from-(to-from),tomorrow=Math.max(Math.floor(now/DAY)*DAY,localToday)+DAY;
  if(!Number.isFinite(from)||!Number.isFinite(to)||from<0||!Number.isInteger(days)||days<1||days>MAX_ANALYTICS_DAYS||to>tomorrow||(advanced&&previousFrom<0))throw new AppError('VALIDATION_ERROR',400);
  return {from,to,days,previousFrom};
 }
@@ -39,7 +61,7 @@ export function taxonomySummary(groups:AggregateGroup[]){
   }),
  };
 }
-function window(from:number,to:number,history:number,now:number){return {from:new Date(from).toISOString(),to:new Date(to).toISOString(),timezone:'UTC' as const,days:(to-from)/DAY,effectiveFrom:history>=to?null:new Date(Math.max(from,history)).toISOString(),historyComplete:history<=from,periodComplete:to<=now};}
+function window(from:number,to:number,history:number,now:number){return {from:new Date(from).toISOString(),to:new Date(to).toISOString(),timezone:PATIENT_LOCAL,days:(to-from)/DAY,effectiveFrom:history>=to?null:new Date(Math.max(from,history)).toISOString(),historyComplete:history<=from,periodComplete:to<=now};}
 export function calculate(patientId:string,relationshipId:string,historyFrom:string,groups:AggregateGroup[],range:ReturnType<typeof period>,advanced:boolean,now=Date.now(),premium=false){
  const history=Date.parse(historyFrom),current=groups.filter(g=>Date.parse(g.day+'T00:00:00.000Z')>=range.from&&Date.parse(g.day+'T00:00:00.000Z')<range.to);
  const currentSummary=summarize(current),currentWindow=window(range.from,range.to,history,now);

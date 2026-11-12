@@ -19,6 +19,8 @@ import { Resource } from "@/shared/feedback/Resource";
 import { Status } from "@/shared/ui/Status";
 import { Button } from "@/shared/ui/Button/Button";
 import { RevealFeedbackDialog } from "../components/RevealFeedbackDialog";
+import { RetentionSimulation } from "../components/RetentionSimulation";
+import { formatPurgeDate } from "../retention";
 import { useResource } from "@/shared/hooks/useResource";
 
 const categoryLabels: Record<FeedbackCategory, string> = {
@@ -155,6 +157,8 @@ export function AdminFeedback() {
           </span>
         </Message>
 
+        <RetentionSimulation />
+
         {message && <Message>{message}</Message>}
         {error && <Message error>{error}</Message>}
 
@@ -194,6 +198,11 @@ export function AdminFeedback() {
                     <span>
                       <strong>Contato:</strong> {item.contactAllowed ? "Autorizado" : "Não autorizado"}
                     </span>
+                    {formatPurgeDate(item.purgeDueAt) && (
+                      <span>
+                        <strong>Remoção prevista (simulação):</strong> {formatPurgeDate(item.purgeDueAt)}
+                      </span>
+                    )}
                   </div>
 
                   <div className="admin-feedback-status-control">

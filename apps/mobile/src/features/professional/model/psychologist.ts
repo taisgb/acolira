@@ -1,11 +1,8 @@
+import { localDayRange } from "@/lib/calendar-date";
+
+/** Intervalo [from, to) em datas de calendário locais do aparelho; inclui hoje em um período de `days` dias. */
 export function analyticsRange(days: 7 | 30 | 90) {
-  const to = new Date();
-  to.setUTCHours(0, 0, 0, 0);
-  const from = new Date(to);
-  // UTC bounds are [from, to) in the API. Include today in a `days`-day range.
-  from.setUTCDate(from.getUTCDate() - (days - 1));
-  to.setUTCDate(to.getUTCDate() + 1);
-  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+  return localDayRange(days);
 }
 
 export function dateTime(value: string | null | undefined) {

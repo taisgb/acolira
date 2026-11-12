@@ -9,6 +9,7 @@ import {AuthService} from '../../src/modules/auth/service.js';
 import {AdminService} from '../../src/modules/admin/service.js';
 import {provisionAdmin} from '../../src/modules/admin/provision.js';
 import {totp} from '../../src/modules/admin/totp.js';
+import {FeedbackService} from '../../src/modules/feedback/service.js';
 import {AccountService} from '../../src/modules/account/service.js';
 import {createCareServices} from '../../src/modules/care/services.js';
 import {SessionItemService} from '../../src/modules/session-items/service.js';
@@ -94,9 +95,26 @@ describe.sequential('account privacy and lifecycle',()=>{
   const step=def.definition.steps.find(s=>s.key==='01')!;await tools.save(a.identity,session.id,{revision:0,answers:[{stepId:step.id,value:'PRIVATE THOUGHT EXPORT'}]},v7());await care.relationships.end(a.identity,relationship);
   const r=await req(a,'data-export',{currentPassword:a.password});expect(r.statusCode,r.body).toBe(200);expect(r.json().answers).toEqual(expect.arrayContaining([expect.objectContaining({value:'PRIVATE THOUGHT EXPORT'})]));expect(r.json().toolSessions[0].configurationSnapshot.customInstruction).toBe('PERSONAL INSTRUCTION');expect(r.json().toolDefinitions[0].definition.code).toBe('TCC-001');
  });
- it.each(['PSYCHOLOGIST','ADMIN'] as const)('denies %s export and does not expose protected challenge/outbox tables',async role=>{
+ it('exports only the holder own product feedback, decrypted, with no triage data or other users',async()=>{
+  const feedback=new FeedbackService(db.runtime,crypto),a=await user(),b=await user(),empty=await user(),psych=await user('PSYCHOLOGIST');await link(psych,a);
+  const a1=await feedback.submit(a.identity,{category:'BUG',message:'RELATO A1 SECRETO',route:'/home',clientVersion:'1.2.3',contactAllowed:true}),a2=await feedback.submit(a.identity,{category:'POSITIVE',message:'RELATO A2',contactAllowed:false});
+  await feedback.submit(b.identity,{category:'OTHER',message:'RELATO DE B ALHEIO',contactAllowed:false});await feedback.submit(psych.identity,{category:'SUGGESTION',message:'RELATO DA PSICOLOGA VINCULADA',contactAllowed:true});
+  await db.admin.query("UPDATE app.product_feedback SET status='REVIEWING' WHERE id=$1",[a1.id]);
+  const r=await req(a,'data-export',{currentPassword:a.password});expect(r.statusCode,r.body).toBe(200);expect(r.headers['cache-control']).toBe('private, no-store');const data=r.json();
+  expect(data.productFeedback).toHaveLength(2);expect(data.productFeedback.map((v:{id:string})=>v.id)).toEqual([a1.id,a2.id]);
+  expect(data.productFeedback[0]).toEqual({id:a1.id,category:'BUG',status:'REVIEWING',route:'/home',client_version:'1.2.3',contact_allowed:true,message:'RELATO A1 SECRETO',created_at:expect.any(String),updated_at:expect.any(String)});
+  expect(data.productFeedback[1]).toMatchObject({id:a2.id,category:'POSITIVE',status:'NEW',route:null,client_version:null,contact_allowed:false,message:'RELATO A2'});
+  expect(r.body).not.toContain('ALHEIO');expect(r.body).not.toContain('PSICOLOGA');expect(r.body).not.toContain('user_id');expect(r.body).not.toContain('message_encrypted');
+  const rb=await req(b,'data-export',{currentPassword:b.password});expect(rb.json().productFeedback.map((v:{message:string})=>v.message)).toEqual(['RELATO DE B ALHEIO']);expect(rb.body).not.toContain('RELATO A');
+  const re=await req(empty,'data-export',{currentPassword:empty.password});expect(re.statusCode).toBe(200);expect(re.json().productFeedback).toEqual([]);
+  // Banco: a função só devolve as linhas do ator; psicóloga ativa lê as próprias; leitura direta da tabela segue negada.
+  expect((await withIdentity(db.runtime,psych.identity,c=>c.query('SELECT message_encrypted FROM care_api.export_own_product_feedback()'))).rowCount).toBe(1);
+  await expect(withIdentity(db.runtime,a.identity,c=>c.query('SELECT 1 FROM app.product_feedback'))).rejects.toMatchObject({code:'42501'});
+  await db.admin.query("UPDATE app.users SET status='BLOCKED' WHERE id=$1",[psych.id]);expect((await withIdentity(db.runtime,psych.identity,c=>c.query('SELECT 1 FROM care_api.export_own_product_feedback()'))).rowCount).toBe(0);
+ });
+ it.each(['PSYCHOLOGIST','ADMIN'] as const)('%s export: only ADMIN is denied (psychologist now exports own data); protected challenge/outbox tables stay hidden',async role=>{
   let u:User;if(role==='PSYCHOLOGIST')u=await user(role);else{const email=v7()+'@example.com',password=randomBytes(24).toString('hex'),provisioned=await provisionAdmin(db.migrator,crypto,{mode:'create',email,password,displayName:'Admin'});const secret=new URL(provisioned.otpauthUri).searchParams.get('secret')!,login=await app.inject({method:'POST',url:'/api/v1/admin/auth/login',payload:{email,password,code:totp(secret,Math.floor(Date.now()/30000))}});expect(login.statusCode,login.body).toBe(200);const verified=await auth.authenticate('Bearer '+login.json().accessToken);u={id:verified.identity.userId,email,password,token:login.json().accessToken,refreshToken:login.json().refreshToken,identity:{...verified.identity,sessionId:verified.sessionId}};}
-  expect((await req(u,'data-export',{currentPassword:u.password})).statusCode).toBe(403);if(role==='ADMIN')expect((await close(u)).statusCode).toBe(403);
+  expect((await req(u,'data-export',{currentPassword:u.password})).statusCode).toBe(role==='ADMIN'?403:200);if(role==='ADMIN')expect((await close(u)).statusCode).toBe(403);
   for(const table of ['email_changes','account_outbox','account_closures'])await expect(withIdentity(db.runtime,u.identity,c=>c.query('SELECT * FROM auth_private.'+table))).rejects.toMatchObject({code:'42501'});
  });
  it('requires fresh password and rejects export ownership override',async()=>{

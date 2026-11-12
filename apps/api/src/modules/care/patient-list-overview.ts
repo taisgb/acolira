@@ -68,14 +68,16 @@ export class ProfessionalPatientListRepository {
         : query.sort === 'FREQUENCY'
           ? 'records_this_week DESC, last_record_at DESC NULLS LAST, COALESCE(full_name, display_name) ASC, id ASC'
           : 'last_record_at DESC NULLS LAST, COALESCE(full_name, display_name) ASC, id ASC';
+      // Dia de cada registro: local_date (fuso gravado na autoria) ou, em registros antigos, o dia no fallback $6.
+      // "Hoje" é o do fuso armazenado do paciente (senão o fallback); o fuso não sai no payload.
       const dailyCounts = Array.from({ length: 7 }, (_, index) => {
-        const start = index - 6;
-        const end = start + 1;
-        return `COUNT(*) FILTER (WHERE e.occurred_at >= (((now() AT TIME ZONE $6::text)::date + interval '${start} days') AT TIME ZONE $6::text) AND e.occurred_at < (((now() AT TIME ZONE $6::text)::date + interval '${end} days') AT TIME ZONE $6::text))::int`;
+        const offset = index - 6;
+        return `COUNT(*) FILTER (WHERE COALESCE(e.local_date, (e.occurred_at AT TIME ZONE $6::text)::date) = ((now() AT TIME ZONE r.tz)::date + ${offset}))::int`;
       }).join(', ');
       const result = await client.query<{ total: string; counts_all: string; counts_with: string; counts_without: string; patients: PatientListRow[] }>(`
         WITH authorized AS (
-          SELECT r.patient_id, r.id AS relationship_id, r.history_access_from
+          SELECT r.patient_id, r.id AS relationship_id, r.history_access_from,
+            COALESCE(care_api.patient_time_zone(r.patient_id), $6::text) AS tz
           FROM app.psychologist_patient_relationships r
           WHERE r.psychologist_id = $1 AND r.status = 'ACTIVE'
             AND app.can_access_patient(r.patient_id)

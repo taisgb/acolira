@@ -1,20 +1,25 @@
 import type { CSSProperties } from "react";
-import { ACCENT_PALETTES, paletteForHex, resolveAccentPalette } from "@acolira/design-tokens";
+import { ACCENT_PALETTES, defaultAccentPalette, paletteForHex, resolveAccentPalette } from "@acolira/design-tokens";
 import type { AccentTheme, ProfessionalSpace } from "@/lib/types";
 
-export function accentForTheme(theme: AccentTheme, accentHex?: string | null) {
-  return paletteForHex(accentHex)?.strong ?? ACCENT_PALETTES[theme].strong.toLowerCase();
+/** Paleta do tema; tema ausente ou desconhecido usa a paleta padrão do pacote (SAGE). */
+function themePalette(theme: AccentTheme | null | undefined) {
+  return (theme && Object.prototype.hasOwnProperty.call(ACCENT_PALETTES, theme) ? ACCENT_PALETTES[theme] : undefined) ?? defaultAccentPalette;
+}
+
+export function accentForTheme(theme: AccentTheme | null | undefined, accentHex?: string | null) {
+  return paletteForHex(accentHex)?.strong ?? themePalette(theme).strong.toLowerCase();
 }
 
 /**
  * Variáveis CSS do tema da conta: `--primary` (legado, inalterado) + 5 tons aditivos `--ds-accent-*`.
  * `customColorEnabled === false` ignora o HEX (omitido = autorizado, como nos chamadores públicos).
  */
-export function accentStyleVars(theme: AccentTheme, accentHex?: string | null, customColorEnabled?: boolean) {
-  const palette = resolveAccentPalette({ theme, accentHex, customColorEnabled });
+export function accentStyleVars(theme: AccentTheme | null | undefined, accentHex?: string | null, customColorEnabled?: boolean) {
+  const palette = resolveAccentPalette({ theme: theme && Object.prototype.hasOwnProperty.call(ACCENT_PALETTES, theme) ? theme : undefined, accentHex, customColorEnabled });
   const hexPalette = customColorEnabled === false ? null : paletteForHex(accentHex);
   return {
-    "--primary": hexPalette ? hexPalette.strong : ACCENT_PALETTES[theme].strong.toLowerCase(),
+    "--primary": hexPalette ? hexPalette.strong : themePalette(theme).strong.toLowerCase(),
     "--ds-accent-strong": palette.strong,
     "--ds-accent-pressed": palette.pressed,
     "--ds-accent-soft": palette.soft,

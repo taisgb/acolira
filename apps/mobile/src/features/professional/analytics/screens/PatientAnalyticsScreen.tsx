@@ -9,7 +9,7 @@ import { useProfessionalVisualTheme } from "@/features/professional-space/model/
 import { EmotionalRecordFeed } from "@/features/professional/emotional-history/components/EmotionalRecordFeed";
 import { PatientSubscreenHeader, ThemePending } from "@/features/professional/patients/components/PatientSubscreen";
 import { PeriodButton, PeriodSheet } from "@/features/professional/patients/components/PeriodSheet";
-import { periodLabel, periodRange, periodStart, type CarePeriod } from "@/features/professional/patients/model/period";
+import { periodDays, periodLabel, periodStart, type CarePeriod } from "@/features/professional/patients/model/period";
 import type { Analytics, Entitlements } from "@/lib/types";
 import { Empty, ErrorText, Screen, Skeleton, TextButton } from "@/shared/ui";
 import { colors, radius, spacing } from "@/theme/tokens";
@@ -68,9 +68,8 @@ export default function PatientAnalytics() {
     setData(null);
     setError("");
     try {
-      const range = periodRange(period);
       const [rows, ents] = await Promise.all([
-        api<Analytics>(`/psychologist/patients/${id}/analytics/${advanced ? "advanced" : "summary"}?from=${range.from}&to=${range.to}`),
+        api<Analytics>(`/psychologist/patients/${id}/analytics/${advanced ? "advanced" : "summary"}?days=${periodDays(period)}`),
         api<Entitlements>("/subscriptions/me/entitlements"),
       ]);
       if(generation!==loadGeneration.current)return;
@@ -89,7 +88,7 @@ export default function PatientAnalytics() {
   async function pdf(mode:"FULL"|"SESSION") {
     if(exporting)return;
     setExporting(true);setError("");
-    try {const range=periodRange(period);await exportReport(`/psychologist/patients/${id}/reports.pdf?from=${range.from}&to=${range.to}&mode=${mode}`);}
+    try {await exportReport(`/psychologist/patients/${id}/reports.pdf?days=${periodDays(period)}&mode=${mode}`);}
     catch(e){setError(e instanceof Error?e.message:"Não foi possível exportar o PDF.");}finally{setExporting(false);}
   }
   const topEmotion = [...(data?.summary.frequencies??[])].sort((a,b)=>b.count-a.count||a.emotionId.localeCompare(b.emotionId))[0]??null;

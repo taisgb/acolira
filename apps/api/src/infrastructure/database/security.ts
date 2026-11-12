@@ -51,7 +51,7 @@ const tables: Record<string, Access> = {
   'app.emotions': { select: true },
   'app.emotion_variants': { select: true },
   'app.emotional_records': { select: true,
-    insert: ['id', 'patient_id', 'emotion_id', 'emotion_variant_id', 'intensity', 'occurred_at', 'context_encrypted','client_generated_id','context_tags','context_analysis_allowed'],
+    insert: ['id', 'patient_id', 'emotion_id', 'emotion_variant_id', 'intensity', 'occurred_at', 'context_encrypted','client_generated_id','context_tags','context_analysis_allowed','time_zone'],
     update: ['emotion_id', 'emotion_variant_id', 'intensity', 'context_encrypted','context_tags','context_analysis_allowed', 'updated_at', 'deleted_at'] },
   'auth_private.credentials': {},
   'auth_private.admin_mfa': {},
@@ -198,7 +198,8 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       'care_api.clear_own_patient_photo()',
       'care_api.own_patient_photo_status()',
       'care_api.read_patient_photo(uuid)',
-      'care_api.visible_patient_photo_ids()'
+      'care_api.visible_patient_photo_ids()',
+      'care_api.export_own_product_feedback()'
     ]) AS signature`);
     if(photos.rows[0]?.ready!==true)throw unavailable();
     // A foto profissional e privada precisa existir apenas via funções escopadas à própria psicóloga.
@@ -212,6 +213,16 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       'care_api.read_own_professional_photo()'
     ]) AS signature`);
     if(professionalPhotos.rows[0]?.ready!==true)throw unavailable();
+    // Exportação dos próprios dados (foto, dispositivos de push, eventos de conta): leituras escopadas ao titular.
+    const ownExport=await client.query<{ready:boolean}>(`SELECT bool_and(
+      to_regprocedure(signature) IS NOT NULL
+      AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)
+    ) AS ready FROM unnest(ARRAY[
+      'care_api.export_own_photo_metadata()',
+      'auth_api.export_own_push_devices()',
+      'auth_api.export_own_account_events()'
+    ]) AS signature`);
+    if(ownExport.rows[0]?.ready!==true)throw unavailable();
     const storage=await client.query<{ready:boolean}>(`SELECT has_function_privilege('care_api.lock_storage_upload(text)','EXECUTE') AND EXISTS(
       SELECT 1 FROM pg_trigger WHERE tgrelid='app.session_items'::regclass AND tgname='storage_reference_guard'
       AND tgenabled='O' AND tgtype=23 AND tgqual IS NULL
@@ -231,8 +242,11 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     const tools=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
       FROM unnest(ARRAY['care_api.tool_event(text,uuid)','care_api.lock_tool_assignment(uuid)','care_api.lock_tool_session(uuid)']) AS signature`);
     if(tools.rows[0]?.ready!==true)throw unavailable();
-    const feedback=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.create_product_feedback(uuid,text,jsonb,text,text,boolean)','admin_api.list_product_feedback(text,text,text,integer,integer)','admin_api.set_product_feedback_status(uuid,text)','admin_api.reveal_product_feedback(uuid,text)']) AS signature`);
+    const feedback=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['care_api.create_product_feedback(uuid,text,jsonb,text,text,boolean)','admin_api.list_product_feedback(text,text,text,integer,integer)','admin_api.set_product_feedback_status(uuid,text)','admin_api.reveal_product_feedback(uuid,text,text)','admin_api.simulate_product_feedback_retention(integer,integer)']) AS signature`);
     if(feedback.rows[0]?.ready!==true)throw unavailable();
+    const timeZones=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
+      FROM unnest(ARRAY['app.is_valid_time_zone(text)','care_api.set_own_time_zone(text,text)','care_api.clear_own_time_zone()','care_api.patient_time_zone(uuid)']) AS signature`);
+    if(timeZones.rows[0]?.ready!==true)throw unavailable();
     const pushDevices=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['auth_api.register_push_device(uuid,uuid,text,text,text,jsonb,text)','auth_api.revoke_push_device(uuid)']) AS signature`);
     if(pushDevices.rows[0]?.ready!==true)throw unavailable();
     const pushTrigger=await client.query<{ready:boolean}>(`SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='app.sessions'::regclass AND tgname='revoke_push_after_session_revoke' AND tgenabled='O' AND tgfoid=(SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth_private' AND p.proname='revoke_push_on_session_change' AND p.pronargs=0)) AS ready`);
