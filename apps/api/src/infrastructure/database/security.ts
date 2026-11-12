@@ -213,6 +213,16 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       'care_api.read_own_professional_photo()'
     ]) AS signature`);
     if(professionalPhotos.rows[0]?.ready!==true)throw unavailable();
+    // Exportação dos próprios dados (foto, dispositivos de push, eventos de conta): leituras escopadas ao titular.
+    const ownExport=await client.query<{ready:boolean}>(`SELECT bool_and(
+      to_regprocedure(signature) IS NOT NULL
+      AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)
+    ) AS ready FROM unnest(ARRAY[
+      'care_api.export_own_photo_metadata()',
+      'auth_api.export_own_push_devices()',
+      'auth_api.export_own_account_events()'
+    ]) AS signature`);
+    if(ownExport.rows[0]?.ready!==true)throw unavailable();
     const storage=await client.query<{ready:boolean}>(`SELECT has_function_privilege('care_api.lock_storage_upload(text)','EXECUTE') AND EXISTS(
       SELECT 1 FROM pg_trigger WHERE tgrelid='app.session_items'::regclass AND tgname='storage_reference_guard'
       AND tgenabled='O' AND tgtype=23 AND tgqual IS NULL

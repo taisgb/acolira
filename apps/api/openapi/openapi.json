@@ -5917,7 +5917,7 @@
     },
     "/api/v1/me/data-export": {
       "post": {
-        "summary": "Patient-only portable JSON; includes retained content and audio metadata, no audio bytes or private storage keys",
+        "summary": "Portable JSON of the holder own data (PATIENT or PSYCHOLOGIST; ADMIN denied). Patient export includes retained content and photo/audio metadata; psychologist export excludes all patient data. No media bytes, private storage keys, tokens or credentials",
         "tags": [
           "Account privacy"
         ],

@@ -384,16 +384,18 @@ export function Account({
             <Sessions onLogout={onLogout} embedded />
           </AccountDisclosure>
 
-          {patient && (
+          {!admin && (
             <AccountDisclosure
               icon={<Download size={19} />}
               title="Privacidade e dados"
-              description="Exporte seus dados em JSON para guardar ou consultar quando precisar."
+              description={psych ? "Exporte os dados da sua conta em JSON, sem dados de pacientes." : "Exporte seus dados em JSON para guardar ou consultar quando precisar."}
               open={openPanel === "privacy"}
               onToggle={() => setOpenPanel((value) => value === "privacy" ? "" : "privacy")}
             >
               <p className="hint account-section-copy">
-                Exporte seus dados em JSON. O arquivo contém informações pessoais; guarde-o em local seguro. Áudios são referenciados por metadados, sem os arquivos de mídia.
+                {psych
+                  ? "Exporte os dados da sua conta profissional em JSON. O arquivo contém apenas os dados da sua própria conta e não inclui dados de pacientes. Fotos e logo são referenciados por metadados, sem os arquivos de mídia. Guarde-o em local seguro."
+                  : "Exporte seus dados em JSON. O arquivo contém informações pessoais; guarde-o em local seguro. Fotos e áudios são referenciados por metadados, sem os arquivos de mídia."}
               </p>
               <SensitiveForm
                 className="stack"
