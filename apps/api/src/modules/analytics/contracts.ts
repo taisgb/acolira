@@ -1,6 +1,10 @@
 import { z } from 'zod';
 const day=z.iso.date();
-export const analyticsQuery=z.strictObject({from:day,to:day,emotionId:z.uuid().optional()});
+// `days` (1–366): janela montada pelo servidor no calendário do paciente; `from`/`to` explícitos seguem aceitos (apps antigos).
+export const MAX_PERIOD_DAYS=366;
+export const analyticsQueryFields={from:day.optional(),to:day.optional(),days:z.coerce.number().int().min(1).max(MAX_PERIOD_DAYS).optional(),emotionId:z.uuid().optional()};
+export const validPeriodSelection=(q:{from?:string|undefined;to?:string|undefined;days?:number|undefined})=>q.days!==undefined?q.from===undefined&&q.to===undefined:q.from!==undefined&&q.to!==undefined;
+export const analyticsQuery=z.strictObject(analyticsQueryFields).refine(validPeriodSelection,{message:'Informe days ou from e to, nunca ambos.'});
 export type AnalyticsQuery=z.infer<typeof analyticsQuery>;
 const count=z.number().int().nonnegative();
 const mean=z.number().min(1).max(5).nullable();

@@ -19,6 +19,7 @@ import { PasswordRecoveryService } from './modules/password-recovery/service.js'
 import { loadConfig } from './config/env.js';
 import { createPool } from './infrastructure/database/pool.js';
 import { assertDatabaseSecurity } from './infrastructure/database/security.js';
+import { assertActivityTimeZoneMatchesDatabase,ActivityTimeZoneMismatchError } from './infrastructure/database/activity-time-zone.js';
 import { buildApp } from './app.js';
 import { loadAuthConfig } from './modules/auth/config.js';
 import { AuthService } from './modules/auth/service.js';
@@ -56,6 +57,8 @@ async function main() {
   try {
     startupStage = 'database-security';
     await assertDatabaseSecurity(pool);
+    startupStage = 'activity-time-zone';
+    await assertActivityTimeZoneMatchesDatabase(pool, config.ACTIVITY_TIME_ZONE);
     startupStage = 'auth-services';
     const auth = await AuthService.create(pool,authConfig);
     const kms=careConfig.CRYPTO_PROVIDER==='aws-kms'?new KMSClient({region:careConfig.AWS_REGION,maxAttempts:2,requestHandler:{connectionTimeout:2000,requestTimeout:5000}}):null;
@@ -66,7 +69,7 @@ async function main() {
     const email=new SmtpEmailDelivery(careConfig,config.PUBLIC_ROOT_DOMAIN);
     const care=createCareServices(pool,config,crypto,email);
     auth.useRegistrationMail(care.mail);
-    const account=new AccountService(pool,auth,crypto,email);
+    const account=new AccountService(pool,auth,crypto,email,config.ACTIVITY_TIME_ZONE);
     startupStage = 'recovery-services';
     const recovery=await PasswordRecoveryService.create(pool,crypto,email);
     const tools=new ToolService(new ToolRepository(pool),crypto,care.entitlements);
@@ -96,7 +99,7 @@ async function main() {
     const feedback=new FeedbackService(pool,crypto);
     const paymentProvider=billingConfig.BILLING_PROVIDER==='mercadopago'?new MercadoPagoPaymentProvider(billingConfig):null;
     const billing=new BillingService(new BillingRepository(pool),care.entitlements,paymentProvider,config.PUBLIC_ROOT_DOMAIN);
-    const app = await buildApp(config, { auth, account, recovery, admin, analytics, reports, tools, care, billing,sessionItems,pushDevices,notifications,feedback,goals, checkDatabase: async () => {await assertDatabaseSecurity(pool);await storage?.assertPrivate();} });
+    const app = await buildApp(config, { auth, account, recovery, admin, analytics, reports, tools, care, billing,sessionItems,pushDevices,notifications,feedback,goals, checkDatabase: async () => {await assertDatabaseSecurity(pool);await assertActivityTimeZoneMatchesDatabase(pool,config.ACTIVITY_TIME_ZONE);await storage?.assertPrivate();} });
     for(const deliveryWorker of [pushWorker,professionalPushWorker]){
       if(!deliveryWorker)continue;
       let stopPush:(()=>Promise<void>)|undefined;
@@ -130,7 +133,9 @@ async function main() {
 void main().catch((error: unknown) => {
   const rawCode = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
   const code = typeof rawCode === 'string' && ['EADDRINUSE', 'EACCES', 'ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', '28P01', '42501'].includes(rawCode) ? rawCode : 'STARTUP_FAILED';
-  process.stderr.write(error instanceof DatabaseSecurityTimeoutError
+  process.stderr.write(error instanceof ActivityTimeZoneMismatchError
+    ? `API startup failed: ${error.message}\n`
+    : error instanceof DatabaseSecurityTimeoutError
     ? 'API startup failed: database security verification timed out (30s per query, 60s total); check database load and locks\n'
     : `API startup failed [${startupStage}/${code}]; verify configuration and database provisioning\n`);
   process.exitCode = 1;

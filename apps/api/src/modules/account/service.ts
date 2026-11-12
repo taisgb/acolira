@@ -12,6 +12,7 @@ import type {EmailDelivery,EmailMessage} from '../../infrastructure/email/servic
 import type {AuthService} from '../auth/service.js';
 import {hashRefreshToken,newRefreshToken} from '../auth/tokens.js';
 import {emailSchema} from '../auth/contracts.js';
+import {DEFAULT_ACTIVITY_TIME_ZONE} from '../care/home-focus-rules.js';
 const message=z.strictObject({to:emailSchema,kind:z.enum(['confirm-email-change','email-change-requested','email-changed','account-closed']),token:z.string().max(43)});
 const binding=(id:string,userId:string)=>({resource:'account-email' as const,patientId:userId,id});
 type PatientDetails = {
@@ -22,7 +23,7 @@ type PatientDetails = {
 };
 type Row=Record<string,unknown>;
 export class AccountService {
- constructor(private readonly pool:pg.Pool,private readonly auth:AuthService,private readonly crypto:CryptoService,private readonly email:EmailDelivery){}
+ constructor(private readonly pool:pg.Pool,private readonly auth:AuthService,private readonly crypto:CryptoService,private readonly email:EmailDelivery,private readonly fallbackTimeZone:string=DEFAULT_ACTIVITY_TIME_ZONE){}
  private async notice(id:string,actor:Identity,to:string,kind:EmailMessage['kind'],token=''){return this.crypto.encrypt(JSON.stringify({to,kind,token}),binding(id,actor.userId));}
 
  /** Dados pessoais privativos do paciente. */
@@ -189,11 +190,11 @@ export class AccountService {
    };
    if(actor.role==='PSYCHOLOGIST')return this.exportProfessional(c,decrypt,budget);
    // Explicit allowlists: never SELECT *, invoke privileged content readers or emit storage keys/receipts.
-   const account=(await rows('SELECT id,email,display_name,role,status,email_verified_at,created_at,updated_at FROM app.users WHERE id=$1'))[0];
+   const account=(await rows('SELECT id,email,display_name,role,status,email_verified_at,created_at,updated_at,time_zone AS "timeZone",time_zone_source AS "timeZoneSource" FROM app.users WHERE id=$1'))[0];
    const patientPersonalDetails=(await c.query<{details:PatientDetails|null}>('SELECT care_api.read_own_patient_details() AS details')).rows[0]?.details??null;
    const relationships=await rows('SELECT id,psychologist_id,status,started_at,ended_at,history_access_from,created_at,updated_at FROM app.psychologist_patient_relationships WHERE patient_id=$1 ORDER BY created_at,id');
    const consents=await rows('SELECT id,relationship_id,scope,history_access_from,created_at,revoked_at FROM app.consents WHERE patient_id=$1 ORDER BY created_at,id');
-   const emotionalRecords=await decrypt(await rows('SELECT id,client_generated_id,emotion_id,emotion_variant_id,intensity,occurred_at,context_encrypted,context_tags,context_analysis_allowed,version,created_at,updated_at,deleted_at FROM app.emotional_records WHERE patient_id=$1 ORDER BY occurred_at,id'),[{encrypted:'context_encrypted',plain:'context',resource:'emotional-record'}]);
+   const emotionalRecords=await decrypt(await rows('SELECT id,client_generated_id,emotion_id,emotion_variant_id,intensity,occurred_at,time_zone AS "timeZone",local_date::text AS "localDate",context_encrypted,context_tags,context_analysis_allowed,version,created_at,updated_at,deleted_at FROM app.emotional_records WHERE patient_id=$1 ORDER BY occurred_at,id'),[{encrypted:'context_encrypted',plain:'context',resource:'emotional-record'}]);
    const sessionItems=await decrypt(await rows('SELECT id,client_generated_id,type,text_content_encrypted,audio_duration_seconds,audio_size_bytes,authored_at,version,created_at,updated_at,deleted_at FROM app.session_items WHERE patient_id=$1 ORDER BY authored_at,id'),[{encrypted:'text_content_encrypted',plain:'content',resource:'session-item'}]);
    const assignments=await decrypt(await rows('SELECT id,psychologist_id,relationship_id,tool_version_id,custom_instruction_encrypted,config_encrypted,available_from,available_until,allow_reuse,status,created_at,updated_at FROM app.patient_tool_assignments WHERE patient_id=$1 ORDER BY created_at,id'),[{encrypted:'custom_instruction_encrypted',plain:'customInstruction',resource:'tool-assignment'},{encrypted:'config_encrypted',plain:'configuration',resource:'tool-assignment',suffix:':config',json:true},{encrypted:'draft_encrypted',plain:'draftAnswers',resource:'tool-session',suffix:':draft',json:true}]);
    const toolSessions=await decrypt(await rows('SELECT id,assignment_id,tool_version_id,source_emotional_record_id,artifact_version_id,config_snapshot_encrypted,draft_encrypted,status,phase,revision,started_at,last_saved_at,completed_at,created_at,updated_at FROM app.tool_sessions WHERE patient_id=$1 ORDER BY created_at,id'),[{encrypted:'config_snapshot_encrypted',plain:'configurationSnapshot',resource:'tool-session',suffix:':config',json:true},{encrypted:'draft_encrypted',plain:'draftAnswers',resource:'tool-session',suffix:':draft',json:true}]);
@@ -204,7 +205,7 @@ export class AccountService {
    const toolDefinitions=await rows('SELECT v.id,v.tool_id,v.version,v.definition FROM app.tool_versions v WHERE EXISTS(SELECT 1 FROM app.tool_sessions s WHERE s.patient_id=$1 AND s.tool_version_id=v.id) OR EXISTS(SELECT 1 FROM app.patient_tool_assignments a WHERE a.patient_id=$1 AND a.tool_version_id=v.id) ORDER BY v.id');
    const emotionCatalog=await rows('SELECT e.id,e.code,e.name,e.valence FROM app.emotions e WHERE EXISTS(SELECT 1 FROM app.emotional_records r WHERE r.patient_id=$1 AND r.emotion_id=e.id) ORDER BY e.id');
    const emotionVariants=await rows('SELECT v.id,v.emotion_id,v.code,v.name FROM app.emotion_variants v WHERE EXISTS(SELECT 1 FROM app.emotional_records r WHERE r.patient_id=$1 AND r.emotion_variant_id=v.id) ORDER BY v.id');
-   const careGoals=await new GoalService(this.pool,this.crypto).list(actor,null,true);
+   const careGoals=await new GoalService(this.pool,this.crypto,this.fallbackTimeZone).list(actor,null,true);
    const productFeedbackRows=(await c.query<Row>('SELECT * FROM care_api.export_own_product_feedback() LIMIT 10001')).rows;if(productFeedbackRows.length>10000)throw new AppError('EXPORT_TOO_LARGE',413);budget(productFeedbackRows);
    // Mesmo recurso/AAD usado por FeedbackService.submit (resource 'product-feedback', patientId=autor, id=relato).
    const productFeedback=await decrypt(productFeedbackRows,[{encrypted:'message_encrypted',plain:'message',resource:'product-feedback'}]);
@@ -228,7 +229,7 @@ export class AccountService {
   */
  private async exportProfessional(c:pg.PoolClient,decrypt:(data:Row[],fields:Array<{encrypted:string;plain:string;resource:Binding['resource'];suffix?:string;json?:boolean}>)=>Promise<Row[]>,budget:(value:unknown)=>void){
   const rows=async(sql:string)=>{const result=(await c.query<Row>(sql+' LIMIT 10001')).rows;if(result.length>10000)throw new AppError('EXPORT_TOO_LARGE',413);budget(result);return result;};
-  const account=(await rows('SELECT id,email,display_name,role,status,email_verified_at,created_at,updated_at FROM app.users WHERE id=app.current_user_id()'))[0];
+  const account=(await rows('SELECT id,email,display_name,role,status,email_verified_at,created_at,updated_at,time_zone AS "timeZone",time_zone_source AS "timeZoneSource" FROM app.users WHERE id=app.current_user_id()'))[0];
   // logo_bytes jamais é selecionado; apenas tamanho e tipo.
   const profile=(await rows('SELECT user_id,created_at,professional_registration,show_crp,public_bio,show_bio,patient_guidance,space_enabled,space_name,welcome_message,accent_theme,accent_hex,site_url,scheduling_url,whatsapp_url,instagram_url,reserved_slugs,branding_updated_at,logo_content_type,octet_length(logo_bytes) AS logo_size_bytes FROM app.psychologist_profiles WHERE user_id=app.current_user_id()'))[0]??null;
   const slug=(await rows('SELECT slug,status,updated_at FROM app.professional_slugs WHERE psychologist_id=app.current_user_id()'))[0]??null;

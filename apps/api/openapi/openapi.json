@@ -12778,7 +12778,7 @@
             },
             "in": "query",
             "name": "from",
-            "required": true
+            "required": false
           },
           {
             "schema": {
@@ -12788,7 +12788,17 @@
             },
             "in": "query",
             "name": "to",
-            "required": true
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
           },
           {
             "schema": {
@@ -13198,7 +13208,7 @@
             },
             "in": "query",
             "name": "from",
-            "required": true
+            "required": false
           },
           {
             "schema": {
@@ -13208,7 +13218,17 @@
             },
             "in": "query",
             "name": "to",
-            "required": true
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
           },
           {
             "schema": {
@@ -13792,7 +13812,7 @@
             },
             "in": "query",
             "name": "from",
-            "required": true
+            "required": false
           },
           {
             "schema": {
@@ -13802,7 +13822,17 @@
             },
             "in": "query",
             "name": "to",
-            "required": true
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
           },
           {
             "schema": {
@@ -15280,7 +15310,7 @@
             },
             "in": "query",
             "name": "from",
-            "required": true
+            "required": false
           },
           {
             "schema": {
@@ -15290,7 +15320,17 @@
             },
             "in": "query",
             "name": "to",
-            "required": true
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "in": "query",
+            "name": "days",
+            "required": false
           },
           {
             "schema": {

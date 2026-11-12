@@ -20,7 +20,7 @@ import { ProfessionalRecordsTimeline } from "@/features/professional/emotional-r
 import { PatientAnalytics } from "@/features/professional/analytics/screens/PatientAnalytics";
 import { ProfessionalPatientTools } from "@/features/professional/tools/screens/ProfessionalPatientTools";
 import { CareGoals } from "@/features/goals/screens/CareGoals";
-import { daysEndingAt, isCalendarDate, localDayRange, todayLocal, weekdayShortLabel } from "@/lib/calendar-date";
+import { addDays, daysEndingAt, isCalendarDate, todayLocal, weekdayShortLabel } from "@/lib/calendar-date";
 
 const tabs = [
   { id: "overview", label: "Visão geral" },
@@ -56,7 +56,6 @@ function historyLabel(value: string | null | undefined) {
   if (Number.isNaN(date.getTime())) return "Não informado";
   return date.getUTCFullYear() <= 1 ? "Todo o histórico" : `A partir de ${dateLabel(value)}`;
 }
-const analyticsRange = () => localDayRange(30);
 const formatInteger = (value: number) => value.toLocaleString("pt-BR");
 
 type OverviewProps = {
@@ -82,7 +81,9 @@ function Overview({relationship, analytics, onTab}: OverviewProps) {
     const rows = stats?.daily ?? [];
     const latest = rows.reduce<string | null>((max, row) => isCalendarDate(row.date) && (!max || row.date > max) ? row.date : max, null);
     const byDay = new Map(rows.map(day => [day.date, day]));
-    return daysEndingAt(latest ?? todayLocal(), 7).map(dateKey => {
+    // Último dia da janela no calendário do paciente (window.to é exclusivo); sem window (API anterior), o último dia da série.
+    const windowEnd = stats?.window?.to && isCalendarDate(stats.window.to.slice(0, 10)) ? addDays(stats.window.to.slice(0, 10), -1) : null;
+    return daysEndingAt(windowEnd ?? latest ?? todayLocal(), 7).map(dateKey => {
       const row = byDay.get(dateKey);
       return {date: dateKey, label: weekdayShortLabel(dateKey), count: row?.recordCount ?? 0, available: row?.coverage === "AVAILABLE" || row?.coverage === "IN_PROGRESS"};
     });
@@ -302,8 +303,7 @@ export function PatientDetail({id}: {id:string}) {
   const patient = patients.data?.find(item=>item.id===id) ?? null;
   const relationship = useResource<Relationship>(patient ? `/relationships/${patient.relationshipId}` : null);
   const activeRelationship = relationship.data?.status === "ACTIVE";
-  const period = useMemo(analyticsRange, []);
-  const analytics = useResource<PatientOverview>(activeRelationship && tab === "overview" ? `/psychologist/patients/${id}/analytics/overview?from=${period.from}&to=${period.to}` : null);
+  const analytics = useResource<PatientOverview>(activeRelationship && tab === "overview" ? `/psychologist/patients/${id}/analytics/overview?days=30` : null);
   const name = patient?.displayName ?? "Paciente";
 
   async function endRelationship() {
