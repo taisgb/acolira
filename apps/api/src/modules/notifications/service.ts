@@ -35,4 +35,51 @@ export class ProfessionalNotificationService {
   const ok=await withIdentity(this.pool,identity,async c=>(await c.query<{ok:boolean}>('SELECT auth_api.read_professional_notification($1) AS ok',[id])).rows[0]?.ok);
   if(!ok)throw new AppError('RESOURCE_NOT_FOUND',404);
  }
+
+ // Exact unread count: private professional notices + newly captured emotional events.
+ // Read inside the session-scoped transaction; no patient content leaves the DB.
+ async unreadCount(identity:Identity){
+  this.authorize(identity);
+  const row=await withIdentity(this.pool,identity,async c=>(await c.query<{count:string}>(
+   'SELECT auth_api.professional_unread_updates_count()::text AS count')).rows[0]);
+  return {count:Number(row?.count??0)};
+ }
+ async emotionList(identity:Identity,before?:string,beforeId?:string){
+  this.authorize(identity);
+  type Row={id:string;record_id:string;patient_id:string;patient_name:string;emotion_name:string;created_at:Date;occurred_at:Date;read_at:Date|null};
+  const rows=await withIdentity(this.pool,identity,async c=>(await c.query<Row>(
+   'SELECT * FROM auth_api.list_professional_emotion_updates($1,$2)',[before??null,beforeId??null])).rows);
+  const items=rows.map(r=>({id:r.id,recordId:r.record_id,patientId:r.patient_id,patientName:r.patient_name,
+   emotionName:r.emotion_name,createdAt:r.created_at.toISOString(),occurredAt:r.occurred_at.toISOString(),readAt:r.read_at?.toISOString()??null}));
+  const last=items.at(-1);
+  return {items,next:items.length===20&&last?{before:last.createdAt,beforeId:last.id}:null};
+ }
+ async emotionRead(identity:Identity,id:string){
+  this.authorize(identity);
+  const ok=await withIdentity(this.pool,identity,async c=>(await c.query<{ok:boolean}>(
+   'SELECT auth_api.read_professional_emotion_update($1) AS ok',[id])).rows[0]?.ok);
+  if(!ok)throw new AppError('RESOURCE_NOT_FOUND',404);
+ }
+ async sessionList(identity:Identity,before?:string,beforeId?:string){
+  this.authorize(identity);
+  type Row={id:string;item_id:string;patient_id:string;patient_name:string;item_type:'TEXT'|'AUDIO';created_at:Date;authored_at:Date;read_at:Date|null};
+  const rows=await withIdentity(this.pool,identity,async c=>(await c.query<Row>(
+   'SELECT * FROM auth_api.list_professional_session_updates($1,$2)',[before??null,beforeId??null])).rows);
+  const items=rows.map(r=>({id:r.id,itemId:r.item_id,patientId:r.patient_id,patientName:r.patient_name,
+   type:r.item_type,createdAt:r.created_at.toISOString(),authoredAt:r.authored_at.toISOString(),readAt:r.read_at?.toISOString()??null}));
+  const last=items.at(-1);
+  return {items,next:items.length===20&&last?{before:last.createdAt,beforeId:last.id}:null};
+ }
+ async sessionRead(identity:Identity,id:string){
+  this.authorize(identity);
+  const ok=await withIdentity(this.pool,identity,async c=>(await c.query<{ok:boolean}>(
+   'SELECT auth_api.read_professional_session_update($1) AS ok',[id])).rows[0]?.ok);
+  if(!ok)throw new AppError('RESOURCE_NOT_FOUND',404);
+ }
+ async emotionRecordRead(identity:Identity,recordId:string){
+  this.authorize(identity);
+  const ok=await withIdentity(this.pool,identity,async c=>(await c.query<{ok:boolean}>(
+   'SELECT auth_api.read_professional_emotional_record($1) AS ok',[recordId])).rows[0]?.ok);
+  if(!ok)throw new AppError('RESOURCE_NOT_FOUND',404);
+ }
 }

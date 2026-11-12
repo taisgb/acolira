@@ -991,6 +991,26 @@
   },
   {
     "schemaname": "auth_private",
+    "tablename": "professional_emotion_notifications",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "professional_session_notifications",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
     "tablename": "push_devices",
     "policyname": "migration_owner",
     "permissive": "PERMISSIVE",
@@ -1062,6 +1082,36 @@
   {
     "schemaname": "care_private",
     "tablename": "mail_outbox",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "care_private",
+    "tablename": "patient_personal_details",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "care_private",
+    "tablename": "patient_photos",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "care_private",
+    "tablename": "professional_photos",
     "policyname": "migration_owner",
     "permissive": "PERMISSIVE",
     "roles": "{acolira_migrator}",

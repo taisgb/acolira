@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { Alert, AppState } from "react-native";
 import { api } from "@/lib/api";
-import { OnboardingFlow, type OnboardingRole, type OnboardingStage } from "@/components/onboarding-flow";
-import { guidancePreferenceKey, hidePresentation, introPreferenceKey, isPresentationHidden } from "@/lib/onboarding-preferences";
-import { defaultSpacePalette, paletteForTheme } from "@/lib/professional-space";
+import { OnboardingFlow, type OnboardingRole, type OnboardingStage } from "@/features/onboarding/components/OnboardingFlow";
+import { guidancePreferenceKey, hidePresentation, introPreferenceKey, isPresentationHidden } from "@/features/onboarding/model/onboarding-preferences";
+import { defaultSpacePalette, paletteForTheme } from "@/features/professional-space/model/professional-space";
 import type { ProfessionalSpace, Relationship } from "@/lib/types";
 import { useAuth } from "@/providers/auth-provider";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";
@@ -112,7 +112,7 @@ export function PsychologistOnboardingCoordinator({ children }: PropsWithChildre
   const [spaceReady, setSpaceReady] = useState(false);
   const [stage, setStage] = useState<OnboardingStage>(null);
   const checkedIntro = useRef<string | null>(null);
-  const palette = paletteForTheme(space?.accentTheme);
+  const palette = paletteForTheme(space?.accentTheme, space?.customColorEnabled ? space.accentHex : null);
 
   const refreshSpace = useCallback(async () => {
     try { setSpace(await api<ProfessionalSpace>("/me/professional-space")); }

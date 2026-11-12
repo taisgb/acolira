@@ -49,7 +49,7 @@
   margin-top: 8px;
   padding: 0 17px;
   background: var(--primary);
-  color: #fff;
+  color: var(--ds-text-on-action);
   border-radius: 11px;
   font-size: 12px;
   font-weight: 650;
@@ -159,7 +159,7 @@
 .care-goal-response { display: grid; gap: 13px; width: 100%; max-width: 620px; }
 .care-goal-response fieldset { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 0; border: 0; }
 .care-goal-response fieldset legend { margin-bottom: 9px; font-weight: 700; font-size: 12px; }
-.care-goal-response fieldset label { flex-direction: row; align-items: center; gap: 7px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 12px; font-weight: 500; background: #fff; }
+.care-goal-response fieldset label { flex-direction: row; align-items: center; gap: 7px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 12px; font-weight: 500; background: var(--surface); }
 .care-goal-response input[type="radio"] { accent-color: var(--primary); }
 .care-goal-response :is(input:not([type="radio"]), textarea) { width: 100%; max-width: 100%; min-width: 0; }
 .care-goal-response--numeric { display: flex; align-items: end; flex-wrap: wrap; }

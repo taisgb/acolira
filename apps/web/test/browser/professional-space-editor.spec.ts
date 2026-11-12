@@ -14,39 +14,40 @@ async function fixture(page:Page, options:{enabled?:boolean;failSlug?:boolean}={
  await page.goto("/app/espaco");
  await expect(page.getByLabel("Nome do espaço",{exact:true})).toHaveValue(initial.spaceName);
 }
-for(const width of [360,390,768,1024,1280,1440]) test(`editor and shared previews at ${width}px`,async({page})=>{
+for(const width of [360,390,768,1024,1280,1440]) test(`editor shows unsaved state and has no horizontal scroll at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:1000}); await fixture(page);
- const preview=page.getByLabel("Resultado da personalização");
+ await expect(page.getByRole("status").filter({hasText:"Configurações salvas"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Salvar alterações",exact:true})).toBeDisabled();
  await page.getByLabel("Nome do espaço",{exact:true}).fill("Espaço de escuta");
- await expect(preview.getByRole("heading",{name:"Espaço de escuta",exact:true})).toBeVisible();
- await expect(preview).not.toContainText(initial.guidance);
- await page.getByRole("button",{name:"Espaço do paciente",exact:true}).click();
- await expect(preview).toContainText(initial.guidance);
- await expect(preview).not.toContainText(initial.publicBio);
- await page.getByRole("button",{name:"Desktop",exact:true}).click();
- expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
+ await expect(page.getByText("Alterações não salvas",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Salvar alterações",exact:true})).toBeEnabled();
+ for(const section of [/^Identidade/,/^Aparência/,/^Mensagens/,/^Presença digital/]){
+  await section_(page,section);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
+ }
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.screenshot({path:`test-results/space-${width}.png`,fullPage:true});
 });
+async function section_(page:Page,name:RegExp){await page.getByRole("navigation",{name:"Seções da personalização"}).getByRole("button",{name}).click();}
 test("logo upload preserves unsaved text and saving survives reload",async({page})=>{
  await fixture(page); await page.getByLabel("Nome do espaço",{exact:true}).fill("Nome em edição");
- await page.getByRole("button",{name:"Aparência",exact:true}).click();
+ await section_(page,/^Aparência/);
  await page.locator('input[type="file"]').setInputFiles({name:"logo.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT0kAAAAASUVORK5CYII=","base64")});
  await expect(page.getByText("Imagem do espaço atualizada.",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Identidade",exact:true}).click();
+ await section_(page,/^Identidade/);
  await expect(page.getByLabel("Nome do espaço",{exact:true})).toHaveValue("Nome em edição");
  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
  await expect(page.getByText("Espaço profissional atualizado.",{exact:true})).toBeVisible();
  await page.reload(); await expect(page.getByLabel("Nome do espaço",{exact:true})).toHaveValue("Nome em edição");
 });
 test("invalid URL is reported beside field without saving",async({page})=>{
- await fixture(page);await page.getByRole("button",{name:"Presença digital",exact:true}).click();await page.getByLabel("Site",{exact:true}).fill("javascript:alert(1)");
+ await fixture(page);await section_(page,/^Presença digital/);await page.getByLabel("Site",{exact:true}).fill("javascript:alert(1)");
  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
  await expect(page.getByLabel("Site",{exact:true})).toHaveAttribute("aria-invalid","true");
  await expect(page.getByText("Informe um endereço completo começando com https://.")).toBeVisible();
 });
 test("partial save retains failed slug and explains outcome",async({page})=>{
- await fixture(page,{failSlug:true});await page.getByRole("button",{name:"Presença digital",exact:true}).click();await page.getByLabel("Seu endereço",{exact:true}).fill("novo-endereco");
+ await fixture(page,{failSlug:true});await section_(page,/^Presença digital/);await page.getByLabel("Seu endereço",{exact:true}).fill("novo-endereco");
  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
  await expect(page.locator(".notice.error")).toContainText("A identidade foi salva, mas o endereço não foi atualizado");
  await expect(page.getByLabel("Seu endereço",{exact:true})).toHaveValue("novo-endereco");

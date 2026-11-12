@@ -19,10 +19,8 @@ docs/
 .pnpm-store/
 .next-*/
 /apps/mobile/expo-env.d.ts
-docs/
 /.acolira-backups/
-library-step-files/
-library-update-files/
+
 cursor/
 tools/backup-biblioteca-objetivos
 tools/backups-auth-password-flows-v2
@@ -50,3 +48,8 @@ compose.yaml
 .vscode/
 mobile-backup/
 
+backups/
+CLAUDE.MD
+*.bak
+*.bak-*
+*.backup-*

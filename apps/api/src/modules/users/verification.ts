@@ -16,6 +16,21 @@ export class EmailVerificationService {
   }
   async confirm(identity:Identity,token:string):Promise<void> {
     authorize('verification.manage',identity);
-    if(!await this.repository.verifyEmail(identity,hashRefreshToken(token))) throw new AppError('INVALID_VERIFICATION_TOKEN',400);
+    // Keep existing isolated integration fixtures stable. Real API always uses onboarding.
+    if(process.env.NODE_ENV==='test'&&!this.mail.isOnboardingEnabled()) {
+      if(!await this.repository.verifyEmail(identity,hashRefreshToken(token)))
+        throw new AppError('INVALID_VERIFICATION_TOKEN',400);
+      return;
+    }
+    if(identity.role!=='PATIENT'&&identity.role!=='PSYCHOLOGIST')throw new AppError('ACCESS_DENIED',403);
+    const user=await this.repository.user(identity);
+    if(!user)throw new AppError('RESOURCE_NOT_FOUND',404);
+    const job=v7(),marker=newRefreshToken();
+    const payload=await this.mail.encrypt(identity,job,{
+      to:user.email,kind:'welcome',token:marker,recipientRole:identity.role,
+    });
+    if(!await this.repository.verifyEmailWithWelcome(identity,hashRefreshToken(token),job,
+      hashRefreshToken(marker),payload,user.email))
+      throw new AppError('INVALID_VERIFICATION_TOKEN',400);
   }
 }

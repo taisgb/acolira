@@ -16,6 +16,10 @@ export default defineConfig([
       'jsx-a11y/media-has-caption':'off',
     },
   },
+  {
+    files: ["src/features/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}", "src/shared/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [{ group: ["@/components", "@/components/**"], message: "Import the canonical feature or shared module, not a compatibility export." }] }] },
+  },
   globalIgnores([
     ".next/**",
     ".next-*/**",

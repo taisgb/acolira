@@ -1,0 +1,19 @@
+Seu convite para conhecer o Acolira
+
+Você recebeu um convite para participar do programa beta do Acolira. Conheça a plataforma e contribua com a evolução do produto durante os testes.
+
+Seu acesso beta: sem mensalidade durante o período de testes; até 4 pacientes; acesso aos recursos liberados para o beta; conta profissional individual.
+
+Criar minha conta profissional: http://localhost:5173/accept-invitation#token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+Este convite é válido até 08/11/2026, 12:00 (horário de Brasília).
+
+Se você ainda não possui uma conta, poderá criá-la ao abrir o convite. Se já utiliza o Acolira, entre com o mesmo endereço de e-mail que recebeu esta mensagem.
+
+Um convite pessoal e seguro.
+
+Este convite é pessoal e possui validade limitada. Não compartilhe esta mensagem com outras pessoas.
+
+O Acolira trata segurança e privacidade como parte da arquitetura do produto.
+
+Acolira — Um cuidado que continua.

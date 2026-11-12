@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ColorValue } from "react-native";
 import type { ComponentProps } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { TabBarIcon } from "@/components/navigation";
+import { TabBarIcon } from "@/shared/navigation/Navigation";
 import { colors } from "@/theme/tokens";
 import { hapticSelection } from "@/lib/haptics";
 import { useProfessionalSpace } from "@/providers/professional-space-provider";

@@ -1,11 +1,14 @@
-import { Button, ErrorText, Screen, Title } from "@/components/ui";
+import { Button, ErrorText, Screen, Title } from "@/shared/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { AppState } from "react-native";
 import { api, clearSession, publicApi, restoreSession, saveLoginTokens, setAccessToken } from "@/lib/api";
 import { biometricCanEnable, biometricDisable, biometricEnable, biometricIsEnabled, biometricUnlock } from "@/lib/biometric-gate";
-import { BiometricLockScreen } from "@/components/biometric-lock-screen";
+import { BiometricLockScreen } from "@/features/security/components/BiometricLockScreen";
 import type { AuthTokens, User } from "@/lib/types";
 import { syncPushRegistrationIfGranted, unregisterCurrentPushDevice } from "@/lib/notifications";
+import { syncEmotionReminderForAccount } from "@/lib/emotion-reminder";
+import { deviceTimeZoneSync } from "@/lib/device-time-zone";
+import { clearPatientPhotoCache } from "@/features/patient/profile/components/PatientPhotoAvatar";
 
 type AuthContextValue = {
   user: User | null;
@@ -42,8 +45,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const unlockingRef = useRef(false);
   const enabledRef = useRef(false);
   const userRef = useRef<User | null>(null);
+  const lockedRef = useRef(false);
 
-  useEffect(() => { enabledRef.current = biometricEnabled; userRef.current = user; }, [biometricEnabled, user]);
+  useEffect(() => { enabledRef.current = biometricEnabled; userRef.current = user; lockedRef.current = locked; }, [biometricEnabled, user, locked]);
+
+  // Fuso do aparelho: ao autenticar e ao voltar ao primeiro plano; nunca sobrepõe ajuste manual. Falhas são silenciosas.
+  useEffect(() => {
+    const accountId = user?.id;
+    if (!accountId) { deviceTimeZoneSync.reset(); return; }
+    const sync = () => {
+      if (lockedRef.current) return;
+      void deviceTimeZoneSync.run(accountId, userRef.current).then(view => {
+        if (view) setUser(current => current && current.id === accountId ? { ...current, timeZone: view.timeZone, timeZoneSource: view.source } : current);
+      });
+    };
+    sync();
+    const listener = AppState.addEventListener("change", status => { if (status === "active") sync(); });
+    return () => listener.remove();
+  }, [user?.id, locked]);
   useEffect(() => {
     // Ao sair do aplicativo, ocultar imediatamente qualquer conteúdo sensível.
     const sub = AppState.addEventListener("change", (status) => {
@@ -56,6 +75,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => sub.remove();
   }, []);
 
+  useEffect(() => {
+    const accountId = user?.role === "PATIENT" ? user.id : null;
+    void syncEmotionReminderForAccount(accountId).catch(() => undefined);
+    const listener = AppState.addEventListener("change", (status) => {
+      if (status === "active" && accountId) {
+        void syncEmotionReminderForAccount(accountId).catch(() => undefined);
+      }
+    });
+    return () => listener.remove();
+  }, [user?.id, user?.role]);
   const reloadUser = useCallback(async () => {
     const me = await api<User>("/me");
     if (!supportsMobile(me)) {
@@ -170,6 +199,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       try { await api<void>("/auth/logout", { method: "POST" }); } catch {}
     } finally {
       await clearSession();
+      clearPatientPhotoCache();
       await biometricDisable();
       enabledRef.current = false;
       setBiometricEnabled(false);
@@ -181,6 +211,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const logoutAll = useCallback(async () => {
     await api<void>("/auth/logout-all", { method: "POST" });
     await clearSession();
+    clearPatientPhotoCache();
     await biometricDisable();
     enabledRef.current = false;
     setBiometricEnabled(false);

@@ -13,6 +13,7 @@ import {LocalKeyProvider} from '../../src/infrastructure/crypto/providers.js';
 import {createCareServices} from '../../src/modules/care/services.js';
 import type {EmailMessage} from '../../src/infrastructure/email/service.js';
 import {buildApp} from '../../src/app.js';
+import { withIdentity } from '../../src/infrastructure/database/transaction.js';
 import {assertDatabaseSecurity} from '../../src/infrastructure/database/security.js';
 const config=loadConfig({NODE_ENV:'test',LOG_LEVEL:'silent',DATABASE_URL:'postgresql://localhost/acolira_test'});
 const authConfig=loadAuthConfig({JWT_SECRET_BASE64:randomBytes(32).toString('base64')});
@@ -86,4 +87,85 @@ it('serializes concurrent sends to one pending attempt and one queued email',asy
  expect((await db.admin.query('SELECT count(*)::int AS n FROM app.invitations WHERE psychologist_id=$1',[p.actor.userId])).rows[0].n).toBe(1);
  expect((await db.admin.query('SELECT count(*)::int AS n FROM care_private.mail_outbox WHERE user_id=$1',[p.actor.userId])).rows[0].n).toBe(1);
  await assertDatabaseSecurity(db.runtime);
+});
+
+it('stores recipient names on the invitation, searches surnames and never creates an account or reveals tokens',async()=>{
+ const owner=await user('PSYCHOLOGIST'),other=await user('PSYCHOLOGIST'),email=`${v7()}@example.test`;
+ const created=await post('/invitations',{email,firstName:' Ana Clara ',lastName:' D’Ávila Souza '},owner.pair.accessToken);
+ expect(created.statusCode,created.body).toBe(201);expect(Object.keys(created.json())).toEqual(['id']);
+ expect((await db.admin.query('SELECT count(*)::int AS n FROM app.users WHERE email=$1',[email])).rows[0].n).toBe(0);
+ const list=await app.inject({url:'/api/v1/invitations?search='+encodeURIComponent('Ávila'),headers:{authorization:`Bearer ${owner.pair.accessToken}`}});
+ expect(list.statusCode,list.body).toBe(200);expect(list.headers['cache-control']).toContain('no-store');
+ expect(list.json()).toMatchObject([{id:created.json().id,email,recipientName:'Ana Clara D’Ávila Souza',status:'PENDING'}]);
+ expect(list.body).not.toMatch(/token|hash|suggested_patient_name/);
+ expect(await care.invitations.list(other.actor,{limit:20,offset:0,search:'ávila'})).toEqual([]);
+ await expect(care.invitations.cancel(other.actor,created.json().id)).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND'});
+ const duplicate=await post('/invitations',{email,firstName:'Outro',lastName:'Nome'},owner.pair.accessToken);
+ expect(duplicate.statusCode,duplicate.body).toBe(409);expect(duplicate.json().code).toBe('INVITATION_ALREADY_PENDING');
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]!.recipientName).toBe('Ana Clara D’Ávila Souza');
+});
+
+it('preserves the existing patient-chosen name when accepting a named invitation, and still consumes its token once',async()=>{
+ const owner=await user('PSYCHOLOGIST'),patient=await user('PATIENT');
+ const created=await post('/invitations',{email:patient.email,firstName:'Identificação',lastName:'Da profissional'},owner.pair.accessToken);
+ expect(created.statusCode,created.body).toBe(201);expect(await care.mail.deliverOne()).toBe('DELIVERED');
+ const token=messages.findLast(m=>m.to===patient.email)!.token;
+ const resolved=await post('/invitations/resolve',{token});
+ expect(resolved.body).not.toMatch(/suggestedPatientName|Identificação|Da profissional/);
+ expect((await post('/invitations/redeem',{token},patient.pair.accessToken)).statusCode).toBe(200);
+ expect((await db.admin.query('SELECT display_name FROM app.users WHERE id=$1',[patient.actor.userId])).rows[0].display_name).toBe('Marina Souza');
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]).toMatchObject({recipientName:'Identificação Da profissional',status:'ACCEPTED',patientId:patient.actor.userId});
+ expect((await post('/invitations/redeem',{token},patient.pair.accessToken)).statusCode).not.toBe(200);
+});
+
+it('resolves legacy accepted invitations from the patient registration only while the owner retains an active link',async()=>{
+ const owner=await user('PSYCHOLOGIST'),other=await user('PSYCHOLOGIST'),patient=await user('PATIENT');
+ const created=await care.invitations.create(owner.actor,patient.email);
+ const foreign=await care.invitations.create(other.actor,patient.email);
+ await withIdentity(db.runtime,patient.actor,c=>c.query('SELECT care_api.update_own_patient_details($1,$2,$3,$4)',['Beatriz','D’Ávila Santos','OTHER','PRIVATE-PRONOUNS']));
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]!.recipientName).toBeNull();
+ expect(await care.mail.deliverOne()).toBe('DELIVERED');
+ const token=messages.findLast(m=>m.to===patient.email)!.token;
+ expect((await post('/invitations/redeem',{token},patient.pair.accessToken)).statusCode).toBe(200);
+ const response=await app.inject({url:'/api/v1/invitations?search='+encodeURIComponent('Ávila'),headers:{authorization:`Bearer ${owner.pair.accessToken}`}});
+ expect(response.statusCode,response.body).toBe(200);
+ expect(response.json()).toMatchObject([{id:created.id,recipientName:'Beatriz D’Ávila Santos',patientId:patient.actor.userId,status:'ACCEPTED'}]);
+ expect(response.body).not.toMatch(/PRIVATE-PRONOUNS|pronouns|token|hash/);
+ await withIdentity(db.runtime,patient.actor,c=>c.query('SELECT care_api.update_own_patient_details($1,$2,$3,$4)',[null,null,null,null]));
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]!.recipientName).toBe('Marina Souza');
+ expect((await care.invitations.list(other.actor,{limit:20,offset:0}))[0]).toMatchObject({id:foreign.id,recipientName:null,patientId:null});
+ const link=(await db.admin.query('SELECT id FROM app.psychologist_patient_relationships WHERE psychologist_id=$1 AND patient_id=$2',[owner.actor.userId,patient.actor.userId])).rows[0].id;
+ await care.relationships.end(owner.actor,link);
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]).toMatchObject({recipientName:null,patientId:null,status:'ACCEPTED'});
+});
+
+it('prioritizes current registration over the invitation name without overwriting either name',async()=>{
+ const owner=await user('PSYCHOLOGIST'),patient=await user('PATIENT');
+ const created=await care.invitations.create(owner.actor,patient.email,{firstName:'Identificação',lastName:'Do convite'});
+ await withIdentity(db.runtime,patient.actor,c=>c.query('SELECT care_api.update_own_patient_details($1,$2,$3,$4)',['Ana Clara','Oliveira',null,null]));
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]!.recipientName).toBe('Identificação Do convite');
+ expect(await care.mail.deliverOne()).toBe('DELIVERED');
+ const token=messages.findLast(m=>m.to===patient.email)!.token;
+ expect((await post('/invitations/redeem',{token},patient.pair.accessToken)).statusCode).toBe(200);
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]!.recipientName).toBe('Ana Clara Oliveira');
+ await withIdentity(db.runtime,patient.actor,c=>c.query('SELECT care_api.update_own_patient_details($1,$2,$3,$4)',['Ana Clara','Oliveira Costa',null,null]));
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]!.recipientName).toBe('Ana Clara Oliveira Costa');
+ expect((await db.admin.query('SELECT suggested_patient_name FROM app.invitations WHERE id=$1',[created.id])).rows[0].suggested_patient_name).toBe('Identificação Do convite');
+ // Missing optional registration names retain the invitation identification.
+ await withIdentity(db.runtime,patient.actor,c=>c.query('SELECT care_api.update_own_patient_details($1,$2,$3,$4)',[null,null,null,null]));
+ expect((await care.invitations.list(owner.actor,{limit:20,offset:0}))[0]!.recipientName).toBe('Identificação Do convite');
+});
+
+it('returns PATIENT_LIMIT_REACHED for valid named requests when the real trial capacity is full',async()=>{
+ const owner=await user('PSYCHOLOGIST');
+ const entitlements=await care.entitlements.get(owner.actor);
+ expect(entitlements.PATIENT_LIMIT).toBe(4);
+ for(let i=0;i<entitlements.PATIENT_LIMIT;i++){
+  const patient=await user('PATIENT');
+  await db.admin.query("INSERT INTO app.psychologist_patient_relationships(id,psychologist_id,patient_id,status,started_at,history_access_from) VALUES($1,$2,$3,'ACTIVE',now(),now())",[v7(),owner.actor.userId,patient.actor.userId]);
+ }
+ const response=await post('/invitations',{email:`${v7()}@example.test`,firstName:'Paula',lastName:'Fernandes'},owner.pair.accessToken);
+ expect(response.statusCode,response.body).toBe(403);expect(response.json().code).toBe('PATIENT_LIMIT_REACHED');
+ expect((await db.admin.query('SELECT count(*)::int AS n FROM app.invitations WHERE psychologist_id=$1',[owner.actor.userId])).rows[0].n).toBe(0);
+ expect((await db.admin.query('SELECT count(*)::int AS n FROM care_private.mail_outbox WHERE user_id=$1',[owner.actor.userId])).rows[0].n).toBe(0);
 });

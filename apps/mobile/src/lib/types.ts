@@ -14,6 +14,8 @@ export type User = {
   role: Role;
   displayName: string;
   emailVerified: boolean;
+  timeZone?: string | null;
+  timeZoneSource?: "DEVICE" | "MANUAL" | null;
   createdAt: string;
 };
 
@@ -91,6 +93,7 @@ export type SessionItem = {
   durationSeconds: number | null;
   createdAt: string;
   updatedAt: string;
+  discussedAt?: string | null;
 };
 
 
@@ -227,13 +230,51 @@ export type PatientSummary = {
   relationshipId: string;
 };
 
+export type ProfessionalDashboard = {
+  patientCount: number;
+  pendingInvitationCount: number;
+  recordCount24Hours: number;
+  assignedToolCount: number;
+  recordCount30Days: number;
+  noteCount7Days: number;
+  recentSharedNotes: { id: string; patientId: string; patientName: string; type: "TEXT" | "AUDIO"; sharedAt: string }[];
+  patients: { id: string; displayName: string; lastRecordedAt: string | null; recordsThisWeek: number }[];
+  daily: { date: string; recordCount: number; meanIntensity: number | null }[];
+  timeZone?: string;
+  recent: { id: string; patientId: string; patientName: string; emotionName: string; emotionCode: string; intensity: number; occurredAt: string }[];
+};
+
+export type ProfessionalPatientOverviewRow = PatientSummary & {
+  fullName?: string | null;
+  lastRecordedAt: string | null;
+  recordsThisWeek: number;
+  records30Days: number;
+  dailyCounts: number[];
+  topEmotions: { code: string; name: string; count: number }[];
+};
+
+export type ProfessionalPatientOverview = {
+  total: number;
+  counts: { all: number; withRecords: number; withoutRecords: number };
+  patients: ProfessionalPatientOverviewRow[];
+};
+
+export type ProfessionalPatientDetail = PatientSummary & {
+  startedAt: string;
+  /** Nome cadastrado, exposto apenas à psicóloga com vínculo ativo. */
+  fullName: string | null;
+  /** Itens de "Para falar na sessão" visíveis sob as regras de RLS do vínculo. */
+  sharedNotesCount: number;
+};
+
+
 
 export type AnalyticsQuality = { recordCount:number; completeAccessibleDays:number; daysWithRecords:number; coveragePercentage:number|null; daysWithoutRecords:string[]; partialDays:number; minimumRecords:number; minimumDays:number; sufficientForPatterns:boolean };
 export type AnalyticsDaily = { date:string; coverage:string; recordCount:number; meanIntensity:number|null };
 export type AnalyticsFrequency = { emotionId:string; code:string|null; name:string|null; count:number; percentage:number; meanIntensity:number|null };
 export type Analytics = {
  patientId:string; relationshipId:string; interpretation:"DESCRIPTIVE_ONLY";
- window:{from:string;to:string;timezone:"UTC";days:number;effectiveFrom:string|null;historyComplete:boolean;periodComplete:boolean};
+ window:{from:string;to:string;timezone:string;days:number;effectiveFrom:string|null;historyComplete:boolean;periodComplete:boolean};
  summary:{dataStatus:"HAS_RECORDS"|"INSUFFICIENT_DATA";recordCount:number;daysWithRecords:number;meanIntensity:number|null;lastRecordedAt:string|null;frequencies:AnalyticsFrequency[]};
  daily:AnalyticsDaily[]; quality:AnalyticsQuality;
  contextCounts?:{tag:string;recordCount:number}[];
@@ -241,7 +282,7 @@ export type Analytics = {
  previous?:{window:Analytics["window"];summary:Analytics["summary"]};
  comparison?:{status:string;recordCountDelta:number|null;meanIntensityDelta:number|null;emotionShareChanges:{emotionId:string;percentagePointDelta:number}[]};
  timeline?:(AnalyticsFrequency & {days:AnalyticsDaily[]})[];
- patterns?:{status:string;timezone:"UTC";heatmap:{weekday:number;hour:number;recordCount:number;meanIntensity:number|null;accessibleOccurrences:number}[];recurrences:{emotionId:string;name:string|null;recordCount:number;daysWithRecords:number}[]};
+ patterns?:{status:string;timezone:string;heatmap:{weekday:number;hour:number;recordCount:number;meanIntensity:number|null;accessibleOccurrences:number}[];recurrences:{emotionId:string;name:string|null;recordCount:number;daysWithRecords:number}[]};
  insights?:{id:string;rule:string;text:string;sampleSize:number;days:number}[];
  contexts?:{tag:string;recordCount:number;daysWithRecords:number;meanIntensity:number|null;status:string;frequencies:AnalyticsFrequency[]}[]|null;
  contextCoverage?:{recordsWithSharedTags:number;totalRecords:number;minimumRecords:number}|null;
@@ -265,6 +306,7 @@ export type CareGoal = {
 
 
 export type Invitation = {
+  recipientName?: string | null;
   updatedAt: string;
   patientId: string | null;
   id: string;
@@ -293,6 +335,8 @@ export type ProfessionalSpace = {
   spaceName: string | null;
   welcomeMessage: string | null;
   accentTheme: AccentTheme;
+  accentHex?: string | null;
+  customColorEnabled?: boolean;
   logoAvailable: boolean;
   slug: string | null;
   hostname: string | null;
@@ -314,6 +358,8 @@ export type PatientProfessionalSpace = {
   welcomeMessage: string | null;
   guidance: string | null;
   accentTheme: AccentTheme;
+  accentHex?: string | null;
+  customColorEnabled?: boolean;
   logoAvailable: boolean;
   hostname: string | null;
 };

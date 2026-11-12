@@ -72,7 +72,7 @@
 .emotion-detail-section p{font-size:.9rem;line-height:1.7;background:#f4f5f4;border-radius:14px;padding:.85rem;margin:0;color:#4d5a55}
 .emotion-detail-distinction,.emotion-detail-notice{font-size:.78rem;line-height:1.6;color:var(--muted,#65716d);margin:.8rem 0 0}
 .emotion-detail-actions{flex:none;padding:1rem 1.8rem 1.35rem;display:flex;flex-direction:column;gap:.35rem;background:var(--surface,#fff)}
-.emotion-detail-confirm{background:var(--primary,#355e50);border:0;border-radius:15px;color:#fff;min-height:52px;font:inherit;font-weight:650;cursor:pointer}
+.emotion-detail-confirm{background:var(--primary,#355e50);border:0;border-radius:15px;color:var(--ds-text-on-action);min-height:52px;font:inherit;font-weight:650;cursor:pointer}
 .emotion-detail-dismiss{background:transparent;border:0;color:var(--muted,#65716d);min-height:44px;font:inherit;cursor:pointer}
 @media(max-width:640px){
  .emotion-flow .emotion-preview{padding:.8rem;gap:.75rem;border-radius:17px}

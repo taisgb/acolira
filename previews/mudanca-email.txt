@@ -1,0 +1,15 @@
+Confirme seu novo endereço de e-mail
+
+Recebemos uma solicitação de alteração do endereço de e-mail da sua conta. Confirme o novo endereço para continuar.
+
+Confirmar novo e-mail: http://localhost:5173/confirm-email-change#token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+Este link é válido por até 30 minutos após a solicitação.
+
+Sua segurança importa.
+
+Se você não reconhece esta solicitação, ignore este e-mail e procure o suporte do Acolira.
+
+O Acolira trata segurança e privacidade como parte da arquitetura do produto.
+
+Acolira — Um cuidado que continua.

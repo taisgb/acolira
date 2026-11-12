@@ -12,3 +12,9 @@ export async function requireAuthentication(request: FastifyRequest): Promise<vo
   if (request.routeOptions.config.public === true) return;
   if (!request.identity) throw new AppError('AUTHENTICATION_REQUIRED', 401);
 }
+
+/** Return only the server-authenticated identity; never infer it from client input. */
+export function authenticatedIdentity(request: FastifyRequest): Identity {
+  if (!request.identity) throw new AppError('AUTHENTICATION_REQUIRED', 401);
+  return request.identity;
+}

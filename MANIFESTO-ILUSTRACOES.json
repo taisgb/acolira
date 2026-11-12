@@ -1,0 +1,76 @@
+{
+  "design_system": "Acolira · Quiet Clinical",
+  "version": "2.0",
+  "type": "transactional_email_illustrations",
+  "format": "PNG RGBA; 380x270 (all 12 approved illustrations)",
+  "base_path": "/email-assets/",
+  "illustrations": [
+    {
+      "file": "password-reset-v2.png",
+      "purpose": "Recuperação de senha",
+      "status": "integrated"
+    },
+    {
+      "file": "verify-email-v2.png",
+      "purpose": "Confirmação de e-mail e mudança de endereço",
+      "status": "integrated"
+    },
+    {
+      "file": "patient-invite-v2.png",
+      "purpose": "Convites de vínculo e BETA",
+      "status": "integrated"
+    },
+    {
+      "file": "welcome-v2.png",
+      "purpose": "Boas-vindas",
+      "status": "prepared_no_dispatch"
+    },
+    {
+      "file": "activity-v2.png",
+      "purpose": "Nova atividade",
+      "status": "prepared_no_dispatch"
+    },
+    {
+      "file": "goal-v2.png",
+      "purpose": "Nova meta",
+      "status": "prepared_no_dispatch"
+    },
+    {
+      "file": "plan-renewal-v2.png",
+      "purpose": "Renovação concluída do plano",
+      "status": "asset_only"
+    },
+    {
+      "file": "subscription-v2.png",
+      "purpose": "Plano/assinatura perto do fim",
+      "status": "prepared_no_dispatch"
+    },
+    {
+      "file": "payment-success-v2.png",
+      "purpose": "Pagamento confirmado",
+      "status": "asset_only"
+    },
+    {
+      "file": "payment-failed-v2.png",
+      "purpose": "Falha no pagamento",
+      "status": "asset_only"
+    },
+    {
+      "file": "account-updated-v2.png",
+      "purpose": "E-mail alterado e acesso desativado",
+      "status": "integrated"
+    },
+    {
+      "file": "security-alert-v2.png",
+      "purpose": "Senha alterada ou alerta de solicitação de e-mail",
+      "status": "integrated"
+    }
+  ],
+  "rules": {
+    "logo": "Use only original acolira-logo.png; never redraw or recolor",
+    "patient_payments": false,
+    "sensitive_content_in_email": false,
+    "new_triggers_enabled": false,
+    "token_changes": false
+  }
+}

@@ -1,5 +1,5 @@
 import {expect,it} from "vitest";
-import {invitationEntry,invitationMatches,invitationRole} from "../../../mobile/src/lib/invitation";
+import {invitationEntry,invitationMatches,invitationRole} from "../../../mobile/src/features/invitations/model/invitation";
 import {SerialMutations,afterConfirmedSave} from "../../../mobile/src/lib/serial-mutations";
 it.each(["PATIENT","BETA"] as const)("routes %s existing/new identities using server contract",type=>{for(const hasAccount of [true,false]){const invite={state:"VALID",email:"a@example.test",type,hasAccount};expect(invitationEntry(invite)).toBe(hasAccount?"login":"register");expect(invitationMatches(invite,{email:invite.email,role:invitationRole(invite)})).toBe(true);expect(invitationMatches(invite,{email:"other@example.test",role:invitationRole(invite)})).toBe(false);expect(invitationMatches(invite,{email:invite.email,role:"ADMIN"})).toBe(false);}});
 it("serializes slow and double saves",async()=>{const queue=new SerialMutations();let release!:()=>void;const events:string[]=[];const first=queue.run(async()=>{events.push("first");await new Promise<void>(r=>{release=r;});events.push("saved");});const next=queue.run(async()=>{events.push("next");});await Promise.resolve();expect(events).toEqual(["first"]);release();await Promise.all([first,next]);expect(events).toEqual(["first","saved","next"]);});

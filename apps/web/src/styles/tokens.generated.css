@@ -1,0 +1,43 @@
+/* ARQUIVO GERADO — não editar.
+ * Fonte: packages/design-tokens (generateRootCss). Regenerar com `pnpm --filter @acolira/web tokens`.
+ * Os valores de --ds-accent-* são o default sem tema da conta (SAGE = #365d4c, igual ao --primary padrão). */
+:root {
+  --ds-surface-background: #F5F7F5;
+  --ds-surface-default: #FFFFFF;
+  --ds-surface-muted: #EDF2EF;
+  --ds-surface-warm: #F4F1EA;
+  --ds-text-default: #1D2A27;
+  --ds-text-muted: #66736F;
+  --ds-text-subtle: #8A9692;
+  --ds-text-on-action: #FFFFFF;
+  --ds-border-default: #D8E0DC;
+  --ds-action-primary: #365D4C;
+  --ds-action-primary-pressed: #2C4D40;
+  --ds-action-primary-soft: #DCE9E2;
+  --ds-action-primary-faint: #F1F6F3;
+  --ds-feedback-danger: #8B3A3A;
+  --ds-feedback-danger-soft: #F7E8E8;
+  --ds-feedback-warning: #7A5B21;
+  --ds-feedback-warning-soft: #F6EFD9;
+  --ds-feedback-positive: #3F6E5D;
+  --ds-legacy-primary: #365d4c;
+  --ds-legacy-ink: #26382f;
+  --ds-legacy-muted: #65736c;
+  --ds-legacy-cream: #f7f8f5;
+  --ds-legacy-surface: #ffffff;
+  --ds-legacy-surface-subtle: #f3f6f1;
+  --ds-legacy-surface-quiet: #fafbf8;
+  --ds-legacy-border: #dfe5de;
+  --ds-legacy-border-strong: #cfd8cf;
+  --ds-legacy-danger: #a33f3b;
+  --ds-legacy-color-primary-foreground: #fff;
+  --ds-legacy-color-card: #fff;
+  --ds-legacy-color-muted: #f0f3ee;
+  --ds-legacy-color-border: #dfe5de;
+  --ds-legacy-color-destructive: #a33f3b;
+  --ds-accent-strong: #365D4C;
+  --ds-accent-pressed: #2C4D40;
+  --ds-accent-soft: #DCE9E2;
+  --ds-accent-faint: #F1F6F3;
+  --ds-accent-border: #BCD2C6;
+}

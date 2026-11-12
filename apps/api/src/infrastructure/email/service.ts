@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
-import { renderEmail } from './templates.js';
+import { renderEmail, renderLifecycleEmail } from './templates.js';
+import { getEmailAssetAttachments } from './inline-assets.js';
 import type { CareConfig } from '../../modules/care/config.js';
 
 export type EmailProfessionalSpace={
@@ -11,7 +12,7 @@ export type EmailProfessionalSpace={
   logoAvailable:boolean;
 };
 
-export interface EmailMessage {to:string;kind:'verify-email'|'invitation'|'reset-password'|'password-changed'|'confirm-email-change'|'email-change-requested'|'email-changed'|'account-closed';token:string;invitationType?:'PATIENT'|'BETA'|undefined;senderName?:string|undefined;professionalSpace?:EmailProfessionalSpace|undefined;expiresAt?:string|undefined}
+export interface EmailMessage {to:string;kind:'welcome'|'verify-email'|'invitation'|'reset-password'|'password-changed'|'confirm-email-change'|'email-change-requested'|'email-changed'|'account-closed';token:string;invitationType?:'PATIENT'|'BETA'|undefined;senderName?:string|undefined;professionalSpace?:EmailProfessionalSpace|undefined;expiresAt?:string|undefined;recipientRole?:'PATIENT'|'PSYCHOLOGIST'|undefined}
 export interface EmailDelivery { send(message:EmailMessage):Promise<void> }
 export class SmtpEmailDelivery implements EmailDelivery {
   private readonly transport;
@@ -22,8 +23,12 @@ export class SmtpEmailDelivery implements EmailDelivery {
       disableFileAccess:true,disableUrlAccess:true});
   }
   async send(message:EmailMessage):Promise<void> {
-    const rendered=renderEmail(message,this.config.PUBLIC_APP_ORIGIN,this.rootDomain);
-    const result=await this.transport.sendMail({from:this.config.SMTP_FROM,to:message.to,...rendered});
+    if(message.kind==='welcome' && !message.recipientRole)throw new Error('Welcome role required');
+    const rendered=message.kind==='welcome'
+      ? renderLifecycleEmail({kind:'welcome',recipientRole:message.recipientRole!,actionPath:'/entrar'},this.config.PUBLIC_APP_ORIGIN)
+      : renderEmail(message,this.config.PUBLIC_APP_ORIGIN,this.rootDomain);
+    const attachments = await getEmailAssetAttachments(rendered.html);
+    const result=await this.transport.sendMail({from:this.config.SMTP_FROM,to:message.to,...rendered, attachments});
     if(result.accepted.length!==1 || result.rejected.length>0) throw new Error('Email delivery failed');
   }
 }

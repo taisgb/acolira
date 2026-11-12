@@ -1,0 +1,231 @@
+/* Acolira · Check-in de metas (web). CSS Module: não reutiliza classes globais
+   goal-checkin*, evitando as colisões das folhas 31, 32, 33 e 35. */
+.root {
+  --ci-accent: var(--primary);
+  --ci-ink: var(--ink, #22332d);
+  --ci-muted: var(--muted, #66786f);
+  --ci-border: var(--border, #dce5df);
+  display: grid;
+  align-content: start;
+  container-type: inline-size;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ci-ink);
+  box-shadow: none;
+}
+.root * { box-sizing: border-box; }
+.header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.heading { display: grid; gap: 4px; min-width: 0; }
+.eyebrow {
+  color: var(--ci-accent);
+  font-size: 10px;
+  font-weight: 730;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+.title { font-size: 18px; font-weight: 720; line-height: 1.35; letter-spacing: -.02em; }
+.description { margin: 0; color: var(--ci-muted); font-size: 12px; line-height: 1.55; }
+.today {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid var(--ci-border);
+  border-radius: 999px;
+  background: #f8faf8;
+  font-size: 11px;
+  color: var(--ci-accent);
+}
+.fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.question {
+  display: block;
+  float: none;
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--ci-ink);
+  font-size: 13px;
+  font-weight: 680;
+  line-height: 1.5;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.root .option {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--ci-border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ci-ink);
+  font-size: 12.5px;
+  font-weight: 620;
+  line-height: 1.25;
+  white-space: nowrap;
+  min-width: 0;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+.root .option:hover { border-color: color-mix(in srgb, var(--ci-accent) 45%, var(--ci-border)); }
+.root .selected {
+  border-color: var(--ci-accent);
+  background: color-mix(in srgb, var(--ci-accent) 7%, #fff);
+  color: var(--ci-accent);
+}
+.root .option:has(.radio:focus-visible) { outline: 2px solid var(--ci-accent); outline-offset: 3px; }
+.root .fieldset:disabled .option { cursor: not-allowed; opacity: .65; }
+.root .radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.root .optionIcon { display: block; flex: 0 0 15px; width: 15px; height: 15px; margin: 0; color: var(--ci-muted); }
+.root .selected .optionIcon { color: var(--ci-accent); }
+.note { display: grid; gap: 7px; color: var(--ci-ink); font-size: 12px; font-weight: 630; }
+.optional { color: var(--ci-muted); font-weight: 400; }
+.note textarea {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  border: 1px solid var(--ci-border);
+  border-radius: 11px;
+  background: var(--surface);
+  padding: 10px 12px;
+  color: var(--ci-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.note textarea:focus-visible { outline: 2px solid var(--ci-accent); outline-offset: 2px; }
+.root .submit {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 160px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--ci-accent);
+  border-radius: 10px;
+  background: var(--ci-accent);
+  color: var(--ds-text-on-action);
+  font-size: 13px;
+  font-weight: 670;
+  cursor: pointer;
+}
+.root .submit:disabled { opacity: .47; cursor: not-allowed; }
+.root .submit:focus-visible { outline: 2px solid var(--ci-accent); outline-offset: 3px; }
+.guidance { color: var(--ci-muted); font-size: 11px; line-height: 1.6; margin: 0; }
+.error { color: #943f3f; margin: 0; font-size: 12px; line-height: 1.5; }
+.completed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ci-border);
+  border-radius: 10px;
+  background: #f2f7f4;
+  color: var(--ci-accent);
+  font-size: 12px;
+  font-weight: 670;
+}
+.weekSection { display: grid; gap: 9px; }
+.weekHeader { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
+.weekHeader strong { font-size: 12px; font-weight: 700; }
+.weekHeader small { font-size: 11px; color: var(--ci-muted); }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.day { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.dayName { font-size: 10px; font-weight: 550; color: var(--ci-muted); }
+.dayMark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  max-width: 100%;
+  border: 1px solid var(--ci-border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ci-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.dayDone { color: var(--ds-text-on-action); background: var(--ci-accent); border-color: var(--ci-accent); }
+.dayPartial { color: #7b621e; background: #fff3d5; border-color: #ecd5a1; }
+.dayNotDone { color: #9c4c4c; background: #fcf0f0; border-color: #ecd0d0; }
+.dayNoOpportunity { color: #66786f; background: #edf1ef; border-color: #dce5df; }
+.dayMissing { color: #87968e; }
+.dayToday { outline: 1px solid var(--ci-accent); outline-offset: 2px; }
+.overview { padding: 12px; border: 1px solid var(--ci-border); border-radius: 12px; }
+.overview .title { font-size: 14px; }
+@media (max-width: 540px) {
+  .options { gap: 7px; }
+  .root .option { font-size: 12px; padding-inline: 10px; }
+  .root .submit { justify-self: stretch; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root .option { transition: none; }
+}
+
+/* Compatibilidade com as superfícies legadas de metas, sem alterar a página dedicada. */
+:global(.care-goals-panel) .root,
+:global(.patient-home-goal-details-body) .root {
+  margin-block: 12px;
+  padding: 15px;
+  border: 1px solid var(--ci-border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+/* O espaço interno do detalhe /app/metas já tem seu próprio cartão. */
+:global(.pgx-action-panel) .root {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+@container (max-width: 415px) {
+  .options { grid-template-columns: minmax(0, 1fr); }
+  .root .option { justify-content: flex-start; width: 100%; }
+}
+
+/* Ao herdar CSS antigo de forms do workspace, as escolhas conservam
+   alinhamento horizontal e dimensões próprias; o radio continua acessível. */
+:global(.pgx-action-panel) .root .option,
+:global(.care-goals-panel) .root .option {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  margin: 0;
+}
+:global(.pgx-action-panel) .root .option .optionIcon,
+:global(.care-goals-panel) .root .option .optionIcon {
+  width: 15px;
+  height: 15px;
+}

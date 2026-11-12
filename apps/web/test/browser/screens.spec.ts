@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import type { ProfessionalOverview } from "../../src/lib/types";
 
 const id = "0199ac11-1000-7000-8000-000000000001";
 const tool = {
@@ -27,6 +28,12 @@ async function fixture(page: Page, role: string, failing = false) {
     else if (path === "/admin/background-jobs/workers") json = { total: 0, needsAttention: 0, sampledAt: new Date().toISOString(), items: [] };
     else if (path === "/admin/background-jobs/overview") json = { sampledAt: new Date().toISOString(), queues: [] };
     else if (path === "/therapeutic-tools") json = [tool];
+    else if (path === "/psychologist/dashboard") json = { patientCount: 1, pendingInvitationCount: 0, recordCount24Hours: 0, assignedToolCount: 0, recordCount30Days: 0, patients: [], daily: [], recent: [] } satisfies ProfessionalOverview;
+    else if (path === "/psychologist/patients/overview") {
+      const search = new URL(route.request().url()).searchParams.get("search") ?? "";
+      const patients = "Pessoa de teste".toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")) ? [{ id, displayName: "Pessoa de teste", relationshipId: id, lastRecordedAt: null, recordsThisWeek: 0, records30Days: 0, dailyCounts: [0, 0, 0, 0, 0, 0, 0], topEmotions: [] }] : [];
+      json = { total: patients.length, counts: { all: 1, withRecords: 0, withoutRecords: 1 }, patients };
+    }
     else if (path === "/psychologist/patients") json = [{ id, displayName: "Pessoa de teste", relationshipId: id }];
     else if (path === "/admin/beta/invitations") { invitations = [{ id, psychologist_id: null, status: "PENDING", expires_at: "2026-10-05T12:00:00Z" }]; json = { id }; }
     else if (path === "/admin/invitations") json = invitations;
@@ -60,7 +67,9 @@ test("library cancellation does not claim success and list fields use controls",
   await page.getByRole("button", { name: "Ver e indicar" }).click();
   await page.getByRole("button", { name: "Indicar a paciente" }).click();
   await page.getByRole("button", { name: "Adicionar item" }).click();
-  await expect(page.getByRole("spinbutton")).toBeVisible();
+  await expect(page.getByRole("button", { name: "3", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  await expect(page.getByRole("button", { name: "3", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByPlaceholder("Use JSON para esta estrutura")).toHaveCount(0);
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
   await expect(page.getByText("Ferramenta indicada ao paciente.")).toHaveCount(0);
@@ -78,7 +87,7 @@ test("patient search explains no matches and can reset", async ({ page }) => {
   await fixture(page, "PSYCHOLOGIST");
   await page.goto("/app/pacientes");
   await page.getByPlaceholder("Buscar por nome").fill("inexistente");
-  await expect(page.getByText("Nenhum paciente encontrado nesta página")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nenhum paciente encontrado", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   await expect(page.getByRole("link", { name: /Pessoa de teste/ })).toBeVisible();
 });

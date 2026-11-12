@@ -72,7 +72,7 @@ describe('neutral goal symbols', () => {
 
   it('keeps mobile symbol labels and colors identical to web', () => {
     const source = readFileSync(
-      new URL('../../../mobile/src/lib/goal-visuals.tsx', import.meta.url),
+      new URL('../../../mobile/src/features/goals/model/goal-visuals.tsx', import.meta.url),
       'utf8'
     );
 

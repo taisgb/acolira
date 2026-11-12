@@ -1,5 +1,5 @@
 import { Redirect, Stack } from "expo-router";
-import { Loading } from "@/components/ui";
+import { Loading } from "@/shared/ui";
 import { useAuth } from "@/providers/auth-provider";
 import { ProfessionalSpaceProvider } from "@/providers/professional-space-provider";
 import { PatientOnboardingCoordinator } from "@/providers/onboarding-provider";

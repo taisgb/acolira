@@ -39,7 +39,8 @@ export const goalInput = goalFields.superRefine(validateDefinition);
 export const goalStatus = z.strictObject({expectedVersion:z.number().int().positive(),status:z.enum(['ACTIVE','DECLINED','WITHDRAWN','COMPLETED'])});
 export const goalCheckin = z.strictObject({
   date: z.iso.date(),
-  timeZone: z.string().min(2).max(80),
+  /** Opcional: o servidor usa o fuso armazenado do paciente; este valor só vale se não houver nenhum. */
+  timeZone: z.string().min(2).max(80).optional(),
   outcome: z.enum(['DONE','PARTIAL','NOT_DONE','NO_OPPORTUNITY']),
   note: z.string().trim().max(500).nullable().optional(),
 });

@@ -1,0 +1,15 @@
+Recuperação de senha do Acolira
+
+Recebemos uma solicitação relacionada ao acesso à sua conta. Para definir uma nova senha, clique no botão abaixo.
+
+Definir nova senha: https://app.acolira.example/reset-password#token=DEMO_TOKEN_NOT_REAL
+
+Este link é válido por até 30 minutos após a solicitação.
+
+Um cuidado que continua.
+
+Se você não reconhece esta solicitação, ignore este e-mail e procure o suporte do Acolira.
+
+O Acolira trata segurança e privacidade como parte da arquitetura do produto.
+
+Acolira — Um cuidado que continua.

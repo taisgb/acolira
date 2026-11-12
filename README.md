@@ -1,131 +1,241 @@
-# Acolira — backend e interface web
+# Acolira
 
-Monólito modular com backend até a Fase 24, interface web em `apps/web` e aplicativo mobile em evolução em `apps/mobile`, com áreas de paciente e psicóloga. As interfaces consomem a API real; os dados sintéticos existem apenas nos testes. Consulte [escopo, execução e limites da interface web](docs/web.md).
+**Plataforma de acompanhamento emocional para pacientes e profissionais de psicologia.**
 
-Esta entrega ainda requer homologação de infraestrutura e provedores antes do uso com dados reais. Consulte também o [runbook de staging/homologação do Beta](docs/staging-homologation.md).
+O Acolira reúne registros emocionais, histórico, ferramentas terapêuticas, metas e acompanhamento profissional em experiências integradas para **web e mobile**. O produto segue a direção de design **Quiet Clinical**: interfaces acessíveis, discretas, acolhedoras e sem excesso de ruído visual.
 
-## Stack oficial
+**Estado do projeto — 05/11/2026:** desenvolvimento e homologação técnica. O repositório descrito na documentação original está na linha **v0.28**, com evoluções posteriores de catálogo, notificações e áudio reportadas no projeto. **Não considerar a aplicação pronta para dados clínicos reais** sem homologação de infraestrutura, segurança, privacidade, provedores e fluxo completo nos dispositivos. Versões e migrations efetivamente aplicadas devem ser confirmadas no repositório e no banco de cada ambiente.
 
-- pnpm workspaces, Node.js 24 LTS, TypeScript strict, Fastify 5.
-- PostgreSQL 17, Drizzle ORM com `pg`, migrations SQL versionadas.
-- Zod, OpenAPI gerado por Swagger, Pino com redaction, Vitest e `fastify.inject()`.
-- Somente versões estáveis; dependências diretas fixadas e `pnpm-lock.yaml` versionado.
+## Visão do produto
+
+| Perfil | Canais | Principais recursos |
+| --- | --- | --- |
+| **Paciente** | Mobile prioritário e web responsiva | Check-in emocional, intensidade e contexto, histórico, metas, ferramentas, itens para próxima sessão e gestão de vínculos/consentimento. |
+| **Psicóloga** | Web e mobile, com a mesma conta | Dashboard, pacientes vinculados, registros autorizados, evolução emocional, metas, atividades indicadas, convites, relatórios e assinatura. |
+| **Administração** | Web separado | Contas, vínculos, planos, assinaturas, testes, convites, auditoria e operações, com menor privilégio. |
+
+**Regras de negócio fundamentais**
+
+- Pacientes **não pagam** pelo uso da plataforma; as assinaturas pertencem às profissionais.
+- Cada psicóloga acessa **somente** dados de pacientes vinculados a sua conta, conforme autorizações e consentimentos aplicáveis.
+- Um paciente pode registrar emoções antes de se vincular; o acesso profissional ao histórico anterior depende de consentimento específico e revogável.
+- A área **“Para falar na próxima sessão”** é compartilhada com a psicóloga vinculada, respeitando os limites vigentes de consentimento e autorização. Web, mobile e backend devem preservar esse comportamento.
+- Administradores não devem consultar conteúdo clínico sem necessidade operacional e autorização legítima.
+- Na interface, utilizar **“Psicóloga + nome”** ou apenas o nome; nunca o tratamento automático “Dra.”.
+
+## Funcionalidades
+
+### Paciente
+
+- Registro rápido de emoção principal e variação, intensidade, data/hora e contexto opcional.
+- Histórico de registros e visualização de evolução, sem inferir diagnóstico.
+- Área “Para falar na próxima sessão”, com texto e fluxo de áudio limitado a até **60 segundos** onde habilitado.
+- Ferramentas terapêuticas autoguiadas ou indicadas, com etapas, versões e feedback.
+- Metas e check-ins com frequências flexíveis (diária, semanal, múltiplas vezes por semana, pontual ou quando puder).
+- Convites, vínculos e consentimentos para acesso a histórico anterior.
+
+### Psicóloga
+
+- Acompanhamento rápido no mobile e dashboard analítico mais completo na web.
+- Gestão de pacientes, convites e vínculos, com histórico emocional sujeito à autorização.
+- Indicadores descritivos, frequência de registros, tendências e relatórios PDF, conforme plano.
+- Gestão de metas, indicação e acompanhamento de atividades terapêuticas.
+- Espaço profissional personalizável, conforme recursos disponíveis no plano: identificador/URL, mensagem, apresentação, paleta, identidade visual e links.
+
+### Administração
+
+- Gestão de profissionais, pacientes, associações, planos, assinatura, trial e contas convidadas.
+- Auditoria, estado de filas/workers e configurações operacionais.
+- Acesso com MFA e sem exposição desnecessária de registros sensíveis.
+
+## Planos
+
+O modelo comercial está preparado para segmentação de *entitlements* e limites por plano.
+
+| Modalidade | Disponibilidade | Observações |
+| --- | --- | --- |
+| **Trial** | Novas psicólogas | A implementação histórica documenta **30 dias** e até **4 pacientes**; conferir regras atuais antes de divulgar. |
+| **BETA** | Convite interno | Gratuito, não aparece no checkout público; histórico: até **4 pacientes**, com recursos equivalentes ao Avançado. |
+| **Convidado** | Atribuição administrativa | Sem mensalidade e sem expiração automática; não é plano público. |
+| **Essencial / Profissional / Avançado** | Comercialização futura ou condicionada à ativação | Limites e recursos por plano; preços e regras devem ser conferidos no catálogo ativo. |
+
+Cobrança e ativação de provedores permanecem condicionadas à homologação. Não divulgar valores ou disponibilidade comercial sem confirmar o ambiente.
+
+## Arquitetura
+
+**Monólito modular** com API central, banco PostgreSQL e interfaces próprias para cada canal. Módulos de domínio incluem identidade, vínculos, consentimentos, emoções, itens de sessão, biblioteca, metas, planos, faturamento, notificações e administração.
+
+### Stack de referência
+
+- **Monorepo:** pnpm workspaces, TypeScript strict, Node.js 24 LTS.
+- **API:** Fastify 5, Zod, OpenAPI/Swagger, Pino com *redaction* e testes Vitest / `fastify.inject()`.
+- **Dados:** PostgreSQL 17, Drizzle ORM + `pg`, migrations SQL versionadas e Row-Level Security (RLS).
+- **Mobile:** Expo SDK 57, React Native 0.86.3 e Expo Router (conforme documentação v0.28).
+- **Web:** aplicação em `apps/web`, compartilhando contratos e tokens de design quando apropriado.
+- **Integrações previstas/implementadas sob configuração:** e-mail/SMTP, Mailpit local, armazenamento privado compatível com S3, KMS, Mercado Pago, push Expo e App/Universal Links.
+
+### Organização do repositório
 
 ```text
-apps/api/
-  src/config/
-  src/infrastructure/database/
-  src/security/
-  src/shared/
-  migrations/
-  scripts/
-  test/unit/
-  test/integration/
-  openapi/
-packages/contracts/
-packages/config/
-packages/design-tokens/
-infra/bootstrap.sql
+apps/
+  api/
+    src/
+      config/
+      infrastructure/database/
+      security/
+      shared/
+    migrations/
+    scripts/
+    test/unit/
+    test/integration/
+    openapi/
+  web/
+    src/
+      features/
+      shared/ui/
+      shared/hooks/
+      shared/layout/
+      shared/styles/
+  mobile/
+    src/
+      features/
+      shared/ui/
+      shared/hooks/
+      shared/accessibility/
+packages/
+  contracts/
+  config/
+  design-tokens/
+infra/
+  bootstrap.sql
+docs/
+ARCHITECTURE.md
 ```
 
-Os pacotes compartilhados estão reservados, sem abstrações artificiais. Módulos de domínio incluem vínculos, convites, consentimentos, registros emocionais e itens de sessão.
+As pastas `features/` e `shared/` foram iniciadas como estrutura-alvo de modularização. Sua existência **não comprova** que todo o código já tenha sido migrado. Consultar [`ARCHITECTURE.md`](ARCHITECTURE.md) para os limites entre módulos, dependências e plano de evolução; completar esse documento com base no código real.
 
-## Executar localmente
+## Segurança e privacidade
 
-1. Instale Node.js 24 LTS e pnpm na versão de `packageManager`.
-2. Execute `pnpm install --frozen-lockfile`.
-3. Copie `.env.example` para `.env` e defina senhas locais próprias. O exemplo não contém credenciais utilizáveis.
-4. Inicie `docker compose up -d postgres mailpit`, ou use um PostgreSQL 17 dedicado.
-5. Conecte com `psql` como administrador **ao banco acolira** e execute `\i infra/bootstrap.sql` uma única vez. Crie bancos separados por ambiente. Não reutilize o bootstrap sobre um banco existente de outro projeto.
-6. No `psql`, use `\password acolira_migrator` e `\password acolira_app`; coloque as URLs correspondentes em `.env`. Senhas em URLs devem usar percent-encoding. A API nunca usa a credencial administrativa ou de migration.
-7. Gere uma chave JWT exclusiva por ambiente com `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"` e preencha `JWT_SECRET_BASE64` em `.env`. Nunca versionar ou compartilhar a saída.
-8. Configure uma chave de criptografia independente em `LOCAL_CRYPTO_KEYS_JSON`, conforme [guia do domínio](docs/care.md). Mailpit recebe os e-mails locais em 1025; interface em `http://localhost:8025`.
-9. Execute `pnpm db:migrate`, `pnpm db:seed` e `pnpm dev`.
+Informações emocionais podem constituir **dados pessoais sensíveis** sob a LGPD. Os controles devem operar de forma consistente na API, banco, arquivos, notificações e interfaces:
 
-Endpoints operacionais públicos:
+- Autenticação por JWT de curta duração, refresh rotativo, validação de sessão e papel no banco e revogação.
+- Autorização por vínculo e consentimento; **ENABLE/FORCE RLS**, políticas de menor privilégio e testes negativos de IDOR.
+- Identidade definida pelo servidor dentro de transações (`withIdentity` / `SET LOCAL`); nunca por cabeçalhos arbitrários do cliente.
+- Credenciais separadas: `acolira_migrator` para migrations e `acolira_app` sem privilégios elevados; *startup* recusa credenciais de aplicação elevadas.
+- Proteção de conteúdos sensíveis com criptografia em trânsito e mecanismos de criptografia de aplicação/armazenamento conforme domínio e configuração dos provedores.
+- Logs sanitizados, auditoria de operações sensíveis, tokens protegidos e MFA obrigatório para administração.
+- No mobile, refresh token em SecureStore; access token em memória; sem persistência de conteúdo clínico em AsyncStorage.
+- **Offline-first clínico não está habilitado:** a estratégia de beta é *online-first* até existir fila local criptografada e homologada.
+- Push e e-mails não devem incluir conteúdo clínico; envio remoto exige consentimento, proteção de dispositivos e ativação controlada.
+- Retenção, exclusão física, backup, restauração e resposta a incidentes exigem políticas e testes antes de produção.
 
-| Endpoint | Função |
+Consulte [segurança do banco](docs/database-security.md), [identidade](docs/identity.md), [consentimentos e criptografia](docs/care.md), [conta e privacidade](docs/account-privacy.md) e [política offline](docs/mobile-offline-policy.md).
+
+## Como executar localmente
+
+**Pré-requisitos:** Node.js 24 LTS, pnpm conforme `packageManager`, PostgreSQL 17 e Docker Compose opcional para serviços locais.
+
+1. Instale dependências: `pnpm install --frozen-lockfile`.
+2. Copie `.env.example` para `.env` e configure **segredos próprios** por ambiente. Nunca versionar `.env`.
+3. Suba os serviços disponíveis no Compose: `docker compose up -d postgres mailpit` (confirme os nomes com `docker compose config --services` caso a configuração tenha mudado).
+4. Conecte ao banco `acolira` como administrador e execute `\i infra/bootstrap.sql` **apenas na criação do banco**. Use bancos separados por ambiente.
+5. Defina senhas para `acolira_migrator` e `acolira_app` via `\password`, configure URLs corretamente codificadas e nunca utilize a credencial administrativa na API.
+6. Gere a chave JWT por ambiente:
+
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+   ```
+
+   Defina `JWT_SECRET_BASE64` sem expor o valor em logs ou commits. Configure separadamente `LOCAL_CRYPTO_KEYS_JSON` segundo `docs/care.md`.
+7. Execute `pnpm db:migrate`, `pnpm db:seed` e `pnpm dev`, após validar a necessidade de seed para o ambiente.
+
+As variáveis de ambiente estão documentadas em `.env.example`, na raiz do repositório. O arquivo `.env` real não é versionado e deve ser preenchido por ambiente. `ACTIVITY_TIME_ZONE` define o fuso IANA usado como padrão na contagem de dias de inatividade (default `America/Sao_Paulo`).
+
+**Serviços locais:** Mailpit disponibiliza a interface em `http://localhost:8025` no Compose documentado. Executar mobile em dispositivo físico exige configurar a URL acessível da API; `adb reverse` é uma opção de desenvolvimento USB, não de produção.
+
+**Endpoints de saúde**
+
+| Rota | Finalidade |
 | --- | --- |
-| `GET /api/v1/health/live` | Processo respondendo |
-| `GET /api/v1/health/ready` | Conexão disponível; falhas retornam 503 sem detalhes |
+| `GET /api/v1/health/live` | Processo em execução |
+| `GET /api/v1/health/ready` | Dependências prontas; falhas retornam HTTP 503 sem detalhes internos |
 
-Qualquer nova rota é privada por padrão. Cadastro, login e refresh são exceções públicas explícitas com rate limits. JWTs são verificados por assinatura, algoritmo, tipo, issuer, audience e prazo; a sessão e o status/role da conta são conferidos no PostgreSQL a cada requisição protegida. **Nenhum header de identidade enviado pelo cliente é aceito**.
+**Comandos de referência**
 
-Veja [Identity](docs/identity.md) e [Domínio, consentimentos e criptografia](docs/care.md) para os fluxos e limites.
+```bash
+pnpm openapi
+pnpm build
+pnpm --filter @acolira/api start
+pnpm --filter @acolira/mobile typecheck
+```
 
-`pnpm openapi` gera `apps/api/openapi/openapi.json`, compatível com Swagger UI e ferramentas REST. O documento é exportado offline; não há console público de API em produção.
+`pnpm openapi` exporta `apps/api/openapi/openapi.json` para consumo privado/offline. **Não** disponibilizar console OpenAPI público em produção. Scripts adicionais e nomes dos serviços Compose devem ser verificados em `package.json` e na configuração efetiva.
 
-Para executar o build: `pnpm build`, injete variáveis por seu gerenciador de processos/secrets e execute `pnpm --filter @acolira/api start`.
+## Migrations e integridade
 
-## Banco e RLS
+- O runner mantém histórico em `migrations.applied`, com ordenação, SHA-256 e lock transacional para evitar concorrência.
+- **Não usar `schema push`** nem executar migrations indiscriminadamente em ambientes com dados reais.
+- Rollback local e migração corretiva em produção seguem procedimentos distintos; preservar trilha de auditoria e realizar backup antes de alterações.
+- No histórico do projeto, as migrations **0043–0045** (catálogo/notificações) foram aplicadas localmente após verificação; registros posteriores indicam **0046** (catálogo) e **0047** (áudio) em validação local. **Não inferir que staging/produção tenham recebido essas migrations**.
+- Após alterações de schema, conferir checksum, RLS, privilégios, compatibilidade API/web/mobile, backup e restauração isolada.
 
-`acolira_migrator` cria objetos; `acolira_app` é `NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`, sem associação ao migrator. O startup recusa credenciais elevadas. Não conceda papéis adicionais à conta da aplicação.
+## Situação de entrega
 
-A migration inicial cria o schema `app` e funções de leitura de identidade. O runner mantém `migrations.applied`, verifica SHA-256, ordenação e presença dos arquivos e serializa execuções com advisory lock dentro de transação. Rollback local remove apenas a última migration; staging/produção exigem migration corretiva revisada. Não há `schema push`.
+| Área | Estado documentado | Próxima validação |
+| --- | --- | --- |
+| API, identidade e RLS | Implementações e testes locais registrados | Revisão de permissões e homologação com infraestrutura real |
+| Web | Interface funcional sobre API real | Responsividade, acessibilidade, contratos e fluxos ponta a ponta |
+| Mobile paciente | Fluxos de registro, histórico, convites, áudio e atividades na linha v0.28 | Testes em aparelhos Android/iOS e distribuição beta |
+| Mobile psicóloga | Dashboard, pacientes, registros, analytics, ferramentas e convites | Consistência com web e testes de permissão |
+| Catálogo emocional | Evoluções posteriores à primeira taxonomia de 12 famílias / 72 variações | Conferir catálogo selecionável e migration efetiva no banco |
+| Notificações | Registro protegido e preferências; envios reais documentados como desativados | Consentimento, entrega em aparelho, opt-out e ativação controlada |
+| Assinaturas e storage | Domínios e integrações preparados com flags | Homologar cobrança, webhooks, armazenamento privado e retenção |
+| Infraestrutura de produção | Não homologada no README de origem | HTTPS, segredos, backups, restauração, observabilidade e resposta a incidentes |
 
-`withIdentity` usa `set_config(..., true)`, equivalente transacional e parametrizado a `SET LOCAL`. A identidade deve vir exclusivamente da autenticação do servidor. Tanto commit quanto rollback removem o contexto. Consultas de domínio usam o client da transação, com SQL parametrizado ou `transactionOrm(client)`; nunca um ORM global ligado ao pool. RLS protege erros de autorização de consultas, mas não é proteção suficiente contra execução arbitrária de SQL com a conta da API.
+**Não confundir testes de unidade e integração aprovados com homologação de produção.** O histórico reporta suítes bem-sucedidas, mas também problemas anteriores de parsing Flow em testes web, lint do PDF e entrega push real ainda não confirmada. Executar novamente os pipelines na revisão atual.
 
-A migration `0002_identity` adiciona `app.users`, `app.sessions`, `app.audit_logs`, `auth_private.credentials` e `auth_private.refresh_tokens`. Todas possuem RLS habilitado e forçado. O runtime só lê perfis/sessões próprios e só atualiza o nome do próprio perfil; operações de credenciais usam funções específicas com `SECURITY DEFINER`, search_path fixo, grants explícitos e validação interna. A migration `0003_care` acrescenta perfis, vínculos, convites, consentimentos, catálogo, registros e itens de sessão com ENABLE/FORCE RLS e grants mínimos. Tokens de verificação ficam em `auth_private`. A migration 0010 substitui os modelos anteriores por session_items, com leitura profissional derivada de vínculo e histórico autorizado.
+## Diretrizes UX/UI
 
-## Entrega atual e próximas fases
+- Adotar **Quiet Clinical**, mobile-first, contraste adequado, navegação simples e hierarquia tipográfica clara.
+- Utilizar componentes reutilizáveis com estados de *loading*, vazio, erro, desabilitado e sucesso; contemplar leitores de tela, tamanho de toque e redução de movimento.
+- Representar emoções com ícone e rótulo; **não depender apenas de cor**.
+- Respeitar o tema selecionado do espaço profissional, incluindo estados interativos, sem reduzir legibilidade.
+- Tratar funcionalidades premium por permissões reais e informar bloqueios com clareza, sem ocultar recursos essenciais de segurança.
+- Evitar nomenclatura infantilizada, excesso de filtros e componentes densos em telas pequenas.
 
-- **Fase 11:** [relatórios descritivos PDF](docs/reports.md), com PDF_REPORTS, seções avançadas condicionadas a ADVANCED_ANALYTICS, vínculo, consentimento e RLS. Download privado sem persistência; migration 0012 para auditoria.
+## Documentação técnica
 
-- **Fase 10:** analytics avançados por variação e valência, com denominadores explícitos, dados insuficientes e isolamento por vínculo/consentimento. [Fórmulas e contrato](docs/analytics-taxonomy.md). Nenhuma migration nova.
+| Tema | Referência |
+| --- | --- |
+| Arquitetura | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Plataforma web | [`docs/web.md`](docs/web.md) |
+| Identidade e segurança | [`docs/identity.md`](docs/identity.md), [`docs/database-security.md`](docs/database-security.md) |
+| Domínio, vínculo e consentimento | [`docs/care.md`](docs/care.md), [`docs/session-items.md`](docs/session-items.md) |
+| Catálogo de emoções | [`docs/emotion-catalog.md`](docs/emotion-catalog.md) |
+| Metas e biblioteca | [`docs/library.md`](docs/library.md) |
+| Analytics e relatórios | [`docs/analytics.md`](docs/analytics.md), [`docs/reports.md`](docs/reports.md) |
+| Planos e faturamento | [`docs/saas.md`](docs/saas.md), [`docs/beta-plan.md`](docs/beta-plan.md) |
+| Administração | [`docs/admin.md`](docs/admin.md) |
+| Push e offline | [`docs/push-devices.md`](docs/push-devices.md), [`docs/mobile-offline-policy.md`](docs/mobile-offline-policy.md) |
+| Homologação | [`docs/staging-homologation.md`](docs/staging-homologation.md) |
 
-- **Fase 9:** primeira versão do catálogo emocional estruturado, posteriormente substituída pela taxonomia canônica da Fase 23. Migration incremental 0011.
+Os arquivos históricos `ROUND-4-MOBILE-FOUNDATION.md`, `ROUND-5-MOBILE-ACTIVITY-ENGINE.md` e `ROUND-8-MOBILE-HARDENING.md` complementam a trajetória de implementação mobile. Links e nomes de arquivos precisam ser validados no checkout atual.
 
-- **Fase 8:** [itens de sessão unificados](docs/session-items.md), sem compartilhamento opcional, e [recuperação de senha](docs/password-recovery.md). Aplicar migrations 0009 e 0010. A consolidação exige tabelas legadas vazias e falha sem apagar dados se houver conteúdo a converter.
+## Critérios mínimos antes do beta com dados reais
 
-- **Fase 2:** identidade, JWT curto, refresh rotativo, sessões, revogação e proteção contra abuso. ADMIN utiliza login separado com MFA obrigatório na Fase 6. Recuperação de senha por e-mail foi acrescentada na Fase 8.
-- **Fase 3:** verificação de e-mail, convites, vínculos, consentimento histórico revogável, diário emocional e itens de sessão, com envelope AES-256-GCM e adapter AWS KMS. [Guia completo](docs/care.md).
-- **Fase 4 entregue:** verificação de RLS, policies e privilégios no startup/readiness, proteção de sessões por status/papel atual e testes ampliados multiusuário/IDOR. [Guia de segurança de banco](docs/database-security.md).
-- **Fase 5 entregue:** catálogo comercial ativo, entitlements, trial automático, GUEST operacional, billing desacoplado/Mercado Pago, texto/áudio com storage privado (modelo unificado atualizado na Fase 8) e cadastro de subdomínio. [Guia SaaS e limites de homologação](docs/saas.md).
-- **Fase 6 entregue:** administração operacional com TOTP obrigatório, provisionamento restrito, sessões limitadas, visão operacional, status de contas, vínculos, convites, Convidado, trial e auditoria. [Guia administrativo](docs/admin.md).
-- **Fase 7 entregue:** analytics básicos/avançados por paciente, calculados sob RLS, vínculo e consentimento, sem cache ou inferência clínica. [Fórmulas, datas e limites](docs/analytics.md).
+- [ ] Homologar a política de compartilhamento autorizado dos itens “Para falar na próxima sessão”, inclusive RLS, API, web, mobile e exportação.
+- [ ] Executar testes de autorização cruzada entre psicólogas e revogação de vínculo/consentimento.
+- [ ] Validar migrations e catálogo em banco de homologação, com restauração comprovada.
+- [ ] Homologar HTTPS, gestão de segredos, SMTP, storage privado, criptografia, logs e backups.
+- [ ] Verificar notificações sem dados sensíveis e fluxo de consentimento/opt-out.
+- [ ] Executar testes e2e nos canais web/Android/iOS, incluindo acessibilidade e erros de rede.
+- [ ] Confirmar políticas LGPD, termos, retenção, exclusão, suporte e incidente.
+- [ ] Verificar planos, limites e flags no catálogo real antes de divulgar a oferta.
 
-Storage privado compatível com S3 está implementado; o formato inicial de áudio é WAV PCM16, até 60 segundos. Billing e storage ficam desabilitados até configuração explícita. Mercado Pago, S3, SMTP/KMS reais, IAM, backup e retenção exigem provisionamento e homologação.
+---
 
-Validação inclui PostgreSQL 17 real isolado e os relatórios de cada entrega: API por fastify.inject(), testes negativos de RLS, vínculo, histórico/consentimento, ADMIN, áudio e recuperação de senha. Na Fase 11, migrations 0001–0011 preservadas. Nenhuma conta administrativa real é criada automaticamente.
+**Acolira** — tecnologia para apoiar o acompanhamento emocional, sem substituir o cuidado ou a avaliação profissional.
 
-- **Fase 12:** [biblioteca terapêutica e práticas autoguiadas](docs/library.md): 20 ferramentas/168 etapas da beta v0.3, atribuições, versões, respostas criptografadas, cartões, feedback e telemetria sanitizada. Migrations incrementais 0013–0015; [checkpoints](docs/library-checkpoints.md). Backend somente.
+### Organização Web
 
-- **Fase 13:** [hardening do motor terapêutico](docs/hardening-library.md): correção de respostas obrigatórias com propriedades herdadas, ordem uniforme de locks e preservação de execuções v1 após publicação de v2. Migration incremental 0016; catálogo clínico preservado.
-
-- **Fase 14 / v0.14.0:** [sincronização de dados criados offline](docs/offline-sync.md), IDs UUID v7 do cliente, recibos criptografados, deduplicação transacional, versão obrigatória em PATCH/DELETE e áudio binário idempotente. Migrations incrementais 0017–0018. Convidado alinhado aos entitlements do Avançado. O armazenamento offline e a fila pertencem ao mobile.
-
-- **Fase 15 / v0.15.0:** [conta e privacidade](docs/account-privacy.md): alteração de e-mail com reautenticação/confirmação e avisos por outbox, exportação própria do paciente sob RLS e desativação com preservação dos dados. Migration incremental 0019. Política de exclusão física permanece em aberto.
-
-- **Fase 16 / v0.16.0:** [recuperação de checkout](docs/checkout-recovery.md): consulta por ID/chave e reconciliação autenticada de criação incerta, sem repetir cobrança. Migration incremental 0020.
-
-- **Fase 17 / v0.17.0:** [billing em segundo plano](docs/background-billing.md): fila PostgreSQL, leases, retry limitado, revisão operacional e consulta própria do estado. Migration incremental 0021.
-
-- **Fase 18 / v0.18.0:** [e-mails em segundo plano](docs/background-mail.md): verificação e convites com outbox criptografada, persistência atômica e retentativas. Migration incremental 0022.
-
-- **Fase 19 / v0.19.0:** [limpeza de arquivos órfãos](docs/storage-cleanup.md): varredura de áudios com carência de 24 horas, preservação de referências retidas, proteção transacional de uploads e exclusões com retry. Migration incremental 0023; ativação explícita após homologação do bucket.
-
-
-- **Fase 20 / v0.20.0:** [visibilidade operacional das filas](docs/queue-overview.md): contagens e datas das cinco filas em endpoint administrativo com MFA, auditoria e sem conteúdo sensível. Migration incremental 0024.
-
-- **Fase 21 / v0.21.0:** [heartbeat persistente dos workers](docs/worker-heartbeat.md): observação por instância, datas de execução, resultado e estados de atraso, com consulta ADMIN/MFA. Migration incremental 0025.
-
-- **Fase 22 / v0.22.0:** [Plano BETA e alinhamento do Trial](docs/beta-plan.md): BETA interno com 4 pacientes e entitlements do Avançado, encerramento individual/em massa para Trial de 30 dias, Trial sem áudio/analytics avançados/PDF/Biblioteca Terapêutica. Migration incremental 0026.
-
-- **Fase 23 / v0.23.0:** [catálogo emocional canônico](docs/emotion-catalog.md): 12 emoções principais e 72 variações, preservação histórica sem reclassificação, Vergonha/Solidão reativadas como principais, Alívio promovido a principal, Gratidão/Afeto/Orgulho aposentados como principais. Migration incremental 0027.
-
-## Mobile — v0.26
-
-O aplicativo mobile está em `apps/mobile`, usando Expo SDK 57 + React Native 0.86.3 + Expo Router. A fundação v0.24 implementou autenticação segura, navegação por papel e os fluxos básicos de paciente/psicóloga. A v0.25 acrescentou o Activity Engine do paciente. A v0.26 fecha os principais fluxos restantes do paciente: gravação/reprodução de áudio em Próxima sessão, edição/exclusão de registros e itens, vínculos/consentimento histórico, aceite de convite/deep link e a fundação de notificações com allowlist e sem conteúdo clínico. O envio push remoto continua desativado até existir registro seguro de dispositivos no backend.
-
-O refresh token é armazenado no SecureStore (Keychain/Keystore) e o access token permanece somente em memória. Conteúdo clínico não é persistido em AsyncStorage. Consulte `ROUND-4-MOBILE-FOUNDATION.md` e `ROUND-5-MOBILE-ACTIVITY-ENGINE.md` antes de integrar o pacote ao lockfile principal.
-
-
-## Mobile — v0.27
-
-A v0.27 completa o núcleo mobile da psicóloga: dashboard rápido, pacientes, histórico emocional, itens compartilhados para próxima sessão, analytics descritivos, acompanhamento de ferramentas terapêuticas, feedback profissional e convites. A gestão aprofundada de biblioteca, relatórios e assinatura permanece no web.
-
-- **Fase 24 / API v0.24.0:** [registro seguro de dispositivos push](docs/push-devices.md): token Expo criptografado, hash para unicidade, vínculo obrigatório a uma sessão autenticada ativa e revogação automática quando a sessão é encerrada. Migration incremental 0028. O envio remoto ainda não é ativado nesta fase.
-
-## Mobile — v0.28
-
-A v0.28 prepara o aplicativo para homologação real: registro seguro do dispositivo para push após consentimento explícito, revogação automática ligada à sessão, Universal/App Links com arquivos de associação servidos pelo web, perfis EAS de staging/produção, validação de ambiente HTTPS e UUIDv7/idempotência nos writes clínicos suportados pelo backend. A estratégia offline da beta permanece deliberadamente online-first para não persistir conteúdo clínico em filas locais sem criptografia específica. Consulte `ROUND-8-MOBILE-HARDENING.md`, [registro push](docs/push-devices.md) e [política offline](docs/mobile-offline-policy.md).
+A Web utiliza `apps/web/src/features/` para funcionalidades, `shared/` para infraestrutura de interface e `app/_components/` para composição. Os caminhos antigos permanecem como exports de compatibilidade; novas implementações devem importar os módulos canônicos. Consulte o estado e os limites da refatoração em [ARCHITECTURE.md](ARCHITECTURE.md).

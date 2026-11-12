@@ -1,23 +1,23 @@
 @theme inline {
   --color-primary: var(--primary);
-  --color-primary-foreground: #fff;
-  --color-card: #fff;
-  --color-muted: #f0f3ee;
-  --color-border: #dfe5de;
-  --color-destructive: #a33f3b;
+  --color-primary-foreground: var(--ds-legacy-color-primary-foreground);
+  --color-card: var(--ds-legacy-color-card);
+  --color-muted: var(--ds-legacy-color-muted);
+  --color-border: var(--ds-legacy-color-border);
+  --color-destructive: var(--ds-legacy-color-destructive);
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 :root {
-  --primary: #365d4c;
-  --ink: #26382f;
-  --muted: #65736c;
-  --cream: #f7f8f5;
-  --surface: #ffffff;
-  --surface-subtle: #f3f6f1;
-  --surface-quiet: #fafbf8;
-  --border: #dfe5de;
-  --border-strong: #cfd8cf;
-  --danger: #a33f3b;
+  --primary: var(--ds-legacy-primary);
+  --ink: var(--ds-legacy-ink);
+  --muted: var(--ds-legacy-muted);
+  --cream: var(--ds-legacy-cream);
+  --surface: var(--ds-legacy-surface);
+  --surface-subtle: var(--ds-legacy-surface-subtle);
+  --surface-quiet: var(--ds-legacy-surface-quiet);
+  --border: var(--ds-legacy-border);
+  --border-strong: var(--ds-legacy-border-strong);
+  --danger: var(--ds-legacy-danger);
   --sidebar-width: 232px;
   --content-max: 1320px;
   --content-patient-max: 1120px;

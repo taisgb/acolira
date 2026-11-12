@@ -36,26 +36,35 @@ export class CareRepository {
   }
   async issueVerification(identity:Identity,hash:string,job:string,payload:Envelope,email:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{issued:boolean}>('SELECT care_api.issue_verification_mail($1,$2,$3,$4) AS issued',[hash,job,payload,email])).rows[0]!.issued);}
   async verifyEmail(identity:Identity,hash:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{verified:boolean}>('SELECT care_api.verify_email($1) AS verified',[hash])).rows[0]!.verified);}
-  async createInvitation(identity:Identity,id:string,email:string,hash:string,job:string,payload:Envelope) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT care_api.create_invitation_mail($1,$2,$3,$4,$5) AS result',[id,email,hash,job,payload])).rows[0]!.result);}
+  async verifyEmailWithWelcome(identity:Identity,verificationHash:string,job:string,
+    markerHash:string,payload:Envelope,email:string) {
+    return withIdentity(this.pool,identity,async client=>(await client.query<{verified:boolean}>(
+      'SELECT care_api.verify_email_with_welcome($1,$2,$3,$4,$5) AS verified',
+      [verificationHash,job,markerHash,payload,email])).rows[0]!.verified);
+  }
+  async createInvitation(identity:Identity,id:string,email:string,hash:string,job:string,payload:Envelope,recipientName:string|null=null) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT care_api.create_named_invitation_mail($1,$2,$3,$4,$5,$6) AS result',[id,email,recipientName,hash,job,payload])).rows[0]!.result);}
   async acceptInvitation(identity:Identity,hash:string,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:Outcome}>('SELECT care_api.accept_invitation($1,$2) AS result',[hash,id])).rows[0]!.result);}
   async cancelInvitation(identity:Identity,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{changed:boolean}>('SELECT care_api.cancel_invitation($1) AS changed',[id])).rows[0]!.changed);}
   async endRelationship(identity:Identity,id:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{changed:boolean}>('SELECT care_api.end_relationship($1) AS changed',[id])).rows[0]!.changed);}
   async consent(identity:Identity,relationship:string,id:string,scope:HistoryScope) {return withIdentity(this.pool,identity,async c=>(await c.query<{changed:boolean}>('SELECT care_api.set_history_consent($1,$2,$3) AS changed',[relationship,id,scope])).rows[0]!.changed);}
   async invitations(identity:Identity,page:Page & Partial<InvitationQuery>) {
-    return withIdentity(this.pool,identity,async c=>(await c.query<{id:string;email:string;status:'PENDING'|'ACCEPTED'|'EXPIRED'|'CANCELED';expires_at:Date;created_at:Date;updated_at:Date;patient_id:string|null}>(`
+    return withIdentity(this.pool,identity,async c=>(await c.query<{id:string;email:string;status:'PENDING'|'ACCEPTED'|'EXPIRED'|'CANCELED';expires_at:Date;created_at:Date;updated_at:Date;patient_id:string|null;recipient_name:string|null}>(`
       WITH latest AS MATERIALIZED (
-        SELECT DISTINCT ON (lower(btrim(email))) id,lower(btrim(email)) AS email,status,expires_at,created_at,accepted_at,updated_at
+        SELECT DISTINCT ON (lower(btrim(email))) id,lower(btrim(email)) AS email,suggested_patient_name AS recipient_name,status,expires_at,created_at,accepted_at,updated_at
         FROM app.invitations WHERE psychologist_id=$1
         ORDER BY lower(btrim(email)),created_at DESC,id DESC
       ), current_state AS MATERIALIZED (
         SELECT i.*,care_api.invitation_active_patient(email) AS patient_id FROM latest i
       ), recipients AS (
-        SELECT id,email,CASE WHEN patient_id IS NOT NULL THEN 'ACCEPTED'
+        SELECT id,email,CASE WHEN patient_id IS NOT NULL THEN COALESCE(
+          care_api.linked_patient_full_name(patient_id),recipient_name,
+          (SELECT display_name FROM care_api.patient_summary(patient_id))
+        ) ELSE recipient_name END AS recipient_name,CASE WHEN patient_id IS NOT NULL THEN 'ACCEPTED'
           WHEN status='PENDING' AND expires_at<=now() THEN 'EXPIRED' ELSE status END AS status,
           expires_at,created_at,patient_id,
           GREATEST(created_at,updated_at,accepted_at,CASE WHEN status IN ('PENDING','EXPIRED') AND expires_at<=now() THEN expires_at END) AS updated_at
         FROM current_state
-      ) SELECT * FROM recipients WHERE ($4='ALL' OR status=$4) AND strpos(email,$5)>0
+      ) SELECT * FROM recipients WHERE ($4='ALL' OR status=$4) AND (strpos(email,$5)>0 OR strpos(lower(COALESCE(recipient_name,'') COLLATE "und-x-icu"),$5)>0)
       ORDER BY CASE WHEN $6='OLDEST' THEN updated_at END ASC,CASE WHEN $6<>'OLDEST' THEN updated_at END DESC,email ASC,id DESC
       LIMIT $2 OFFSET $3`,[identity.userId,page.limit,page.offset,page.status??'ALL',(page.search??'').trim().toLowerCase(),page.sort??'RECENT'])).rows);
   }

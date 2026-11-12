@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 import type { Identity } from '../../security/authentication.js';
+import type { Envelope } from '../../infrastructure/crypto/service.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
 import { transactionOrm } from '../../infrastructure/database/orm.js';
 import { users, sessions } from '../users/schema.js';
@@ -13,6 +14,38 @@ export class AuthRepository {
   constructor(private readonly pool: pg.Pool) {}
   async register(id: string, input: Registration, hash: string): Promise<void> {
     await this.pool.query('SELECT auth_api.register_user($1,$2,$3,$4,$5)',[id,input.email,input.role,input.displayName,hash]);
+  }
+  // Atomic registration and verification outbox: duplicate e-mails remain a silent 202.
+  async registerWithVerification(id:string,input:Registration,hash:string,tokenHash:string,job:string,payload:Envelope):Promise<void> {
+    await withIdentity(this.pool,{userId:id,role:input.role},async client=>{
+      await client.query('SELECT auth_api.register_user($1,$2,$3,$4,$5)',[id,input.email,input.role,input.displayName,hash]);
+      const created=(await client.query<{created:boolean}>(
+        'SELECT EXISTS(SELECT 1 FROM app.users WHERE id=$1) AS created',[id])).rows[0]?.created;
+      const issued=(await client.query<{issued:boolean}>(
+        'SELECT care_api.issue_verification_mail($1,$2,$3,$4) AS issued',
+        [tokenHash,job,payload,input.email])).rows[0]?.issued;
+      if(created && !issued)throw new Error('Registration verification outbox unavailable');
+    });
+  }
+  async inspectInvitation(hash:string):Promise<{state:string;type?:'PATIENT'|'BETA';email?:string}> {
+    const result=await this.pool.query<{result:{state:string;type?:'PATIENT'|'BETA';email?:string}}>(
+      'SELECT care_api.inspect_invitation($1) AS result',[hash]);
+    return result.rows[0]!.result;
+  }
+  async registerInvitationWithWelcome(
+    identity:Identity,params:readonly [string,string,string,string,string,string,string,Date],
+    welcome:{job:string;hash:string;payload:Envelope;email:string}
+  ) {
+    return withIdentity(this.pool,identity,async client=>{
+      const row=(await client.query<{result:{code?:string;user_id:string;role:Identity['role'];session_id:string;expires_at:string}}>(
+        'SELECT auth_api.register_invitation($1,$2,$3,$4,$5,$6,$7,$8) AS result',[...params])).rows[0]!.result;
+      if(row.code)return row;
+      const queued=(await client.query<{queued:boolean}>(
+        'SELECT care_api.queue_welcome_mail($1,$2,$3,$4) AS queued',
+        [welcome.job,welcome.hash,welcome.payload,welcome.email])).rows[0]?.queued;
+      if(!queued)throw new Error('Welcome outbox unavailable for invitation registration');
+      return row;
+    });
   }
   async credentials(email: string): Promise<Credential | undefined> {
     return (await this.pool.query<Credential>('SELECT * FROM auth_api.lookup_credentials($1)',[email])).rows[0];

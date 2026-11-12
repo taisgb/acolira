@@ -1,0 +1,53 @@
+/* Scoped: changes only the custom HEX field, not the theme options or image upload. */
+.group { display: grid; gap: 8px; min-width: 0; }
+.label { display: block; font-size: 13px; font-weight: 650; color: #20312C; }
+.panel {
+  min-width: 0; display: grid; gap: 12px; padding: 14px 16px 12px;
+  background: #FBFAFB; border: 1px solid #E7E2E6; border-radius: 14px;
+}
+.panelDisabled { background: #F8F8F7; }
+.controls { display: flex; align-items: stretch; gap: 10px; min-width: 0; }
+.hexInputWrap {
+  min-width: 0; flex: 1; display: flex; align-items: center; overflow: hidden;
+  border: 1px solid #D3DCD6; border-radius: 10px; background: var(--surface);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.hexInputWrap:focus-within { border-color: #365D4C; box-shadow: 0 0 0 2px #DCE9E2; }
+.hexInputError { border-color: #AD514C; }
+.prefix {
+  flex: 0 0 auto; padding: 7px 10px; margin-left: 6px;
+  font-size: 12px; font-weight: 700; color: #70566D;
+  background: #F2EDF1; border-radius: 7px;
+}
+.hexInputWrap .hexInput {
+  width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 9px 12px;
+  border: 0; outline: 0; box-shadow: none; background: transparent;
+  color: #20312C; font-size: 14px; font-family: inherit; letter-spacing: .02em;
+}
+.hexInputWrap .hexInput:focus { border: 0; outline: 0; box-shadow: none; }
+.hexInputWrap .hexInput:disabled { cursor: not-allowed; color: #63706A; }
+.picker {
+  position: relative; isolation: isolate; width: 48px; min-width: 48px; min-height: 46px;
+  border: 1px solid #D3DCD6; border-radius: 10px;
+  display: grid; place-items: center; background: var(--surface);
+}
+.picker:focus-within { outline: 2px solid #365D4C; outline-offset: 2px; }
+.pickerSwatch { width: 27px; height: 27px; border-radius: 7px; border: 1px solid #00000014; }
+.picker .nativePicker {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0;
+  cursor: pointer; opacity: 0; border: 0; margin: 0;
+}
+.picker .nativePicker:disabled { cursor: not-allowed; }
+.previewLine { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.previewTitle { font-size: 12px; font-weight: 600; color: #586760; }
+.previewCode { font-size: 12px; font-variant-numeric: tabular-nums; color: #586760; }
+.previewBar { width: 100%; height: 9px; border-radius: 99px; }
+.hint { margin: 0; font-size: 12px; line-height: 1.5; color: #68756F; }
+.error { color: #9D3934; }
+@media (max-width: 520px) {
+  .panel { padding: 12px; }
+  .picker { width: 46px; min-width: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hexInputWrap { transition: none; }
+}

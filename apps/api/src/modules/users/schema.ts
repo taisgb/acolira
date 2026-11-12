@@ -5,6 +5,7 @@ export const users = appSchema.table('users', {
   role: text('role').$type<'PATIENT'|'PSYCHOLOGIST'|'ADMIN'>().notNull(),
   status: text('status').$type<'ACTIVE'|'BLOCKED'>().notNull(),
   displayName: text('display_name').notNull(), emailVerifiedAt: timestamp('email_verified_at', { withTimezone:true }),
+  timeZone: text('time_zone'), timeZoneSource: text('time_zone_source').$type<'DEVICE'|'MANUAL'>(),
   createdAt: timestamp('created_at', { withTimezone:true }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone:true }).notNull(),
 });

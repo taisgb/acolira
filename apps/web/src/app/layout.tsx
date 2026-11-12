@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "./globals.css";
-import { SkipLink } from "@/components/skip-link";
+import "@/app/globals.css";
+import { SkipLink } from "@/shared/accessibility/SkipLink";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,

@@ -153,7 +153,12 @@ async function mock(page: Page, premium = true) {
         ADVANCED_REPORTS: premium,
         PDF_REPORTS: true,
       };
-    else if (path.endsWith("/analytics/summary")) json = basic;
+    else if (
+      path.endsWith("/analytics/summary") ||
+      path.endsWith("/analytics/overview")
+    ) {
+      json = basic;
+    }
     else if (path.endsWith("/analytics/advanced"))
       json = premium
         ? advanced
@@ -192,7 +197,8 @@ for (const width of [390, 1280])
     await page.getByText('Consultar valores do gráfico',{exact:true}).click();
     await expect(page.getByRole('cell',{name:'11/01',exact:true})).toBeVisible();
     await page.getByText('Comparação entre períodos',{exact:true}).click();
-    await expect(page.getByText(/Diferença na quantidade de registros/)).toBeVisible();
+    await expect(page.getByText('Período anterior: 04/01 a 11/01 (fim exclusivo).')).toBeVisible();
+    await expect(page.getByText('Ansiedade: 0 pontos percentuais nos registros.')).toBeVisible();
     await page.getByText('Emoção × contexto',{exact:true}).click();
     await expect(page.getByText('Trabalho · 6 registros')).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();

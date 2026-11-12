@@ -1,1 +1,2 @@
-export * from "../../../../packages/contracts/src/tools";
+// Compatibility export; implementation lives in its feature.
+export * from "@/features/therapeutic-tools/model/tool-runtime";

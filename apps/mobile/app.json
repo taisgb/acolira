@@ -12,6 +12,7 @@
         {
           "android": {
             "cmakeVersion": "3.31.6"
+
           }
         }
       ],
@@ -65,6 +66,11 @@
               "scheme": "https",
               "host": "app.acolira.com.br",
               "pathPrefix": "/accept-invitation"
+            },
+            {
+              "scheme": "https",
+              "host": "app.acolira.com.br",
+              "path": "/confirm-email-change"
             }
           ],
           "category": [
@@ -80,6 +86,11 @@
               "scheme": "https",
               "host": "app.acolira.com.br",
               "pathPrefix": "/accept-invitation"
+            },
+            {
+              "scheme": "https",
+              "host": "app.acolira.com.br",
+              "path": "/confirm-email-change"
             }
           ],
           "category": [

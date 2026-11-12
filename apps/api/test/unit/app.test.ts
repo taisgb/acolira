@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from '../../src/app.js';
@@ -87,4 +88,11 @@ describe('private by default HTTP boundary', () => {
     expect(spec.paths?.['/api/v1/me']?.get).toBeDefined();
     expect(spec.paths?.['/api/v1/me']?.get?.security).not.toEqual([]);
   });
+});
+
+it('preserves the complete published OpenAPI contract without a database', async () => {
+  const app = await create();
+  await app.ready();
+  const published = JSON.parse(readFileSync(new URL('../../openapi/openapi.json', import.meta.url), 'utf8'));
+  expect(JSON.parse(JSON.stringify(app.swagger()))).toEqual(published);
 });

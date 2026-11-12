@@ -24,7 +24,7 @@ export class R2PrivateStorage extends S3PrivateStorage {
   await this.assertUnversioned();
   await this.client.send(new DeleteObjectCommand({Bucket:this.bucket,Key:key}));
  }
- override async download(_key:string):Promise<string>{
+ override async download(_key:string):Promise<string>{void _key;
   // Legacy signed-url endpoint must not bypass authenticated streaming for R2.
   throw new AppError('AUDIO_SIGNED_URL_DISABLED',410);
  }

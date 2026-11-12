@@ -10,8 +10,8 @@ export const checkoutSchema=z.object({id:z.uuid(),psychologist_id:z.uuid(),price
 export type Checkout=z.infer<typeof checkoutSchema>;
 export const professionalSpaceAccentThemeSchema=z.enum(['SAGE','TEAL','BLUE','PLUM','TERRACOTTA','NEUTRAL']);
 const optionalHttpsUrl=z.string().url().nullable();
-export const patientProfessionalSpaceRecordSchema=z.strictObject({professionalName:z.string(),spaceName:z.string(),welcomeMessage:z.string().nullable(),guidance:z.string().nullable(),accentTheme:professionalSpaceAccentThemeSchema,logoAvailable:z.boolean(),slug:z.string().nullable()}).nullable();
-export const publicProfessionalSpaceRecordSchema=z.strictObject({professionalName:z.string(),spaceName:z.string(),welcomeMessage:z.string().nullable(),publicBio:z.string().nullable(),registration:z.string().nullable(),accentTheme:professionalSpaceAccentThemeSchema,logoAvailable:z.boolean(),slug:z.string(),siteUrl:optionalHttpsUrl,schedulingUrl:optionalHttpsUrl,whatsappUrl:optionalHttpsUrl,instagramUrl:optionalHttpsUrl}).nullable();
+export const patientProfessionalSpaceRecordSchema=z.strictObject({professionalName:z.string(),spaceName:z.string(),welcomeMessage:z.string().nullable(),guidance:z.string().nullable(),accentTheme:professionalSpaceAccentThemeSchema,accentHex:z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable().optional(),logoAvailable:z.boolean(),slug:z.string().nullable()}).nullable();
+export const publicProfessionalSpaceRecordSchema=z.strictObject({professionalName:z.string(),spaceName:z.string(),welcomeMessage:z.string().nullable(),publicBio:z.string().nullable(),registration:z.string().nullable(),accentTheme:professionalSpaceAccentThemeSchema,accentHex:z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable().optional(),logoAvailable:z.boolean(),slug:z.string(),siteUrl:optionalHttpsUrl,schedulingUrl:optionalHttpsUrl,whatsappUrl:optionalHttpsUrl,instagramUrl:optionalHttpsUrl}).nullable();
 export type PatientProfessionalSpaceRecord=z.infer<typeof patientProfessionalSpaceRecordSchema>;
 export type PublicProfessionalSpaceRecord=z.infer<typeof publicProfessionalSpaceRecordSchema>;
 export class BillingRepository {
@@ -41,20 +41,29 @@ export class BillingRepository {
     WHERE psychologist_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`,[identity.userId,limit,offset])).rows);}
 
   async professionalSpace(identity:Identity) {return withIdentity(this.pool,identity,async c=>(await c.query<{space_name:string|null;welcome_message:string|null;
-    accent_theme:'SAGE'|'TEAL'|'BLUE'|'PLUM'|'TERRACOTTA'|'NEUTRAL';logo_available:boolean;slug:string|null;
+    accent_hex:string|null;accent_theme:'SAGE'|'TEAL'|'BLUE'|'PLUM'|'TERRACOTTA'|'NEUTRAL';logo_available:boolean;slug:string|null;
     slug_status:'ACTIVE'|'SUSPENDED'|null;space_enabled:boolean;public_bio:string|null;patient_guidance:string|null;professional_registration:string|null;
     show_crp:boolean;show_bio:boolean;site_url:string|null;scheduling_url:string|null;whatsapp_url:string|null;instagram_url:string|null}>
-    (`SELECT p.space_name,p.welcome_message,p.accent_theme,(p.logo_bytes IS NOT NULL) AS logo_available,s.slug,s.status AS slug_status,p.space_enabled,p.public_bio,
+    (`SELECT p.space_name,p.welcome_message,p.accent_theme,p.accent_hex,(p.logo_bytes IS NOT NULL) AS logo_available,s.slug,s.status AS slug_status,p.space_enabled,p.public_bio,
       p.patient_guidance,p.professional_registration,p.show_crp,p.show_bio,p.site_url,p.scheduling_url,p.whatsapp_url,p.instagram_url FROM app.psychologist_profiles
       p LEFT JOIN app.professional_slugs s ON s.psychologist_id=p.user_id WHERE p.user_id=$1`,[identity.userId])).rows[0]??null);}
-  async setProfessionalSpace(identity:Identity,input:{spaceName:string|null;welcomeMessage:string|null;accentTheme:string;active:boolean;
+  async setProfessionalSpace(identity:Identity,input:{spaceName:string|null;welcomeMessage:string|null;accentTheme:string;accentHex?:string|null|undefined;active:boolean;
     publicBio:string|null;guidance:string|null;registration:string|null;showCrp:boolean;showBio:boolean;siteUrl:string|null;schedulingUrl:string|null;
     whatsappUrl:string|null;instagramUrl:string|null}) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:boolean}>
-      ('SELECT billing_api.set_professional_space($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) AS result',[input.spaceName,input.welcomeMessage,input.accentTheme,input.active,
-        input.publicBio,input.guidance,input.registration,input.showCrp,input.showBio,input.siteUrl,input.schedulingUrl,input.whatsappUrl,input.instagramUrl])).rows[0]!.result);}
+      ('SELECT billing_api.set_professional_space($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) AS result',[input.spaceName,input.welcomeMessage,input.accentTheme,input.active,
+        input.publicBio,input.guidance,input.registration,input.showCrp,input.showBio,input.siteUrl,input.schedulingUrl,input.whatsappUrl,input.instagramUrl,input.accentHex??null,input.accentHex!==undefined])).rows[0]!.result);}
   async setProfessionalLogo(identity:Identity,bytes:Buffer,contentType:string) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:boolean}>('SELECT billing_api.set_professional_logo($1,$2) AS result',[bytes,contentType])).rows[0]!.result);}
   async clearProfessionalLogo(identity:Identity) {return withIdentity(this.pool,identity,async c=>(await c.query<{result:boolean}>('SELECT billing_api.clear_professional_logo() AS result')).rows[0]!.result);}
   async professionalLogo(identity:Identity) {return withIdentity(this.pool,identity,async c=>(await c.query<{content_type:string;body:Buffer}>('SELECT logo_content_type AS content_type,logo_bytes AS body FROM app.psychologist_profiles WHERE user_id=$1 AND logo_bytes IS NOT NULL',[identity.userId])).rows[0]??null);}
+  // patient-professional-site-url: leitura restrita ao paciente autenticado via função SECURITY DEFINER.
+  async patientProfessionalSiteUrl(identity:Identity):Promise<string|null> {
+    return withIdentity(this.pool,identity,async c => {
+      const row=(await c.query<{site_url:string|null}>(
+        'SELECT care_api.patient_professional_site_url() AS site_url'
+      )).rows[0];
+      return row?.site_url ?? null;
+    });
+  }
   async patientProfessionalSpace(identity:Identity):Promise<PatientProfessionalSpaceRecord> {const value=await withIdentity(this.pool,identity,async c=>(await c.query<{result:unknown}>('SELECT care_api.patient_professional_space() AS result')).rows[0]?.result??null);return patientProfessionalSpaceRecordSchema.parse(value);}
   async patientProfessionalSpaceBySlug(identity:Identity,slug:string):Promise<PatientProfessionalSpaceRecord> {const value=await withIdentity(this.pool,identity,async c=>(await c.query<{result:unknown}>('SELECT care_api.patient_professional_space_by_slug($1) AS result',[slug])).rows[0]?.result??null);return patientProfessionalSpaceRecordSchema.parse(value);}
   async patientProfessionalLogo(identity:Identity) {return withIdentity(this.pool,identity,async c=>(await c.query<{content_type:string;body:Buffer}>('SELECT * FROM care_api.patient_professional_logo()')).rows[0]??null);}

@@ -4,6 +4,8 @@ export type User = {
   email: string;
   role: "PATIENT" | "PSYCHOLOGIST" | "ADMIN";
   emailVerified: boolean;
+  timeZone?: string | null;
+  timeZoneSource?: "DEVICE" | "MANUAL" | null;
 };
 
 export type FeedbackCategory = "BUG" | "CONFUSING" | "SUGGESTION" | "POSITIVE" | "OTHER";
@@ -15,16 +17,62 @@ export type FeedbackCreated = {
 };
 export type ProductFeedbackItem = {
   id: string;
-  userId: string;
   userRole: "PATIENT" | "PSYCHOLOGIST";
   category: FeedbackCategory;
-  message: string;
+  hasMessage: boolean;
   route: string | null;
   clientVersion: string | null;
   contactAllowed: boolean;
   status: FeedbackStatus;
   createdAt: string;
   updatedAt: string;
+  resolvedAt: string | null;
+  /** Calculated date on which the free text WOULD be removed (simulation only; nothing is removed). */
+  purgeDueAt: string | null;
+};
+
+export type FeedbackRetentionRule = "RESOLVED_90D" | "NEW_180D" | "NOT_SUBJECT";
+export type FeedbackRetentionByRule = { RESOLVED_90D: number; NEW_180D: number };
+export type FeedbackRetentionSimulation = {
+  simulation: true;
+  summary: {
+    referenceAt: string;
+    resolvedDays: number;
+    newDays: number;
+    totalWithMessage: number;
+    notSubject: number;
+    wouldPurgeNow: number;
+    wouldPurgeNowByRule: FeedbackRetentionByRule;
+    dueNext30Days: number;
+    dueNext30DaysByRule: FeedbackRetentionByRule;
+  };
+  items: {
+    id: string;
+    status: FeedbackStatus;
+    category: FeedbackCategory;
+    rule: FeedbackRetentionRule;
+    purgeDueAt: string | null;
+    wouldPurgeNow: boolean;
+  }[];
+};
+
+export type ProductFeedbackRevealReasonCode =
+  | "AUTHOR_SUPPORT"
+  | "BUG_INVESTIGATION"
+  | "SECURITY_OR_ABUSE"
+  | "DATA_SUBJECT_REQUEST"
+  | "OTHER";
+
+export type ProductFeedbackRevealRequest = {
+  reasonCode: ProductFeedbackRevealReasonCode;
+  justification?: string;
+};
+
+export type ProductFeedbackReveal = {
+  id: string;
+  userId: string;
+  message: string;
+  revealedAt: string;
 };
 
 export type Emotion = {
@@ -51,6 +99,7 @@ export type SessionItem = {
   durationSeconds: number | null;
   authoredAt: string;
   version: number;
+  discussedAt?: string | null;
 };
 export type Patient = {
   id: string;
@@ -87,6 +136,8 @@ export type ProfessionalSpace = {
   spaceName: string | null;
   welcomeMessage: string | null;
   accentTheme: AccentTheme;
+  accentHex?: string | null;
+  customColorEnabled?: boolean;
   logoAvailable: boolean;
   slug: string | null;
   hostname: string | null;
@@ -108,6 +159,8 @@ export type PatientProfessionalSpace = {
   welcomeMessage: string | null;
   guidance: string | null;
   accentTheme: AccentTheme;
+  accentHex?: string | null;
+  customColorEnabled?: boolean;
   logoAvailable: boolean;
   hostname: string | null;
 };
@@ -118,6 +171,8 @@ export type PublicProfessionalSpace = {
   publicBio: string | null;
   registration: string | null;
   accentTheme: AccentTheme;
+  accentHex?: string | null;
+  customColorEnabled?: boolean;
   logoAvailable: boolean;
   hostname: string;
   siteUrl: string | null;
@@ -133,7 +188,8 @@ export type ProfessionalOverview = {
   assignedToolCount: number;
   recordCount30Days: number;
   patients: {id: string; displayName: string; lastRecordedAt: string | null; recordsThisWeek: number}[];
-  daily: {date: string; recordCount: number; meanIntensity: number}[];
+  daily: {date: string; recordCount: number; meanIntensity: number | null}[];
+  timeZone?: string;
   recent: {id: string; patientId: string; patientName: string; emotionName: string; emotionCode: string; intensity: number; occurredAt: string}[];
 };
 
@@ -155,14 +211,14 @@ export type AnalyticsDaily = { date:string; coverage:string; recordCount:number;
 export type AnalyticsFrequency = { emotionId:string; code:string|null; name:string|null; count:number; percentage:number; meanIntensity:number|null;medianIntensity?:number|null;minIntensity?:number|null;maxIntensity?:number|null };
 export type Analytics = {
  patientId:string; relationshipId:string; interpretation:"DESCRIPTIVE_ONLY";
- window:{from:string;to:string;timezone:"UTC";days:number;effectiveFrom:string|null;historyComplete:boolean;periodComplete:boolean};
+ window:{from:string;to:string;timezone:string;days:number;effectiveFrom:string|null;historyComplete:boolean;periodComplete:boolean};
  summary:{dataStatus:"HAS_RECORDS"|"INSUFFICIENT_DATA";recordCount:number;daysWithRecords:number;meanIntensity:number|null;lastRecordedAt:string|null;frequencies:AnalyticsFrequency[]};
  daily:AnalyticsDaily[]; quality:AnalyticsQuality; emotionDays?:{date:string;emotionId:string;name:string|null;recordCount:number;medianIntensity:number|null}[];contextCounts?:{tag:string;recordCount:number}[];
  variability?:{status:string;intensityStandardDeviation:number|null};
  previous?:{window:Analytics["window"];summary:Analytics["summary"]};
  comparison?:{status:string;recordCountDelta:number|null;meanIntensityDelta:number|null;emotionShareChanges:{emotionId:string;percentagePointDelta:number}[]};
  timeline?:(AnalyticsFrequency & {days:AnalyticsDaily[]})[];
- patterns?:{status:string;timezone:"UTC";heatmap:{weekday:number;hour:number;recordCount:number;meanIntensity:number|null;accessibleOccurrences:number}[];recurrences:{emotionId:string;name:string|null;recordCount:number;daysWithRecords:number}[]};
+ patterns?:{status:string;timezone:string;heatmap:{weekday:number;hour:number;recordCount:number;meanIntensity:number|null;accessibleOccurrences:number}[];recurrences:{emotionId:string;name:string|null;recordCount:number;daysWithRecords:number}[]};
  insights?:{id:string;rule:string;text:string;sampleSize:number;days:number}[];
  contexts?:{tag:string;recordCount:number;daysWithRecords:number;meanIntensity:number|null;status:string;frequencies:AnalyticsFrequency[]}[]|null;
  contextCoverage?:{recordsWithSharedTags:number;totalRecords:number;minimumRecords:number}|null;
