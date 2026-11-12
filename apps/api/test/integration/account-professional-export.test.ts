@@ -22,6 +22,7 @@ import {wav} from '../helpers/audio.js';
 const config=loadConfig({NODE_ENV:'test',LOG_LEVEL:'silent',DATABASE_URL:'postgresql://localhost/acolira_test'}),authConfig=loadAuthConfig({JWT_SECRET_BASE64:randomBytes(32).toString('base64')});
 const crypto=new CryptoService(new LocalKeyProvider(new Map([['test',randomBytes(32)]]),'test'));
 class Mail implements EmailDelivery {sent:EmailMessage[]=[];async send(m:EmailMessage){this.sent.push(m);}}
+const PATIENT_ZONE='Pacific/Kiritimati';
 type User={id:string;email:string;name:string;password:string;token:string;refreshToken:string;identity:Identity};
 let db:Awaited<ReturnType<typeof createTestDatabase>>,auth:AuthService,account:AccountService,care:ReturnType<typeof createCareServices>,items:SessionItemService,goals:GoalService,feedback:FeedbackService,app:Awaited<ReturnType<typeof buildApp>>;
 beforeAll(async()=>{db=await createTestDatabase();auth=await AuthService.create(db.runtime,authConfig);const mail=new Mail();account=new AccountService(db.runtime,auth,crypto,mail);care=createCareServices(db.runtime,config,crypto,mail);items=new SessionItemService(db.runtime,crypto,{put:async()=>{},remove:async()=>{},download:async()=>'https://private.example/temporary'});goals=new GoalService(db.runtime,crypto);feedback=new FeedbackService(db.runtime,crypto);});
@@ -42,6 +43,7 @@ async function plan(psych:User){await db.admin.query("UPDATE app.subscriptions S
 /** Paciente com dados em todas as superfícies clínicas e pessoais. */
 async function fullPatient(psych:User,name:string){
  const p=await user('PATIENT',name),relationship=await link(psych,p);
+ await db.admin.query("UPDATE app.users SET time_zone=$2,time_zone_source='DEVICE' WHERE id=$1",[p.id,PATIENT_ZONE]);
  const record=await care.records.create(p.identity,{contextTags:['OTHER'],emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,occurredAt:new Date().toISOString(),context:`CONTEXTO CLINICO ${name}`});
  const text=await items.text(p.identity,`TEXTO DE SESSAO ${name}`),audio=await items.audio(p.identity,wav(1));
  const goal=await goals.create(psych.identity,p.id,{title:`META SECRETA ${name}`,measurement:'Minutos',unit:'minutos',baseline:0,target:15});
@@ -49,7 +51,7 @@ async function fullPatient(psych:User,name:string){
  await account.putPatientPhoto(p.identity,await image());
  const invitationEmail=`convite.${v7()}@example.com`;
  await db.admin.query("INSERT INTO app.invitations(id,psychologist_id,email,token_hash,status,expires_at) VALUES($1,$2,$3,$4,'PENDING',now()+interval '7 days')",[v7(),psych.id,invitationEmail,randomBytes(32).toString('hex')]);
- return {p,relationship,record,text,audio,goal,invitationEmail,secrets:[p.id,p.email,p.name,`Primeiro${name.replace(/\W/g,'')}`,`Ultimo${name.replace(/\W/g,'')}`,relationship,record.id,text.id,audio.id,goal.id,`CONTEXTO CLINICO ${name}`,`TEXTO DE SESSAO ${name}`,`META SECRETA ${name}`,invitationEmail]};
+ return {p,relationship,record,text,audio,goal,invitationEmail,secrets:[p.id,p.email,p.name,`Primeiro${name.replace(/\W/g,'')}`,`Ultimo${name.replace(/\W/g,'')}`,relationship,record.id,text.id,audio.id,goal.id,`CONTEXTO CLINICO ${name}`,`TEXTO DE SESSAO ${name}`,`META SECRETA ${name}`,invitationEmail,PATIENT_ZONE]};
 }
 /** Psicóloga com espaço, logo, foto, plano, pagamento, push, feedback e sessão extra. */
 async function fullPsychologist(name:string){
@@ -161,5 +163,29 @@ describe.sequential('exportação do paciente: foto e mídia',()=>{
   const bare=await user('PATIENT','Sem Foto');expect((await exportOf(bare)).json().media.photo).toEqual({available:false});
   // Outro paciente não vê a foto alheia nos metadados.
   const other=await exportOf(bare);expect(other.body).not.toContain(f.p.id);
+ });
+});
+
+describe.sequential('fuso do próprio titular na exportação',()=>{
+ const setZone=(u:User,zone:string|null,source:string|null)=>db.admin.query('UPDATE app.users SET time_zone=$2,time_zone_source=$3 WHERE id=$1',[u.id,zone,source]);
+ it.each([['PSYCHOLOGIST','Asia/Tokyo','MANUAL'],['PSYCHOLOGIST','America/Manaus','DEVICE'],['PATIENT','Pacific/Auckland','MANUAL'],['PATIENT','Europe/Lisbon','DEVICE']] as const)('%s com fuso %s (%s) recebe o valor armazenado',async(role,zone,source)=>{
+  const u=await user(role,'Titular');await setZone(u,zone,source);
+  const r=await exportOf(u);expect(r.statusCode,r.body).toBe(200);
+  expect(r.json().account).toMatchObject({id:u.id,timeZone:zone,timeZoneSource:source});
+ });
+ it.each(['PSYCHOLOGIST','PATIENT'] as const)('%s sem fuso definido recebe nulos',async role=>{
+  const u=await user(role,'Sem fuso'),r=await exportOf(u);expect(r.statusCode,r.body).toBe(200);
+  expect(r.json().account).toMatchObject({timeZone:null,timeZoneSource:null});
+ });
+ it('paciente: registros emocionais exportam o fuso e a data local do próprio registro; psicóloga não recebe o fuso do paciente',async()=>{
+  const psych=await user('PSYCHOLOGIST','Helena Fuso'),p=await user('PATIENT','Paciente Fuso');await link(psych,p);
+  await setZone(p,'Pacific/Kiritimati','MANUAL');await setZone(psych,'America/Sao_Paulo','MANUAL');
+  const rec=await care.records.create(p.identity,{contextTags:['OTHER'],emotionId:'01996c00-0000-7000-8000-000000000001',intensity:3,occurredAt:new Date().toISOString()});
+  const stored=(await db.admin.query('SELECT time_zone,local_date::text AS d FROM app.emotional_records WHERE id=$1',[rec.id])).rows[0];
+  expect(stored.d).toBeTruthy();
+  const pr=(await exportOf(p)).json();
+  expect(pr.emotionalRecords.find((x:{id:string})=>x.id===rec.id)).toMatchObject({timeZone:stored.time_zone,localDate:stored.d});
+  const body=(await exportOf(psych)).body;
+  expect(body).not.toContain('Pacific/Kiritimati');expect(JSON.parse(body).account).toMatchObject({timeZone:'America/Sao_Paulo',timeZoneSource:'MANUAL'});
  });
 });

@@ -197,21 +197,22 @@ function AdvancedAnalyses({ value, enabled, patientId }: { value: Analytics; ena
 
 export function PatientAnalytics({ id }: { id: string }) {
   const [period, setPeriod] = useState("30");
-  const [range, setRange] = useState(() => recentDays(30));
-  const [draft, setDraft] = useState(range);
+  // Períodos recentes: o servidor monta a janela no calendário do paciente (days). Só o personalizado envia from/to.
+  const [selection, setSelection] = useState<{ days: number } | { from: string; to: string }>({ days: 30 });
+  const [draft, setDraft] = useState(() => recentDays(30));
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   const entitlements = useResource<Record<string, boolean | number>>("/subscriptions/me/entitlements");
   const hasReports = entitlements.data?.ADVANCED_ANALYTICS === true;
   const isAdvanced = entitlements.data?.ADVANCED_REPORTS === true;
-  const query = new URLSearchParams(range).toString();
+  const query = new URLSearchParams("days" in selection ? { days: String(selection.days) } : selection).toString();
   const route = hasReports ? `/psychologist/patients/${id}/analytics/${isAdvanced ? "advanced" : "summary"}?${query}` : null;
   const report = useResource<Analytics>(route);
 
   function changePeriod(value: string) {
     setPeriod(value);
     setError("");
-    if (value !== "custom") { const next = recentDays(Number(value)); setRange(next); setDraft(next); }
+    if (value !== "custom") { setSelection({ days: Number(value) }); setDraft(recentDays(Number(value))); }
   }
   function applyCustom(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -219,7 +220,7 @@ export function PatientAnalytics({ id }: { id: string }) {
     if (!(numberOfDays >= 1 && numberOfDays <= MAX_ANALYTICS_DAYS) || draft.to > addDays(todayLocal(), 1)) {
       setError("Selecione um intervalo válido de até 366 dias, sem datas futuras."); return;
     }
-    setError(""); setRange(draft);
+    setError(""); setSelection(draft);
   }
   async function exportPDF() {
     setExporting(true); setError("");

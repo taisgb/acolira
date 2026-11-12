@@ -88,3 +88,8 @@ test('série de 30 dias: preenche ausentes sem UTC e respeita o servidor quando 
   assert.equal(kept.every(row => row.recordCount === 1), true);
   assert.equal(cal.fillDailySeries([], 30, '2026-03-01', empty)[0].date, '2026-01-31');
 });
+
+test('visões individuais enviam days (o servidor usa o calendário do paciente), não from/to do aparelho', () => {
+  assert.deepEqual([7, 30, 90].map(days => period.periodDays(days)), [7, 30, 90]);
+  assert.equal(period.periodDays('ALL'), 366);
+});

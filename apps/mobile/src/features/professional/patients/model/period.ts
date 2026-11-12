@@ -13,7 +13,15 @@ export function periodLabel(period: CarePeriod) {
   return period === "ALL" ? "Período disponível" : `Últimos ${period} dias`;
 }
 
-/** Intervalo [from, to) em datas de calendário locais do aparelho para os indicadores descritivos. */
+/**
+ * Dias enviados à API (`days`): em visões individuais o servidor monta a janela no calendário do PACIENTE;
+ * o aparelho da psicóloga não calcula from/to. "ALL" pede o máximo permitido.
+ */
+export function periodDays(period: CarePeriod): number {
+  return period === "ALL" ? AVAILABLE_DAYS : period;
+}
+
+/** Intervalo [from, to) em datas de calendário locais do aparelho; serve apenas de limite inferior das listas cronológicas e de reserva sem `window`. */
 export function periodRange(period: CarePeriod) {
   if (period !== "ALL") return analyticsRange(period);
   return localDayRange(AVAILABLE_DAYS);
