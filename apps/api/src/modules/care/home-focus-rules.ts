@@ -1,8 +1,8 @@
 /**
- * Fuso usado para contar DIAS DE CALENDÁRIO nos indicadores de atividade da psicóloga.
- * Não existe fuso por paciente/registro no modelo (emotional_records guarda apenas o
- * instante em timestamptz), então vale um fallback único, configurável por
- * ACTIVITY_TIME_ZONE. Fuso por paciente é pendência de produto.
+ * Fuso de FALLBACK para contar DIAS DE CALENDÁRIO nos indicadores de atividade da psicóloga.
+ * Cada paciente usa o fuso armazenado em app.users (migration 0066); registros novos gravam
+ * a data local (emotional_records.local_date). Este fallback (ACTIVITY_TIME_ZONE) vale para
+ * pacientes sem fuso e para registros antigos (local_date nulo), que não sofrem backfill.
  */
 export const DEFAULT_ACTIVITY_TIME_ZONE = 'America/Sao_Paulo';
 const DAY_MS = 86400000;
@@ -74,9 +74,13 @@ export type HomeFocusRow = {
   current_days: string;
   last_seven_days: string;
   last_record_at?: Date | string | null;
+  /** Fuso efetivo do paciente (armazenado ou fallback). Define o "hoje" e os limites de janela da linha. */
+  time_zone?: string;
+  /** Existe registro no dia local de hoje do paciente (calculado no banco com local_date). */
+  has_record_today?: boolean;
 };
 
-export function summarizeFocus(rows: readonly HomeFocusRow[], mode: HomeFocusMode, goalsAvailable: boolean, todayStartMs: number, timeZone: string = DEFAULT_ACTIVITY_TIME_ZONE) {
+export function summarizeFocus(rows: readonly HomeFocusRow[], mode: HomeFocusMode, goalsAvailable: boolean, todayStartMs: number, timeZone: string = DEFAULT_ACTIVITY_TIME_ZONE, nowMs?: number) {
   if (mode === 'BASIC') return {
     mode, goalsAvailable,
     coverage: {totalPatients: 0, eligiblePatients: 0, recentPatients: 0},
@@ -85,7 +89,7 @@ export function summarizeFocus(rows: readonly HomeFocusRow[], mode: HomeFocusMod
     comparison: null,
   };
   // Início dos dias de calendário locais (sem somar 24h fixas: seguro com horário de verão).
-  const dayStart=(offset:number)=>startOfLocalDayMs(todayStartMs+3600000,timeZone,offset);
+  const anchorMs=nowMs ?? todayStartMs+3600000;
   const inactive: HomeFocusPatient[]=[];
   const frequency: HomeFocusPatient[]=[];
   let coverageEligible=0;
@@ -94,6 +98,10 @@ export function summarizeFocus(rows: readonly HomeFocusRow[], mode: HomeFocusMod
   let previousTotal=0;
   let currentTotal=0;
   for (const row of rows) {
+    // "Hoje" e limites de janela por paciente: fuso da linha, senão o fuso geral informado.
+    const rowZone=row.time_zone ?? timeZone;
+    const rowTodayStart=row.time_zone===undefined ? todayStartMs : startOfLocalDayMs(anchorMs,rowZone);
+    const dayStart=(offset:number)=>startOfLocalDayMs(rowTodayStart+3600000,rowZone,offset);
     const availableSince=Math.max(new Date(row.started_at).getTime(),new Date(row.history_access_from).getTime());
     const previousDays=Number(row.previous_days);
     const currentDays=Number(row.current_days);
@@ -106,7 +114,8 @@ export function summarizeFocus(rows: readonly HomeFocusRow[], mode: HomeFocusMod
       ? rawLastRecord!.toISOString() : null;
     const eligibleForRecency = availableSince <= dayStart(-7);
     // Include a record created today; the comparative rate still uses complete local calendar days.
-    const hasRecentRecord = lastSevenDays > 0 || (lastRecordAt !== null && lastRecordMs >= todayStartMs);
+    const recordToday = row.has_record_today ?? (lastRecordAt !== null && lastRecordMs >= rowTodayStart);
+    const hasRecentRecord = lastSevenDays > 0 || recordToday;
     if (eligibleForRecency) {
       coverageEligible += 1;
       if (hasRecentRecord) coverageRecent += 1;

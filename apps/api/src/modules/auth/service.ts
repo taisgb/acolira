@@ -116,7 +116,7 @@ export class AuthService {
     return verified;
   }
   private userView(user: NonNullable<Awaited<ReturnType<AuthRepository['me']>>>) {
-    return {id:user.id,email:user.email,role:user.role,displayName:user.displayName,emailVerified:user.emailVerifiedAt !== null,createdAt:user.createdAt.toISOString()};
+    return {id:user.id,email:user.email,role:user.role,displayName:user.displayName,emailVerified:user.emailVerifiedAt !== null,createdAt:user.createdAt.toISOString(),timeZone:user.timeZone,timeZoneSource:user.timeZoneSource};
   }
   async me(identity: Identity) {
     authorize('profile.read',identity);

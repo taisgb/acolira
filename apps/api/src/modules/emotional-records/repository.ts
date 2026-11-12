@@ -6,6 +6,7 @@ import { withIdentity } from '../../infrastructure/database/transaction.js';
 import type { Envelope } from '../../infrastructure/crypto/service.js';
 import type { Page,RecordCreate,RecordUpdate } from '../care/contracts.js';
 import { AppError } from '../../shared/errors.js';
+import { DEFAULT_ACTIVITY_TIME_ZONE } from '../care/home-focus-rules.js';
 export type SharedRecordPage=Page & {from?:string;emotionId?:string};
 export type OwnRecordFilters=Page & {from?:string;emotionId?:string;contextTag?:string;intensity?:number};
 export type RecordRow={client_generated_id:string|null;version:number;deleted_at:Date|null;id:string;patient_id:string;emotion_id:string;emotion_variant_id:string|null;intensity:number;occurred_at:Date;context_encrypted:Envelope|null;context_tags:string[];context_analysis_allowed:boolean;created_at:Date;updated_at:Date};
@@ -14,17 +15,25 @@ function catalogError(error:unknown):never {
   const detail=error as {code?:string;constraint?:string};
   if(detail.code==='23514' && detail.constraint==='record_emotion_available')throw new AppError('EMOTION_NOT_AVAILABLE',400);
   if((detail.code==='23514' && detail.constraint==='record_variant_available')||(detail.code==='23503' && detail.constraint==='record_variant_parent'))throw new AppError('INVALID_EMOTION_VARIANT',400);
+  if(detail.code==='22023')throw new AppError('VALIDATION_ERROR',400);
   throw error;
 }
 export class RecordRepository {
-  constructor(private readonly pool:pg.Pool) {}
+  constructor(private readonly pool:pg.Pool,private readonly fallbackTimeZone:string=DEFAULT_ACTIVITY_TIME_ZONE) {}
   async create(identity:Identity,id:string,input:RecordCreate,encrypted:Envelope|null,crypto:CryptoService) {
-    const payload={clientGeneratedId:input.clientGeneratedId??null,emotionId:input.emotionId.toLowerCase(),emotionVariantId:input.emotionVariantId?.toLowerCase()??null,intensity:input.intensity,occurredAt:new Date(input.occurredAt).toISOString(),context:input.context??null,contextTags:input.contextTags,contextAnalysisAllowed:true};
+    const payload={timeZone:input.timeZone,clientGeneratedId:input.clientGeneratedId??null,emotionId:input.emotionId.toLowerCase(),emotionVariantId:input.emotionVariantId?.toLowerCase()??null,intensity:input.intensity,occurredAt:new Date(input.occurredAt).toISOString(),context:input.context??null,contextTags:input.contextTags,contextAnalysisAllowed:true};
     return synced(this.pool,crypto,identity,{resource:'EMOTIONAL_RECORD',action:'CREATE',operationId:input.operationId,clientGeneratedId:input.clientGeneratedId,payload},async c=>{
       if(!(await c.query('SELECT id FROM app.emotions WHERE id=$1 AND is_active',[input.emotionId])).rowCount)throw new AppError('EMOTION_NOT_AVAILABLE',400);
-      const row=(await c.query<RecordRow>(`INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at,context_encrypted,emotion_variant_id,client_generated_id,context_tags,context_analysis_allowed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING ${columns}`,[id,identity.userId,input.emotionId,input.intensity,input.occurredAt,encrypted,input.emotionVariantId??null,input.clientGeneratedId??null,input.contextTags,true])).rows[0]!;
+      // Fuso em vigor na autoria: o informado pelo aparelho, senão o armazenado do paciente, senão o fallback. local_date é calculada pelo banco.
+      const withZone=await this.hasTimeZoneColumn(c);
+      const timeZone=withZone?(input.timeZone??(await c.query<{time_zone:string|null}>('SELECT time_zone FROM app.users WHERE id=$1',[identity.userId])).rows[0]?.time_zone??this.fallbackTimeZone):null;
+      const row=(await c.query<RecordRow>(`INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at,context_encrypted,emotion_variant_id,client_generated_id,context_tags,context_analysis_allowed${withZone?',time_zone':''}) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10${withZone?',$11':''}) RETURNING ${columns}`,[id,identity.userId,input.emotionId,input.intensity,input.occurredAt,encrypted,input.emotionVariantId??null,input.clientGeneratedId??null,input.contextTags,true,...(withZone?[timeZone]:[])])).rows[0]!;
       return {id:row.id,value:row};
     },(c,id)=>this.current(c,identity,id)).catch(catalogError);
+  }
+  /** Compatível com implantação do código antes da migration 0066 (ou banco revertido): sem a coluna, grava como antes. */
+  private async hasTimeZoneColumn(c:pg.PoolClient) {
+    return (await c.query<{present:boolean}>("SELECT EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid='app.emotional_records'::regclass AND attname='time_zone' AND NOT attisdropped) AS present")).rows[0]?.present===true;
   }
   private async current(c:pg.PoolClient,identity:Identity,id:string,deleted=false) {
     const row=(await c.query<RecordRow>(`SELECT ${columns} FROM app.emotional_records WHERE id=$1 AND patient_id=$2 FOR UPDATE`,[id,identity.userId])).rows[0];
