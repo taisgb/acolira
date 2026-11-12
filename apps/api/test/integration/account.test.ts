@@ -112,9 +112,9 @@ describe.sequential('account privacy and lifecycle',()=>{
   await expect(withIdentity(db.runtime,a.identity,c=>c.query('SELECT 1 FROM app.product_feedback'))).rejects.toMatchObject({code:'42501'});
   await db.admin.query("UPDATE app.users SET status='BLOCKED' WHERE id=$1",[psych.id]);expect((await withIdentity(db.runtime,psych.identity,c=>c.query('SELECT 1 FROM care_api.export_own_product_feedback()'))).rowCount).toBe(0);
  });
- it.each(['PSYCHOLOGIST','ADMIN'] as const)('denies %s export and does not expose protected challenge/outbox tables',async role=>{
+ it.each(['PSYCHOLOGIST','ADMIN'] as const)('%s export: only ADMIN is denied (psychologist now exports own data); protected challenge/outbox tables stay hidden',async role=>{
   let u:User;if(role==='PSYCHOLOGIST')u=await user(role);else{const email=v7()+'@example.com',password=randomBytes(24).toString('hex'),provisioned=await provisionAdmin(db.migrator,crypto,{mode:'create',email,password,displayName:'Admin'});const secret=new URL(provisioned.otpauthUri).searchParams.get('secret')!,login=await app.inject({method:'POST',url:'/api/v1/admin/auth/login',payload:{email,password,code:totp(secret,Math.floor(Date.now()/30000))}});expect(login.statusCode,login.body).toBe(200);const verified=await auth.authenticate('Bearer '+login.json().accessToken);u={id:verified.identity.userId,email,password,token:login.json().accessToken,refreshToken:login.json().refreshToken,identity:{...verified.identity,sessionId:verified.sessionId}};}
-  expect((await req(u,'data-export',{currentPassword:u.password})).statusCode).toBe(403);if(role==='ADMIN')expect((await close(u)).statusCode).toBe(403);
+  expect((await req(u,'data-export',{currentPassword:u.password})).statusCode).toBe(role==='ADMIN'?403:200);if(role==='ADMIN')expect((await close(u)).statusCode).toBe(403);
   for(const table of ['email_changes','account_outbox','account_closures'])await expect(withIdentity(db.runtime,u.identity,c=>c.query('SELECT * FROM auth_private.'+table))).rejects.toMatchObject({code:'42501'});
  });
  it('requires fresh password and rejects export ownership override',async()=>{

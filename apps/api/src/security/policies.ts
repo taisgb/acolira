@@ -3,7 +3,7 @@ import { AppError } from '../shared/errors.js';
 
 const permissions = {
   'account.manage': ['PATIENT','PSYCHOLOGIST'],
-  'account.export': ['PATIENT'],
+  'account.export': ['PATIENT','PSYCHOLOGIST'],
   'tools.catalog.self': ['PATIENT'],
   'tools.catalog.therapeutic': ['PSYCHOLOGIST'],
   'tools.assign': ['PSYCHOLOGIST'],

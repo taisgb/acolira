@@ -187,6 +187,7 @@ export class AccountService {
    const decrypt=async(data:Row[],fields:Array<{encrypted:string;plain:string;resource:Binding['resource'];suffix?:string;json?:boolean}>)=>{
     const result=[];for(const row of data){const value={...row};for(const field of fields){const encrypted=row[field.encrypted];delete value[field.encrypted];const text=encrypted==null?null:await this.crypto.decrypt(encrypted,{resource:field.resource,patientId:actor.userId,id:String(row.id)+(field.suffix??'')});value[field.plain]=field.json&&text!==null?JSON.parse(text):text;}budget(value);result.push(value);}return result;
    };
+   if(actor.role==='PSYCHOLOGIST')return this.exportProfessional(c,decrypt,budget);
    // Explicit allowlists: never SELECT *, invoke privileged content readers or emit storage keys/receipts.
    const account=(await rows('SELECT id,email,display_name,role,status,email_verified_at,created_at,updated_at FROM app.users WHERE id=$1'))[0];
    const patientPersonalDetails=(await c.query<{details:PatientDetails|null}>('SELECT care_api.read_own_patient_details() AS details')).rows[0]?.details??null;
@@ -207,8 +208,51 @@ export class AccountService {
    const productFeedbackRows=(await c.query<Row>('SELECT * FROM care_api.export_own_product_feedback() LIMIT 10001')).rows;if(productFeedbackRows.length>10000)throw new AppError('EXPORT_TOO_LARGE',413);budget(productFeedbackRows);
    // Mesmo recurso/AAD usado por FeedbackService.submit (resource 'product-feedback', patientId=autor, id=relato).
    const productFeedback=await decrypt(productFeedbackRows,[{encrypted:'message_encrypted',plain:'message',resource:'product-feedback'}]);
-   const exported={careGoals,productFeedback,patientPersonalDetails,schemaVersion:1 as const,generatedAt:new Date().toISOString(),account,relationships,consents,emotionalRecords,sessionItems,assignments,toolSessions,answers,feedback,artifacts,artifactVersions,toolDefinitions,emotionCatalog,emotionVariants,media:{included:'METADATA_ONLY',downloadEndpoint:'/api/v1/session-items/:id/audio-url',requiresActiveAuthentication:true},retention:{includesRetainedSoftDeletedRecords:true,physicalErasurePolicy:'UNDEFINED'}};
+   const photo=await this.photoMetadata(c,'/api/v1/me/patient-photo');
+   const audio=sessionItems.filter(item=>item.type==='AUDIO').map(item=>({id:item.id,durationSeconds:item.audio_duration_seconds,sizeBytes:item.audio_size_bytes,authoredAt:item.authored_at,createdAt:item.created_at,deletedAt:item.deleted_at,downloadAvailable:item.deleted_at==null}));
+   const exported={subjectRole:'PATIENT' as const,careGoals,productFeedback,patientPersonalDetails,schemaVersion:1 as const,generatedAt:new Date().toISOString(),account,relationships,consents,emotionalRecords,sessionItems,assignments,toolSessions,answers,feedback,artifacts,artifactVersions,toolDefinitions,emotionCatalog,emotionVariants,media:{included:'METADATA_ONLY',downloadEndpoint:'/api/v1/session-items/:id/audio-url',downloadMethod:'POST',requiresActiveAuthentication:true,notes:'Os bytes de foto e audio nao fazem parte deste arquivo; baixe-os pelos endpoints autenticados, com sessao ativa. Audios de itens excluidos nao podem mais ser baixados.',audio,photo},retention:{includesRetainedSoftDeletedRecords:true,physicalErasurePolicy:'UNDEFINED'}};
    budget(exported);return JSON.parse(JSON.stringify(exported)) as typeof exported;
   },{repeatableRead:true});
+ }
+
+ /** Metadados (nunca bytes) da foto do próprio titular, lidos por função que filtra por app.current_user_id(). */
+ private async photoMetadata(c:pg.PoolClient,endpoint:string){
+  const row=(await c.query<{version:string;size_bytes:number;updated_at:Date}>('SELECT version,size_bytes,updated_at FROM care_api.export_own_photo_metadata()')).rows[0];
+  if(!row)return {available:false as const};
+  return {available:true as const,version:Number(row.version),contentType:'image/webp',sizeBytes:row.size_bytes,updatedAt:row.updated_at,downloadEndpoint:endpoint,downloadMethod:'GET' as const};
+ }
+ /**
+  * Exportação da psicóloga: SOMENTE dados da própria titular. Cada leitura filtra por app.current_user_id() no banco
+  * (RLS ou função SECURITY DEFINER sem parâmetro de usuário). Nenhuma tabela de pacientes é lida; vínculos e convites
+  * saem como contagens e datas/estado sem identificador do paciente nem id do vínculo.
+  */
+ private async exportProfessional(c:pg.PoolClient,decrypt:(data:Row[],fields:Array<{encrypted:string;plain:string;resource:Binding['resource'];suffix?:string;json?:boolean}>)=>Promise<Row[]>,budget:(value:unknown)=>void){
+  const rows=async(sql:string)=>{const result=(await c.query<Row>(sql+' LIMIT 10001')).rows;if(result.length>10000)throw new AppError('EXPORT_TOO_LARGE',413);budget(result);return result;};
+  const account=(await rows('SELECT id,email,display_name,role,status,email_verified_at,created_at,updated_at FROM app.users WHERE id=app.current_user_id()'))[0];
+  // logo_bytes jamais é selecionado; apenas tamanho e tipo.
+  const profile=(await rows('SELECT user_id,created_at,professional_registration,show_crp,public_bio,show_bio,patient_guidance,space_enabled,space_name,welcome_message,accent_theme,accent_hex,site_url,scheduling_url,whatsapp_url,instagram_url,reserved_slugs,branding_updated_at,logo_content_type,octet_length(logo_bytes) AS logo_size_bytes FROM app.psychologist_profiles WHERE user_id=app.current_user_id()'))[0]??null;
+  const slug=(await rows('SELECT slug,status,updated_at FROM app.professional_slugs WHERE psychologist_id=app.current_user_id()'))[0]??null;
+  const subscription=(await rows('SELECT s.id,p.code AS plan_code,p.name AS plan_name,p.kind AS plan_kind,p.patient_limit AS plan_patient_limit,s.status,s.trial_started_at,s.trial_ends_at,s.current_period_start,s.current_period_end,s.billing_cycle,s.amount,s.currency,s.created_at,s.updated_at FROM app.subscriptions s JOIN app.plans p ON p.id=s.plan_id WHERE s.psychologist_id=app.current_user_id()'))[0]??null;
+  // Sem provider_payment_id, checkout, cliente ou qualquer credencial do provedor de pagamento.
+  const billingEvents=await rows('SELECT id,provider,status,amount,currency,period_start,period_end,created_at FROM app.billing_events WHERE psychologist_id=app.current_user_id() ORDER BY created_at,id');
+  const accountEvents=(await c.query<Row>('SELECT action,resource_type,created_at FROM auth_api.export_own_account_events()')).rows;budget(accountEvents);
+  const notificationPreferences=(await c.query<Row>('SELECT kind,enabled FROM auth_api.notification_preferences()')).rows;budget(notificationPreferences);
+  const pushDevices=(await c.query<Row>('SELECT id,platform,provider,app_version,registered_at,updated_at,revoked_at FROM auth_api.export_own_push_devices()')).rows;budget(pushDevices);
+  const sessions=await rows('SELECT id,created_at,expires_at,(id=nullif(current_setting(\'app.session_id\',true),\'\')::uuid) AS current FROM app.sessions WHERE user_id=app.current_user_id() AND revoked_at IS NULL AND expires_at>now() ORDER BY created_at,id');
+  const relationshipRows=await rows('SELECT status,started_at,ended_at,created_at,updated_at FROM app.psychologist_patient_relationships WHERE psychologist_id=app.current_user_id() ORDER BY created_at,id');
+  // Índice ordinal local a esta exportação: não há patient_id nem id do vínculo, logo nada correlaciona com a conta de um paciente.
+  const relationships=relationshipRows.map((row,index)=>({ordinal:index+1,...row}));
+  const count=(values:Row[],key:string)=>{const byStatus:Record<string,number>={};for(const row of values)byStatus[String(row[key])]=(byStatus[String(row[key])]??0)+1;return {total:values.length,byStatus};};
+  const invitationRows=await rows('SELECT status FROM app.invitations WHERE psychologist_id=app.current_user_id()');
+  const productFeedbackRows=(await c.query<Row>('SELECT * FROM care_api.export_own_product_feedback() LIMIT 10001')).rows;if(productFeedbackRows.length>10000)throw new AppError('EXPORT_TOO_LARGE',413);budget(productFeedbackRows);
+  const productFeedback=await decrypt(productFeedbackRows,[{encrypted:'message_encrypted',plain:'message',resource:'product-feedback'}]);
+  const photo=await this.photoMetadata(c,'/api/v1/me/professional-photo');
+  const logo=profile?.logo_content_type?{available:true as const,contentType:profile.logo_content_type,sizeBytes:profile.logo_size_bytes,updatedAt:profile.branding_updated_at,downloadEndpoint:'/api/v1/me/professional-space/logo',downloadMethod:'GET' as const}:{available:false as const};
+  if(profile){delete profile.logo_content_type;delete profile.logo_size_bytes;}
+  const exported={subjectRole:'PSYCHOLOGIST' as const,schemaVersion:1 as const,generatedAt:new Date().toISOString(),account,professionalProfile:profile,professionalSpace:{slug},subscription,billingEvents,accountEvents,notificationPreferences,pushDevices,sessions,productFeedback,
+   relationships:{...count(relationshipRows,'status'),items:relationships},invitations:count(invitationRows,'status'),
+   media:{included:'METADATA_ONLY',requiresActiveAuthentication:true,notes:'Os bytes de foto e logo nao fazem parte deste arquivo; baixe-os pelos endpoints autenticados, com sessao ativa.',photo,logo},
+   scope:{patientDataIncluded:false,note:'Contem apenas dados da propria conta profissional. Nenhum dado de pacientes, convites com destinatario ou conteudo clinico e incluido.'}};
+  budget(exported);return JSON.parse(JSON.stringify(exported)) as typeof exported;
  }
 }
