@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import type pg from 'pg';
+import { decodeMigrationSql, matchesMigrationChecksum, migrationChecksum } from './migration-checksum.js';
 
 /**
  * Pick only the explicitly approved migrations, with an optional *exact* known
@@ -46,13 +46,13 @@ export async function migrate(
     await client.query(`CREATE TABLE IF NOT EXISTS migrations.applied (name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
     const filenames = (await readdir(directory)).filter(n => /^\d{4}_[a-z0-9_]+\.up\.sql$/.test(n)).sort();
     const files = await Promise.all(filenames.map(async name => {
-      const sql = await readFile(`${directory}/${name}`, 'utf8');
-      return { name, sql, checksum: createHash('sha256').update(sql).digest('hex') };
+      const sql = decodeMigrationSql(await readFile(`${directory}/${name}`));
+      return { name, sql, checksum: migrationChecksum(sql) };
     }));
     const applied = await client.query<{ name: string; checksum: string }>('SELECT name, checksum FROM migrations.applied ORDER BY name');
     for (const [index, row] of applied.rows.entries()) {
       const file = files[index];
-      if (!file || file.name !== row.name || file.checksum !== row.checksum) throw new Error('Migration history mismatch');
+      if (!file || file.name !== row.name || !matchesMigrationChecksum(file.name, file.sql, row.checksum)) throw new Error('Migration history mismatch');
     }
     const pending = files.slice(applied.rows.length);
     const selected = selectPendingMigrations(pending.map(f => f.name), expectedPending, options);
@@ -64,7 +64,7 @@ export async function migrate(
     } else {
       const last = applied.rows.at(-1);
       if (last) {
-        await client.query(await readFile(`${directory}/${last.name.replace('.up.sql', '.down.sql')}`, 'utf8'));
+        await client.query(decodeMigrationSql(await readFile(`${directory}/${last.name.replace('.up.sql', '.down.sql')}`)));
         await client.query('DELETE FROM migrations.applied WHERE name = $1', [last.name]);
       }
     }

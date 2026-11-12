@@ -12,6 +12,7 @@
     "test": "vitest run test/unit",
     "test:integration": "vitest run test/integration --no-file-parallelism",
     "db:migrate": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/migrate.js up",
+    "db:diagnose": "pnpm build && node --env-file-if-exists=../../.env scripts/diagnose-migrations.mjs",
     "db:rollback": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/migrate.js down",
     "openapi": "pnpm build && node dist/scripts/openapi.js",
     "db:seed": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/seed.js",
