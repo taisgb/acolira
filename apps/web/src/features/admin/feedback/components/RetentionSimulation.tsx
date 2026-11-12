@@ -5,7 +5,7 @@ import type { FeedbackRetentionSimulation } from "@/lib/types";
 import { Card } from "@/shared/ui/Card";
 import { Resource } from "@/shared/feedback/Resource";
 import { useResource } from "@/shared/hooks/useResource";
-import { RETENTION_SIMULATION_NOTICE, retentionMetrics } from "../retention";
+import { RETENTION_SIMULATION_NOTICE, hasRetentionSummary, retentionMetrics } from "../retention";
 
 // Only the aggregate summary is needed here (limit=1); the endpoint never returns text or author ids.
 export function RetentionSimulation() {
@@ -20,7 +20,8 @@ export function RetentionSimulation() {
         <Hourglass aria-hidden="true" />
       </div>
       <Resource {...data} loadingVariant="list" errorTitle="Não foi possível carregar a simulação">
-        {data.data && (
+        {data.data && !hasRetentionSummary(data.data) && <p className="hint" role="alert">Não foi possível interpretar a simulação de retenção.</p>}
+        {data.data && hasRetentionSummary(data.data) && (
           <div className="stats" aria-label="Resumo da simulação de retenção">
             {retentionMetrics(data.data.summary).map((metric) => (
               <div className="stat" key={metric.key}>
