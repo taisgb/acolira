@@ -20,6 +20,7 @@ import { ProfessionalRecordsTimeline } from "@/features/professional/emotional-r
 import { PatientAnalytics } from "@/features/professional/analytics/screens/PatientAnalytics";
 import { ProfessionalPatientTools } from "@/features/professional/tools/screens/ProfessionalPatientTools";
 import { CareGoals } from "@/features/goals/screens/CareGoals";
+import { daysEndingAt, isCalendarDate, localDayRange, todayLocal, weekdayShortLabel } from "@/lib/calendar-date";
 
 const tabs = [
   { id: "overview", label: "Visão geral" },
@@ -55,15 +56,7 @@ function historyLabel(value: string | null | undefined) {
   if (Number.isNaN(date.getTime())) return "Não informado";
   return date.getUTCFullYear() <= 1 ? "Todo o histórico" : `A partir de ${dateLabel(value)}`;
 }
-function analyticsRange() {
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  const from = new Date(today);
-  from.setUTCDate(from.getUTCDate() - 29);
-  const to = new Date(today);
-  to.setUTCDate(to.getUTCDate() + 1); // exclusive, includes current UTC day
-  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
-}
+const analyticsRange = () => localDayRange(30);
 const formatInteger = (value: number) => value.toLocaleString("pt-BR");
 
 type OverviewProps = {
@@ -85,16 +78,13 @@ function Metric({title, value, detail, icon: Icon, tone}: {
 function Overview({relationship, analytics, onTab}: OverviewProps) {
   const stats = analytics.data;
   const daily = useMemo(() => {
-    const dates = Array.from({length: 7}, (_, index) => {
-      const date = new Date(); date.setUTCHours(0, 0, 0, 0);
-      date.setUTCDate(date.getUTCDate() - (6 - index));
-      return date;
-    });
-    const byDay = new Map(stats?.daily.map(day => [day.date, day]) ?? []);
-    return dates.map(date => {
-      const dateKey = date.toISOString().slice(0, 10);
+    // Dias de calendário do paciente, como vêm do servidor; sem reinterpretar em UTC nem no fuso do aparelho.
+    const rows = stats?.daily ?? [];
+    const latest = rows.reduce<string | null>((max, row) => isCalendarDate(row.date) && (!max || row.date > max) ? row.date : max, null);
+    const byDay = new Map(rows.map(day => [day.date, day]));
+    return daysEndingAt(latest ?? todayLocal(), 7).map(dateKey => {
       const row = byDay.get(dateKey);
-      return {date: dateKey, label: new Intl.DateTimeFormat("pt-BR", {weekday:"short",timeZone:"UTC"}).format(date).replace(".", ""), count: row?.recordCount ?? 0, available: row?.coverage === "AVAILABLE" || row?.coverage === "IN_PROGRESS"};
+      return {date: dateKey, label: weekdayShortLabel(dateKey), count: row?.recordCount ?? 0, available: row?.coverage === "AVAILABLE" || row?.coverage === "IN_PROGRESS"};
     });
   }, [stats]);
   const last = stats?.summary.lastRecordedAt ?? null;

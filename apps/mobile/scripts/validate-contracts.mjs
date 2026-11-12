@@ -70,6 +70,8 @@ const required = [
   ["patch", "/api/v1/me/notifications/{id}/read"],
   ["put", "/api/v1/me/push-device"],
   ["delete", "/api/v1/me/push-device"],
+  ["put", "/api/v1/me/time-zone"],
+  ["delete", "/api/v1/me/time-zone"],
   ["post", "/api/v1/me/email-change/request"],
   ["post", "/api/v1/me/email-change/confirm"],
 ];

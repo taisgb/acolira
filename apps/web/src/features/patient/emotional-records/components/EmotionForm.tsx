@@ -16,6 +16,8 @@ import { ErrorText } from "@/shared/lib/error-text";
 import { Message } from "@/shared/ui/Message";
 import { Resource } from "@/shared/feedback/Resource";
 import { useResource } from "@/shared/hooks/useResource";
+import { getDeviceTimeZone } from "@/lib/time-zone";
+import { newRecordBody } from "@/features/patient/emotional-records/model/record-body";
 import { intensityLabels } from "@/features/patient/emotional-records/model/intensityLabels";
 
 export function EmotionForm({ onSaved }: { onSaved: () => void }) {
@@ -71,14 +73,12 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
     setError("");
     try {
       attempt.current ??= {
-        body: {
-          clientGeneratedId: uuid(),
+        body: newRecordBody({
           emotionId: selected,
           emotionVariantId: variant || null,
           intensity,
-          occurredAt: new Date().toISOString(),
           context: context.trim() || null, contextTags,
-        },
+        }, { newId: uuid, now: () => new Date(), deviceTimeZone: getDeviceTimeZone }),
       };
       setPending(true);
       await api("/emotional-records", "POST", attempt.current.body);

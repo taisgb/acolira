@@ -7,6 +7,7 @@ import { BiometricLockScreen } from "@/features/security/components/BiometricLoc
 import type { AuthTokens, User } from "@/lib/types";
 import { syncPushRegistrationIfGranted, unregisterCurrentPushDevice } from "@/lib/notifications";
 import { syncEmotionReminderForAccount } from "@/lib/emotion-reminder";
+import { deviceTimeZoneSync } from "@/lib/device-time-zone";
 import { clearPatientPhotoCache } from "@/features/patient/profile/components/PatientPhotoAvatar";
 
 type AuthContextValue = {
@@ -44,8 +45,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const unlockingRef = useRef(false);
   const enabledRef = useRef(false);
   const userRef = useRef<User | null>(null);
+  const lockedRef = useRef(false);
 
-  useEffect(() => { enabledRef.current = biometricEnabled; userRef.current = user; }, [biometricEnabled, user]);
+  useEffect(() => { enabledRef.current = biometricEnabled; userRef.current = user; lockedRef.current = locked; }, [biometricEnabled, user, locked]);
+
+  // Fuso do aparelho: ao autenticar e ao voltar ao primeiro plano; nunca sobrepõe ajuste manual. Falhas são silenciosas.
+  useEffect(() => {
+    const accountId = user?.id;
+    if (!accountId) { deviceTimeZoneSync.reset(); return; }
+    const sync = () => {
+      if (lockedRef.current) return;
+      void deviceTimeZoneSync.run(accountId, userRef.current).then(view => {
+        if (view) setUser(current => current && current.id === accountId ? { ...current, timeZone: view.timeZone, timeZoneSource: view.source } : current);
+      });
+    };
+    sync();
+    const listener = AppState.addEventListener("change", status => { if (status === "active") sync(); });
+    return () => listener.remove();
+  }, [user?.id, locked]);
   useEffect(() => {
     // Ao sair do aplicativo, ocultar imediatamente qualquer conteúdo sensível.
     const sub = AppState.addEventListener("change", (status) => {
