@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import { feedbackRevealRequestSchema,feedbackSummarySchema } from '../../src/modules/feedback/contracts.js';
+import { feedbackRetentionSimulationSchema,feedbackRevealRequestSchema,feedbackSummarySchema } from '../../src/modules/feedback/contracts.js';
 import { loggerOptions } from '../../src/infrastructure/logger.js';
 import { loadConfig } from '../../src/config/env.js';
 import pino from 'pino';
@@ -27,5 +27,13 @@ describe('admin feedback contracts',()=>{
   const log=pino({...loggerOptions(loadConfig({NODE_ENV:'test',LOG_LEVEL:'info',DATABASE_URL:'postgresql://localhost/x'}))},stream);
   log.info({req:{body:{reasonCode:'OTHER',justification:'justificativa secreta do admin'},url:'/x'},err:new Error('texto clínico do relato')},'request');
   const out=lines.join('');expect(out).not.toContain('justificativa secreta');expect(out).not.toContain('texto clínico');
+ });
+ it('the retention simulation contract is strict: no text, no author id, only known rules',()=>{
+  const summary={referenceAt:'2026-11-11T00:00:00.000Z',resolvedDays:90,newDays:180,totalWithMessage:1,notSubject:0,wouldPurgeNow:0,wouldPurgeNowByRule:{RESOLVED_90D:0,NEW_180D:0},dueNext30Days:0,dueNext30DaysByRule:{RESOLVED_90D:0,NEW_180D:0}};
+  const item={id:'0199ac11-1000-7000-8000-000000000099',status:'NEW',category:'BUG',rule:'NEW_180D',purgeDueAt:'2027-05-10T00:00:00.000Z',wouldPurgeNow:false};
+  expect(feedbackRetentionSimulationSchema.safeParse({simulation:true,summary,items:[item]}).success).toBe(true);
+  expect(feedbackRetentionSimulationSchema.safeParse({simulation:true,summary,items:[{...item,rule:'NOT_SUBJECT',purgeDueAt:null}]}).success).toBe(true);
+  for(const bad of [{...item,message:'x'},{...item,userId:item.id},{...item,rule:'ALWAYS'}])expect(feedbackRetentionSimulationSchema.safeParse({simulation:true,summary,items:[bad]}).success).toBe(false);
+  expect(feedbackRetentionSimulationSchema.safeParse({simulation:false,summary,items:[]}).success).toBe(false);
  });
 });

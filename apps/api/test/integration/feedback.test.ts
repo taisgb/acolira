@@ -384,6 +384,9 @@ describe.sequential('product feedback', () => {
               expect.any(String),
             updatedAt:
               expect.any(String),
+            resolvedAt: null,
+            purgeDueAt:
+              expect.any(String),
           },
         ]),
       );
@@ -789,3 +792,253 @@ describe.sequential('product feedback', () => {
     expect(await sig('admin_api.reveal_product_feedback(uuid,text)')).toBe(false);
   });
 });
+
+// Retention, PHASE 1 (simulation only). Nothing here may delete, null or change a free text.
+describe.sequential('feedback retention simulation (phase 1, non-destructive)', () => {
+  const DAY = 86_400_000;
+  const text = 'Relato sigiloso da paciente Maria sobre ideação';
+  const stored = { v: 1, ct: 'ciphertext-opaque' };
+
+  async function submitVia(role: 'PATIENT' | 'PSYCHOLOGIST' = 'PATIENT') {
+    const author = await user(role);
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/feedback',
+      headers: bearer(author.pair.accessToken),
+      payload: { category: 'BUG', message: text, contactAllowed: false },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    return { author, id: res.json().id as string };
+  }
+
+  const patchStatus = (id: string, token: string, status: string) =>
+    app.inject({ method: 'PATCH', url: `/api/v1/admin/feedback/${id}`, headers: bearer(token), payload: { status } });
+
+  const row = async (id: string) =>
+    (await db.admin.query('SELECT status,resolved_at,retention_anchor_at,updated_at,message_encrypted::text AS msg FROM app.product_feedback WHERE id=$1', [id])).rows[0];
+
+  // Fixture inserted by the migrator/superuser with a controlled state. The trigger sets resolved_at;
+  // the test then rewrites resolved_at/retention_anchor_at (an UPDATE that does not list status, so no trigger).
+  async function seed(authorId: string, status: string, opts: { resolvedDaysAgo?: number; anchorDaysAgo?: number } = {}) {
+    const id = v7();
+    await db.admin.query(
+      "INSERT INTO app.product_feedback(id,user_id,user_role,category,message_encrypted,status) VALUES($1,$2,'PATIENT','BUG',$3::jsonb,$4)",
+      [id, authorId, JSON.stringify(stored), status],
+    );
+    if (opts.resolvedDaysAgo !== undefined)
+      await db.admin.query("UPDATE app.product_feedback SET resolved_at=now()-($2||' days')::interval WHERE id=$1", [id, String(opts.resolvedDaysAgo)]);
+    if (opts.anchorDaysAgo !== undefined)
+      await db.admin.query("UPDATE app.product_feedback SET retention_anchor_at=now()-($2||' days')::interval WHERE id=$1", [id, String(opts.anchorDaysAgo)]);
+    return id;
+  }
+
+  const fingerprint = async () =>
+    (await db.admin.query(
+      "SELECT count(*)::int AS n, count(message_encrypted)::int AS msgs, md5(COALESCE(string_agg(to_jsonb(f)::text,'|' ORDER BY f.id),'')) AS h FROM app.product_feedback f",
+    )).rows[0];
+
+  const simulate = (token: string | undefined, query = '') =>
+    app.inject({ method: 'GET', url: `/api/v1/admin/feedback/retention-simulation${query}`, headers: token ? bearer(token) : {} });
+
+  it('resolved_at: NEW->RESOLVED sets it, RESOLVED->REJECTED preserves it, reopening clears it (any path)', async () => {
+    const { id } = await submitVia();
+    const { accessToken } = await signedAdmin();
+    expect((await row(id)).resolved_at).toBeNull();
+
+    expect((await patchStatus(id, accessToken, 'RESOLVED')).statusCode).toBe(204);
+    const resolved = await row(id);
+    expect(resolved.resolved_at).toBeInstanceOf(Date);
+    expect(Math.abs(Date.now() - resolved.resolved_at.getTime())).toBeLessThan(60_000);
+
+    // Age it (no status in the SET list), then RESOLVED -> REJECTED must keep the original date.
+    await db.admin.query("UPDATE app.product_feedback SET resolved_at=now()-interval '100 days' WHERE id=$1", [id]);
+    const aged = (await row(id)).resolved_at.getTime();
+    expect((await patchStatus(id, accessToken, 'REJECTED')).statusCode).toBe(204);
+    expect((await row(id)).resolved_at.getTime()).toBe(aged);
+
+    expect((await patchStatus(id, accessToken, 'REVIEWING')).statusCode).toBe(204);
+    expect((await row(id)).resolved_at).toBeNull();
+
+    // Direct update by the migrator (not through the admin function) is covered by the trigger too.
+    await db.migrator.query("UPDATE app.product_feedback SET status='RESOLVED' WHERE id=$1", [id]);
+    expect((await row(id)).resolved_at).toBeInstanceOf(Date);
+    await db.migrator.query("UPDATE app.product_feedback SET status='NEW' WHERE id=$1", [id]);
+    expect((await row(id)).resolved_at).toBeNull();
+  });
+
+  it('the CHECK rejects an inconsistent resolved_at/status pair; direct INSERT as RESOLVED gets a date', async () => {
+    const { author, id } = await submitVia();
+    await expect(db.migrator.query('UPDATE app.product_feedback SET resolved_at=now() WHERE id=$1', [id])).rejects.toMatchObject({ code: '23514' });
+    const inserted = await seed(author.userId, 'REJECTED');
+    expect((await row(inserted)).resolved_at).toBeInstanceOf(Date);
+    const fresh = await seed(author.userId, 'PLANNED');
+    const r = await row(fresh);
+    expect(r.resolved_at).toBeNull();
+    expect(Math.abs(r.retention_anchor_at.getTime() - Date.now())).toBeLessThan(60_000);
+  });
+
+  it('simulation: rules, dates and would_purge_now (91d vs 89d, NEW 181d, REVIEWING/PLANNED not subject)', async () => {
+    const { author } = await submitVia();
+    const { accessToken } = await signedAdmin();
+    const r91 = await seed(author.userId, 'RESOLVED', { resolvedDaysAgo: 91 });
+    const r89 = await seed(author.userId, 'RESOLVED', { resolvedDaysAgo: 89 });
+    const rej91 = await seed(author.userId, 'REJECTED', { resolvedDaysAgo: 91 });
+    const rev65 = await seed(author.userId, 'RESOLVED', { resolvedDaysAgo: 65 });
+    const n181 = await seed(author.userId, 'NEW', { anchorDaysAgo: 181 });
+    const n179 = await seed(author.userId, 'NEW', { anchorDaysAgo: 179 });
+    const nRecentAnchor = await seed(author.userId, 'NEW', { anchorDaysAgo: 1 });
+    await db.admin.query("UPDATE app.product_feedback SET created_at=now()-interval '400 days' WHERE id=$1", [nRecentAnchor]);
+    const reviewing = await seed(author.userId, 'REVIEWING', { anchorDaysAgo: 400 });
+    const planned = await seed(author.userId, 'PLANNED', { anchorDaysAgo: 400 });
+
+    const res = await simulate(accessToken, '?limit=100');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers['cache-control']).toContain('no-store');
+    const body = res.json();
+    expect(body.simulation).toBe(true);
+    type Item = { id: string; purgeDueAt: string; wouldPurgeNow: boolean };
+    const byId = new Map<string, Item>((body.items as Item[]).map((i) => [i.id, i]));
+    const dbDue = async (id: string) => (await row(id)).resolved_at.getTime();
+
+    expect(byId.get(r91)).toMatchObject({ rule: 'RESOLVED_90D', wouldPurgeNow: true, status: 'RESOLVED' });
+    expect(new Date(byId.get(r91)!.purgeDueAt).getTime()).toBe((await dbDue(r91)) + 90 * DAY);
+    expect(byId.get(r89)).toMatchObject({ rule: 'RESOLVED_90D', wouldPurgeNow: false });
+    expect(new Date(byId.get(r89)!.purgeDueAt).getTime()).toBe((await dbDue(r89)) + 90 * DAY);
+    expect(byId.get(rej91)).toMatchObject({ rule: 'RESOLVED_90D', wouldPurgeNow: true, status: 'REJECTED' });
+    expect(byId.get(rev65)).toMatchObject({ rule: 'RESOLVED_90D', wouldPurgeNow: false });
+    expect(byId.get(n181)).toMatchObject({ rule: 'NEW_180D', wouldPurgeNow: true });
+    expect(byId.get(n179)).toMatchObject({ rule: 'NEW_180D', wouldPurgeNow: false });
+    // The 180 days count from the anchor (deployment/creation), not from an old created_at.
+    expect(byId.get(nRecentAnchor)).toMatchObject({ rule: 'NEW_180D', wouldPurgeNow: false });
+    for (const id of [reviewing, planned]) expect(byId.get(id)).toMatchObject({ rule: 'NOT_SUBJECT', purgeDueAt: null, wouldPurgeNow: false });
+
+    // Aggregate summary equals an independent count over the table.
+    const exp = (await db.admin.query(`
+      WITH b AS (SELECT CASE WHEN status IN ('RESOLVED','REJECTED') THEN 'R' WHEN status='NEW' THEN 'N' END r,
+        CASE WHEN status IN ('RESOLVED','REJECTED') THEN resolved_at+interval '90 days' WHEN status='NEW' THEN retention_anchor_at+interval '180 days' END due FROM app.product_feedback)
+      SELECT count(*)::int total, count(*) FILTER (WHERE r IS NULL)::int notsub,
+       count(*) FILTER (WHERE due<=now())::int now_all, count(*) FILTER (WHERE r='R' AND due<=now())::int now_r, count(*) FILTER (WHERE r='N' AND due<=now())::int now_n,
+       count(*) FILTER (WHERE due>now() AND due<=now()+interval '30 days')::int nx, count(*) FILTER (WHERE r='R' AND due>now() AND due<=now()+interval '30 days')::int nx_r,
+       count(*) FILTER (WHERE r='N' AND due>now() AND due<=now()+interval '30 days')::int nx_n FROM b`)).rows[0];
+    expect(body.summary).toMatchObject({
+      resolvedDays: 90, newDays: 180, totalWithMessage: exp.total, notSubject: exp.notsub,
+      wouldPurgeNow: exp.now_all, wouldPurgeNowByRule: { RESOLVED_90D: exp.now_r, NEW_180D: exp.now_n },
+      dueNext30Days: exp.nx, dueNext30DaysByRule: { RESOLVED_90D: exp.nx_r, NEW_180D: exp.nx_n },
+    });
+    expect(exp.now_r).toBeGreaterThanOrEqual(2);
+    expect(exp.nx_r).toBeGreaterThanOrEqual(1); // rev65 is due in 25 days
+    // Overdue items come first.
+    const flags = (body.items as Item[]).map((i) => i.wouldPurgeNow);
+    expect(flags.indexOf(false)).toBeGreaterThanOrEqual(flags.lastIndexOf(true));
+
+    // The admin listing carries the additive fields.
+    const list = await app.inject({ method: 'GET', url: '/api/v1/admin/feedback?limit=100', headers: bearer(accessToken) });
+    const rows = list.json() as Array<{ id: string; resolvedAt: string | null; purgeDueAt: string | null }>;
+    const listed = rows.find((i) => i.id === r91)!;
+    expect(listed.resolvedAt).toBe(new Date(await dbDue(r91)).toISOString());
+    expect(listed.purgeDueAt).toBe(byId.get(r91)!.purgeDueAt);
+    expect(rows.find((i) => i.id === reviewing)).toMatchObject({ resolvedAt: null, purgeDueAt: null });
+  });
+
+  it('calling the simulation changes nothing: rows, texts, updated_at and has_message are identical', async () => {
+    const { author } = await submitVia();
+    const { accessToken } = await signedAdmin();
+    await seed(author.userId, 'RESOLVED', { resolvedDaysAgo: 120 });
+    await seed(author.userId, 'NEW', { anchorDaysAgo: 200 });
+    const before = await fingerprint();
+    const hasMessage = async () => (await db.admin.query('SELECT bool_and(message_encrypted IS NOT NULL) AS ok FROM app.product_feedback')).rows[0].ok;
+    expect(await hasMessage()).toBe(true);
+    const audits = async () => Number((await db.admin.query('SELECT count(*) FROM app.audit_logs')).rows[0].count);
+    const auditsBefore = await audits();
+    for (let i = 0; i < 3; i++) expect((await simulate(accessToken)).statusCode).toBe(200);
+    expect(await fingerprint()).toEqual(before);
+    expect(await hasMessage()).toBe(true);
+    expect(await audits()).toBe(auditsBefore);
+    expect((await db.admin.query("SELECT provolatile FROM pg_proc WHERE oid='admin_api.simulate_product_feedback_retention(integer,integer)'::regprocedure")).rows[0].provolatile).toBe('s');
+  });
+
+  it('is admin+MFA only; response has neither the free text nor the author id', async () => {
+    const { author, id } = await submitVia();
+    const psychologist = await user('PSYCHOLOGIST');
+    expect((await simulate(undefined)).statusCode).toBe(401);
+    expect((await simulate(author.pair.accessToken)).statusCode).toBe(403);
+    expect((await simulate(psychologist.pair.accessToken)).statusCode).toBe(403);
+
+    const { accessToken } = await signedAdmin();
+    const session = (await db.admin.query("SELECT s.id FROM app.sessions s JOIN app.users u ON u.id=s.user_id WHERE u.role='ADMIN' ORDER BY s.created_at DESC LIMIT 1")).rows[0];
+    const ok = await simulate(accessToken, '?limit=100');
+    expect(ok.statusCode).toBe(200);
+    expect(ok.body).toContain(id);
+    expect(ok.body).not.toContain(text);
+    expect(ok.body).not.toContain(author.userId);
+    expect(ok.body.toLowerCase()).not.toMatch(/"userid"|user_id|"message"|ciphertext/);
+    expect((simulateKeys(ok.json()))).toEqual(['id', 'status', 'category', 'rule', 'purgeDueAt', 'wouldPurgeNow'].sort());
+
+    // Invalid pagination is rejected; the database function also refuses callers without a live MFA session.
+    expect((await simulate(accessToken, '?limit=0')).statusCode).toBe(400);
+    await db.admin.query('UPDATE app.sessions SET mfa_verified_at=NULL WHERE id=$1', [session.id]);
+    const denied = await simulate(accessToken);
+    expect([401, 403]).toContain(denied.statusCode);
+    expect(denied.body).not.toContain(text);
+  });
+
+  it('rate-limits the simulation endpoint', async () => {
+    const { accessToken } = await signedAdmin();
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) statuses.push((await simulate(accessToken)).statusCode);
+    expect(statuses.slice(0, 10)).toEqual(Array(10).fill(200));
+    expect(statuses).toContain(429);
+  });
+
+  it('0069 rollback and reapply: existing rows keep text and updated_at; resolved ones get the deployment date', async () => {
+    const { author } = await submitVia();
+    const removed = await rollbackThroughMigration(db.migrator, '0069_feedback_retention_simulation.up.sql');
+    const cols = async () => (await db.admin.query("SELECT column_name FROM information_schema.columns WHERE table_schema='app' AND table_name='product_feedback'")).rows.map((r) => r.column_name as string);
+    const fns = async () => (await db.admin.query("SELECT to_regprocedure('admin_api.simulate_product_feedback_retention(integer,integer)') IS NOT NULL AS sim, to_regprocedure('care_private.product_feedback_resolution()') IS NOT NULL AS trg")).rows[0];
+    const old = new Date('2026-01-15T10:00:00Z');
+    const ids: Record<string, string> = {};
+    const idOf = (status: string) => ids[status]!;
+    try {
+      expect(await cols()).not.toContain('resolved_at');
+      expect(await cols()).not.toContain('retention_anchor_at');
+      expect(await fns()).toEqual({ sim: false, trg: false });
+      // Legacy list still works at the 0063 shape.
+      for (const status of ['RESOLVED', 'REJECTED', 'NEW', 'REVIEWING', 'PLANNED']) {
+        ids[status] = v7();
+        await db.admin.query(
+          "INSERT INTO app.product_feedback(id,user_id,user_role,category,message_encrypted,status,created_at,updated_at) VALUES($1,$2,'PATIENT','BUG',$3::jsonb,$4,$5,$5)",
+          [ids[status], author.userId, JSON.stringify({ ...stored, status }), status, old],
+        );
+      }
+    } catch (error) {
+      await migrate(db.migrator, migrationDirectory, 'up', removed);
+      throw error;
+    }
+    const snap = async () => (await db.admin.query('SELECT id,status,updated_at,message_encrypted::text AS msg FROM app.product_feedback ORDER BY id')).rows;
+    const beforeRows = await snap();
+    const t0 = Date.now();
+    await migrate(db.migrator, migrationDirectory, 'up', removed);
+    const t1 = Date.now();
+
+    expect(await cols()).toEqual(expect.arrayContaining(['resolved_at', 'retention_anchor_at']));
+    expect(await fns()).toEqual({ sim: true, trg: true });
+    // Text (byte for byte) and updated_at untouched for every existing row.
+    expect(await snap()).toEqual(beforeRows);
+    for (const status of ['RESOLVED', 'REJECTED']) {
+      const r = await row(idOf(status));
+      expect(r.resolved_at.getTime()).toBeGreaterThanOrEqual(t0 - 60_000);
+      expect(r.resolved_at.getTime()).toBeLessThanOrEqual(t1 + 1000);
+      expect(r.resolved_at.getTime()).not.toBe(old.getTime());
+      expect(r.updated_at.getTime()).toBe(old.getTime());
+    }
+    for (const status of ['NEW', 'REVIEWING', 'PLANNED']) {
+      const r = await row(idOf(status));
+      expect(r.resolved_at).toBeNull();
+      expect(r.retention_anchor_at.getTime()).toBeGreaterThan(old.getTime() + 30 * DAY); // implantation, not creation
+    }
+  });
+});
+
+function simulateKeys(body: { items: Array<Record<string, unknown>> }) {
+  return Object.keys(body.items[0] ?? {}).sort();
+}

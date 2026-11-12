@@ -24,6 +24,34 @@ export type ProductFeedbackItem = {
   status: FeedbackStatus;
   createdAt: string;
   updatedAt: string;
+  resolvedAt: string | null;
+  /** Calculated date on which the free text WOULD be removed (simulation only; nothing is removed). */
+  purgeDueAt: string | null;
+};
+
+export type FeedbackRetentionRule = "RESOLVED_90D" | "NEW_180D" | "NOT_SUBJECT";
+export type FeedbackRetentionByRule = { RESOLVED_90D: number; NEW_180D: number };
+export type FeedbackRetentionSimulation = {
+  simulation: true;
+  summary: {
+    referenceAt: string;
+    resolvedDays: number;
+    newDays: number;
+    totalWithMessage: number;
+    notSubject: number;
+    wouldPurgeNow: number;
+    wouldPurgeNowByRule: FeedbackRetentionByRule;
+    dueNext30Days: number;
+    dueNext30DaysByRule: FeedbackRetentionByRule;
+  };
+  items: {
+    id: string;
+    status: FeedbackStatus;
+    category: FeedbackCategory;
+    rule: FeedbackRetentionRule;
+    purgeDueAt: string | null;
+    wouldPurgeNow: boolean;
+  }[];
 };
 
 export type ProductFeedbackRevealReasonCode =
