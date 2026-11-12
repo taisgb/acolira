@@ -22,6 +22,7 @@ import { ProfessionalPatientTools } from "@/features/professional/tools/screens/
 import { CareGoals } from "@/features/goals/screens/CareGoals";
 import { addDays, daysEndingAt, isCalendarDate, todayLocal, weekdayShortLabel } from "@/lib/calendar-date";
 
+// tabulação de telas do paciente, com visão geral, registros, relatórios, atividades, metas, próxima sessão e vínculo.
 const tabs = [
   { id: "overview", label: "Visão geral" },
   { id: "registros", label: "Registros" },
@@ -64,6 +65,8 @@ type OverviewProps = {
   onTab: (tab: Tab) => void;
 };
 
+//Função que retorna a seção de visão geral do paciente, incluindo métricas, emoções mais frequentes, frequência de registros e
+//  informações do vínculo e próxima sessão.
 function Metric({title, value, detail, icon: Icon, tone}: {
   title: string; value: string; detail: string;
   icon: typeof FileText; tone: string;
@@ -74,6 +77,8 @@ function Metric({title, value, detail, icon: Icon, tone}: {
   </article>;
 }
 
+//Função que retorna a seção de visão geral do paciente, incluindo métricas, emoções mais frequentes, frequência de registros e informações do
+// vínculo e próxima sessão.
 function Overview({relationship, analytics, onTab}: OverviewProps) {
   // Resposta sem `summary` (formato inesperado) é tratada como indicadores indisponíveis, sem derrubar a página.
   const stats = analytics.data?.summary ? analytics.data : undefined;
@@ -82,7 +87,9 @@ function Overview({relationship, analytics, onTab}: OverviewProps) {
     // Dias de calendário do paciente, como vêm do servidor; sem reinterpretar em UTC nem no fuso do aparelho.
     const rows = stats?.daily ?? [];
     const latest = rows.reduce<string | null>((max, row) => isCalendarDate(row.date) && (!max || row.date > max) ? row.date : max, null);
-    const byDay = new Map(rows.map(day => [day.date, day]));
+    const byDay = new Map(
+      (stats?.daily ?? []).map(day => [day.date, day])
+    ); // Mapeia datas para linhas de dados
     // Último dia da janela no calendário do paciente (window.to é exclusivo); sem window (API anterior), o último dia da série.
     const windowEnd = stats?.window?.to && isCalendarDate(stats.window.to.slice(0, 10)) ? addDays(stats.window.to.slice(0, 10), -1) : null;
     return daysEndingAt(windowEnd ?? latest ?? todayLocal(), 7).map(dateKey => {
@@ -129,6 +136,9 @@ function Overview({relationship, analytics, onTab}: OverviewProps) {
   </div>;
 }
 
+// Função que retorna o rótulo de duração do vínculo com base na data de início. Se a data for inválida, retorna "—".
+//  Se o vínculo tiver menos de 30 dias, retorna o número de dias. Se tiver menos de 12 meses, retorna o número de meses.
+// Caso contrário, retorna o número de anos.
 function RelationshipCard({relationship, onTab, compact = false}: {relationship: Relationship; onTab: (tab:Tab)=>void; compact?:boolean}) {
   return <section className="patient-profile-card" aria-labelledby="patient-relationship-heading">
     <div className="patient-profile-card-head"><h2 id="patient-relationship-heading">Informações do vínculo</h2>{!compact && <button type="button" className="patient-profile-soft-action" onClick={()=>onTab("vinculo")}><Link2 size={15} aria-hidden="true"/> Gerenciar vínculo</button>}</div>
@@ -141,6 +151,8 @@ function RelationshipCard({relationship, onTab, compact = false}: {relationship:
   </section>;
 }
 
+//Função que retorna a seção "Para a próxima sessão" com informações sobre os textos e áudios compartilhados pelo paciente para retomar no próximo
+// atendimento.
 function NextSessionCard({ onTab, compact = false }: {onTab:(tab:Tab)=>void;compact?:boolean}) {
   return <section className="patient-profile-card" aria-labelledby="patient-next-session-heading">
     <div className="patient-profile-card-head"><h2 id="patient-next-session-heading">Para a próxima sessão</h2>{!compact && <button type="button" className="patient-profile-soft-action" onClick={()=>onTab("proxima-sessao")}><NotebookPen size={15} aria-hidden="true"/> Ver assuntos</button>}</div>
@@ -155,6 +167,7 @@ function NextSessionCard({ onTab, compact = false }: {onTab:(tab:Tab)=>void;comp
   </section>;
 }
 
+// Funções auxiliares para a seção "Para a próxima sessão"
 type SessionFilter = "ALL" | "TEXT" | "AUDIO";
 type SessionSort = "RECENT" | "OLDEST";
 const SESSION_PAGE_SIZE = 20;
@@ -165,6 +178,8 @@ function sessionAudioDuration(seconds: number | null) {
   return `${String(Math.floor(duration / 60)).padStart(2, "0")}:${String(duration % 60).padStart(2, "0")}`;
 }
 
+// Função que retorna a seção "Para a próxima sessão" com informações sobre os textos e áudios compartilhados pelo paciente para retomar no próximo
+// atendimento. Inclui filtros, busca, ordenação e paginação dos itens compartilhados.
 function NextSessionSection({ patientId }: { patientId: string }) {
   const [offset, setOffset] = useState(0);
   const [filter, setFilter] = useState<SessionFilter>("ALL");
@@ -191,6 +206,7 @@ function NextSessionSection({ patientId }: { patientId: string }) {
     });
   }, [list, filter, search, sort]);
 
+  //Função que reproduz o áudio compartilhado pelo paciente, obtendo a URL do blob autenticada e atualizando o estado de carregamento e erros.
   async function playAudio(id: string) {
     if (audioLoading === id) return;
     setAudioLoading(id);
@@ -207,6 +223,7 @@ function NextSessionSection({ patientId }: { patientId: string }) {
     }
   }
 
+  //Função que atualiza o estado de offset, revoga as URLs de áudio existentes e limpa os estados de áudio e erros.
   function goToOffset(next: number) {
     setOffset(next);
     Object.values(audioUrlsRef.current).forEach(URL.revokeObjectURL);

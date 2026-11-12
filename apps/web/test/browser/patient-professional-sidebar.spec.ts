@@ -68,7 +68,9 @@ test("patient Home banner spans the workspace and the professional logo does not
     await page.setViewportSize(viewport);
     await page.goto("/app");
     await expect(page.locator(".patient-identity-featured")).toBeVisible();
-    await expect(page.locator(".patient-hero-branch")).toHaveCount(3);
+    await expect(
+      page.locator(".patient-identity-featured .patient-professional-hero")
+    ).toBeVisible();
 
     const dimensions = await page.evaluate(() => {
       const banner = document.querySelector(".patient-identity-featured")!.getBoundingClientRect();

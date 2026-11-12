@@ -153,7 +153,12 @@ async function mock(page: Page, premium = true) {
         ADVANCED_REPORTS: premium,
         PDF_REPORTS: true,
       };
-    else if (path.endsWith("/analytics/summary")) json = basic;
+    else if (
+      path.endsWith("/analytics/summary") ||
+      path.endsWith("/analytics/overview")
+    ) {
+      json = basic;
+    }
     else if (path.endsWith("/analytics/advanced"))
       json = premium
         ? advanced
