@@ -12,7 +12,7 @@ export type EmailProfessionalSpace={
   logoAvailable:boolean;
 };
 
-export interface EmailMessage {adminRecovery?:boolean|undefined;to:string;kind:'welcome'|'verify-email'|'invitation'|'reset-password'|'password-changed'|'confirm-email-change'|'email-change-requested'|'email-changed'|'account-closed';token:string;invitationType?:'PATIENT'|'BETA'|undefined;senderName?:string|undefined;professionalSpace?:EmailProfessionalSpace|undefined;expiresAt?:string|undefined;recipientRole?:'PATIENT'|'PSYCHOLOGIST'|undefined}
+export interface EmailMessage {adminRecovery?:boolean|undefined;to:string;kind:'welcome'|'verify-email'|'invitation'|'reset-password'|'password-changed'|'confirm-email-change'|'email-change-requested'|'email-changed'|'account-closed'|'account-recovery'|'account-restored'|'account-restored-password-reset';token:string;invitationType?:'PATIENT'|'BETA'|undefined;senderName?:string|undefined;professionalSpace?:EmailProfessionalSpace|undefined;expiresAt?:string|undefined;recipientRole?:'PATIENT'|'PSYCHOLOGIST'|undefined}
 export interface EmailDelivery { send(message:EmailMessage):Promise<void> }
 export class SmtpEmailDelivery implements EmailDelivery {
   private readonly transport;

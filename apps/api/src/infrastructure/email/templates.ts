@@ -148,10 +148,35 @@ function contentFor(message: EmailMessage): EmailSpec {
     case 'account-closed': return {
       subject: 'Acesso ao Acolira desativado', category: 'SUA CONTA',
       title: 'Seu acesso foi desativado',
-      description: 'Seu acesso foi desativado e suas sessões foram encerradas. Os dados foram preservados; esta ação não representa exclusão física.',
+      description: 'Seu acesso foi desativado e suas sessões foram encerradas. Os dados foram preservados; esta ação não representa exclusão física. Se foi você, é possível recuperar a conta em até 30 dias pela tela de entrada.',
       illustration: 'account-updated-v2.png', preheader: 'Informação importante sobre o acesso à sua conta.',
       noteTitle: 'Precisa de esclarecimentos?',
       noteBody: 'Entre em contato com o suporte do Acolira sobre sua situação de acesso.',
+    };
+    case 'account-recovery': return {
+      subject: 'Recupere o acesso à sua conta do Acolira', category: 'SUA CONTA',
+      title: 'Recuperação de conta encerrada',
+      description: 'Recebemos uma solicitação para recuperar o acesso à conta encerrada associada a este endereço. Para continuar, clique no botão abaixo.',
+      illustration: 'password-reset-v2.png', preheader: 'Recupere o acesso à sua conta do Acolira.',
+      actionLabel: 'Recuperar minha conta', afterAction: 'Este link é válido por até 30 minutos após a solicitação e só pode ser usado uma vez.',
+      noteTitle: 'Não foi você?',
+      noteBody: 'Se você não reconhece esta solicitação, ignore este e-mail. Nenhuma alteração será feita na sua conta.',
+    };
+    case 'account-restored': return {
+      subject: 'Conta do Acolira reativada', category: 'SEGURANÇA DA CONTA',
+      title: 'Sua conta foi reativada',
+      description: 'O acesso à sua conta foi recuperado. Suas sessões anteriores continuam encerradas; vínculos, consentimentos e convites anteriores não foram restaurados.',
+      illustration: 'security-alert-v2.png', preheader: 'Aviso de segurança da sua conta no Acolira.',
+      noteTitle: 'Não reconhece esta alteração?',
+      noteBody: 'Procure o suporte do Acolira para proteger sua conta. Nunca compartilhe suas credenciais.',
+    };
+    case 'account-restored-password-reset': return {
+      subject: 'Conta do Acolira reativada com nova senha', category: 'SEGURANÇA DA CONTA',
+      title: 'Sua conta foi reativada com uma nova senha',
+      description: 'O acesso à sua conta foi recuperado e a senha foi redefinida. Suas sessões anteriores continuam encerradas; vínculos, consentimentos e convites anteriores não foram restaurados.',
+      illustration: 'security-alert-v2.png', preheader: 'Aviso de segurança da sua conta no Acolira.',
+      noteTitle: 'Não reconhece esta alteração?',
+      noteBody: 'Procure o suporte do Acolira para proteger sua conta. Nunca compartilhe suas credenciais.',
     };
   }
   throw new Error('Lifecycle email requires the lifecycle renderer');
@@ -217,7 +242,8 @@ export function renderEmail(message: EmailMessage, origin: string, rootDomain = 
   const actionPath = message.kind === 'invitation' ? '/accept-invitation'
     : message.kind === 'verify-email' ? '/verify-email'
       : message.kind === 'reset-password' ? (message.adminRecovery ? '/admin/reset-password' : '/reset-password')
-        : message.kind === 'confirm-email-change' ? '/confirm-email-change' : null;
+        : message.kind === 'confirm-email-change' ? '/confirm-email-change'
+          : message.kind === 'account-recovery' ? '/recuperar-conta' : null;
   // Keep existing fragment-only tokens. Never place them in the query string or images.
   const actionUrl = actionPath
     ? `${spaceOrigin}${actionPath}#token=${encodeURIComponent(message.token)}` : null;

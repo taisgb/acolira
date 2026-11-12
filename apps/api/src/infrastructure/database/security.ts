@@ -22,6 +22,9 @@ const tables: Record<string, Access> = {
   'auth_private.email_changes': {},
   'auth_private.account_outbox': {},
   'auth_private.account_closures': {},
+  'auth_private.account_closure_events': {},
+  'auth_private.account_recovery_requests': {},
+  'auth_private.account_recovery_buckets': {},
   'app.sync_operations': {select:true,insert:['patient_id','dedupe_key','operation_id','resource_type','action','client_generated_id','resource_id','request_encrypted']},
   'app.therapeutic_approaches': {"select":true},
   'app.therapeutic_goals': {"select":true},
@@ -249,6 +252,13 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     if(timeZones.rows[0]?.ready!==true)throw unavailable();
     const pushDevices=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['auth_api.register_push_device(uuid,uuid,text,text,text,jsonb,text)','auth_api.revoke_push_device(uuid)']) AS signature`);
     if(pushDevices.rows[0]?.ready!==true)throw unavailable();
+    const accountRecovery=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
+      FROM unnest(ARRAY['auth_api.request_account_recovery(text,text,text)','auth_api.queue_account_recovery_mail(uuid,uuid,jsonb)','auth_api.account_recovery_target(text)','auth_api.record_account_recovery_failure(text)','auth_api.confirm_account_recovery(text,text,text,uuid,jsonb)']) AS signature`);
+    if(accountRecovery.rows[0]?.ready!==true)throw unavailable();
+    // A reativacao de contas encerradas depende destes gatilhos; sem eles a regra de prazo nao e garantida.
+    const accountRecoveryTriggers=await client.query<{ready:boolean}>(`SELECT count(*)=3 AS ready FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE t.tgenabled='O' AND ((n.nspname,c.relname,t.tgname) IN (('auth_private','account_closures','guard_account_closure_change'),('auth_private','account_closure_events','account_closure_events_immutable'),('app','users','guard_closed_account')))`);
+    if(accountRecoveryTriggers.rows[0]?.ready!==true)throw unavailable();
     const pushTrigger=await client.query<{ready:boolean}>(`SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='app.sessions'::regclass AND tgname='revoke_push_after_session_revoke' AND tgenabled='O' AND tgfoid=(SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth_private' AND p.proname='revoke_push_on_session_change' AND p.pronargs=0)) AS ready`);
     if(pushTrigger.rows[0]?.ready!==true)throw unavailable();
   });
