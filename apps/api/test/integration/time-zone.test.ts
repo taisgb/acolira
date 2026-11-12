@@ -318,7 +318,11 @@ describe.sequential('migration 0066: sem backfill, rollback e reaplicação', ()
     await put(p, { timeZone: MAO, source: 'MANUAL' });
     await record(p, { occurredAt: '2026-11-10T03:30:00Z' });
     const removed = await rollbackThroughMigration(db.migrator, '0066_user_time_zone_record_local_date.up.sql');
-    expect(removed).toEqual(['0066_user_time_zone_record_local_date.up.sql']);
+    // A 0066 é a primeira revertida; migrations posteriores (0068, 0069...) também saem
+    // e são reaplicadas juntas abaixo. Todas devem ser estritamente posteriores à 0066.
+    expect(removed[0]).toBe('0066_user_time_zone_record_local_date.up.sql');
+    expect(removed.slice(1).every(name => name > removed[0]!)).toBe(true);
+    expect([...removed].sort()).toEqual(removed);
     try {
       await assertDatabaseSecurityInvariants(db.runtime);
       expect((await db.admin.query("SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name IN ('users','emotional_records') AND column_name IN ('time_zone','time_zone_source','local_date')")).rowCount).toBe(0);
