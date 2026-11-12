@@ -38,3 +38,10 @@ export function retentionMetrics(summary: FeedbackRetentionSimulation["summary"]
     },
   ];
 }
+
+/** Confere o formato mínimo do resumo antes de exibir métricas; resposta inválida vira erro local do bloco. */
+export function hasRetentionSummary(value: FeedbackRetentionSimulation | null | undefined): value is FeedbackRetentionSimulation {
+  const summary = value?.summary;
+  return Boolean(summary) && typeof summary!.wouldPurgeNowByRule === "object" && summary!.wouldPurgeNowByRule !== null
+    && typeof summary!.dueNext30DaysByRule === "object" && summary!.dueNext30DaysByRule !== null;
+}

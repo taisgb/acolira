@@ -90,8 +90,30 @@ test("admin triages beta feedback and can update its status", async ({ page }) =
     await route.fulfill({ json: rows });
   });
 
+  // Registrada depois da rota genérica de feedback, que a esconderia; formato do contrato atual (somente agregados).
+  await page.route("**/api/backend/admin/feedback/retention-simulation**", (route) =>
+    route.fulfill({
+      json: {
+        simulation: true,
+        summary: {
+          referenceAt: "2026-10-07T18:00:00.000Z",
+          resolvedDays: 90,
+          newDays: 180,
+          totalWithMessage: 1,
+          notSubject: 0,
+          wouldPurgeNow: 0,
+          wouldPurgeNowByRule: { RESOLVED_90D: 0, NEW_180D: 0 },
+          dueNext30Days: 0,
+          dueNext30DaysByRule: { RESOLVED_90D: 0, NEW_180D: 0 },
+        },
+        items: [],
+      },
+    }),
+  );
   await page.goto("/admin/feedback");
   await expect(page.getByRole("heading", { name: "Feedback do beta" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Retenção (simulação)" })).toBeVisible();
+  await expect(page.getByLabel("Resumo da simulação de retenção")).toContainText("Removidos hoje (resolvidos)");
   await expect(page.getByText("O botão não respondeu na primeira tentativa.")).toHaveCount(0);
   await page.getByRole("button", { name: "Ver relato" }).click();
   const dialog = page.getByRole("dialog", { name: "Ver relato" });
@@ -107,4 +129,13 @@ test("admin triages beta feedback and can update its status", async ({ page }) =
   await expect(page.getByText("O botão não respondeu na primeira tentativa.")).toHaveCount(0);
   await page.getByLabel(`Status do feedback ${feedbackId}`).selectOption("REVIEWING");
   await expect.poll(() => patched).toEqual({ status: "REVIEWING" });
+});
+
+test("retention block treats an invalid response as a local error and keeps the list", async ({ page }) => {
+  await mockUser(page, "ADMIN");
+  await page.route("**/api/backend/admin/feedback**", (route) => route.fulfill({ json: [] }));
+  await page.goto("/admin/feedback");
+  await expect(page.getByRole("heading", { name: "Feedback do beta" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Retenção (simulação)" })).toBeVisible();
+  await expect(page.getByText("Não foi possível interpretar a simulação de retenção.")).toBeVisible();
 });

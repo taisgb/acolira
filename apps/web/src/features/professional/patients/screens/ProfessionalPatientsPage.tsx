@@ -69,14 +69,15 @@ export function ProfessionalPatientsPage() {
   const resource = useResource<PatientListOverview>(path);
   const photoResource=useResource<string[]>("/psychologist/patients/photo-ids");
   const photoIds=new Set(photoResource.data??[]);
-  const payload = resource.data;
+  // Resposta sem a lista esperada não derruba a página: nada é exibido além do estado vazio/erro do Resource.
+  const payload = resource.data && Array.isArray(resource.data.patients) ? resource.data : undefined;
   const total = payload?.total ?? 0;
   const start = total ? offset + 1 : 0;
   const end = Math.min(offset + PAGE_SIZE, total);
   const tabs: Array<{ value: Activity; label: string; count?: number }> = [
-    { value: "ALL", label: "Todos", count: payload?.counts.all },
-    { value: "WITH_RECORDS", label: "Com registros", count: payload?.counts.withRecords },
-    { value: "WITHOUT_RECORDS", label: "Sem registros", count: payload?.counts.withoutRecords },
+    { value: "ALL", label: "Todos", count: payload?.counts?.all },
+    { value: "WITH_RECORDS", label: "Com registros", count: payload?.counts?.withRecords },
+    { value: "WITHOUT_RECORDS", label: "Sem registros", count: payload?.counts?.withoutRecords },
   ];
 
   useEffect(() => {

@@ -8,12 +8,15 @@ import { dateBRLabel } from "@/lib/calendar-date";
 import { dateTime } from "@/shared/lib/utils";
 import { buildTrendDays, observedDays, trendAxisLabels } from "@/features/professional/dashboard/model/trend";
 import { Empty } from "@/shared/ui/Empty";
+import { Message } from "@/shared/ui/Message";
 import { Resource } from "@/shared/feedback/Resource";
 import { Status } from "@/shared/ui/Status";
 import { useResource } from "@/shared/hooks/useResource";
 import { PatientPhotoBadge } from "@/features/professional/patients/components/PatientPhotoBadge";
 
-const formatInteger = (number: number) => number.toLocaleString("pt-BR");
+const formatInteger = (number: number | null | undefined) => typeof number === "number" && Number.isFinite(number) ? number.toLocaleString("pt-BR") : "—";
+const isOverview = (value: ProfessionalOverview | null | undefined): value is ProfessionalOverview =>
+  Boolean(value) && Array.isArray(value!.patients) && Array.isArray(value!.recent) && Array.isArray(value!.daily);
 
 function recordDateTime(value: string): string {
   const date = new Date(value);
@@ -194,7 +197,7 @@ export function ProfessionalHomeDashboard({user}: {user: User}) {
         </div>
       </header>
       <Resource {...overview} loadingVariant="list" errorTitle="Não foi possível carregar o acompanhamento">
-        {overview.data && <>
+        {isOverview(overview.data) ? <>
           <DashboardIndicators overview={overview.data} />
           <div className="professional-dashboard-layout">
           <div className="professional-dashboard-main" role="group" aria-label="Acompanhamento dos pacientes">
@@ -210,7 +213,7 @@ export function ProfessionalHomeDashboard({user}: {user: User}) {
             </div>
           </aside>
           </div>
-        </>}
+        </> : overview.data ? <Message error>Não foi possível interpretar os dados do acompanhamento. Tente novamente mais tarde.</Message> : null}
       </Resource>
       <p className="hint dashboard-disclaimer">O Acolira apresenta informações descritivas e não fornece diagnósticos nem recomendações clínicas automáticas.</p>
     </div>

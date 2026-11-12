@@ -75,7 +75,9 @@ function Metric({title, value, detail, icon: Icon, tone}: {
 }
 
 function Overview({relationship, analytics, onTab}: OverviewProps) {
-  const stats = analytics.data;
+  // Resposta sem `summary` (formato inesperado) é tratada como indicadores indisponíveis, sem derrubar a página.
+  const stats = analytics.data?.summary ? analytics.data : undefined;
+  const malformed = Boolean(analytics.data) && !stats;
   const daily = useMemo(() => {
     // Dias de calendário do paciente, como vêm do servidor; sem reinterpretar em UTC nem no fuso do aparelho.
     const rows = stats?.daily ?? [];
@@ -88,11 +90,11 @@ function Overview({relationship, analytics, onTab}: OverviewProps) {
       return {date: dateKey, label: weekdayShortLabel(dateKey), count: row?.recordCount ?? 0, available: row?.coverage === "AVAILABLE" || row?.coverage === "IN_PROGRESS"};
     });
   }, [stats]);
-  const last = stats?.summary.lastRecordedAt ?? null;
-  const frequency = [...(stats?.summary.frequencies ?? [])].sort((a,b) => b.count - a.count).slice(0, 3);
+  const last = stats?.summary?.lastRecordedAt ?? null;
+  const frequency = [...(stats?.summary?.frequencies ?? [])].sort((a,b) => b.count - a.count).slice(0, 3);
   const maximum = Math.max(1, ...daily.map(day => day.count));
   return <div className="patient-profile-overview">
-    {analytics.error && <Message error>Não foi possível carregar os indicadores. <button type="button" className="patient-profile-inline-link" onClick={analytics.reload}>Tentar novamente</button></Message>}
+    {(analytics.error || malformed) && <Message error>Não foi possível carregar os indicadores. <button type="button" className="patient-profile-inline-link" onClick={analytics.reload}>Tentar novamente</button></Message>}
     {!stats && analytics.loading ? <Loading variant="stats"/> : <>
       <div className="patient-profile-metrics" aria-label="Indicadores descritivos do paciente">
         <Metric icon={FileText} tone="blue" title="Registros · 30 dias" value={stats ? formatInteger(stats.summary.recordCount) : "—"} detail="Compartilhados e acessíveis"/>
@@ -100,7 +102,7 @@ function Overview({relationship, analytics, onTab}: OverviewProps) {
         <Metric icon={Clock3} tone="purple" title="Último registro no período" value={last ? dateLabel(last) : "—"} detail={last ? dateTimeLabel(last) : "Nenhum nos últimos 30 dias"}/>
         <Metric icon={CalendarDays} tone="sand" title="Tempo de vínculo" value={durationLabel(relationship.startedAt)} detail={`Desde ${dateLabel(relationship.startedAt)}`}/>
       </div>
-      {stats && !stats.window.historyComplete && <div className="patient-profile-data-note"><Info size={16} aria-hidden="true" />O histórico compartilhado é parcial. Os indicadores consideram somente dados autorizados.</div>}
+      {stats && stats.window && !stats.window.historyComplete && <div className="patient-profile-data-note"><Info size={16} aria-hidden="true" />O histórico compartilhado é parcial. Os indicadores consideram somente dados autorizados.</div>}
       <div className="patient-profile-insights">
         <section className="patient-profile-card" aria-labelledby="patient-emotions-title">
           <div className="patient-profile-card-head"><h2 id="patient-emotions-title">Emoções mais frequentes</h2><span>Últimos 30 dias</span></div>

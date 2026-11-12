@@ -19,6 +19,29 @@ const emotions = [
   code,
   variants: [],
 }));
+// Painel da psicóloga no contrato atual: série diária completa de 30 dias no fuso informado.
+function dashboardFixture() {
+  const timeZone = "America/Sao_Paulo";
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const daily = Array.from({ length: 30 }, (_, i) => ({
+    date: day.format(new Date(Date.now() - (29 - i) * 86_400_000)),
+    recordCount: 0,
+    meanIntensity: null,
+  }));
+  return {
+    patientCount: 1,
+    pendingInvitationCount: 0,
+    recordCount24Hours: 0,
+    assignedToolCount: 0,
+    recordCount30Days: 0,
+    noteCount7Days: 0,
+    recentSharedNotes: [],
+    patients: [{ id: patientId, displayName: "Pessoa de teste", lastRecordedAt: null, recordsThisWeek: 0 }],
+    daily,
+    timeZone,
+    recent: [],
+  };
+}
 async function mock(page: Page, role = "PATIENT", authenticated = true) {
   const records: unknown[] = [];
   let signedIn = authenticated;
@@ -66,6 +89,9 @@ async function mock(page: Page, role = "PATIENT", authenticated = true) {
           relationshipId: patientId,
         },
       ];
+    else if (path.startsWith("/relationships/"))
+      value = { id: patientId, status: "ACTIVE", startedAt: "2026-01-05T12:00:00Z", historyAccessFrom: "2026-01-05T12:00:00Z" };
+    else if (path === "/psychologist/dashboard") value = dashboardFixture();
     else if (path.startsWith("/psychologist/patients/"))
       return route.fulfill({ status: 403, json: { code: "ACCESS_DENIED" } });
     else if (path === "/subscriptions/me")
@@ -110,6 +136,7 @@ test("public registration remains accessible and login opens the patient workspa
   await page.getByLabel("Como podemos chamar você?").fill("Pessoa Teste");
   await page.getByLabel("E-mail", { exact: true }).fill("fixture@example.test");
   await page.locator('input[name="password"]').fill("password-example");
+  await page.locator('input[name="confirmPassword"]').fill("password-example");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page).toHaveURL(/\/entrar\?cadastro=recebido$/);
   await expect(page.getByRole("status")).toContainText(
@@ -146,13 +173,12 @@ test("psychologist registration opens login only after acceptance", async ({
   });
   await page.goto("/cadastro");
   await page.getByLabel("Como podemos chamar você?").fill("Profissional Teste");
-  await page
-    .getByLabel("Quero usar o Acolira como")
-    .selectOption("PSYCHOLOGIST");
+  await page.getByRole("radio", { name: "Psicóloga" }).check();
   await page
     .getByLabel("E-mail", { exact: true })
     .fill("professional@example.test");
   await page.locator('input[name="password"]').fill("password-example");
+  await page.locator('input[name="confirmPassword"]').fill("password-example");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(/\/cadastro$/);
@@ -173,13 +199,14 @@ test("patient creates a record with the official emotion ID and chosen intensity
   await expect(page.getByRole("button", { name: "Alegria" })).toHaveCount(0);
   await page.getByRole("link", { name: "Registrar emoção" }).click();
   await page.getByRole("button", { name: "Alegria", exact: false }).click();
-  await expect(page.getByLabel("Quer contar um pouco mais?")).toHaveCount(0);
+  await expect(page.getByLabel("O que estava acontecendo? (opcional)")).toHaveCount(0);
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Intensidade 4 de 5" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page
-    .getByLabel("Quer contar um pouco mais?")
+    .getByLabel("O que estava acontecendo? (opcional)")
     .fill("Relato sintético para teste.");
+  await page.getByRole("checkbox", { name: "Trabalho" }).check();
   await page.getByRole("button", { name: "Continuar" }).click();
   const posted = page.waitForRequest(
     (r) =>
@@ -190,6 +217,7 @@ test("patient creates a record with the official emotion ID and chosen intensity
   const body = (await posted).postDataJSON();
   expect(body.emotionId).toBe(emotions[0].id);
   expect(body.intensity).toBe(4);
+  expect(body.contextTags).toEqual(["WORK"]);
   expect(body.clientGeneratedId).toMatch(/-7[0-9a-f]{3}-/);
   await expect(
     page.getByRole("status").filter({ hasText: "Registro salvo" }),
@@ -204,14 +232,23 @@ test("session text clearly states visibility and does not offer optional sharing
 }) => {
   await mock(page);
   await page.goto("/app/sessao");
+  // Sem vínculo ativo o texto afirma que nada é compartilhado.
   await expect(
-    page.getByText(/Durante um vínculo ativo, esses conteúdos fazem parte do acompanhamento com o profissional vinculado/),
+    page.getByText("Seus registros permanecem disponíveis para você. Não há vínculo profissional ativo para compartilhamento."),
+  ).toBeVisible();
+  // Com vínculo ativo o texto informa a condição do compartilhamento.
+  await page.route("**/api/backend/relationships?*", (route) =>
+    route.fulfill({ status: 200, json: [{ id: patientId, status: "ACTIVE" }] }),
+  );
+  await page.reload();
+  await expect(
+    page.getByText(/Seus registros ficam disponíveis para .* enquanto houver vínculo ativo e autorização de acesso\./),
   ).toBeVisible();
   await expect(
     page.getByText("Compartilhar com a psicóloga", { exact: true }),
   ).toHaveCount(0);
   await page
-    .getByLabel("O que você quer levar para a próxima sessão?")
+    .getByLabel("Anotação", { exact: true })
     .fill("Assunto sintético.");
   const posted = page.waitForRequest(
     (r) =>
@@ -232,7 +269,7 @@ test("professional sees patients and an authorization error never renders clinic
   });
   await page.getByRole("link", { name: /Pessoa de teste/ }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Você não possui acesso" }),
+    page.getByRole("alert").filter({ hasText: "Não foi possível carregar os indicadores" }),
   ).toBeVisible();
   await expect(page.getByText("Relato sintético para teste.")).toHaveCount(0);
 });
@@ -339,8 +376,8 @@ test("keyboard access reaches content and tool tabs follow the ARIA tab pattern"
   await expect(page.locator("#conteudo")).toBeFocused();
 
   await page.goto("/app/ferramentas");
-  const available = page.getByRole("tab", { name: "Disponíveis" });
-  const sessions = page.getByRole("tab", { name: "Minhas atividades" });
+  const available = page.getByRole("tab", { name: /^Práticas autoguiadas/ });
+  const sessions = page.getByRole("tab", { name: /^Atividade indicada/ });
   await available.focus();
   await page.keyboard.press("ArrowRight");
   await expect(sessions).toBeFocused();
