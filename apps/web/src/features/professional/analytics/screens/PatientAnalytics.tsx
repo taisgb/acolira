@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { download } from "@/lib/api";
+import { addDays, todayLocal } from "@/lib/calendar-date";
 import type { Analytics, AnalyticsFrequency } from "@/lib/types";
 import { contextLabels } from "@/features/emotions/components/ContextCategories";
 import { emotionColorsByName } from "@/features/emotions/model/emotion-colors";
@@ -26,13 +27,12 @@ const formatNumber = (value: number | null | undefined, digits = 1) =>
 const formatDate = (value: string) => value.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
 
 function recentDays(count: number) {
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  return {
-    from: new Date(today.getTime() - count * 86400000).toISOString().slice(0, 10),
-    to: today.toISOString().slice(0, 10),
-  };
+  const today = todayLocal();
+  return { from: addDays(today, -count), to: today };
 }
+
+/** Descreve o calendário das datas/horas: fuso local do paciente (API atual) ou UTC (API anterior). */
+const calendarNote = (timezone: string | undefined) => timezone === "UTC" ? "UTC" : "fuso local do paciente";
 
 function ChartNote({ children }: { children: ReactNode }) {
   return <p className="report-chart-note"><Info size={14} aria-hidden="true" />{children}</p>;
@@ -137,7 +137,7 @@ function EmotionalEventsChart({ value }: { value: Analytics }) {
         <tbody>{observations.map((o) => <tr key={`${o.date}:${o.emotionId}`}><td>{formatDate(o.date)}</td><td>{o.name ?? "Emoção"}</td><td>{formatNumber(o.medianIntensity)}/5</td><td>{o.recordCount}</td></tr>)}</tbody>
       </table></div>
     </details>
-    <ChartNote>Os pontos resumem cada emoção por dia, sem ligar emoções diferentes ou preencher dias sem registro. Horário e datas de referência: UTC.</ChartNote>
+    <ChartNote>Os pontos resumem cada emoção por dia, sem ligar emoções diferentes ou preencher dias sem registro. Datas de referência: {calendarNote(value.window.timezone)}.</ChartNote>
   </ReportCard>;
 }
 
@@ -188,7 +188,7 @@ function AdvancedAnalyses({ value, enabled, patientId }: { value: Analytics; ena
       </div>) : <p className="hint">Sem contextos compartilhados para cruzamento.</p>}
     </details>
     <details className="report-details"><summary>{analyses[2]}</summary>
-      <p className="hint">Os horários são derivados da data informada no registro (UTC); não representam tempo de permanência em uma emoção.</p>
+      <p className="hint">Os horários são derivados da data informada no registro ({calendarNote(value.patterns?.timezone ?? value.window.timezone)}); não representam tempo de permanência em uma emoção.</p>
       {value.patterns?.heatmap.filter((h) => h.recordCount).sort((a, b) => b.recordCount - a.recordCount).slice(0, 8).map((h) => <p key={`${h.weekday}-${h.hour}`}>{["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][h.weekday]}, {h.hour}h–{h.hour + 1}h: {h.recordCount} registros</p>) ?? null}
     </details>
     <details className="report-details report-goals-detail"><summary>Metas estruturadas</summary><CareGoals patientId={patientId} view="summary" /></details>
@@ -216,7 +216,7 @@ export function PatientAnalytics({ id }: { id: string }) {
   function applyCustom(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const numberOfDays = (Date.parse(draft.to + "T00:00:00Z") - Date.parse(draft.from + "T00:00:00Z")) / 86400000;
-    if (!(numberOfDays >= 1 && numberOfDays <= MAX_ANALYTICS_DAYS) || Date.parse(draft.to + "T00:00:00Z") > Date.now() + 86400000) {
+    if (!(numberOfDays >= 1 && numberOfDays <= MAX_ANALYTICS_DAYS) || draft.to > addDays(todayLocal(), 1)) {
       setError("Selecione um intervalo válido de até 366 dias, sem datas futuras."); return;
     }
     setError(""); setRange(draft);

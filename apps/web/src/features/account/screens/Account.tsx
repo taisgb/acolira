@@ -7,6 +7,7 @@ import {
   CreditCard,
   Download,
   HeartHandshake,
+  Clock3,
   Mail,
   MessageSquareText,
   Palette,
@@ -18,6 +19,7 @@ import { api, download } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { dateTime } from "@/shared/lib/utils";
 import { SensitiveForm } from "@/shared/ui/SensitiveForm";
+import { TimeZoneSettings } from "@/features/account/components/TimeZoneSettings";
 import { Relationships } from "@/features/patient/relationships/screens/Relationships";
 import { ProductFeedback } from "@/features/feedback/components/ProductFeedback";
 import { Button } from "@/shared/ui/Button/Button";
@@ -326,6 +328,18 @@ export function Account({
                   Solicitar alteração
                 </Button>
               </SensitiveForm>
+            </AccountDisclosure>
+          )}
+
+          {!admin && (
+            <AccountDisclosure
+              icon={<Clock3 size={19} />}
+              title="Fuso horário"
+              description="Define em que dia seus registros são contados."
+              open={openPanel === "timezone"}
+              onToggle={() => setOpenPanel((value) => value === "timezone" ? "" : "timezone")}
+            >
+              <TimeZoneSettings user={user} onChanged={onChanged} />
             </AccountDisclosure>
           )}
 

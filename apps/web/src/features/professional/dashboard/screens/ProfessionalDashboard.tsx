@@ -4,7 +4,9 @@ import Link from "next/link";
 import { ArrowRight, ChartNoAxesColumnIncreasing, FileText, Leaf, Mail, UsersRound } from "lucide-react";
 import { EmotionGlyph, emotionTone } from "@/features/emotions/components/EmotionGlyph";
 import type { Subscription, User, ProfessionalOverview } from "@/lib/types";
+import { dateBRLabel } from "@/lib/calendar-date";
 import { dateTime } from "@/shared/lib/utils";
+import { buildTrendDays, observedDays, trendAxisLabels } from "@/features/professional/dashboard/model/trend";
 import { Empty } from "@/shared/ui/Empty";
 import { Resource } from "@/shared/feedback/Resource";
 import { Status } from "@/shared/ui/Status";
@@ -90,21 +92,13 @@ function PatientSummary({ overview }: { overview: ProfessionalOverview }) {
 
 function EmotionalTrend({ overview }: { overview: ProfessionalOverview }) {
   // Only show means for days that contain data. Empty days are not scored as zero.
-  const observed = overview.daily;
-  const rangeEnd = new Date();
-  rangeEnd.setUTCHours(0, 0, 0, 0);
-  const rangeStart = new Date(rangeEnd);
-  rangeStart.setUTCDate(rangeStart.getUTCDate() - 29);
-  const start = rangeStart.getTime();
+  const days = buildTrendDays(overview);
+  const observed = observedDays(days);
   const width = 640, left = 44, right = 620, top = 15, bottom = 166;
-  const x = (date: string) => left + (Date.parse(date + "T00:00:00Z") - start) / (29 * 86400000) * (right - left);
+  const x = (index: number) => left + index / (days.length - 1) * (right - left);
   const y = (intensity: number) => top + (5 - intensity) / 4 * (bottom - top);
-  const points = observed.map(day => ({x: x(day.date), y: y(day.meanIntensity), date: day.date, value: day.meanIntensity}));
-  const labels = [0, 1, 2, 3, 4].map(week => {
-    const date = new Date(rangeStart);
-    date.setUTCDate(date.getUTCDate() + Math.min(week * 7, 29));
-    return {x: left + Math.min(week * 7, 29) / 29 * (right - left), label: `${date.getUTCDate()} ${new Intl.DateTimeFormat("pt-BR", {month: "short", timeZone: "UTC"}).format(date).replace(".", "")}`};
-  });
+  const points = days.flatMap((day, index) => day.recordCount > 0 && day.meanIntensity != null ? [{x: x(index), y: y(day.meanIntensity), date: day.date, value: day.meanIntensity}] : []);
+  const labels = trendAxisLabels(days).map(({index, label}) => ({x: x(index), label}));
   return (
     <section className="professional-home-card professional-home-trend" aria-labelledby="home-trend-title">
       <div className="professional-home-card-head">
@@ -130,7 +124,7 @@ function EmotionalTrend({ overview }: { overview: ProfessionalOverview }) {
         </div>
       )}
       {observed.length > 0 && <ul className="sr-only" aria-label="Valores registrados por dia">
-        {observed.map(day => <li key={day.date}>{day.date}: intensidade média {day.meanIntensity.toFixed(1)}, {day.recordCount} {day.recordCount === 1 ? "registro" : "registros"}.</li>)}
+        {observed.map(day => <li key={day.date}>{dateBRLabel(day.date)}: intensidade média {day.meanIntensity!.toFixed(1)}, {day.recordCount} {day.recordCount === 1 ? "registro" : "registros"}.</li>)}
       </ul>}
       <p className="professional-home-chart-note">{formatInteger(overview.recordCount30Days)} {overview.recordCount30Days === 1 ? "registro acessível" : "registros acessíveis"} no período. A intensidade não representa diagnóstico ou melhora clínica.</p>
     </section>

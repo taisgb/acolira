@@ -9,6 +9,7 @@ import { BiometricSetting } from "@/features/security/components/BiometricSettin
 import { PushNotificationSetting } from "@/features/notifications/components/PushNotificationCard";
 import { PatientEditorialSpaceHeader } from "@/features/professional-space/components/PatientEditorialSpaceHeader";
 import { PatientProfileLayout } from "@/features/patient/profile/components/PatientProfileLayout";
+import { TimeZoneSheet, useTimeZoneSummary } from "@/features/profile/components/TimeZoneSheet";
 import { ProfileGroup, ProfileItem } from "@/features/patient/profile/components/ProfileSettingsGroup";
 
 export default function ProfileScreen() {
@@ -16,6 +17,8 @@ export default function ProfileScreen() {
   const { palette } = useProfessionalSpace();
   const { openIntro, openGuidance, hasGuidance } = useOnboarding();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [timeZoneOpen, setTimeZoneOpen] = useState(false);
+  const timeZoneSummary = useTimeZoneSummary();
 
   return (
     <PatientProfileLayout
@@ -58,6 +61,13 @@ export default function ProfileScreen() {
       }
       preferences={
         <ProfileGroup>
+          <ProfileItem
+            icon="time-outline"
+            title="Fuso horário"
+            description={timeZoneSummary}
+            accentColor={palette.strong}
+            onPress={() => setTimeZoneOpen(true)}
+          />
           <PushNotificationSetting last />
         </ProfileGroup>
       }
@@ -97,12 +107,15 @@ export default function ProfileScreen() {
         </ProfileGroup>
       }
       overlay={
+        <>
+        <TimeZoneSheet visible={timeZoneOpen} onClose={() => setTimeZoneOpen(false)} accentColor={palette.strong} />
         <ProductFeedbackSheet
           visible={feedbackOpen}
           onClose={() => setFeedbackOpen(false)}
           route="/(patient)/(tabs)/profile"
           accentColor={palette.strong}
         />
+        </>
       }
     />
   );
