@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ianaTimeZone } from '../users/time-zone.js';
 import { emailSchema } from '../auth/contracts.js';
 import {clientId,mutationFields} from '../../shared/sync.js';
 export const idParams=z.strictObject({id:z.uuid()});
@@ -21,7 +22,7 @@ export const historyScope=z.enum(['NONE','LAST_30_DAYS','LAST_90_DAYS','ALL_HIST
 export type HistoryScope=z.infer<typeof historyScope>;
 export const contextTags=z.array(z.enum(['WORK','RELATIONSHIPS','FAMILY','HEALTH','SLEEP','STUDY','LEISURE','OTHER'])).max(4).refine(v=>new Set(v).size===v.length);
 export const requiredContextTags=contextTags.min(1);
-export const recordCreate=z.strictObject({clientGeneratedId:clientId.optional(),operationId:clientId.optional(),emotionId:z.uuid(),emotionVariantId:z.uuid().nullable().optional(),contextTags:requiredContextTags,contextAnalysisAllowed:z.literal(true).optional(),intensity:z.number().int().min(1).max(5),occurredAt:z.iso.datetime({offset:true}),context:z.string().max(4000).nullable().optional()});
+export const recordCreate=z.strictObject({clientGeneratedId:clientId.optional(),operationId:clientId.optional(),emotionId:z.uuid(),emotionVariantId:z.uuid().nullable().optional(),contextTags:requiredContextTags,contextAnalysisAllowed:z.literal(true).optional(),intensity:z.number().int().min(1).max(5),occurredAt:z.iso.datetime({offset:true}),context:z.string().max(4000).nullable().optional(),timeZone:ianaTimeZone.optional()});
 export const recordUpdate=z.strictObject({...mutationFields,contextTags:requiredContextTags.optional(),contextAnalysisAllowed:z.literal(true).optional(),emotionId:z.uuid().optional(),emotionVariantId:z.uuid().nullable().optional(),intensity:z.number().int().min(1).max(5).optional(),context:z.string().max(4000).nullable().optional()}).refine(v=>Object.keys(v).some(k=>k!=='operationId'&&k!=='expectedVersion'));
 export type RecordCreate=z.infer<typeof recordCreate>;
 export type RecordUpdate=z.infer<typeof recordUpdate>;

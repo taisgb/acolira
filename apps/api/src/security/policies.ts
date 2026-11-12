@@ -18,6 +18,7 @@ const permissions = {
   'session.create': ['PATIENT','PSYCHOLOGIST'],
   'session.manage': ['PATIENT','PSYCHOLOGIST','ADMIN'],
   'profile.read': ['PATIENT','PSYCHOLOGIST','ADMIN'],
+  'time-zone.own': ['PATIENT','PSYCHOLOGIST'],
   'profile.update': ['PATIENT','PSYCHOLOGIST','ADMIN'],
   'verification.manage': ['PATIENT','PSYCHOLOGIST'],
   'emotions.read': ['PATIENT','PSYCHOLOGIST'],
