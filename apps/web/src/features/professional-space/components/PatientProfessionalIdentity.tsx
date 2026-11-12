@@ -5,8 +5,16 @@ import type { PatientProfessionalSpace } from "@/lib/types";
 import { accentStyleVars } from "@/features/professional-space/model/professional-space";
 
 /**
- * The featured presentation is exclusively for the patient's Home.
- * The default identity remains unchanged for the professional's live preview.
+ * A identidade profissional do espaço de acompanhamento é exibida na Home do paciente, com logotipo, nome do profissional, nome do espaço,
+ *  mensagem de boas-vindas e orientação.
+ * O logotipo é exibido se disponível, caso contrário, as iniciais do profissional são mostradas.
+ * A identidade padrão permanece inalterada para a visualização ao vivo do profissional.
+ *
+ * @param space - Objeto contendo informações do espaço profissional do paciente, incluindo nome do profissional, nome do espaço, mensagem de boas-vindas, orientação, tema de destaque e disponibilidade do logotipo.
+ * @param logoUrl - URL do logotipo do espaço profissional.
+ * @param featured - Indica se a identidade deve ser exibida em destaque na Home do paciente (padrão: false).
+ * A apresentação em destaque é exclusivamente para a Home do paciente.
+ * A identidade padrão permanece inalterada para a visualização ao vivo do profissional.
  */
 export function PatientProfessionalIdentity({
   space,
@@ -17,19 +25,28 @@ export function PatientProfessionalIdentity({
   logoUrl: string;
   featured?: boolean;
 }) {
-  const initials = space.professionalName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0))
-    .join("")
-    .toLocaleUpperCase("pt-BR");
+  const professionalName =
+  typeof space.professionalName === "string"
+    ? space.professionalName.trim()
+    : "";
+
+  const initials = professionalName
+    ? professionalName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join("")
+    : "";
 
   return (
     <section
       style={accentStyleVars(space.accentTheme, space.accentHex) as CSSProperties}
       className={`professional-welcome patient-professional-context${featured ? " patient-identity-featured" : ""}`}
-      aria-label={`Espaço de acompanhamento com ${space.professionalName}`}
+      aria-label={
+        professionalName
+          ? `Espaço de acompanhamento com ${professionalName}`
+          : "Espaço de acompanhamento"
+      }
     >
       <div className="professional-welcome-main patient-professional-hero">
         <span className="professional-welcome-mark patient-professional-mark" aria-hidden="true">
@@ -41,7 +58,7 @@ export function PatientProfessionalIdentity({
         </span>
         <div className="patient-professional-copy">
           <div className="eyebrow">SEU ESPAÇO DE ACOMPANHAMENTO</div>
-          <h2>{space.professionalName}</h2>
+          <h2>{professionalName || "Espaço de acompanhamento"}</h2>
           <small>{space.spaceName}</small>
           {featured && (
             <p className="patient-featured-intro">
