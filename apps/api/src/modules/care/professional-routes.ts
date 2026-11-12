@@ -26,7 +26,8 @@ app.get('/api/v1/psychologist/dashboard', {
           type: z.enum(['TEXT','AUDIO']), sharedAt: z.iso.datetime(),
         })),
         patients: z.array(z.strictObject({id:z.uuid(),displayName:z.string(),lastRecordedAt:z.iso.datetime().nullable(),recordsThisWeek:z.number().int().nonnegative()})),
-        daily: z.array(z.strictObject({date:z.iso.date(),recordCount:z.number().int().nonnegative(),meanIntensity:z.number().min(1).max(5)})),
+        daily: z.array(z.strictObject({date:z.iso.date(),recordCount:z.number().int().nonnegative(),meanIntensity:z.number().min(1).max(5).nullable()})),
+        timeZone: z.string(),
         recent: z.array(z.strictObject({id:z.uuid(),patientId:z.uuid(),patientName:z.string(),emotionName:z.string(),emotionCode:z.string(),intensity:z.number().int().min(1).max(5),occurredAt:z.iso.datetime()})),
       }), ...errorResponses}},
   }, async (req, reply) => {

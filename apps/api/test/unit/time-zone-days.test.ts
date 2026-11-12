@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDay, startOfLocalDayMs, summarizeFocus, type HomeFocusRow } from '../../src/modules/care/home-focus-rules.js';
+import { calendarDay, localWallMs, startOfCalendarDayMs, startOfLocalDayMs, summarizeFocus, type HomeFocusRow } from '../../src/modules/care/home-focus-rules.js';
+import { calculate, period } from '../../src/modules/analytics/calculations.js';
 import { isIanaTimeZoneName } from '../../src/modules/users/time-zone.js';
 
 const SP='America/Sao_Paulo',MAO='America/Manaus',NOR='America/Noronha',LIS='Europe/Lisbon',UTC='UTC';
@@ -76,4 +77,31 @@ describe('indicadores com "hoje" por paciente',()=>{
 describe('validação estrita de nome IANA',()=>{
   it.each(['America/Sao_Paulo','America/Manaus','Europe/Lisbon','UTC','America/Argentina/Buenos_Aires'])('aceita %s',z=>expect(isIanaTimeZoneName(z)).toBe(true));
   it.each(['BRT','-03:00','-03','UTC-3','UTC+03:00','GMT','EST','Etc/GMT+3','Mars/Olympus','america/sao_paulo','','a'.repeat(65)])('rejeita %s',z=>expect(isIanaTimeZoneName(z)).toBe(false));
+});
+
+describe('indicadores no calendário local (janelas e relógio de parede)',()=>{
+  it.each([SP,MAO,NOR,LIS,UTC])('23h30 e 00h30 locais em %s: dias vizinhos, mesma hora local',zone=>{
+    const day=(d:string,hh:number,mm:number)=>new Date(startOfCalendarDayMs(d,zone)+(hh*60+mm)*60000);
+    expect(calendarDay(day('2026-09-10',23,30),zone)).toBe('2026-09-10');
+    expect(calendarDay(day('2026-09-11',0,30),zone)).toBe('2026-09-11');
+    expect(new Date(localWallMs(day('2026-09-10',23,30).getTime(),zone)).toISOString()).toBe('2026-09-10T23:30:00.000Z');
+  });
+  it('21h de Brasília: relógio de parede 21h (e não 0h UTC)',()=>{
+    const instant=Date.parse('2026-09-11T00:00:00Z');
+    expect(new Date(localWallMs(instant,SP)).getUTCHours()).toBe(21);
+    expect(new Date(localWallMs(instant,SP)).getUTCDay()).toBe(4);
+    expect(new Date(instant).getUTCHours()).toBe(0);
+  });
+  it('period: limite superior é o maior entre amanhã em UTC e amanhã no fuso do paciente',()=>{
+    const now=Date.parse('2026-09-10T22:00:00Z'); // Kiritimati já está em 11/09 12h; Pago_Pago em 10/09 11h
+    expect(()=>period({from:'2026-09-01',to:'2026-09-12'},false,now,'Pacific/Kiritimati')).not.toThrow(); // amanhã local = 12/09
+    expect(()=>period({from:'2026-09-01',to:'2026-09-11'},false,now,'Pacific/Pago_Pago')).not.toThrow(); // app antigo: amanhã em UTC
+    expect(()=>period({from:'2026-09-01',to:'2026-09-12'},false,now,'Pacific/Pago_Pago')).toThrow();
+    expect(()=>period({from:'2026-09-01',to:'2026-09-13'},false,now,'Pacific/Kiritimati')).toThrow();
+  });
+  it('calculate devolve o marcador PATIENT_LOCAL, sem nome de fuso',()=>{
+    const range=period({from:'2026-09-01',to:'2026-09-08'},false,Date.parse('2026-09-10T12:00:00Z'),SP);
+    const view=calculate('p','r','2020-01-01T00:00:00.000Z',[],range,false,Date.parse('2026-09-10T09:00:00Z'));
+    expect(view.window.timezone).toBe('PATIENT_LOCAL');
+  });
 });

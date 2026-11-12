@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type { goalObservation, goalInput } from '../goals/contracts.js';
 import type { advancedView, basicView } from '../analytics/contracts.js';
 import { AppError } from '../../shared/errors.js';
+import { calendarDay } from '../care/home-focus-rules.js';
 
 export type ReportView = z.infer<typeof basicView> | z.infer<typeof advancedView>;
 type Goal = {
@@ -17,6 +18,10 @@ type Options = {
   professionalName?: string;
   mode: 'FULL' | 'SESSION';
   goals: Goal[];
+  /** Fuso do paciente (R1) para datar observações; nunca impresso. */
+  patientTimeZone?: string;
+  /** Fuso da psicóloga (R2) para a data de emissão; nunca impresso. */
+  emissionTimeZone?: string;
 };
 
 const BRAND = '#335E4E';
@@ -200,8 +205,8 @@ export function renderReport(
       y+=34;
       line(`Paciente: ${safe(options.patientName??'Identificação não disponível')}`,10,INK,{bold:true,spacing:5});
       if(options.professionalName)line(`Psicóloga: ${safe(options.professionalName)}`,9,MUTED,{spacing:5});
-      line(`Período: ${date(view.window.from)} a ${date(view.window.to)} (data final exclusiva) | UTC`,9,MUTED,{spacing:4});
-      line(`Emitido em: ${generatedAt.toLocaleDateString('pt-BR',{timeZone:'UTC'})} | Plano de análises: ${isAdvanced?'Avançado':'Profissional'}`,8.5,MUTED,{spacing:14});
+      line(`Período: ${date(view.window.from)} a ${date(view.window.to)} (data final exclusiva) | datas no calendário local do paciente`,9,MUTED,{spacing:4});
+      line(`Emitido em: ${generatedAt.toLocaleDateString('pt-BR',{timeZone:options.emissionTimeZone??'UTC'})} | Plano de análises: ${isAdvanced?'Avançado':'Profissional'}`,8.5,MUTED,{spacing:14});
       if(!view.window.historyComplete)note('Histórico parcialmente autorizado. Os indicadores incluem apenas registros acessíveis neste vínculo.');
       if(!view.window.periodComplete)note('O período selecionado está em andamento. Os valores podem ser atualizados por registros posteriores.');
       if(view.summary.recordCount===0)note('Não há registros autorizados no período. Valores ausentes não devem ser interpretados como intensidade zero.');
@@ -283,7 +288,7 @@ export function renderReport(
         });
         y=chartY+218;
         line('Cores correspondem às emoções da tabela. Dias sem registro não são preenchidos nem conectados por linhas.',8,MUTED,{spacing:4});
-        line('Data do acontecimento informada no registro. Horários e agrupamentos em UTC.',8,MUTED,{spacing:9});
+        line('Data do acontecimento informada no registro. Horários e agrupamentos no calendário local do paciente.',8,MUTED,{spacing:9});
       }else empty('Não há pontos de intensidade para mostrar na linha do tempo.');
 
       section('Contextos compartilhados','Categorias que o paciente autorizou utilizar nas análises.',145);
@@ -357,7 +362,7 @@ export function renderReport(
         const slots=[...view.patterns.heatmap].filter(slot=>slot.recordCount>0)
           .sort((a,b)=>b.recordCount-a.recordCount||a.weekday-b.weekday||a.hour-b.hour).slice(0,8);
         if(slots.length){
-          table(['Dia','Horário (UTC)','Registros'],slots.map(slot=>[WEEKDAYS[slot.weekday]??'—',`${slot.hour}h a ${slot.hour+1}h`,fmt(slot.recordCount,0)]),[.46,.3,.24]);
+          table(['Dia','Horário (local)','Registros'],slots.map(slot=>[WEEKDAYS[slot.weekday]??'—',`${slot.hour}h a ${slot.hour+1}h`,fmt(slot.recordCount,0)]),[.46,.3,.24]);
         }else empty('Não há registros para a distribuição por horários.');
         line('Faixas calculadas com a data/hora de ocorrência informada, não com o horário em que o paciente esteve em determinado estado emocional.',8,MUTED);
 
@@ -381,9 +386,10 @@ export function renderReport(
               ? `Acompanhamento qualitativo: ${safe(goal.measurement)} | Situação: ${safe(goal.status)}`
               : `Medida: ${safe(goal.measurement)} | Unidade: ${safe(goal.unit)} | Situação: ${safe(goal.status)}`,8.5,MUTED);
             if(!qualitative&&!checkin)line(`Referência inicial: ${fmt(goal.baseline)} | Alvo combinado: ${fmt(goal.target)}`,8.5,MUTED);
-            const observations=goal.observations.filter(obs=>obs.createdAt>=view.window.from&&obs.createdAt<view.window.to);
+            const localDay=(iso:string)=>calendarDay(iso,options.patientTimeZone??'UTC');
+            const observations=goal.observations.filter(obs=>localDay(obs.createdAt)>=view.window.from.slice(0,10)&&localDay(obs.createdAt)<view.window.to.slice(0,10));
             if(observations.length)table(['Data',checkin?'Check-in compartilhado':qualitative?'Experiência compartilhada':'Valor compartilhado'],observations.map(obs=>[
-              date('kind' in obs && obs.kind==='CHECKIN' ? obs.date : obs.createdAt), 'kind' in obs
+              date('kind' in obs && obs.kind==='CHECKIN' ? obs.date : localDay(obs.createdAt)), 'kind' in obs
                 ? obs.kind==='CHECKIN'
                   ? {DONE:'Consegui hoje',PARTIAL:'Parcialmente',NOT_DONE:'Não consegui',NO_OPPORTUNITY:'Não tive oportunidade'}[obs.outcome]
                   : {PRACTICED:'Consegui praticar',DIFFICULT:'Tive dificuldade',NOT_TODAY:'Hoje não'}[obs.outcome]

@@ -70,9 +70,9 @@ async function main() {
     startupStage = 'recovery-services';
     const recovery=await PasswordRecoveryService.create(pool,crypto,email);
     const tools=new ToolService(new ToolRepository(pool),crypto,care.entitlements);
-    const goals=new GoalService(pool,crypto);
-    const reports=new ReportService(new AnalyticsRepository(pool),care.entitlements,goals);
-    const analytics=new AnalyticsService(new AnalyticsRepository(pool),care.entitlements);
+    const goals=new GoalService(pool,crypto,config.ACTIVITY_TIME_ZONE);
+    const reports=new ReportService(new AnalyticsRepository(pool,config.ACTIVITY_TIME_ZONE),care.entitlements,goals);
+    const analytics=new AnalyticsService(new AnalyticsRepository(pool,config.ACTIVITY_TIME_ZONE),care.entitlements);
     const storageProvider=storageConfig.STORAGE_PROVIDER;
     const s3=storageProvider==='disabled'?null:new S3Client(storageProvider==='r2'?{region:'auto',endpoint:`https://${storageConfig.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,credentials:{accessKeyId:storageConfig.R2_ACCESS_KEY_ID,secretAccessKey:storageConfig.R2_SECRET_ACCESS_KEY},forcePathStyle:true,maxAttempts:2,requestHandler:{connectionTimeout:2000,requestTimeout:8000}}:{region:storageConfig.S3_REGION,...(storageConfig.S3_ENDPOINT?{endpoint:storageConfig.S3_ENDPOINT}:{}),forcePathStyle:storageConfig.S3_FORCE_PATH_STYLE==='true',maxAttempts:2,requestHandler:{connectionTimeout:2000,requestTimeout:8000}});
     const rawStorage=s3?(storageProvider==='r2'?new R2PrivateStorage(s3,storageConfig.R2_BUCKET,storageConfig.R2_CLEANUP_ACK==='true'):new S3PrivateStorage(s3,storageConfig.S3_BUCKET)):null;

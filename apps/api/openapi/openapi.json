@@ -12765,7 +12765,7 @@
     },
     "/api/v1/psychologist/patients/{patientId}/analytics/overview": {
       "get": {
-        "summary": "Basic overview for every active plan; only authorized records, UTC [from,to)",
+        "summary": "Basic overview for every active plan; only authorized records; patient-local date range [from,to)",
         "tags": [
           "Descriptive analytics"
         ],
@@ -12849,10 +12849,7 @@
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                         },
                         "timezone": {
-                          "type": "string",
-                          "enum": [
-                            "UTC"
-                          ]
+                          "type": "string"
                         },
                         "days": {
                           "type": "integer",
@@ -13188,7 +13185,7 @@
     },
     "/api/v1/psychologist/patients/{patientId}/analytics/summary": {
       "get": {
-        "summary": "Authorized records only; UTC date range [from,to), 1–366 days, no clinical inference",
+        "summary": "Authorized records only; patient-local date range [from,to), 1–366 days, no clinical inference",
         "tags": [
           "Descriptive analytics"
         ],
@@ -13272,10 +13269,7 @@
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                         },
                         "timezone": {
-                          "type": "string",
-                          "enum": [
-                            "UTC"
-                          ]
+                          "type": "string"
                         },
                         "days": {
                           "type": "integer",
@@ -13785,7 +13779,7 @@
     },
     "/api/v1/psychologist/patients/{patientId}/analytics/advanced": {
       "get": {
-        "summary": "Requires ADVANCED_ANALYTICS and ADVANCED_REPORTS; compare equal adjacent UTC periods without diagnostic classification",
+        "summary": "Requires ADVANCED_ANALYTICS and ADVANCED_REPORTS; compare equal adjacent patient-local periods without diagnostic classification",
         "tags": [
           "Descriptive analytics"
         ],
@@ -13869,10 +13863,7 @@
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                         },
                         "timezone": {
-                          "type": "string",
-                          "enum": [
-                            "UTC"
-                          ]
+                          "type": "string"
                         },
                         "days": {
                           "type": "integer",
@@ -14292,10 +14283,7 @@
                           ]
                         },
                         "timezone": {
-                          "type": "string",
-                          "enum": [
-                            "UTC"
-                          ]
+                          "type": "string"
                         },
                         "heatmap": {
                           "type": "array",
@@ -14802,10 +14790,7 @@
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             },
                             "timezone": {
-                              "type": "string",
-                              "enum": [
-                                "UTC"
-                              ]
+                              "type": "string"
                             },
                             "days": {
                               "type": "integer",
@@ -15282,7 +15267,7 @@
     },
     "/api/v1/psychologist/patients/{patientId}/reports.pdf": {
       "get": {
-        "summary": "Descriptive PDF; PDF_REPORTS required; authorized UTC records only",
+        "summary": "Descriptive PDF; PDF_REPORTS required; authorized records only; patient-local days, issue date in the psychologist time zone",
         "tags": [
           "Reports"
         ],
@@ -34258,6 +34243,7 @@
                             "maximum": 9007199254740991
                           },
                           "meanIntensity": {
+                            "nullable": true,
                             "type": "number",
                             "minimum": 1,
                             "maximum": 5
@@ -34270,6 +34256,9 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "timeZone": {
+                      "type": "string"
                     },
                     "recent": {
                       "type": "array",
@@ -34329,6 +34318,7 @@
                     "recentSharedNotes",
                     "patients",
                     "daily",
+                    "timeZone",
                     "recent"
                   ],
                   "additionalProperties": false
@@ -51837,7 +51827,6 @@
                 },
                 "required": [
                   "date",
-                  "timeZone",
                   "outcome"
                 ],
                 "additionalProperties": false
