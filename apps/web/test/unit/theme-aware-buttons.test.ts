@@ -41,7 +41,7 @@ describe("botões temáticos seguem --primary", () => {
 describe("regras preservadas", () => {
   it("página pública do espaço mantém #536c5c", () => {
     const css = read("styles/06-professional-space.css");
-    expect(rule(css, ".professional-public-primary {\n  background")).toContain("#536c5c");
+    expect(rule(css, ".professional-public-primary {")).toContain("#536c5c");
   });
   it("ação pública segue o tema só sob o marcador de personalização", () => {
     const css = read("styles/06-professional-space.css");

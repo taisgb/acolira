@@ -104,13 +104,14 @@ export function Workspace() {
     "accept-invitation",
     "confirm-email-change",
     "reset-password",
-  ].find((x) => path === "/" + x);
+  ].find((x) => path === "/" + x || (x === "reset-password" && path === "/admin/reset-password"));
   if (loading) return <main className="workspace-bootstrap-state"><Loading variant="content" /></main>;
   if (action === "accept-invitation") return <Invitation user={user} onComplete={load} />;
   if (action)
     return (
       <LinkAction
         kind={action}
+        adminRecovery={path === "/admin/reset-password"}
         authenticated={Boolean(user)}
         onChanged={load}
       />
@@ -153,7 +154,9 @@ export function Workspace() {
         mode={
           path === "/cadastro"
             ? "cadastro"
-            : path === "/recuperar"
+            : path === "/admin/recuperar"
+              ? "admin-recuperar"
+              : path === "/recuperar"
               ? "recuperar"
               : path.startsWith("/admin")
                 ? "admin"

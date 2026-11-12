@@ -60,7 +60,8 @@ describe.sequential('care domain isolation with real PostgreSQL',()=>{
     await expect(db.admin.query('INSERT INTO app.emotional_records(id,patient_id,emotion_id,intensity,occurred_at) VALUES($1,$2,$3,3,now())',[v7(),p.id,emotionId])).rejects.toMatchObject({code:'23514',constraint:'record_context_required'});
   });
   it('rejects unauthenticated calls to every declared private route before parsing input',async()=>{
-    const publicPaths=new Set(['/api/v1/auth/register-invitation','/api/v1/invitations/resolve','/api/v1/health/live','/api/v1/health/ready','/api/v1/auth/register','/api/v1/auth/login','/api/v1/auth/refresh','/api/v1/auth/password-recovery/request','/api/v1/auth/password-recovery/confirm','/api/v1/admin/auth/login','/api/v1/billing/webhooks/mercadopago','/api/v1/public/professional-spaces/{slug}','/api/v1/public/professional-spaces/{slug}/logo']);
+
+    const publicPaths=new Set(['/api/v1/auth/register-invitation','/api/v1/invitations/resolve','/api/v1/health/live','/api/v1/health/ready','/api/v1/auth/register','/api/v1/auth/login','/api/v1/auth/refresh','/api/v1/auth/password-recovery/request','/api/v1/auth/password-recovery/confirm','/api/v1/admin/auth/password-recovery/request','/api/v1/admin/auth/password-recovery/confirm','/api/v1/admin/auth/login','/api/v1/billing/webhooks/mercadopago','/api/v1/public/professional-spaces/{slug}','/api/v1/public/professional-spaces/{slug}/logo']);
     await app.ready();
     const paths=app.swagger().paths!;
     let probe=0;// Limite global (100/min por IP): cada sondagem usa um IP de origem distinto para exercitar autenticação, não o rate limit.
@@ -73,6 +74,7 @@ describe.sequential('care domain isolation with real PostgreSQL',()=>{
       }
     }
   });
+
   it('does not accept identity headers or query parameters in place of the authenticated account',async()=>{
     const a=await user(),b=await user();const r=await record(a);
     const response=await app.inject({method:'GET',url:`/api/v1/emotional-records/${r.id}`,

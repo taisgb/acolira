@@ -216,7 +216,7 @@ export function renderEmail(message: EmailMessage, origin: string, rootDomain = 
   const spaceOrigin = space ? professionalOrigin(origin, rootDomain, space.slug) : origin;
   const actionPath = message.kind === 'invitation' ? '/accept-invitation'
     : message.kind === 'verify-email' ? '/verify-email'
-      : message.kind === 'reset-password' ? '/reset-password'
+      : message.kind === 'reset-password' ? (message.adminRecovery ? '/admin/reset-password' : '/reset-password')
         : message.kind === 'confirm-email-change' ? '/confirm-email-change' : null;
   // Keep existing fragment-only tokens. Never place them in the query string or images.
   const actionUrl = actionPath

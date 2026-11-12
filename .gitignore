@@ -53,3 +53,5 @@ CLAUDE.MD
 *.bak
 *.bak-*
 *.backup-*
+AGENTS.md
+.env.example

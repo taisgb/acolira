@@ -32,10 +32,10 @@ export function Auth({
     [spaceSlug, setSpaceSlug] = useState<string | null>(null),
     [spaceResolved, setSpaceResolved] = useState(false);
   const register = mode === "cadastro",
-    recovery = mode === "recuperar",
-    admin = mode === "admin";
+    recovery = mode === "recuperar" || mode === "admin-recuperar",
+    admin = mode === "admin" || mode === "admin-recuperar";
   const generalLogin = !register && !recovery && !admin;
-  const authCopy = admin
+  const authCopy = admin && !recovery
     ? {
         eyebrow: "ACESSO ADMINISTRATIVO",
         title: "Administração",
@@ -112,7 +112,7 @@ export function Auth({
         form.reset();
         router.replace("/entrar?cadastro=recebido");
       } else if (recovery) {
-        await api("/auth/password-recovery/request", "POST", {
+        await api(admin ? "/admin/auth/password-recovery/request" : "/auth/password-recovery/request", "POST", {
           email: data.email,
         });
         setMessage(
@@ -221,7 +221,7 @@ export function Auth({
                 placeholder="Sua senha"
               />
             </label>
-            <Link className="text-link align-right" href="/recuperar">
+            <Link className="text-link align-right" href={admin ? "/admin/recuperar" : "/recuperar"}>
               Esqueci minha senha
             </Link>
             {error && <Message error>{error}</Message>}
@@ -423,7 +423,7 @@ export function Auth({
                 </label>
               )
             )}
-            {admin && (
+            {admin && !recovery && (
               <label>
                 Código de autenticação
                 <input
@@ -437,8 +437,8 @@ export function Auth({
                 />
               </label>
             )}
-            {!register && !recovery && !admin && (
-              <Link className="text-link align-right" href="/recuperar">
+            {!register && !recovery && (
+              <Link className="text-link align-right" href={admin ? "/admin/recuperar" : "/recuperar"}>
                 Esqueci minha senha
               </Link>
             )}
@@ -459,7 +459,7 @@ export function Auth({
           </form>
           <div className="auth-switch">
             {register || recovery ? (
-              <Link href="/entrar">Voltar para entrar</Link>
+              <Link href={admin ? "/admin/entrar" : "/entrar"}>Voltar para entrar</Link>
             ) : admin ? (
               <Link href="/entrar">Acesso de paciente e profissional</Link>
             ) : (
