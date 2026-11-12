@@ -10,7 +10,7 @@ const vars = Object.fromEntries([...generated.matchAll(/^\s+(--[a-z0-9-]+): ([^;
 
 describe("tokens.generated.css", () => {
   it("não diverge do gerador (rode `pnpm --filter @acolira/web tokens`)", () => {
-    expect(generated).toBe(buildTokensCss());
+    expect(generated.replace(/\r\n/g, "\n")).toBe(buildTokensCss());
     expect(generated).toContain("ARQUIVO GERADO");
   });
   it("é importado antes de 00-foundations.css", () => {
