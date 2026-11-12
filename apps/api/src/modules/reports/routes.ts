@@ -11,7 +11,7 @@ export function reportRoutes(instance:FastifyInstance,reports:ReportService|unde
  const app=instance.withTypeProvider<ZodTypeProvider>();
  app.get('/api/v1/psychologist/patients/:patientId/reports.pdf',{
   config:{rateLimit:{max:10,timeWindow:'1 minute'}},
-  schema:{tags:['Reports'],summary:'Descriptive PDF; PDF_REPORTS required; authorized UTC records only',params:patientParams,querystring:reportQuery,
+  schema:{tags:['Reports'],summary:'Descriptive PDF; PDF_REPORTS required; authorized records only; patient-local days, issue date in the psychologist time zone',params:patientParams,querystring:reportQuery,
    response:{200:z.string().meta({format:'binary'}),...errorResponses}},
  },async(request,reply)=>{
   if(!request.identity)throw new AppError('AUTHENTICATION_REQUIRED',401);

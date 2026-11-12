@@ -37,6 +37,12 @@ export function calendarDaysBetween(from: Date | number | string, to: Date | num
   return dayNumber(calendarDay(to, timeZone)) - dayNumber(calendarDay(from, timeZone));
 }
 
+/** Relógio de parede do fuso para o instante, expresso como "ms UTC" (data/hora locais lidas como UTC). */
+export function localWallMs(instantMs: number, timeZone: string): number {
+  const p = parts(instantMs, timeZone);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+
 /** Instante (UTC ms) em que começa o dia de calendário `day` no fuso informado. */
 export function startOfCalendarDayMs(day: string, timeZone: string): number {
   const wall = Date.parse(`${day}T00:00:00Z`);

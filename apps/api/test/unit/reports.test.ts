@@ -37,6 +37,7 @@ describe('bounded PDF generation',()=>{
   const pool=new pg.Pool(),repository=new AnalyticsRepository(pool),entitlements=new EntitlementService(pool,{TRIAL_DAYS:30,TRIAL_PATIENT_LIMIT:4});
   let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
   vi.spyOn(entitlements,'ensure').mockImplementation(()=>gate);
+  vi.spyOn(repository,'timeZones').mockResolvedValue({patient:'America/Sao_Paulo',professional:'America/Sao_Paulo'});
   const aggregate=vi.spyOn(repository,'aggregate').mockRejectedValue(new Error('test failure'));
   const service=new ReportService(repository,entitlements),identity={userId:patient,role:'PSYCHOLOGIST' as const},query={from:'2020-01-01',to:'2020-01-02'};
   const a=service.export(identity,patient,query),b=service.export(identity,patient,query);

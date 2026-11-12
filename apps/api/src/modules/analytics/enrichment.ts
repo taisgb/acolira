@@ -36,7 +36,7 @@ export function enrich(groups:AggregateGroup[], daily:Daily[], historyFrom:strin
   if(dominant)insights.push({id:'most-recorded',rule:RULES.version+':frequency',text:`${dominant.name ?? 'Emoção sem classificação'} aparece em ${dominant.count} de ${summary.recordCount} registros (${dominant.percentage.toFixed(1)}%).`,sampleSize:summary.recordCount,days:q.daysWithRecords});
   if(comparable && delta!==null)insights.push({id:'comparison',rule:RULES.version+':comparison',text:`A intensidade média registrada variou ${delta>0?'+':''}${delta.toFixed(2)} em relação ao período anterior de mesma duração. Essa diferença não indica melhora ou piora clínica.`,sampleSize:summary.recordCount,days:q.daysWithRecords});
   const slot=[...heatmap].sort((a,b)=>b.recordCount-a.recordCount||a.weekday-b.weekday||a.hour-b.hour)[0];
-  if(slot && slot.recordCount>=RULES.minimumRecords)insights.push({id:'time-concentration',rule:RULES.version+':time',text:`${slot.recordCount} registros ocorreram em ${['domingos','segundas','terças','quartas','quintas','sextas','sábados'][slot.weekday]}, entre ${slot.hour}h e ${slot.hour+1}h (UTC). Isso descreve horários de registro, sem explicar suas causas.`,sampleSize:slot.recordCount,days:q.daysWithRecords});
+  if(slot && slot.recordCount>=RULES.minimumRecords)insights.push({id:'time-concentration',rule:RULES.version+':time',text:`${slot.recordCount} registros ocorreram em ${['domingos','segundas','terças','quartas','quintas','sextas','sábados'][slot.weekday]}, entre ${slot.hour}h e ${slot.hour+1}h (horário local do paciente). Isso descreve horários de registro, sem explicar suas causas.`,sampleSize:slot.recordCount,days:q.daysWithRecords});
  }
  const contexts=premium ? [...new Set(current.flatMap(g=>g.contextTags??[]))].sort().map(tag=>{
   const selected=current.filter(g=>g.contextTags?.includes(tag)),s=summarize(selected);
@@ -45,7 +45,7 @@ export function enrich(groups:AggregateGroup[], daily:Daily[], historyFrom:strin
    frequencies:s.recordCount>=RULES.contextMinimum && s.daysWithRecords>=RULES.minimumDays?s.frequencies:[]};
  }) : null;
  const sharedCount=current.filter(g=>(g.contextTags?.length??0)>0).reduce((n,g)=>n+g.count,0);
- return {quality:q,timeline,patterns:{status:q.sufficientForPatterns?'AVAILABLE' as const:'INSUFFICIENT_DATA' as const,timezone:'UTC' as const,heatmap,recurrences:q.sufficientForPatterns?recurrences:[]},
+ return {quality:q,timeline,patterns:{status:q.sufficientForPatterns?'AVAILABLE' as const:'INSUFFICIENT_DATA' as const,timezone:'PATIENT_LOCAL',heatmap,recurrences:q.sufficientForPatterns?recurrences:[]},
   insights,contexts,contextCoverage:premium?{recordsWithSharedTags:sharedCount,totalRecords:summary.recordCount,minimumRecords:RULES.contextMinimum}:null,
   preparation:premium?{activities:[] as {status:string;count:number}[],sampleSize:summary.recordCount,insights:insights.map(i=>i.text),questions:summary.recordCount?[
    'O que faz sentido para você ao olhar para os registros deste período?',
