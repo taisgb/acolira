@@ -224,6 +224,9 @@ export function Auth({
             <Link className="text-link align-right" href={admin ? "/admin/recuperar" : "/recuperar"}>
               Esqueci minha senha
             </Link>
+            <Link className="text-link align-right" href="/recuperar-conta">
+              Encerrou sua conta? Recupere em até 30 dias
+            </Link>
             {error && <Message error>{error}</Message>}
             <Button disabled={busy} type="submit" className="professional-public-primary">
               {busy ? "Aguarde…" : "Entrar na conta"}
@@ -467,6 +470,11 @@ export function Auth({
                 Ainda não tem uma conta?{" "}
                 <Link href="/cadastro">Criar conta</Link>
               </>
+            )}
+            {generalLogin && (
+              <div>
+                <Link href="/recuperar-conta">Encerrou sua conta? Recupere em até 30 dias</Link>
+              </div>
             )}
           </div>
           <div className="auth-note">
