@@ -951,6 +951,16 @@
   },
   {
     "schemaname": "auth_private",
+    "tablename": "account_reactivation_holds",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
     "tablename": "account_recovery_buckets",
     "policyname": "migration_owner",
     "permissive": "PERMISSIVE",

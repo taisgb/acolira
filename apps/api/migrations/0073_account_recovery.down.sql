@@ -1,7 +1,7 @@
 -- Reversao da 0073. O que se perde: o historico de encerramentos/restauracoes, os pedidos de recuperacao e seus limites,
 -- os avisos pendentes dos novos tipos, o prazo de recuperacao e os encerramentos ja RESTAURADOS (a conta restaurada
 -- segue ATIVA, mas sem registro de encerramento, como se nunca tivesse sido encerrada no modelo anterior).
--- Encerramentos vigentes (DEACTIVATED) sao mantidos e voltam ao modelo anterior. Nenhum dado clinico e tocado.
+-- Tambem se perdem os impedimentos de reativacao (set_user_status volta a definicao da 0007). Encerramentos vigentes (DEACTIVATED) sao mantidos e voltam ao modelo anterior. Nenhum dado clinico e tocado.
 DROP TRIGGER guard_account_closure_change ON auth_private.account_closures;
 CREATE OR REPLACE FUNCTION auth_private.guard_closed_account() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 BEGIN IF NEW.status='ACTIVE' AND EXISTS(SELECT 1 FROM auth_private.account_closures WHERE user_id=NEW.id) THEN RAISE EXCEPTION 'Account closure requires reviewed restoration' USING ERRCODE='23514'; END IF; RETURN NEW; END $$;
@@ -36,7 +36,17 @@ ALTER TABLE auth_private.account_closures ADD CONSTRAINT account_closures_status
 ALTER TABLE auth_private.account_closures DROP COLUMN restored_at,DROP COLUMN recovery_deadline_at;
 ALTER TABLE auth_private.account_outbox DROP CONSTRAINT account_outbox_kind_check;
 ALTER TABLE auth_private.account_outbox ADD CONSTRAINT account_outbox_kind_check CHECK(kind IN ('confirm-email-change','email-change-requested','email-changed','account-closed'));
+CREATE OR REPLACE FUNCTION admin_api.set_user_status(p_user uuid,p_status text) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ PERFORM admin_api.require_admin();
+ IF p_status IS NULL OR p_status NOT IN ('ACTIVE','BLOCKED') THEN RAISE EXCEPTION 'invalid status' USING ERRCODE='22023'; END IF;
+ -- Administrative identities are managed through the trusted provisioning procedure.
+ UPDATE app.users SET status=p_status,updated_at=now() WHERE id=p_user AND role IN ('PATIENT','PSYCHOLOGIST');
+ IF NOT FOUND THEN RETURN false; END IF;
+ INSERT INTO app.audit_logs(actor_user_id,action,resource_type,resource_id) VALUES(app.current_user_id(),'ADMIN_ACCOUNT_'||p_status,'user',p_user);
+ RETURN true;
+END $$;
 DROP FUNCTION auth_api.request_account_recovery(text,text,text),auth_api.queue_account_recovery_mail(uuid,uuid,jsonb),auth_api.account_recovery_target(text),auth_api.record_account_recovery_failure(text),auth_api.confirm_account_recovery(text,text,text,uuid,jsonb);
 DROP FUNCTION auth_private.account_recovery_cycle(uuid),auth_private.guard_account_closure_change();
-DROP TABLE auth_private.account_recovery_buckets,auth_private.account_recovery_requests,auth_private.account_closure_events;
+DROP TABLE auth_private.account_reactivation_holds,auth_private.account_recovery_buckets,auth_private.account_recovery_requests,auth_private.account_closure_events;
 DROP FUNCTION auth_private.account_closure_events_immutable();
