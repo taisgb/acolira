@@ -450,13 +450,16 @@ export function Account({
               <p className="hint account-section-copy">
                 Seu acesso e seus vínculos serão encerrados. Os dados serão preservados até a definição da política de retenção. Esta ação não é uma exclusão definitiva.
               </p>
+              <p className="hint account-section-copy">
+                Você poderá recuperar a conta em até 30 dias, pela tela de entrada. Vínculos, consentimentos e convites não são restaurados. Recomendamos exportar seus dados antes de desativar.
+              </p>
               <SensitiveForm
                 className="stack"
                 onSubmit={async (e) => {
                   const data = form(e);
                   if (!(await confirmation.confirm({
                     title: "Desativar sua conta?",
-                    description: "Seu acesso e seus vínculos serão encerrados. Os dados serão preservados conforme a política de retenção informada nesta tela.",
+                    description: "Seu acesso e seus vínculos serão encerrados. Os dados serão preservados conforme a política de retenção informada nesta tela. Você poderá recuperar a conta em até 30 dias; vínculos, consentimentos e convites não serão restaurados.",
                     confirmLabel: "Desativar acesso",
                     destructive: true,
                   }))) return;
