@@ -11,6 +11,7 @@ import { TokenService,newRefreshToken,hashRefreshToken } from '../auth/tokens.js
 import type { AuthConfig } from '../auth/config.js';
 import { AppError } from '../../shared/errors.js';
 import { verifyTotp } from './totp.js';
+import { planAccessView,type PlanAccessView } from './plan-access-contracts.js';
 import { feedbackCategorySchema,feedbackRetentionRuleSchema,feedbackRoleSchema,feedbackStatusSchema,type FeedbackStatus } from '../feedback/contracts.js';
 export type AdminResource='users'|'relationships'|'invitations'|'plans'|'subscriptions'|'audit';
 const feedbackRow=z.strictObject({id:z.uuid(),user_role:feedbackRoleSchema,category:feedbackCategorySchema,has_message:z.boolean(),route:z.string().nullable(),client_version:z.string().nullable(),contact_allowed:z.boolean(),status:feedbackStatusSchema,created_at:z.iso.datetime({offset:true}),updated_at:z.iso.datetime({offset:true}),resolved_at:z.iso.datetime({offset:true}).nullable(),purge_due_at:z.iso.datetime({offset:true}).nullable()});
@@ -69,4 +70,41 @@ export class AdminService {
  async extendTrial(identity:Identity,id:string,endsAt:string){if(!await this.query(identity,'SELECT admin_api.extend_trial($1,$2) AS result',[id,endsAt]))throw new AppError('TRIAL_EXTENSION_NOT_ALLOWED',409);}
  async endRelationship(identity:Identity,id:string){if(!await this.query(identity,'SELECT admin_api.end_relationship($1) AS result',[id]))throw new AppError('RESOURCE_NOT_FOUND',404);}
  async cancelInvitation(identity:Identity,id:string){if(!await this.query(identity,'SELECT admin_api.cancel_invitation($1) AS result',[id]))throw new AppError('RESOURCE_NOT_FOUND',404);}
+ // Acesso e plano: leitura (ADMIN com MFA) e escritas (ADMIN com MFA + permissao PLAN_GRANTS, verificadas no banco).
+ // Falhas de validacao do banco (22023) viram 400; ausencia da permissao vira 403 PLAN_GRANTS_REQUIRED.
+ private async planQuery(identity:Identity,sql:string,params:unknown[]):Promise<unknown>{
+  authorize('admin.manage',identity);if(!identity.sessionId)throw new AppError('ACCESS_DENIED',403);
+  try{return await withIdentity(this.pool,identity,async c=>(await c.query<{result:unknown}>(sql,params)).rows[0]?.result);}
+  catch(error){
+   const e=z.object({code:z.string().optional(),message:z.string().optional()}).safeParse(error);
+   if(e.success&&e.data.code==='22023')throw new AppError('VALIDATION_ERROR',400);
+   if(e.success&&e.data.code==='42501')throw new AppError(e.data.message==='plan grants permission required'?'PLAN_GRANTS_REQUIRED':'ACCESS_DENIED',403);
+   throw error;
+  }
+ }
+ private planOutcome(raw:unknown){
+  const result=z.looseObject({code:z.string()}).parse(raw);
+  const failures:Record<string,AppError>={PSYCHOLOGIST_NOT_FOUND:new AppError('RESOURCE_NOT_FOUND',404),GRANT_NOT_FOUND:new AppError('RESOURCE_NOT_FOUND',404),PLAN_NOT_GRANTABLE:new AppError('PLAN_NOT_GRANTABLE',422),GRANT_OVERLAP:new AppError('GRANT_OVERLAP',409),GRANT_NOT_ACTIVE:new AppError('GRANT_NOT_ACTIVE',409),NO_INDIVIDUAL_LIMIT:new AppError('NO_INDIVIDUAL_LIMIT',409)};
+  if(result.code==='OK')return result;
+  throw failures[result.code]??new AppError('PLAN_CHANGE_FAILED',409);
+ }
+ async hasPlanGrants(identity:Identity){return {planGrants:Boolean(await this.planQuery(identity,'SELECT admin_api.has_plan_grants() AS result',[]))};}
+ async planAccess(identity:Identity,psychologistId:string):Promise<PlanAccessView>{
+  const raw=await this.planQuery(identity,'SELECT admin_api.plan_access($1) AS result',[psychologistId]);
+  if(!raw)throw new AppError('RESOURCE_NOT_FOUND',404);
+  return planAccessView.parse(raw);
+ }
+ async createPlanGrant(identity:Identity,psychologistId:string,body:{planId:string;startsAt?:string|undefined;endsAt?:string|undefined;reasonCode:string;justification:string}){
+  const result=this.planOutcome(await this.planQuery(identity,'SELECT admin_api.create_plan_grant($1,$2,$3,$4,$5,$6) AS result',[psychologistId,body.planId,body.startsAt??null,body.endsAt??null,body.reasonCode,body.justification]));
+  return {id:z.uuid().parse(result.id)};
+ }
+ async revokePlanGrant(identity:Identity,grantId:string,body:{reasonCode:string;justification:string}){this.planOutcome(await this.planQuery(identity,'SELECT admin_api.revoke_plan_grant($1,$2,$3) AS result',[grantId,body.reasonCode,body.justification]));}
+ async setPatientLimit(identity:Identity,psychologistId:string,body:{limit:number;reasonCode:string;justification:string}){
+  const result=this.planOutcome(await this.planQuery(identity,'SELECT admin_api.set_patient_limit($1,$2,$3,$4) AS result',[psychologistId,body.limit,body.reasonCode,body.justification]));
+  return {effectiveLimit:z.number().int().parse(result.effectiveLimit)};
+ }
+ async clearPatientLimit(identity:Identity,psychologistId:string,body:{reasonCode:string;justification:string}){
+  const result=this.planOutcome(await this.planQuery(identity,'SELECT admin_api.clear_patient_limit($1,$2,$3) AS result',[psychologistId,body.reasonCode,body.justification]));
+  return {effectiveLimit:z.number().int().parse(result.effectiveLimit)};
+ }
 }

@@ -21,6 +21,7 @@ import { Account } from "@/features/account/screens/Account";
 import { Billing } from "@/features/professional/subscription/screens/Billing";
 import { ProfessionalSpaceSettings } from "@/features/professional-space/screens/ProfessionalSpaceSettings";
 import { AdminHome, AdminList, Operations, Finance } from "@/features/admin/screens/Admin";
+import { PsychologistAccessPlan } from "@/features/admin/plan-access/screens/PsychologistAccessPlan";
 import { AdminFeedback } from "@/features/admin/feedback/screens/AdminFeedback";
 import { Library } from "@/features/professional/tools/screens/Library";
 import { PatientTools } from "@/features/patient/tools/screens/PatientTools";
@@ -189,6 +190,8 @@ export function Workspace() {
     else if (path === "/admin/operacao") content = <Operations />;
     else if (path === "/admin/financeiro") content = <Finance />;
     else if (path === "/admin/feedback") content = <AdminFeedback />;
+    else if (/^\/admin\/psychologists\/[a-f0-9-]{36}$/.test(path))
+      content = <PsychologistAccessPlan id={path.split("/")[3]!} />;
     else if (
       /^\/admin\/(users|subscriptions|plans|relationships|invitations|audit)$/.test(
         path,

@@ -991,6 +991,16 @@
   },
   {
     "schemaname": "auth_private",
+    "tablename": "admin_permissions",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
     "tablename": "credentials",
     "policyname": "credentials_owner",
     "permissive": "PERMISSIVE",
@@ -1092,6 +1102,26 @@
   {
     "schemaname": "billing_private",
     "tablename": "checkouts",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "billing_private",
+    "tablename": "patient_limit_overrides",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "billing_private",
+    "tablename": "plan_grants",
     "policyname": "migration_owner",
     "permissive": "PERMISSIVE",
     "roles": "{acolira_migrator}",
