@@ -25,6 +25,7 @@ const tables: Record<string, Access> = {
   'auth_private.account_closure_events': {},
   'auth_private.account_recovery_requests': {},
   'auth_private.account_recovery_buckets': {},
+  'auth_private.account_reactivation_holds': {},
   'app.sync_operations': {select:true,insert:['patient_id','dedupe_key','operation_id','resource_type','action','client_generated_id','resource_id','request_encrypted']},
   'app.therapeutic_approaches': {"select":true},
   'app.therapeutic_goals': {"select":true},
@@ -255,6 +256,10 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     const accountRecovery=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
       FROM unnest(ARRAY['auth_api.request_account_recovery(text,text,text)','auth_api.queue_account_recovery_mail(uuid,uuid,jsonb)','auth_api.account_recovery_target(text)','auth_api.record_account_recovery_failure(text)','auth_api.confirm_account_recovery(text,text,text,uuid,jsonb)']) AS signature`);
     if(accountRecovery.rows[0]?.ready!==true)throw unavailable();
+    // set_user_status precisa ser a versao que grava o impedimento de reativacao (0073); a 0007 nao basta.
+    const holdsWriter=await client.query<{ready:boolean}>(`SELECT COALESCE(bool_and(p.prosrc LIKE '%account_reactivation_holds%' AND has_function_privilege(p.oid,'EXECUTE')),false) AS ready
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='admin_api' AND p.proname='set_user_status' AND p.pronargs=2`);
+    if(holdsWriter.rows[0]?.ready!==true)throw unavailable();
     // A reativacao de contas encerradas depende destes gatilhos; sem eles a regra de prazo nao e garantida.
     const accountRecoveryTriggers=await client.query<{ready:boolean}>(`SELECT count(*)=3 AS ready FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE t.tgenabled='O' AND ((n.nspname,c.relname,t.tgname) IN (('auth_private','account_closures','guard_account_closure_change'),('auth_private','account_closure_events','account_closure_events_immutable'),('app','users','guard_closed_account')))`);
