@@ -1,0 +1,118 @@
+/* Adapted from caee4cd: curved sidebar only. Existing global layout classes
+   remain compatibility hooks; the new treatment is local to this Shell. */
+.layout[data-sidebar] {
+  --sidebar-active-bg: var(--cream);
+  --sidebar-pad: 14px;
+  --sidebar-curve: 16px;
+  --sidebar-curve-half: calc(var(--sidebar-curve) / 2);
+}
+
+.collapseToggle { display: none; }
+
+@media (min-width: 821px) {
+  .layout[data-sidebar="collapsed"] { --sidebar-width: 76px; }
+  .layout[data-sidebar] .sidebar {
+    container: acolira-sidebar / inline-size;
+    padding: 24px var(--sidebar-pad) 18px;
+    border-right: 0;
+    overflow-x: hidden;
+    scrollbar-gutter: auto;
+  }
+  .layout[data-sidebar] .sidebar nav { gap: 6px; }
+  .layout[data-sidebar] .sidebar nav a,
+  .layout[data-sidebar] .sidebar .accountAction { border-radius: 12px; }
+
+  .layout[data-sidebar] .sidebar nav a[aria-current="page"],
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"] {
+    position: relative;
+    background: var(--sidebar-active-bg);
+    color: var(--primary);
+    border-radius: 14px 0 0 14px;
+    margin-right: calc(var(--sidebar-pad) * -1);
+    padding-right: calc(11px + var(--sidebar-pad));
+  }
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"] {
+    width: calc(100% + var(--sidebar-pad));
+  }
+  .layout[data-sidebar] .sidebar nav a[aria-current="page"]::before,
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"]::before,
+  .layout[data-sidebar] .sidebar nav a[aria-current="page"]::after,
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    left: auto;
+    right: 0;
+    width: var(--sidebar-curve);
+    height: var(--sidebar-curve);
+    background: transparent;
+    pointer-events: none;
+  }
+  .layout[data-sidebar] .sidebar nav a[aria-current="page"]::before,
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"]::before {
+    top: calc(var(--sidebar-curve) * -1);
+    bottom: auto;
+    border-radius: 0 0 var(--sidebar-curve) 0;
+    box-shadow: var(--sidebar-curve-half) var(--sidebar-curve-half) 0 var(--sidebar-curve-half) var(--sidebar-active-bg);
+  }
+  .layout[data-sidebar] .sidebar nav a[aria-current="page"]::after,
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"]::after {
+    top: 100%;
+    border-radius: 0 var(--sidebar-curve) 0 0;
+    box-shadow: var(--sidebar-curve-half) calc(var(--sidebar-curve-half) * -1) 0 var(--sidebar-curve-half) var(--sidebar-active-bg);
+  }
+  .layout[data-sidebar] .sidebar nav a:focus-visible,
+  .layout[data-sidebar] .sidebar .accountAction:focus-visible { outline-offset: -3px; }
+}
+
+@media (min-width: 821px) and (max-width: 1100px) {
+  .layout[data-sidebar] { --sidebar-width: 76px; }
+}
+@media (min-width: 1101px) {
+  .layout[data-sidebar] .collapseToggle { display: flex; }
+}
+
+/* The named container exists only for the curved desktop sidebar. */
+@container acolira-sidebar (max-width: 120px) {
+  .layout[data-sidebar] .sidebar .workspaceLabel,
+  .layout[data-sidebar] .sidebar .poweredBy { display: none; }
+  .layout[data-sidebar] .sidebar nav a > span,
+  .layout[data-sidebar] .sidebar .accountAction > span,
+  .layout[data-sidebar] .sidebar .profile > div,
+  .layout[data-sidebar] .sidebar .patientTitle,
+  .layout[data-sidebar] .sidebar .patientSubtitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .layout[data-sidebar] .sidebar nav a,
+  .layout[data-sidebar] .sidebar .accountAction,
+  .layout[data-sidebar] .sidebar .brand,
+  .layout[data-sidebar] .sidebar .patientBrand,
+  .layout[data-sidebar] .sidebar .profile { justify-content: center; }
+  .layout[data-sidebar] .sidebar nav a,
+  .layout[data-sidebar] .sidebar .accountAction { padding-inline: 0; }
+  .layout[data-sidebar] .sidebar nav a[aria-current="page"],
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"] {
+    padding-inline: 0 var(--sidebar-pad);
+    justify-content: center;
+  }
+  .layout[data-sidebar] .sidebar > .brand { margin-inline: 0; font-size: 0; }
+  .layout[data-sidebar] .sidebar .brand span { display: none; }
+  .layout[data-sidebar] .sidebar .profile { padding-inline: 0; }
+  .layout[data-sidebar] .sidebar .patientBrand { min-height: 0; padding: 4px 0 16px; }
+  .layout[data-sidebar] .sidebar .patientLogo { width: 44px; height: 44px; font-size: 14px; }
+}
+
+@media (forced-colors: active) {
+  .layout[data-sidebar] .sidebar nav a[aria-current="page"]::before,
+  .layout[data-sidebar] .sidebar nav a[aria-current="page"]::after,
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"]::before,
+  .layout[data-sidebar] .sidebar .accountAction[aria-current="page"]::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layout[data-sidebar] .sidebar nav a,
+  .layout[data-sidebar] .sidebar .accountAction { transition: none; }
+}

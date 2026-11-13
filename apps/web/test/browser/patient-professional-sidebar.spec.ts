@@ -85,7 +85,8 @@ test("patient Home banner spans the workspace and the professional logo does not
     });
     expect(Math.abs(dimensions.bannerLeft - dimensions.workspaceLeft)).toBeLessThanOrEqual(2);
     expect(Math.abs(dimensions.bannerRight - dimensions.workspaceRight)).toBeLessThanOrEqual(2);
-    expect(dimensions.logoWidth).toBeGreaterThanOrEqual(74);
+    if (viewport.width <= 1100) expect(dimensions.logoWidth).toBe(44);
+    else expect(dimensions.logoWidth).toBeGreaterThanOrEqual(74);
     expect(Math.abs(dimensions.logoWidth - dimensions.logoHeight)).toBeLessThanOrEqual(1);
     expect(dimensions.brandBottom).toBeLessThanOrEqual(dimensions.navTop + 1);
     expect(dimensions.pageWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
