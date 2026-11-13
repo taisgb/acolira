@@ -577,3 +577,120 @@
   }
 }
 
+
+/* Acesso e plano (detalhe da psicóloga): seções separadas por filetes, sem cartões empilhados. */
+.plan-access {
+  display: grid;
+  max-width: 900px;
+  gap: 0;
+}
+.plan-feedback:empty {
+  display: none;
+}
+.plan-feedback,
+.plan-access > .notice,
+.plan-access > .hint {
+  margin-bottom: 16px;
+}
+.plan-section {
+  padding: 22px 0;
+  border-top: 1px solid var(--border);
+}
+.plan-section-heading {
+  margin-bottom: 12px;
+}
+.plan-section-heading h2 {
+  font-size: 17px;
+  letter-spacing: -.2px;
+}
+.plan-section-heading .hint {
+  margin-top: 3px;
+}
+.plan-subtitle {
+  margin: 18px 0 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.plan-facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.plan-facts > div {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 7px 0;
+}
+.plan-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.plan-facts dd {
+  margin: 0;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.plan-current {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.plan-form {
+  display: grid;
+  max-width: 640px;
+  gap: 14px;
+  margin-top: 12px;
+}
+.plan-form-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.plan-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.plan-field-narrow {
+  max-width: 240px;
+}
+.plan-field .hint,
+.plan-field .field-error {
+  margin: 0;
+}
+.plan-field [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.plan-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.plan-dialog-copy p {
+  margin: 4px 0 0;
+}
+.plan-action-dialog form {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.plan-history-table td {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .plan-facts > div,
+  .plan-form-dates {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .plan-form-dates {
+    gap: 14px;
+  }
+  .plan-form-actions [data-slot="button"] {
+    width: 100%;
+  }
+}
