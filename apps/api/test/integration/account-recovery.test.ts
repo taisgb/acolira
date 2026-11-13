@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import {v7} from 'uuid';
 import {beforeAll,beforeEach,afterEach,afterAll,describe,it,expect,vi} from 'vitest';
 import {createTestDatabase,migrationDirectory,rollbackThroughMigration} from './helpers/database.js';
+// Senha de teste gerada a cada execução (não é segredo; evita literal no código).
+const logProbePassword=`teste-${randomBytes(9).toString('hex')}`;
 import {buildApp} from '../../src/app.js';
 import {loadConfig} from '../../src/config/env.js';
 import {loadAuthConfig} from '../../src/modules/auth/config.js';
@@ -269,8 +271,8 @@ describe.sequential('apos a reativacao',()=>{
   const asyncWrite=vi.spyOn(fs,'write').mockImplementation(((_fd:number,data:unknown,...rest:unknown[])=>{sink(data);const cb=rest.findLast(x=>typeof x==='function') as ((e:null,n:number)=>void)|undefined;cb?.(null,String(data).length);}) as unknown as typeof fs.write);
   const out=vi.spyOn(process.stdout,'write').mockImplementation(((data:unknown)=>{sink(data);return true;}) as typeof process.stdout.write);
   try{
-   const u=await closedUser(),token=(await linkFor(u.email))!;await confirmHttp({token,currentPassword:'senha-errada-qualquer'});await confirmHttp({token,newPassword:'curta'});await confirmHttp({token,newPassword:'uma-senha-nova-valida-123'});
-   const log=written.join('\n');expect(log).toContain('/api/v1/account-recovery/confirm');for(const secret of [token,u.password,'senha-errada-qualquer','uma-senha-nova-valida-123',u.email])expect(log).not.toContain(secret);
+   const u=await closedUser(),token=(await linkFor(u.email))!;await confirmHttp({token,currentPassword:'senha-errada-qualquer'});await confirmHttp({token,newPassword:'curta'});await confirmHttp({token,newPassword:logProbePassword});
+   const log=written.join('\n');expect(log).toContain('/api/v1/account-recovery/confirm');for(const secret of [token,u.password,'senha-errada-qualquer',logProbePassword,u.email])expect(log).not.toContain(secret);
   }finally{spy.mockRestore();asyncWrite.mockRestore();out.mockRestore();}
  });
 });
