@@ -2,6 +2,8 @@
 
 Baseline: auditorias anteriores na branch `feat/web-modernization`, commit `edb2336`, formalizadas em 13/11/2026. Revalidar o item antes de atuar; não presumir estado de outro worktree. Severidade indica prioridade, não comprova incidente. Nenhuma validação integrada foi executada nesta documentação.
 
+Atualização documental sobre `ddd3bc3`: a extração Admin foi aprovada como direção. Seus riscos abaixo são prospectivos; não são vulnerabilidades comprovadas de uma aplicação já criada. A pendência de typecheck e o aviso de encerramento Vitest da fundação Web permanecem registrados no [plano](MIGRATION-PLAN.md), sem nova execução nesta etapa.
+
 ## Segurança operacional P1 — trilha separada
 
 | ID | Estado / evidência | Risco | Mitigação e validação necessárias |
@@ -20,7 +22,7 @@ PENDENTE: a correção em `codex/isolate-web-smoke-postgres` não está integrad
 | AR-01 | FATO / P2 | [Workspace](../../apps/web/src/app/_components/Workspace.tsx) concentra sessão, identidade, fuso e rotas | Extração incremental; deep links e perfis |
 | AR-02 | FATO / P2 | [Shell](../../apps/web/src/app/_components/Shell.tsx) concentra navegação, tema, foco e logout | Separar integração/apresentação; drawer e teclado |
 | AR-03 | FATO / P2 | [globals.css](../../apps/web/src/app/globals.css) carrega regras de consumidores cruzados | Migrar seletores por consumidor; comparação visual |
-| AR-04 | FATO / P2 | [components.json](../../apps/web/components.json) diverge dos [boundaries](../../apps/web/test/unit/feature-boundaries.test.ts) | Alinhar gerador e regras; não desativar testes |
+| AR-04 | MITIGADO na fundação `ddd3bc3` / P2 | [components.json](../../apps/web/components.json) alinhado com shared; [boundaries](../../apps/web/test/unit/feature-boundaries.test.ts) e [testes de configuração](../../apps/web/test/unit/architecture-config.test.ts) ampliados | Preservar as regras durante futuras integrações; pendências globais de validação não equivalem a homologação do novo Admin |
 | PR-01 | FATO / P2 | [ToolSessionView](../../apps/web/src/features/patient/tools/screens/ToolSessionView.tsx) retém rascunhos em mapa de módulo | Escopo por conta e limpeza de logout; não foi demonstrada exposição visual entre contas |
 | PR-02 | RISCO / P2 | [Item](../../apps/web/src/features/patient/session-notes/components/Item.tsx) e [PatientDetail](../../apps/web/src/features/professional/patients/screens/PatientDetail.tsx) podem receber áudio após limpeza | Cancelar/descartar resultado tardio; testar navegação lenta |
 | AX-01 | FATO / P2 | [SessionItems](../../apps/web/src/features/patient/session-notes/screens/SessionItems.tsx) tem tabs incompletas | Associação com painéis e teclado; testar acessibilidade |
@@ -31,6 +33,24 @@ PENDENTE: a correção em `codex/isolate-web-smoke-postgres` não está integrad
 | AS-01 | RISCO / P2 | URLs públicas, CID e recursos Android possuem consumidores externos/nativos | [Governança de assets](ASSET-GOVERNANCE.md); compatibilidade e builds |
 | PF-01 | PENDENTE / P3 | Imports estáticos centralizados podem aumentar carregamento | Medir bundle antes de dividir; não alegar ganho sem medição |
 | DS-01 | PENDENTE / P2 | Dark mode ainda não homologado em todas as superfícies | Definir escopo e verificar contraste/personalização |
+
+## Extração Admin — riscos prospectivos e gates
+
+Severidade é prioridade proposta para o planejamento. Não existe aceite de publicação apenas pela documentação. A política detalhada e as evidências atuais estão em [ADMIN-ARCHITECTURE.md](ADMIN-ARCHITECTURE.md).
+
+| ID | Prioridade / risco | Mitigação e evidência exigida antes do corte |
+|---|---|---|
+| AD-01 | P1 — Confusão de sessão e perda de MFA ao extrair o handler compartilhado | Fluxo ADMIN próprio, cookies host-only e testes negativos de MFA/refresh/revogação; não usar login comum como fallback |
+| AD-02 | P1 — Origem administrativa aceita por confiança Web, wildcard profissional ou CORS ampliado | Origin exata por BFF, CSRF e ingress/headers confiáveis; testar subdomínios same-site hostis; CORS não é autorização e BFF não requer cookies cross-origin |
+| AD-03 | P1 — Novo frontend tratado como autoridade de privilégio ou bypass de RLS | API mantém papel, sessão/MFA e políticas; testar acesso direto indevido e ausência de acesso clínico adicional; nenhum BFF acessa banco |
+| AD-04 | P1 — Dados privados em cache, build, logs ou revelação indevida de feedback | Preservar no-store e fluxo auditado; validar bundle/CDN/telemetria sem credenciais, mídia clínica ou texto revelado |
+| AD-05 | P2 — Links antigos, recuperação, conta ADMIN e redirects quebrados ou usados para transportar tokens | Matriz de rotas/origens e aliases; preservar fluxos antigos até validação/expiração; retorno permitido explícito; novo login sem transferência de sessão |
+| AD-06 | P2 — Logout global e sessões concorrentes com efeitos diferentes do esperado | Documentar semântica autoritativa atual, testar sessões Web/Admin/Mobile e expiração; nenhum SSO implícito |
+| AD-07 | P2 — App descoberta pelo pnpm mas omitida dos gates/builds/deploy | Scripts agregados e CI explícitos, configuração/artefato próprios e rollback validado; revisar DNS/TLS/ingress e dependências compartilhadas |
+| AD-08 | P2 — CSS/layout/BFF ainda importados da Web ou assets com URLs antigas removidos | Fronteiras por aplicação, módulos locais e fontes canônicas; compatibilidade de URLs/email/cache antes de retirar cópias |
+| AD-09 | P2 — Conflitos com modernização Web e submissões duplicadas na coexistência | Branch/etapa específicas, dono por rota e corte reversível; coordenar Workspace/Shell/auth/estilos; não executar ambos os handlers para a mesma ação |
+
+Compartilhar API/PostgreSQL mantém acoplamento de disponibilidade, carga e evolução de contratos. Publicação independente exige mudanças compatíveis, observabilidade por aplicação e validação de indisponibilidade; não implica isolamento físico dos dados nem autoriza novos privilégios.
 
 ## Regras para encerrar um risco
 

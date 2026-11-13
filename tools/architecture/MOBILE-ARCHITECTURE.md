@@ -2,6 +2,8 @@
 
 APROVADO: mesma organização Feature-Based + Screens da Web, com componentes React Native próprios. A implementação ocorre depois da consolidação Web, em branch própria ainda a definir. Esta direção não autoriza refatorar Mobile durante a fase Web, salvo correções independentes e necessárias com escopo próprio.
 
+Atualização aprovada sobre `ddd3bc3`: Admin será uma aplicação independente, também Feature-Based + Screens. Mobile permanece destinado a psicólogas e pacientes; não recebe telas ou credenciais administrativas. A extração não muda Expo Router, sessão nativa ou contratos Mobile. Pacotes comuns devem permanecer compatíveis com os três frontends; detalhes em [SHARED-RESOURCES.md](SHARED-RESOURCES.md).
+
 ## Estado real
 
 FATO: [app/_layout.tsx](../../apps/mobile/app/_layout.tsx) monta sessão e observadores de links/notificações. Os grupos `(patient)` e `(psychologist)` verificam perfil e compõem providers. `src/features` já contém telas e modelos; `src/components` e parte de `src/lib` possuem adaptadores. Administração não é experiência Mobile existente.

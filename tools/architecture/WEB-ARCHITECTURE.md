@@ -2,6 +2,8 @@
 
 APROVADO: Feature-Based + Screens, Next.js como integração e CSS Modules colocados. Primeira fase de implementação: `feat/web-modernization`. Definições gerais: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+APROVADO sobre `ddd3bc3`: a responsabilidade final de `apps/web` é a experiência de psicólogas e pacientes. O Admin será extraído em etapa específica para `apps/admin`, conforme [ADMIN-ARCHITECTURE.md](ADMIN-ARCHITECTURE.md). Até a validação dos novos fluxos, as rotas administrativas, autenticação e consumidores atuais permanecem funcionais nesta aplicação.
+
 ## Estado real e contratos de navegação
 
 FATO: o [layout de workspace](../../apps/web/src/app/(workspace)/layout.tsx) monta [Workspace](../../apps/web/src/app/_components/Workspace.tsx); a [página catch-all](../../apps/web/src/app/(workspace)/[[...screen]]/page.tsx) retorna `null`. O dispatcher cliente seleciona telas por pathname e perfil. [Shell](../../apps/web/src/app/_components/Shell.tsx) integra sidebar, drawer, foco, tema e logout.
@@ -27,7 +29,7 @@ apps/web/src/
 │   ├── professional/{patients,emotional-records,analytics,tools,goals,invitations,subscription}/
 │   ├── patient/{home,emotional-records,emotional-history,session-notes,relationships,tools,goals}/
 │   └── auth/, account/, invitations/, emotions/, goals/, professional-space/,
-│       therapeutic-tools/, feedback/, admin/
+│       therapeutic-tools/, feedback/
 ├── shared/{ui,layout,hooks,lib,accessibility,feedback,media}/
 ├── lib/                         # Transporte, BFF e adaptadores existentes
 ├── styles/                      # Tokens, fontes, reset e fundamentos ao final
@@ -35,6 +37,10 @@ apps/web/src/
 ```
 
 PROPOSTA: nomes novos do exemplo não existem necessariamente. Não criar `src/screens` ou uma segunda árvore canônica de UI.
+
+FATO: `src/features/admin` existe e é consumida pelo Workspace. Sua ausência na árvore-alvo acima significa extração futura, não exclusão autorizada. Auth, BFF, layouts e CSS administrativos atuais também permanecem até a migração validada; não substituí-los por imports de `apps/admin`.
+
+FATO sobre `ddd3bc3`: os aliases do gerador apontam para shared e os testes verificam fronteiras e colocação de CSS Modules, preservando três pares legados de estilos. Essa fundação não implementou o Admin independente nem autoriza compartilhar UI por imports entre aplicações.
 
 ## CSS Modules
 

@@ -2,6 +2,8 @@
 
 APROVADO: fonte canônica por recurso, derivados identificáveis e compartilhamento controlado. Não mover, converter ou excluir arquivos como efeito colateral da documentação. O inventário detalhado das auditorias anteriores é referência histórica, não lista automática de exclusão.
 
+O futuro `apps/admin` é outro consumidor, ainda não criado. Reutilizar fontes institucionais existentes e registrar seus derivados de publicação, favicon e URLs. Não importar arquivos por caminhos internos de `apps/web`; cópias necessárias ao deploy devem ter fonte e processo identificados, sem novo pacote automático. Assets exclusivos podem acompanhar features do Admin; URLs estáveis podem ficar em seu `public/`.
+
 ## Fontes e consumidores
 
 | Família | Fonte/consumo verificado | Política |
@@ -52,3 +54,5 @@ Avaliar SVG para vetores aprovados e WebP para raster Web, sem conversão autom�
 | Excluir | Ausência comprovada de consumidores e aceite | Reversão por Git/artefato anterior sem dados privados |
 
 Ausência de import estático não prova desuso. Recursos públicos podem estar em emails já enviados; previews podem conter dados sensíveis. Não inspecionar ou compartilhar capturas privadas sem autorização específica.
+
+A extração Admin não muda automaticamente a origem de imagens, links de recuperação ou anexos de emails existentes. Validar caminhos absolutos/relativos, CSP, cache/CDN e consumidores antigos antes de migrar. Preservar URLs públicas Web durante a compatibilidade; não publicar feedback, dados administrativos privados ou mídia clínica no `public/` do novo painel.

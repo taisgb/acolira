@@ -2,12 +2,14 @@
 
 Registro oficial de direção aprovada em 13/11/2026. Não autoriza implementação, integração de branches ou operação de infraestrutura por si só. Consulte o [plano](MIGRATION-PLAN.md) e o [registro de riscos](RISK-REGISTER.md).
 
+Atualização sobre `ddd3bc3`: Admin independente aprovado. A decisão altera o destino arquitetural; `apps/web/src/features/admin` continua sendo a implementação atual. Documentação específica: [ADMIN-ARCHITECTURE.md](ADMIN-ARCHITECTURE.md).
+
 ## Aprovadas
 
 | ID | Decisão | Consequência |
 |---|---|---|
-| D-01 | Web e Mobile seguem Feature-Based + Screens | Organização equivalente; particularidades técnicas preservadas |
-| D-02 | `app/` integra o roteador de cada plataforma | Next e Expo permanecem; rotas não mudam automaticamente |
+| D-01 | Web, Admin e Mobile seguem Feature-Based + Screens | Organização equivalente; particularidades técnicas preservadas |
+| D-02 | `app/` integra o roteador de cada plataforma | Next Web e Expo Mobile permanecem; Next Admin é proposta técnica; rotas não mudam automaticamente |
 | D-03 | Telas e componentes de domínio nas features | Sem segunda árvore canônica de screens na raiz |
 | D-04 | `shared` não depende de features | Dependências atuais contrárias devem ser tratadas incrementalmente |
 | D-05 | CSS Modules colocados junto ao TSX na Web | Global limitado progressivamente a fundamentos |
@@ -22,6 +24,14 @@ Registro oficial de direção aprovada em 13/11/2026. Não autoriza implementaç
 | D-14 | Monitoramento permanece trabalho separado | Não alterar contratos nem implementar regras clínicas nesta modernização |
 | D-15 | Correções P1 têm trilha separada | Não mascarar dependências operacionais como parte de um redesign |
 | D-16 | Documentação oficial em tools/architecture | Raiz histórica preservada; política de docs/ não alterada |
+| D-17 | Monorepo-alvo com apps/web, apps/admin, apps/mobile e apps/api | Admin é uma quarta aplicação futura; Web/Mobile atendem psicólogas e pacientes |
+| D-18 | Admin tem frontend, autenticação administrativa, navegação, layout e publicação próprios | Consumir autenticação administrativa da API; não duplicar usuários/banco nem compartilhar automaticamente a sessão do navegador |
+| D-19 | API e PostgreSQL continuam compartilhados | Preservar autenticação, autorização, MFA, RLS e isolamento de dados; nenhum acesso direto de frontend/BFF ao banco |
+| D-20 | Preservar rotas administrativas atuais até novos fluxos validados | Corte gradual e reversível; remoção exige aceite e compatibilidade, inclusive links antigos |
+| D-21 | Extração Admin em etapa específica; modernização Web continua foco desta branch | Branch de extração e cronograma pendentes; nenhuma criação de app ou mudança de auth/API nesta documentação |
+| D-22 | Preferência por admin.acolira.com.br | Endereço definitivo e roteamento DNS/TLS/ingress dependem de validação; não afirmar domínio publicado |
+
+D-17 a D-22 substituem a responsabilidade permanente de administração na Web descrita no baseline histórico. D-01 e D-02 foram ampliadas; D-05 permanece obrigatória na Web e é o padrão proposto para Admin. D-10 mantém Web primeiro e Mobile posteriormente, sem fixar a posição da etapa Admin em relação ao Mobile. Sem mudança nas demais decisões ou contratos clínicos.
 
 ## Pendentes de produto
 
@@ -46,5 +56,8 @@ Registro oficial de direção aprovada em 13/11/2026. Não autoriza implementaç
 - Definir a branch Mobile na abertura da segunda fase; nenhum nome foi aprovado/criado por este documento.
 - Evolução do roteamento Web e divisão do bundle dependem de evidência, medição e plano próprio.
 - Nova centralização ou pacote de assets exige benefício demonstrado; não está aprovado automaticamente.
+- Confirmar stack Next.js App Router/CSS Modules do Admin, nome de pacote/branch, porta local e plataforma de publicação; a direção aprovada exige aplicação independente e Feature-Based + Screens.
+- Confirmar origem Admin e política final de cookies/CSRF, BFF, configuração de confiança/CORS e links gerados pela API. Nomes de cookies próprios e ausência de SSO são propostas de isolamento; não mudar contratos de sessão/JWT sem revisão específica.
+- Aprovar matriz de rotas, semântica de logout global, período de coexistência, critérios de corte/rollback e data de retirada do Admin Web. Detalhes de infraestrutura e eventuais ajustes API têm autorização própria.
 
 Alteração de decisão deve registrar motivo, impacto nos consumidores, validação, compatibilidade e aprovação. Fatos históricos não devem ser reescritos para parecer que a arquitetura-alvo já foi implementada.

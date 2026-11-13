@@ -1,7 +1,7 @@
 # Documentação arquitetural oficial do Acolira
 
 Decisão formalizada em 13/11/2026, na branch `feat/web-modernization`.
-Web e Mobile seguem Feature-Based + Screens, com implementações específicas e compartilhamento controlado.
+Web, Admin e Mobile seguem Feature-Based + Screens, com implementações específicas e compartilhamento controlado. Atualização sobre `ddd3bc3`: arquitetura-alvo com quatro aplicações (`web`, `admin`, `mobile`, `api`); `apps/admin` ainda não existe. A modernização Web continua sendo o foco da branch.
 
 ## Índice e responsabilidade dos documentos
 
@@ -9,6 +9,7 @@ Web e Mobile seguem Feature-Based + Screens, com implementações específicas e
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Monorepo, aplicações, camadas e dependências |
 | [WEB-ARCHITECTURE.md](WEB-ARCHITECTURE.md) | Next.js, composição, features e CSS Modules |
+| [ADMIN-ARCHITECTURE.md](ADMIN-ARCHITECTURE.md) | Admin independente, sessão, publicação e compatibilidade das rotas |
 | [MOBILE-ARCHITECTURE.md](MOBILE-ARCHITECTURE.md) | Expo Router, arquitetura-alvo e estilos nativos |
 | [SHARED-RESOURCES.md](SHARED-RESOURCES.md) | Matriz de compartilhamento e fronteiras dos pacotes |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Quiet Clinical, semântica e personalização |
