@@ -1,3 +1,32 @@
+# Documentação arquitetural oficial do Acolira
+
+Decisão formalizada em 13/11/2026, na branch `feat/web-modernization`.
+Web e Mobile seguem Feature-Based + Screens, com implementações específicas e compartilhamento controlado.
+
+## Índice e responsabilidade dos documentos
+
+| Documento | Assunto canônico |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Monorepo, aplicações, camadas e dependências |
+| [WEB-ARCHITECTURE.md](WEB-ARCHITECTURE.md) | Next.js, composição, features e CSS Modules |
+| [MOBILE-ARCHITECTURE.md](MOBILE-ARCHITECTURE.md) | Expo Router, arquitetura-alvo e estilos nativos |
+| [SHARED-RESOURCES.md](SHARED-RESOURCES.md) | Matriz de compartilhamento e fronteiras dos pacotes |
+| [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Quiet Clinical, semântica e personalização |
+| [ASSET-GOVERNANCE.md](ASSET-GOVERNANCE.md) | Fontes, derivados, variantes e compatibilidade |
+| [MIGRATION-PLAN.md](MIGRATION-PLAN.md) | Ondas, validação, aceite e reversão |
+| [RISK-REGISTER.md](RISK-REGISTER.md) | Evidências, pendências e mitigações |
+| [DECISIONS.md](DECISIONS.md) | Decisões aprovadas e decisões ainda pendentes |
+
+Esta coleção orienta a modernização futura. O [ARCHITECTURE.md da raiz](../../ARCHITECTURE.md), os relatórios anteriores e a seção histórica abaixo permanecem como registros de seus respectivos baselines. Divergências históricas não autorizam alterar contratos em produção.
+
+**Convenção:** FATO = observado nas auditorias; APROVADO = requisito autorizado; PROPOSTA = desenho ainda não implementado; PENDENTE = depende de decisão ou validação. Estruturas-alvo não afirmam que os arquivos já existem. O registro de riscos não constitui homologação de segurança.
+
+`tools/architecture/` é versionável. `docs/` permanece ignorada; nenhuma mudança nessa política foi realizada. Não armazenar segredos, capturas de pacientes ou dumps nesta coleção.
+
+## Ferramenta histórica — instruções preservadas
+
+O texto abaixo descreve a ferramenta existente. Apesar da expressão histórica “somente leitura”, ela escreve relatórios em `.acolira-backups`; sua execução não faz parte de uma auditoria com proibição de escrita.
+
 # Etapa 01 — Mapa de dependências do Acolira
 
 Ferramenta de auditoria **somente leitura** para executar dentro da branch `refactor/acolira-architecture`.

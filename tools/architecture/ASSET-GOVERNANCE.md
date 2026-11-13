@@ -1,0 +1,54 @@
+# Governança de assets
+
+APROVADO: fonte canônica por recurso, derivados identificáveis e compartilhamento controlado. Não mover, converter ou excluir arquivos como efeito colateral da documentação. O inventário detalhado das auditorias anteriores é referência histórica, não lista automática de exclusão.
+
+## Fontes e consumidores
+
+| Família | Fonte/consumo verificado | Política |
+|---|---|---|
+| Marca | [assets/brand](../../assets/brand/README.md) | Preservar fonte institucional e variantes aprovadas |
+| Ícones Mobile | [generate-app-icons.cjs](../../apps/mobile/scripts/generate-app-icons.cjs) | Símbolo oficial gera derivados app-icon e Android |
+| Emoções | [faces.json](../../packages/emotion-faces/faces.json) + [fixed.ts](../../packages/design-tokens/src/fixed.ts) | Geometria e cores canônicas; renderizadores próprios |
+| Ferramentas Web | [toolIllustration.ts](../../apps/web/src/features/patient/tools/model/toolIllustration.ts) | URLs atuais em `public/tool-illustrations` preservadas |
+| Ferramentas Mobile | `apps/mobile/assets/tool-illustrations` | Bundles e etapas usam referências próprias |
+| Emails | [inline-assets.ts](../../apps/api/src/infrastructure/email/inline-assets.ts) | Allowlist/CID e diretório da API acompanham deploy |
+| Onboarding | `apps/mobile/assets/onboarding` | Recursos específicos do fluxo |
+| Previews | `previews/` e capturas locais | Documentação; não promover a produção automaticamente |
+
+FATO no inventário anterior: 144 imagens rastreadas; 20 grupos de duplicatas binárias de imagem. Logo idêntica em cinco locais, 14 recursos de email replicados no Web e seis ilustrações idênticas Web/Mobile. Planejamento e relaxamento têm variantes diferentes. Contagens são baseline, não garantia de estado futuro.
+
+## Classificação obrigatória
+
+Para cada recurso, registrar: proprietário, fonte, consumidor, caminho, formato, dimensões, tamanho, hash, variantes, derivados, exposição pública, gerador e política de compatibilidade.
+
+Distinguir fonte oficial, derivado necessário, variante legítima, duplicata binária, possível semelhança visual, produção, desenvolvimento/teste, aparentemente residual e finalidade desconhecida. Arquivos podem ter mais de uma classificação: cópia binária pode ser derivado necessário de deploy.
+
+Hash de checkout, hash de blob Git e hash de texto normalizado são coisas diferentes. SVGs tiveram diferenças somente de CRLF/LF entre worktrees. Comparações de duplicação binária devem usar bytes exatos; equivalência textual/visual deve ser identificada separadamente.
+
+## Arquitetura recomendada
+
+- Manter `assets/brand`, `design-tokens` e `emotion-faces` existentes.
+- PROPOSTA: fonte única para ilustrações realmente comuns, com exportações verificáveis Web/Mobile; não há aprovação para novo pacote.
+- Asset exclusivo pode acompanhar sua feature quando tecnicamente apropriado. Arquivo que exige URL estável pode permanecer em `public`.
+- Manter anexos de email na API; não tornar envio dependente da disponibilidade do site.
+- Preservar recursos Android por densidade, adaptive icons, splash e plugins. Não apagar por parecerem gerados.
+- Fotos/logos privados e dados de pacientes não pertencem a `public`, fontes institucionais ou inventários públicos.
+
+## Nomenclatura e otimização
+
+Para recursos novos, usar nomes descritivos e consistentes, preferencialmente `dominio-finalidade-variante.ext`. Preservar nomes exigidos por recursos nativos. Não renomear URL pública apenas por estética.
+
+Avaliar SVG para vetores aprovados e WebP para raster Web, sem conversão automática. A logo SVG atual contém texto dependente de fonte de sistema; mudança para contornos exige aprovação da marca. Emails podem precisar de PNG por compatibilidade. Manter dimensões explícitas, lazy loading apropriado e evitar prioridade para catálogos inteiros. Medir bytes transferidos e qualidade, não apenas tamanho original.
+
+## Migração e exclusão segura
+
+| Etapa | Condição | Validação/reversão |
+|---|---|---|
+| Catalogar | Identificar consumidor real, CSS, require, template e URL dinâmica | Não executar exclusões |
+| Escolher fonte | Aprovação de variantes e proprietário | Preservar originais |
+| Produzir derivados | Gerador explícito e build reproduzível | Não sobrescrever fonte aprovada |
+| Migrar consumidor | Imports/URLs e recursos nativos verificados | Manter alias/cópia compatível |
+| Depreciar | Avaliar emails antigos, cache e consumidores externos | Período de compatibilidade definido |
+| Excluir | Ausência comprovada de consumidores e aceite | Reversão por Git/artefato anterior sem dados privados |
+
+Ausência de import estático não prova desuso. Recursos públicos podem estar em emails já enviados; previews podem conter dados sensíveis. Não inspecionar ou compartilhar capturas privadas sem autorização específica.

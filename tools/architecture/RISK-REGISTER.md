@@ -1,0 +1,37 @@
+# Registro de riscos
+
+Baseline: auditorias anteriores na branch `feat/web-modernization`, commit `edb2336`, formalizadas em 13/11/2026. Revalidar o item antes de atuar; não presumir estado de outro worktree. Severidade indica prioridade, não comprova incidente. Nenhuma validação integrada foi executada nesta documentação.
+
+## Segurança operacional P1 — trilha separada
+
+| ID | Estado / evidência | Risco | Mitigação e validação necessárias |
+|---|---|---|---|
+| OP-01 | FATO: [smoke-live.mjs](../../apps/web/scripts/smoke-live.mjs) altera senhas de roles globais | Interferência no cluster compartilhado | Cluster exclusivo comprovado; nenhuma mudança de credenciais compartilhadas; falhas simuladas |
+| OP-02 | FATO: [helper de integração API](../../apps/api/test/integration/helpers/database.ts) altera roles e executa teardown destrutivo | Banco local com nome de teste não comprova exclusividade de cluster | Guardas de propriedade/isolamento antes de DDL/DML; preservar suíte |
+| OP-03 | RISCO: Dockerfiles usam `COPY . .`; `.dockerignore` ausente na base auditada | Segredos/arquivos privados podem entrar no contexto/imagem | Versionar política de contexto; verificar conteúdo sem expor segredos |
+| OP-04 | FATO: [build-library.mjs](../../apps/api/scripts/build-library.mjs) e [build-library-v11.mjs](../../apps/api/scripts/build-library-v11.mjs) escrevem migrations existentes | Reutilização pode regravar histórico | Proibir sobrescrita; saídas futuras aditivas; testes de imutabilidade |
+
+PENDENTE: a correção em `codex/isolate-web-smoke-postgres` não está integrada à base. A revisão anterior apontou BFF externo não comprovado, ausência de tratamento de interrupções, criação ambígua do container e perda do erro original durante limpeza. Não considerar OP-01 encerrado nem executar o smoke com base apenas na existência desse worktree. OP-02 exige tratamento próprio.
+
+## Modernização e compatibilidade
+
+| ID | Estado / severidade | Evidência e consequência | Mitigação / teste |
+|---|---|---|---|
+| AR-01 | FATO / P2 | [Workspace](../../apps/web/src/app/_components/Workspace.tsx) concentra sessão, identidade, fuso e rotas | Extração incremental; deep links e perfis |
+| AR-02 | FATO / P2 | [Shell](../../apps/web/src/app/_components/Shell.tsx) concentra navegação, tema, foco e logout | Separar integração/apresentação; drawer e teclado |
+| AR-03 | FATO / P2 | [globals.css](../../apps/web/src/app/globals.css) carrega regras de consumidores cruzados | Migrar seletores por consumidor; comparação visual |
+| AR-04 | FATO / P2 | [components.json](../../apps/web/components.json) diverge dos [boundaries](../../apps/web/test/unit/feature-boundaries.test.ts) | Alinhar gerador e regras; não desativar testes |
+| PR-01 | FATO / P2 | [ToolSessionView](../../apps/web/src/features/patient/tools/screens/ToolSessionView.tsx) retém rascunhos em mapa de módulo | Escopo por conta e limpeza de logout; não foi demonstrada exposição visual entre contas |
+| PR-02 | RISCO / P2 | [Item](../../apps/web/src/features/patient/session-notes/components/Item.tsx) e [PatientDetail](../../apps/web/src/features/professional/patients/screens/PatientDetail.tsx) podem receber áudio após limpeza | Cancelar/descartar resultado tardio; testar navegação lenta |
+| AX-01 | FATO / P2 | [SessionItems](../../apps/web/src/features/patient/session-notes/screens/SessionItems.tsx) tem tabs incompletas | Associação com painéis e teclado; testar acessibilidade |
+| MB-01 | FATO / P2 | [RemoteAudio.native](../../apps/mobile/src/shared/media/RemoteAudio.native.tsx) importa componente de feature | Inverter apresentação por props; validar reprodução nativa |
+| CT-01 | FATO / P2 | [rotas-openapi.json](../../rotas-openapi.json) é snapshot anterior ao [OpenAPI versionado](../../apps/api/openapi/openapi.json) | Declarar fonte canônica; verificar geração em etapa autorizada |
+| CT-02 | FATO / P3 | Testes de [design-tokens](../../packages/design-tokens/test/design-tokens.test.ts) importam Mobile | Separar teste interno e integração de consumidores |
+| BR-01 | RISCO / P2 | Sidebar curva e aparência local alteram Shell/estilos; bases de dependência diferem | Delimitar versão a integrar; preservar atualizações; testes visuais e de navegação |
+| AS-01 | RISCO / P2 | URLs públicas, CID e recursos Android possuem consumidores externos/nativos | [Governança de assets](ASSET-GOVERNANCE.md); compatibilidade e builds |
+| PF-01 | PENDENTE / P3 | Imports estáticos centralizados podem aumentar carregamento | Medir bundle antes de dividir; não alegar ganho sem medição |
+| DS-01 | PENDENTE / P2 | Dark mode ainda não homologado em todas as superfícies | Definir escopo e verificar contraste/personalização |
+
+## Regras para encerrar um risco
+
+Registrar patch, branch/commit, testes, limites e aceite do responsável. Presença de código ou teste por string não equivale a validação operacional. Falha de cleanup, interrupção e infraestrutura indisponível precisam aparecer no resultado. Nunca marcar como corrigido algo existente somente em outro worktree ou ainda dependente de integração.
