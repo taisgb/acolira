@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Patients.module.css";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -46,9 +48,9 @@ function PatientPage({
   const photoIds=new Set(photos.data??[]);
   if (data.error)
     return (
-      <div className="stack">
+      <div className={withStyles(viewStyles, "stack")}>
         <Message error>{data.error}</Message>
-        <Link className="text-link" href="/app/conta">
+        <Link className={withStyles(viewStyles, "text-link")} href="/app/conta">
           Conta e privacidade <ArrowRight size={14} aria-hidden="true" />
         </Link>
         <Button variant="outline" onClick={data.reload}>
@@ -59,9 +61,9 @@ function PatientPage({
   return (
     <Resource {...data} loadingVariant="list">
       {!compact && (
-        <div className="patient-list-toolbar">
-          <label className="search patient-search">
-            <span className="row">
+        <div className={withStyles(viewStyles, "patient-list-toolbar")}>
+          <label className={withStyles(viewStyles, "search patient-search")}>
+            <span className={withStyles(viewStyles, "row")}>
               <Search size={15} aria-hidden="true" />
               Buscar nesta página
             </span>
@@ -71,7 +73,7 @@ function PatientPage({
               placeholder="Buscar por nome"
             />
           </label>
-          <p className="hint patient-page-count">
+          <p className={withStyles(viewStyles, "hint patient-page-count")}>
             {data.data?.length ?? 0} {(data.data?.length ?? 0) === 1 ? "paciente nesta página" : "pacientes nesta página"}
           </p>
         </div>
@@ -91,7 +93,7 @@ function PatientPage({
           Envie um convite para criar o primeiro vínculo de acompanhamento.
         </Empty>
       ) : (
-        <div className="patient-list">
+        <div className={withStyles(viewStyles, "patient-list")}>
           {!data.data.some((p) => p.displayName.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))) && <Empty title="Nenhum paciente encontrado nesta página" action={<Button variant="outline" onClick={() => setQuery("")}>Limpar busca</Button>}>Tente outro nome ou consulte as outras páginas.</Empty>}
           {data.data
             .filter((x) =>
@@ -103,14 +105,14 @@ function PatientPage({
               <Link
                 href={`/app/pacientes/${p.id}`}
                 key={p.id}
-                className={`patient-row ${compact ? "is-compact" : ""}`}
+                className={withStyles(viewStyles, `patient-row ${compact ? "is-compact" : ""}`)}
               >
                 <PatientPhotoBadge id={p.id} name={p.displayName} available={photoIds.has(p.id)}/>
-                <div className="patient-row-copy">
+                <div className={withStyles(viewStyles, "patient-row-copy")}>
                   <strong>{p.displayName}</strong>
                   <small>{compact ? "Abrir acompanhamento" : "Vínculo ativo"}</small>
                 </div>
-                {!compact && <span className="patient-row-action">Ver acompanhamento</span>}
+                {!compact && <span className={withStyles(viewStyles, "patient-row-action")}>Ver acompanhamento</span>}
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
             ))}

@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Header.module.css";
 import type { ReactNode } from "react";
 
 export function Header({
@@ -13,13 +15,13 @@ export function Header({
   action?: ReactNode;
 }) {
   return (
-    <header className="page-header">
-      <div className="page-header-copy">
-        <div className="eyebrow">{eyebrow}</div>
+    <header className={withStyles(viewStyles, "page-header")}>
+      <div className={withStyles(viewStyles, "page-header-copy")}>
+        <div className={withStyles(viewStyles, "eyebrow")}>{eyebrow}</div>
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>
-      {action && <div className="page-header-actions">{action}</div>}
+      {action && <div className={withStyles(viewStyles, "page-header-actions")}>{action}</div>}
     </header>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Records.module.css";
 import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -171,32 +173,32 @@ function RecordPage({
   }
   return (
     <>
-    {history && <div className="patient-history-filters" role="group" aria-label="Filtrar registros do histórico">
-      <label className="patient-history-filter">
+    {history && <div className={withStyles(viewStyles, "patient-history-filters")} role="group" aria-label="Filtrar registros do histórico">
+      <label className={withStyles(viewStyles, "patient-history-filter")}>
         <CalendarRange size={18} aria-hidden="true" />
         <span><strong>Período</strong><select value={period} onChange={event => updateHistoryFilter(() => setPeriod(event.target.value))}>
           <option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="all">Todo o período</option>
         </select></span>
       </label>
-      <label className="patient-history-filter">
+      <label className={withStyles(viewStyles, "patient-history-filter")}>
         <Activity size={18} aria-hidden="true" />
         <span><strong>Emoção</strong><select value={emotionFilter} onChange={event => updateHistoryFilter(() => setEmotionFilter(event.target.value))}>
           <option value="">Todas</option>{emotions.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></span>
       </label>
-      <label className="patient-history-filter">
+      <label className={withStyles(viewStyles, "patient-history-filter")}>
         <Tag size={18} aria-hidden="true" />
         <span><strong>Contexto</strong><select value={contextFilter} onChange={event => updateHistoryFilter(() => setContextFilter(event.target.value))}>
           <option value="">Todos</option>{Object.entries(contextLabels).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select></span>
       </label>
-      <label className="patient-history-filter">
+      <label className={withStyles(viewStyles, "patient-history-filter")}>
         <SlidersHorizontal size={18} aria-hidden="true" />
         <span><strong>Intensidade</strong><select value={intensityFilter} onChange={event => updateHistoryFilter(() => setIntensityFilter(event.target.value))}>
           <option value="">Todas</option>{[1,2,3,4,5].map(value => <option key={value} value={value}>{intensityLabels[value]} ({value}/5)</option>)}
         </select></span>
       </label>
-      <button type="button" className="patient-history-clear" onClick={resetHistoryFilters} disabled={!hasHistoryFilters}>
+      <button type="button" className={withStyles(viewStyles, "patient-history-clear")} onClick={resetHistoryFilters} disabled={!hasHistoryFilters}>
         <RotateCcw size={15} aria-hidden="true" /> Limpar filtros
       </button>
     </div>}
@@ -224,21 +226,21 @@ function RecordPage({
           const recordEmotion = emotions.data?.find((item) => item.id === r.emotionId);
           const recordVariant = recordEmotion?.variants.find((item) => item.id === r.emotionVariantId);
           return (
-            <article className={`entry emotional-record ${patientId ? "professional-record" : "patient-record"} ${compact ? "is-compact" : ""} ${history ? "patient-history-record" : ""}`} key={r.id}>
+            <article className={withStyles(viewStyles, `entry emotional-record ${patientId ? "professional-record" : "patient-record"} ${compact ? "is-compact" : ""} ${history ? "patient-history-record" : ""}`)} key={r.id}>
               {editing?.id === r.id ? (
                 <RecordEditForm record={r} emotions={emotions.data || []} saving={saving} onCancel={() => setEditing(null)} onSubmit={(e) => update(r, e)} />
               ) : history ? (
-                <div className="patient-history-record-grid">
-                  <span className="record-emotion-icon" style={{ backgroundColor: emotionColors(recordEmotion?.code).background, color: emotionColors(recordEmotion?.code).foreground }} aria-hidden="true">
+                <div className={withStyles(viewStyles, "patient-history-record-grid")}>
+                  <span className={withStyles(viewStyles, "record-emotion-icon")} style={{ backgroundColor: emotionColors(recordEmotion?.code).background, color: emotionColors(recordEmotion?.code).foreground }} aria-hidden="true">
                     <EmotionGlyph code={recordEmotion?.code || ""} />
                   </span>
-                  <div className="patient-history-record-identity">
+                  <div className={withStyles(viewStyles, "patient-history-record-identity")}>
                     <h3>{recordEmotion?.name || "Registro emocional"}</h3>
-                    {recordVariant && <span className="record-variant">{recordVariant.name}</span>}
+                    {recordVariant && <span className={withStyles(viewStyles, "record-variant")}>{recordVariant.name}</span>}
                     <time dateTime={r.occurredAt}>{dateTime(r.occurredAt)}</time>
                   </div>
-                  <div className="patient-history-record-context">
-                    {!!r.contextTags?.length && <ul className="patient-history-context-tags" aria-label="Áreas relacionadas">
+                  <div className={withStyles(viewStyles, "patient-history-record-context")}>
+                    {!!r.contextTags?.length && <ul className={withStyles(viewStyles, "patient-history-context-tags")} aria-label="Áreas relacionadas">
                       {r.contextTags.map(code => {
                         const CategoryIcon = historyCategoryIcons[code] || Ellipsis;
                         return <li key={code}><CategoryIcon size={14} aria-hidden="true" /> {contextLabels[code] || code}</li>;
@@ -246,12 +248,12 @@ function RecordPage({
                     </ul>}
                     {r.context && <p>{r.context}</p>}
                   </div>
-                  <span className="intensity-badge" aria-label={`Intensidade ${r.intensity} de 5: ${intensityLabels[r.intensity] || ""}`}>
+                  <span className={withStyles(viewStyles, "intensity-badge")} aria-label={`Intensidade ${r.intensity} de 5: ${intensityLabels[r.intensity] || ""}`}>
                     <span>{intensityLabels[r.intensity] || "Intensidade"}</span><small>{r.intensity}/5</small>
                   </span>
-                  <details className="entry-menu record-entry-menu">
+                  <details className={withStyles(viewStyles, "entry-menu record-entry-menu")}>
                     <summary aria-label={`Ações do registro de ${recordEmotion?.name || "emoção"}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
-                    <div className="entry-menu-popover">
+                    <div className={withStyles(viewStyles, "entry-menu-popover")}>
                       {thoughtAssignment && <Button variant="ghost" size="sm" disabled={Boolean(starting)} onClick={() => startThought(r.id)}>Registrar pensamento a partir desta emoção</Button>}
                       <Button variant="ghost" size="sm" onClick={() => setEditing(r)}><Pencil />Editar</Button>
                       <Button variant="ghost" size="sm" onClick={() => remove(r)}><Trash2 />Excluir</Button>
@@ -260,23 +262,23 @@ function RecordPage({
                 </div>
               ) : (
                 <>
-                  <div className="emotional-record-main">
-                    <span className="record-emotion-icon" style={{ backgroundColor: emotionColors(recordEmotion?.code).background, color: emotionColors(recordEmotion?.code).foreground }} aria-hidden="true">
+                  <div className={withStyles(viewStyles, "emotional-record-main")}>
+                    <span className={withStyles(viewStyles, "record-emotion-icon")} style={{ backgroundColor: emotionColors(recordEmotion?.code).background, color: emotionColors(recordEmotion?.code).foreground }} aria-hidden="true">
                       <EmotionGlyph code={recordEmotion?.code || ""} />
                     </span>
-                    <div className="emotional-record-copy">
+                    <div className={withStyles(viewStyles, "emotional-record-copy")}>
                       <h3>{recordEmotion?.name || "Registro emocional"}</h3>
-                      {recordVariant && <span className="record-variant">{recordVariant.name}</span>}
+                      {recordVariant && <span className={withStyles(viewStyles, "record-variant")}>{recordVariant.name}</span>}
                       <small>{dateTime(r.occurredAt)}</small>
                     </div>
-                    <span className="intensity-badge" aria-label={`Intensidade ${r.intensity} de 5: ${intensityLabels[r.intensity] || ""}`}>
+                    <span className={withStyles(viewStyles, "intensity-badge")} aria-label={`Intensidade ${r.intensity} de 5: ${intensityLabels[r.intensity] || ""}`}>
                       <span>{intensityLabels[r.intensity] || "Intensidade"}</span>
                       <small>{r.intensity}/5</small>
                     </span>
                   {!patientId && !compact && (
-                    <details className="entry-menu record-entry-menu">
+                    <details className={withStyles(viewStyles, "entry-menu record-entry-menu")}>
                       <summary aria-label="Ações do registro"><MoreHorizontal size={18} aria-hidden="true" /></summary>
-                      <div className="entry-menu-popover">
+                      <div className={withStyles(viewStyles, "entry-menu-popover")}>
                         {thoughtAssignment && <Button variant="ghost" size="sm" disabled={Boolean(starting)} onClick={() => startThought(r.id)}>Registrar pensamento a partir desta emoção</Button>}
                         <Button variant="ghost" size="sm" onClick={() => setEditing(r)}><Pencil />Editar</Button>
                         <Button variant="ghost" size="sm" onClick={() => remove(r)}><Trash2 />Excluir</Button>
@@ -285,7 +287,7 @@ function RecordPage({
                   )}
                   </div>
                   {!compact && r.context && (
-                    <div className="record-context">
+                    <div className={withStyles(viewStyles, "record-context")}>
                       <span>Contexto</span>
                       <p>{r.context}</p>
                     </div>

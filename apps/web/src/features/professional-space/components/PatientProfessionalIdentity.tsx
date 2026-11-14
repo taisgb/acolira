@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./PatientProfessionalIdentity.module.css";
 import type { CSSProperties } from "react";
 import { Leaf } from "lucide-react";
 import type { PatientProfessionalSpace } from "@/lib/types";
@@ -41,40 +43,40 @@ export function PatientProfessionalIdentity({
   return (
     <section
       style={accentStyleVars(space.accentTheme, space.accentHex) as CSSProperties}
-      className={`professional-welcome patient-professional-context${featured ? " patient-identity-featured" : ""}`}
+      className={withStyles(viewStyles, `professional-welcome patient-professional-context${featured ? " patient-identity-featured" : ""}`)}
       aria-label={
         professionalName
           ? `Espaço de acompanhamento com ${professionalName}`
           : "Espaço de acompanhamento"
       }
     >
-      <div className="professional-welcome-main patient-professional-hero">
-        <span className="professional-welcome-mark patient-professional-mark" aria-hidden="true">
+      <div className={withStyles(viewStyles, "professional-welcome-main patient-professional-hero")}>
+        <span className={withStyles(viewStyles, "professional-welcome-mark patient-professional-mark")} aria-hidden="true">
           {space.logoAvailable ? (
-            <span className="space-image" style={{ backgroundImage: `url('${logoUrl}')` }} />
+            <span className={withStyles(viewStyles, "space-image")} style={{ backgroundImage: `url('${logoUrl}')` }} />
           ) : (
             initials || "•"
           )}
         </span>
-        <div className="patient-professional-copy">
-          <div className="eyebrow">SEU ESPAÇO DE ACOMPANHAMENTO</div>
+        <div className={withStyles(viewStyles, "patient-professional-copy")}>
+          <div className={withStyles(viewStyles, "eyebrow")}>SEU ESPAÇO DE ACOMPANHAMENTO</div>
           <h2>{professionalName || "Espaço de acompanhamento"}</h2>
           <small>{space.spaceName}</small>
           {featured && (
-            <p className="patient-featured-intro">
+            <p className={withStyles(viewStyles, "patient-featured-intro")}>
               {space.welcomeMessage || "Este é seu espaço para acompanhar como você está se sentindo entre as sessões, no seu tempo e do seu jeito."}
             </p>
           )}
         </div>
       </div>
-      <div className="patient-professional-content">
+      <div className={withStyles(viewStyles, "patient-professional-content")}>
         {!featured && (
-          <p className="patient-professional-message">
+          <p className={withStyles(viewStyles, "patient-professional-message")}>
             {space.welcomeMessage || "Este é o seu espaço de acompanhamento entre sessões. Aqui você pode registrar emoções e pontos importantes para retomar no seu acompanhamento."}
           </p>
         )}
         {space.guidance ? (
-          <div className="professional-guidance patient-professional-guidance">
+          <div className={withStyles(viewStyles, "professional-guidance patient-professional-guidance")}>
             {featured && <Leaf size={22} strokeWidth={1.6} aria-hidden="true" />}
             <div>
               <strong>Uma orientação para você</strong>
@@ -82,7 +84,7 @@ export function PatientProfessionalIdentity({
             </div>
           </div>
         ) : featured ? (
-          <div className="professional-guidance patient-professional-guidance">
+          <div className={withStyles(viewStyles, "professional-guidance patient-professional-guidance")}>
             <Leaf size={22} strokeWidth={1.6} aria-hidden="true" />
             <div>
               <strong>Um espaço para você</strong>
@@ -90,7 +92,7 @@ export function PatientProfessionalIdentity({
             </div>
           </div>
         ) : null}
-        {!featured && <div className="professional-welcome-platform patient-professional-signature"><span />acolira · acompanhamento entre sessões</div>}
+        {!featured && <div className={withStyles(viewStyles, "professional-welcome-platform patient-professional-signature")}><span />acolira · acompanhamento entre sessões</div>}
       </div>
     </section>
   );

@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Pager.module.css";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/shared/ui/Button/Button";
 
@@ -12,7 +14,7 @@ export function Pager({
   onChange: (n: number) => void;
 }) {
   return (
-    <div className="pager">
+    <div className={withStyles(viewStyles, "pager")}>
       <span>Página {offset / 20 + 1}</span>
       <Button
         variant="outline"

@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./ProfessionalPatientTools.module.css";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Play, ClipboardCheck, CalendarDays, CheckCircle2, ListChecks, PencilLine, XCircle } from "lucide-react";
@@ -25,7 +27,7 @@ function labelForStatus(status: string) {
 
 function ProfessionalToolIcon({ code }: { code: string }) {
   const Icon = libraryPresentation(code).icon;
-  return <span className="professional-tool-icon" aria-hidden="true"><Icon size={20} strokeWidth={1.8}/></span>;
+  return <span className={withStyles(viewStyles, "professional-tool-icon")} aria-hidden="true"><Icon size={20} strokeWidth={1.8}/></span>;
 }
 
 function assignmentLabel(status: ToolAssignment["status"]) {
@@ -91,10 +93,10 @@ export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
     // A ficha do paciente já determina o destinatário. Não solicitar o nome novamente.
   if (selectingTool) {
     return (
-      <div className="professional-tools-view patient-activities-v2">
+      <div className={withStyles(viewStyles, "professional-tools-view patient-activities-v2")}>
         {toolToAssign ? (
           <section aria-label="Configurar ferramenta para este paciente">
-            <div className="patient-tool-assignment-back">
+            <div className={withStyles(viewStyles, "patient-tool-assignment-back")}>
               <Button variant="ghost" type="button" onClick={() => setToolToAssign(null)}>
                 <ArrowRight size={16} aria-hidden="true" style={{ transform: "rotate(180deg)" }}/> Voltar à seleção
               </Button>
@@ -115,10 +117,10 @@ export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
   }
 
   return (
-    <div className="professional-tools-view patient-activities-v2">
-      <header className="patient-activities-intro">
+    <div className={withStyles(viewStyles, "professional-tools-view patient-activities-v2")}>
+      <header className={withStyles(viewStyles, "patient-activities-intro")}>
         <div>
-          <div className="eyebrow">ACOMPANHAMENTO TERAPÊUTICO</div>
+          <div className={withStyles(viewStyles, "eyebrow")}>ACOMPANHAMENTO TERAPÊUTICO</div>
           <h2>Atividades do paciente</h2>
           <p>Consulte as indicações, acompanhe as atividades realizadas e acesse os materiais compartilhados.</p>
         </div>
@@ -126,58 +128,58 @@ export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
       </header>
       {error && <Message error>{error}</Message>}
 
-      <section className="professional-tool-section" aria-labelledby="professional-assigned-tools-title">
-        <div className="professional-tool-section-heading">
-          <div className="patient-activities-section-title">
-            <span className="patient-activities-heading-icon" aria-hidden="true"><ListChecks size={19}/></span>
+      <section className={withStyles(viewStyles, "professional-tool-section")} aria-labelledby="professional-assigned-tools-title">
+        <div className={withStyles(viewStyles, "professional-tool-section-heading")}>
+          <div className={withStyles(viewStyles, "patient-activities-section-title")}>
+            <span className={withStyles(viewStyles, "patient-activities-heading-icon")} aria-hidden="true"><ListChecks size={19}/></span>
             <div>
               <h3 id="professional-assigned-tools-title">Ferramentas indicadas</h3>
               <p>Indicações realizadas para este acompanhamento e suas condições de disponibilidade.</p>
             </div>
           </div>
         </div>
-        <div className="patient-activities-filter" role="group" aria-label="Filtrar indicações">
+        <div className={withStyles(viewStyles, "patient-activities-filter")} role="group" aria-label="Filtrar indicações">
           {([
             ["ALL", "Todas"],
             ["ACTIVE", "Ativas"],
             ["OTHER", "Encerradas"],
           ] as const).map(([id, label]) => (
-            <button type="button" key={id} className={assignmentFilter === id ? "is-selected" : ""} aria-pressed={assignmentFilter === id} onClick={() => setAssignmentFilter(id)}>{label}</button>
+            <button type="button" key={id} className={withStyles(viewStyles, assignmentFilter === id ? "is-selected" : "")} aria-pressed={assignmentFilter === id} onClick={() => setAssignmentFilter(id)}>{label}</button>
           ))}
         </div>
         <Resource {...assignments} loadingVariant="list">
           {!assignments.data?.length ? <Empty title="Nenhuma ferramenta indicada">Indique uma atividade pela Biblioteca Terapêutica para iniciar o acompanhamento.</Empty> :
-            !visibleAssignments.length ? <p className="patient-activities-empty-filter">Não há indicações nesse filtro.</p> : (
-              <div className="professional-assignment-list">
+            !visibleAssignments.length ? <p className={withStyles(viewStyles, "patient-activities-empty-filter")}>Não há indicações nesse filtro.</p> : (
+              <div className={withStyles(viewStyles, "professional-assignment-list")}>
                 {visibleAssignments.map((a) => (
-                  <article className="professional-assignment-item" key={a.id}>
-                    <div className="professional-assignment-main">
+                  <article className={withStyles(viewStyles, "professional-assignment-item")} key={a.id}>
+                    <div className={withStyles(viewStyles, "professional-assignment-main")}>
                       <ProfessionalToolIcon code={a.toolCode}/>
-                      <div className="patient-activities-row-content">
-                        <div className="professional-assignment-title">
+                      <div className={withStyles(viewStyles, "patient-activities-row-content")}>
+                        <div className={withStyles(viewStyles, "professional-assignment-title")}>
                           <strong>{a.toolName || "Atividade indicada"}</strong>
-                          <span className={`patient-activity-status patient-activity-status--${a.status.toLowerCase()}`}>{assignmentLabel(a.status)}</span>
+                          <span className={withStyles(viewStyles, `patient-activity-status patient-activity-status--${a.status.toLowerCase()}`)}>{assignmentLabel(a.status)}</span>
                         </div>
-                        <p className="patient-activities-dates"><CalendarDays size={13} aria-hidden="true"/> Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</p>
-                        <p className="patient-activities-reuse">{a.allowReuse ? "Pode ser reutilizada" : "Uso único"}</p>
-                        {a.customInstruction && <div className="professional-assignment-guidance"><span>Orientação enviada</span><p>{a.customInstruction}</p></div>}
+                        <p className={withStyles(viewStyles, "patient-activities-dates")}><CalendarDays size={13} aria-hidden="true"/> Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</p>
+                        <p className={withStyles(viewStyles, "patient-activities-reuse")}>{a.allowReuse ? "Pode ser reutilizada" : "Uso único"}</p>
+                        {a.customInstruction && <div className={withStyles(viewStyles, "professional-assignment-guidance")}><span>Orientação enviada</span><p>{a.customInstruction}</p></div>}
                       </div>
                     </div>
                     {a.status === "ACTIVE" && (
-                      <div className="professional-assignment-actions">
-                        <details className="assignment-details">
+                      <div className={withStyles(viewStyles, "professional-assignment-actions")}>
+                        <details className={withStyles(viewStyles, "assignment-details")}>
                           <summary><PencilLine size={15} aria-hidden="true"/> Editar indicação</summary>
-                          <form className="stack assignment-edit-form" onSubmit={(e) => void edit(a, e)}>
+                          <form className={withStyles(viewStyles, "stack assignment-edit-form")} onSubmit={(e) => void edit(a, e)}>
                             <label>Orientação para o paciente<textarea name="customInstruction" defaultValue={a.customInstruction || ""} maxLength={500} placeholder="Opcional: orientação breve que acompanha a atividade."/></label>
-                            <div className="grid-two">
+                            <div className={withStyles(viewStyles, "grid-two")}>
                               <label>Disponível a partir de<input name="availableFrom" type="datetime-local" defaultValue={localDateTime(a.availableFrom)} required /></label>
                               <label>Disponível até<input name="availableUntil" type="datetime-local" defaultValue={localDateTime(a.availableUntil)} /></label>
                             </div>
-                            <label className="checkbox-label"><input name="allowReuse" type="checkbox" defaultChecked={a.allowReuse}/> Permitir reutilização</label>
+                            <label className={withStyles(viewStyles, "checkbox-label")}><input name="allowReuse" type="checkbox" defaultChecked={a.allowReuse}/> Permitir reutilização</label>
                             <Button type="submit" variant="outline" size="sm" disabled={busy !== null}>{busy === a.id ? "Salvando…" : "Salvar alterações"}</Button>
                           </form>
                         </details>
-                        <Button type="button" variant="ghost" size="sm" className="patient-activities-cancel" disabled={busy !== null} onClick={() => void cancel(a.id)}><XCircle size={15} aria-hidden="true"/> Cancelar indicação</Button>
+                        <Button type="button" variant="ghost" size="sm" className={withStyles(viewStyles, "patient-activities-cancel")} disabled={busy !== null} onClick={() => void cancel(a.id)}><XCircle size={15} aria-hidden="true"/> Cancelar indicação</Button>
                       </div>
                     )}
                   </article>
@@ -187,39 +189,39 @@ export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
         </Resource>
       </section>
 
-      <section className="professional-tool-section" aria-labelledby="professional-tool-sessions-title">
-        <div className="professional-tool-section-heading">
-          <div className="patient-activities-section-title">
-            <span className="patient-activities-heading-icon" aria-hidden="true"><Play size={18}/></span>
+      <section className={withStyles(viewStyles, "professional-tool-section")} aria-labelledby="professional-tool-sessions-title">
+        <div className={withStyles(viewStyles, "professional-tool-section-heading")}>
+          <div className={withStyles(viewStyles, "patient-activities-section-title")}>
+            <span className={withStyles(viewStyles, "patient-activities-heading-icon")} aria-hidden="true"><Play size={18}/></span>
             <div>
               <h3 id="professional-tool-sessions-title">Atividades iniciadas</h3>
               <p>Execuções iniciadas pelo paciente, incluindo atividades em andamento, concluídas ou encerradas.</p>
             </div>
           </div>
         </div>
-        <div className="patient-activities-filter" role="group" aria-label="Filtrar atividades iniciadas">
+        <div className={withStyles(viewStyles, "patient-activities-filter")} role="group" aria-label="Filtrar atividades iniciadas">
           {([
             ["ALL", "Todas"],
             ["IN_PROGRESS", "Em andamento"],
             ["COMPLETED", "Concluídas"],
             ["ABANDONED", "Encerradas"],
           ] as const).map(([id, label]) => (
-            <button type="button" key={id} className={sessionFilter === id ? "is-selected" : ""} aria-pressed={sessionFilter === id} onClick={() => setSessionFilter(id)}>{label}</button>
+            <button type="button" key={id} className={withStyles(viewStyles, sessionFilter === id ? "is-selected" : "")} aria-pressed={sessionFilter === id} onClick={() => setSessionFilter(id)}>{label}</button>
           ))}
         </div>
         <Resource {...sessions} loadingVariant="list">
           {!sessions.data?.length ? <Empty title="Nenhuma atividade iniciada">Quando o paciente iniciar uma atividade, ela aparecerá aqui.</Empty> :
-            !visibleSessions.length ? <p className="patient-activities-empty-filter">Não há atividades nesse filtro.</p> : (
-              <div className="professional-tool-session-list">
+            !visibleSessions.length ? <p className={withStyles(viewStyles, "patient-activities-empty-filter")}>Não há atividades nesse filtro.</p> : (
+              <div className={withStyles(viewStyles, "professional-tool-session-list")}>
                 {visibleSessions.map((session) => (
-                  <Link href={`/app/ferramentas/sessoes/${session.id}?professional=1`} className="professional-tool-session-row" key={session.id}>
+                  <Link href={`/app/ferramentas/sessoes/${session.id}?professional=1`} className={withStyles(viewStyles, "professional-tool-session-row")} key={session.id}>
                     <ProfessionalToolIcon code={session.toolCode}/>
-                    <span className="patient-activities-row-content">
+                    <span className={withStyles(viewStyles, "patient-activities-row-content")}>
                       <strong>{session.toolName || "Atividade"}</strong>
                       <small>Iniciada em {dateTime(session.startedAt)}</small>
                     </span>
-                    <span className={`patient-activity-status patient-activity-status--${session.status.toLowerCase()}`}>{labelForStatus(session.status)}</span>
-                    <ArrowRight size={18} aria-hidden="true" className="patient-activities-arrow"/>
+                    <span className={withStyles(viewStyles, `patient-activity-status patient-activity-status--${session.status.toLowerCase()}`)}>{labelForStatus(session.status)}</span>
+                    <ArrowRight size={18} aria-hidden="true" className={withStyles(viewStyles, "patient-activities-arrow")}/>
                   </Link>
                 ))}
               </div>
@@ -227,7 +229,7 @@ export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
         </Resource>
       </section>
       <ArtifactsList resource={artifacts}/>
-      <p className="patient-activities-privacy-note"><CheckCircle2 size={15} aria-hidden="true"/> Exibimos somente informações das atividades acessíveis no vínculo com este paciente.</p>
+      <p className={withStyles(viewStyles, "patient-activities-privacy-note")}><CheckCircle2 size={15} aria-hidden="true"/> Exibimos somente informações das atividades acessíveis no vínculo com este paciente.</p>
       {confirmation.dialog}
     </div>
   );

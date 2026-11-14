@@ -8,7 +8,6 @@
 @import "../styles/05-layout-responsive.css";
 @import "../styles/06-professional-space.css";
 @import "../styles/07-admin.css";
-@import "../styles/08-auth.css";
 @import "../styles/09-feedback-library.css";
 @import "../styles/10-account-settings.css";
 @import "../styles/11-patient-flows.css";
@@ -25,29 +24,12 @@
 
 @import "../styles/21-professional-patient-profile.css";
 
-@import "../styles/22-professional-records-timeline.css";
-@import "../styles/23-professional-invitations.css";
-@import "../styles/23-professional-space-refresh.css";
-@import "../styles/24-professional-space-no-preview.css";
-@import "../styles/23-library-objectives.css";
-@import "../styles/24-professional-patient-activities.css";
-@import "../styles/25-patient-tool-chooser.css";
-@import "../styles/25-auth-general-login-refresh.css";
-@import "../styles/26-auth-password-flows.css";
-@import "../styles/27-auth-registration-refresh.css";
 
-@import "../styles/28-patient-history-redesign.css";
-@import "../styles/28-patient-tools-tabs.css";
 
-@import "../styles/29-care-goal-editor.css";
 
-@import "../styles/31-care-goal-checkin.css";
 
-@import "../styles/32-care-goals-quiet-clinical.css";
-@import "../styles/33-care-goals-system.css";
-@import "../styles/34-patient-goals-navigation.css";
 @import "../styles/35-patient-goals-experience.css";
 
-@import "../styles/36-emotion-explanation.css";
+
 /* Emotional selection refresh: shared facial vectors. */
 /* Explanation actions remain in normal document flow. */

@@ -1,0 +1,15 @@
+/* Owned by AdminCell.tsx. Legacy markers are retained by withStyles. */
+.admin-id-value {
+  display: inline-block;
+  max-width: 230px;
+  color: #5f6962;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 820px) {
+  .admin-id-value {
+    max-width: none;
+  }
+}

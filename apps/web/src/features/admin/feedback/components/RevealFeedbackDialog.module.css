@@ -1,0 +1,9 @@
+/* Owned by RevealFeedbackDialog.tsx. Legacy markers are retained by withStyles. */
+.admin-feedback-message {
+  margin: 18px 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

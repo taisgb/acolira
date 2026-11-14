@@ -1,41 +1,52 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
 import Link from "next/link";
+import { workspaceNavigation } from "./workspace-navigation";
+import { WorkspaceFrame } from "@/shared/layout/WorkspaceFrame/WorkspaceFrame";
+import { useNavigationDrawer } from "@/shared/hooks/useNavigationDrawer";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import {
-  Leaf,
-  LayoutDashboard,
-  Home,
-  BookOpen,
-  Sparkles,
-  Target,
-  NotebookPen,
-  Users,
-  HeartHandshake,
-  CreditCard,
-  Settings,
-  LogOut,
-  Menu,
-  X,
-  Activity,
-  Mail,
-  ScrollText,
-  Palette,
-  UserRound,
-  MessageSquareText,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Leaf, Settings, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { User } from "@/lib/types";
 import { Button } from "@/shared/ui/Button/Button";
 import { session } from "@/lib/api";
 import { accentStyleVars, professionalEffectiveAccent } from "@/features/professional-space/model/professional-space";
 import { ErrorText } from "@/shared/lib/error-text";
-import "@/styles/34-patient-goals-navigation.css";
 import { useProfessionalOwnSpace } from "@/features/professional-space/hooks/useProfessionalOwnSpace";
 import { usePatientIdentity } from "@/features/professional-space/hooks/usePatientIdentity";
 import { useMediaQuery, useSidebarCollapsed } from "@/shared/hooks/useSidebarCollapsed";
 import styles from "./Shell.module.css";
+import appearanceStyles from "./Shell.appearance.module.css";
+import { useAppearance } from "@/shared/hooks/useAppearance";
+import { AppearanceToggle } from "@/shared/ui/AppearanceToggle/AppearanceToggle";
+import {
+  SidebarNavItem,
+  type AnimatedSidebarIcon,
+} from "@/shared/ui/SidebarNavItem/SidebarNavItem";
+import { LayoutDashboardIcon } from "@animateicons/react/lucide/layout-dashboard-icon";
+import { HouseIcon } from "@animateicons/react/lucide/house-icon";
+import { UsersIcon } from "@animateicons/react/lucide/users-icon";
+import { MailIcon } from "@animateicons/react/lucide/mail-icon";
+import { BookOpenIcon } from "@animateicons/react/lucide/book-open-icon";
+import { PaletteIcon } from "@animateicons/react/lucide/palette-icon";
+import { CreditCardIcon } from "@animateicons/react/lucide/credit-card-icon";
+import { ActivityIcon } from "@animateicons/react/lucide/activity-icon";
+import { NotebookPenIcon } from "@animateicons/react/lucide/notebook-pen-icon";
+import { TargetIcon } from "@animateicons/react/lucide/target-icon";
+import { SparklesIcon } from "@animateicons/react/lucide/sparkles-icon";
+import { AppTopbar } from "@/shared/layout/AppTopbar/AppTopbar";
+
+const animatedIcons: Record<string, AnimatedSidebarIcon> = {
+  "/app/pacientes": UsersIcon,
+  "/app/convites": MailIcon,
+  "/app/biblioteca": BookOpenIcon,
+  "/app/espaco": PaletteIcon,
+  "/app/assinatura": CreditCardIcon,
+  "/app/historico": ActivityIcon,
+  "/app/sessao": NotebookPenIcon,
+  "/app/metas": TargetIcon,
+  "/app/ferramentas": SparklesIcon,
+};
 
 export function Shell({
   user,
@@ -50,57 +61,13 @@ export function Shell({
   const identity = usePatientIdentity();
   const patientSpace = identity.data;
   const ownSpace = useProfessionalOwnSpace();
-  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const [collapsedPref, setCollapsedPref] = useSidebarCollapsed(user.id);
+  const [appearance, setAppearance] = useAppearance(user.id, user.role !== "ADMIN");
   const isDesktop = useMediaQuery("(min-width: 821px)");
   const isTablet = useMediaQuery("(max-width: 1100px)");
-  const [open, setOpen] = useState(false),
-    [error, setError] = useState("");
+  const { open, setOpen, menuButtonRef } = useNavigationDrawer(path, isDesktop);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    setOpen(false);
-  }, [path]);
-
-  useEffect(() => {
-    if (isDesktop) setOpen(false);
-  }, [isDesktop]);
-
-  useEffect(() => {
-    if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const sidebar = document.getElementById("app-sidebar");
-    const focusableItems = () => Array.from(
-      sidebar?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') || [],
-    ).filter((item) => item.offsetParent !== null);
-    requestAnimationFrame(() => focusableItems()[0]?.focus());
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        requestAnimationFrame(() => menuButtonRef.current?.focus());
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const items = focusableItems();
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open]);
 
   const admin = user.role === "ADMIN";
   const psych = user.role === "PSYCHOLOGIST";
@@ -118,69 +85,7 @@ export function Shell({
     .join("")
     .toLocaleUpperCase("pt-BR") || "•";
 
-  const nav = psych
-    ? ([
-        ["/app", "Visão geral", LayoutDashboard],
-        ["/app/pacientes", "Pacientes", Users],
-        ["/app/convites", "Convites", Mail],
-        ["/app/biblioteca", "Biblioteca", BookOpen],
-        ["/app/espaco", "Espaço profissional", Palette],
-        ["/app/assinatura", "Assinatura", CreditCard],
-      ] as const)
-    : ([
-        ["/app", "Hoje", Home],
-        ["/app/historico", "Histórico", Activity],
-        ["/app/sessao", "Sessão", NotebookPen],
-        ["/app/metas", "Metas", Target],
-        ["/app/ferramentas", "Ferramentas", Sparkles],
-      ] as const);
-
-  const adminNavSections = [
-    {
-      label: "GESTÃO",
-      items: [
-        ["/admin", "Visão geral", LayoutDashboard],
-        ["/admin/users", "Pessoas", Users],
-        ["/admin/relationships", "Vínculos", HeartHandshake],
-        ["/admin/invitations", "Convites", Mail],
-        ["/admin/feedback", "Feedback do beta", MessageSquareText],
-      ] as const,
-    },
-    {
-      label: "PLANOS E RECEITA",
-      items: [
-        ["/admin/subscriptions", "Assinaturas", CreditCard],
-        ["/admin/financeiro", "Financeiro", CreditCard],
-        ["/admin/plans", "Planos", BookOpen],
-      ] as const,
-    },
-    {
-      label: "OPERAÇÃO",
-      items: [
-        ["/admin/operacao", "Processamento", Activity],
-        ["/admin/audit", "Auditoria", ScrollText],
-      ] as const,
-    },
-  ] as const;
-
-  const patientMobileNav = [
-    ["/app", "Hoje", Home],
-    ["/app/historico", "Histórico", Activity],
-    ["/app/sessao", "Sessão", NotebookPen],
-    ["/app/metas", "Metas", Target],
-    ["/app/ferramentas", "Ferramentas", Sparkles],
-    ["/app/conta", "Perfil", UserRound],
-  ] as const;
-
-  const isActive = (href: string) => {
-    if (href === "/app" || href === "/admin") return path === href;
-    return path === href || path.startsWith(`${href}/`);
-  };
-
-  const isPatientMobileActive = (href: string) => {
-    if (href === "/app") return path === "/app" || path === "/app/registro";
-    return isActive(href);
-  };
+  const { nav, adminNavSections, patientMobileNav, isActive, isPatientMobileActive } = workspaceNavigation(psych, path);
 
   const professionalAccent = psych ? professionalEffectiveAccent(ownSpace.data) : null;
   const personalized = patient ? Boolean(patientSpace) : Boolean(professionalAccent?.personalized);
@@ -200,15 +105,15 @@ export function Shell({
   const roleClass = admin ? "role-admin" : psych ? "role-professional" : "role-patient";
 
   return (
-    <div className={`app-layout ${styles.layout} ${roleClass}${brandedPatient ? " patient-space-branded-shell" : ""}${brandedHome ? " patient-home-branded-shell" : ""}`} style={layoutStyle} data-sidebar={curvedSidebar ? (collapsedPref ? "collapsed" : "expanded") : undefined} data-accent={personalized ? "personalized" : "institutional"}>
-      <div className="mobile-bar">
-        <Link href={admin ? "/admin" : "/app"} className={patientSpace ? "brand patient-mobile-brand" : "brand"}>
+    <div className={withStyles(styles, `app-layout ${styles.layout} ${appearanceStyles.appearanceRoot} ${roleClass}${brandedPatient ? " patient-space-branded-shell" : ""}${brandedHome ? " patient-home-branded-shell" : ""}`)} style={layoutStyle} data-sidebar={curvedSidebar ? (collapsedPref ? "collapsed" : "expanded") : undefined} data-accent={personalized ? "personalized" : "institutional"} data-appearance={curvedSidebar ? appearance : undefined}>
+      <div className={withStyles(styles, "mobile-bar")}>
+        <Link href={admin ? "/admin" : "/app"} className={withStyles(styles, patientSpace ? "brand patient-mobile-brand" : "brand")}>
           {patientSpace ? (
             <>
-              <span className="mobile-space-mark">
+              <span className={withStyles(styles, "mobile-space-mark")}>
                 {patientSpace.logoAvailable ? (
                   <span
-                    className="space-image"
+                    className={withStyles(styles, "space-image")}
                     style={{
                       backgroundImage: `url('/api/backend${identity.logoPath}')`,
                     }}
@@ -218,7 +123,7 @@ export function Shell({
                   professionalInitials
                 )}
               </span>
-              <span className="mobile-space-copy">
+              <span className={withStyles(styles, "mobile-space-copy")}>
                 <strong>{patientSpace.spaceName}</strong>
                 <small>acolira · com {patientSpace.professionalName}</small>
               </span>
@@ -230,6 +135,9 @@ export function Shell({
             </>
           )}
         </Link>
+        {curvedSidebar && (
+          <AppearanceToggle appearance={appearance} onChange={setAppearance} className={withStyles(styles, appearanceStyles.mobileToggle)} />
+        )}
         {!patient && (
           <Button
             ref={menuButtonRef}
@@ -247,7 +155,7 @@ export function Shell({
 
       {open && !patient && (
         <button
-          className="sidebar-overlay"
+          className={withStyles(styles, "sidebar-overlay")}
           aria-label="Fechar menu"
           onClick={() => {
             setOpen(false);
@@ -256,28 +164,28 @@ export function Shell({
         />
       )}
 
-      <aside id="app-sidebar" className={`sidebar ${styles.sidebar} ${open ? "is-open" : ""}`}>
+      <aside id="app-sidebar" className={withStyles(styles, `sidebar ${styles.sidebar} ${open ? "is-open" : ""}`)}>
         {brandedPatient && patientSpace ? (
-          <Link href="/app" className={`patient-home-sidebar-brand ${styles.patientBrand}`} aria-label={`Início do espaço ${patientSpace.spaceName}, com ${patientSpace.professionalName}`}>
-            <span className={`patient-home-sidebar-logo ${styles.patientLogo}`} aria-hidden="true">
+          <Link href="/app" className={withStyles(styles, `patient-home-sidebar-brand ${styles.patientBrand}`)} aria-label={`Início do espaço ${patientSpace.spaceName}, com ${patientSpace.professionalName}`}>
+            <span className={withStyles(styles, `patient-home-sidebar-logo ${styles.patientLogo}`)} aria-hidden="true">
               {patientSpace.logoAvailable ? (
-                <span className="space-image" style={{ backgroundImage: `url('/api/backend${identity.logoPath}')` }} />
+                <span className={withStyles(styles, "space-image")} style={{ backgroundImage: `url('/api/backend${identity.logoPath}')` }} />
               ) : (
                 professionalInitials
               )}
             </span>
-            <span className={`patient-home-sidebar-title ${styles.patientTitle}`}>{patientSpace.spaceName}</span>
+            <span className={withStyles(styles, `patient-home-sidebar-title ${styles.patientTitle}`)}>{patientSpace.spaceName}</span>
             {patientSpace.professionalName !== patientSpace.spaceName && (
-              <span className={`patient-home-sidebar-subtitle ${styles.patientSubtitle}`}>com {patientSpace.professionalName}</span>
+              <span className={withStyles(styles, `patient-home-sidebar-subtitle ${styles.patientSubtitle}`)}>com {patientSpace.professionalName}</span>
             )}
           </Link>
         ) : (
-          <Link href={admin ? "/admin" : "/app"} className={`brand ${styles.brand}`}>
+          <Link href={admin ? "/admin" : "/app"} className={withStyles(styles, `brand ${styles.brand}`)}>
             <Leaf />
             acolira<span>•</span>
           </Link>
         )}
-        <div className={`workspace-label ${styles.workspaceLabel}`}>
+        <div className={withStyles(styles, `workspace-label ${styles.workspaceLabel}`)}>
           {admin
             ? "ADMINISTRAÇÃO"
             : psych
@@ -288,8 +196,8 @@ export function Shell({
         <nav aria-label="Navegação principal">
           {admin
             ? adminNavSections.map((section) => (
-                <div className="sidebar-nav-section" key={section.label}>
-                  <div className="sidebar-nav-section-label">{section.label}</div>
+                <div className={withStyles(styles, "sidebar-nav-section")} key={section.label}>
+                  <div className={withStyles(styles, "sidebar-nav-section-label")}>{section.label}</div>
                   {section.items.map(([href, label, Icon]) => {
                     const active = isActive(href);
                     return (
@@ -298,7 +206,7 @@ export function Shell({
                         href={href}
                         onClick={() => setOpen(false)}
                         aria-current={active ? "page" : undefined}
-                        className={active ? "active" : ""}
+                        className={withStyles(styles, active ? "active" : "")}
                       >
                         <Icon size={19} aria-hidden="true" />
                         <span>{label}</span>
@@ -310,29 +218,29 @@ export function Shell({
             : nav.map(([href, label, Icon]) => {
                 const active = isActive(href);
                 return (
-                  <Link
+                  <SidebarNavItem
                     key={href}
                     href={href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={active ? "active" : ""}
-                    title={tip(label)}
-                  >
-                    <Icon size={19} aria-hidden="true" />
-                    <span>{label}</span>
-                  </Link>
+                    label={label}
+                    icon={Icon}
+                    animatedIcon={
+                      href === "/app"
+                        ? psych ? LayoutDashboardIcon : HouseIcon
+                        : animatedIcons[href]
+                    }
+                    active={active}
+                    compact={compact}
+                    onNavigate={() => setOpen(false)}
+                  />
                 );
               })}
         </nav>
 
-        <div className="sidebar-bottom">
-          {brandedPatient && (
-            <div className={`patient-sidebar-powered-by ${styles.poweredBy}`}><span>Tecnologia</span><strong><Leaf size={16} aria-hidden="true" /> acolira</strong></div>
-          )}
+        <div className={withStyles(styles, "sidebar-bottom")}>
           {curvedSidebar && (
             <button
               type="button"
-              className={`account-link ${styles.accountAction} ${styles.collapseToggle}`}
+              className={withStyles(styles, `account-link ${styles.accountAction} ${styles.collapseToggle}`)}
               aria-controls="app-sidebar"
               aria-expanded={!collapsedPref}
               aria-label={collapsedPref ? "Expandir menu" : "Recolher menu"}
@@ -346,57 +254,53 @@ export function Shell({
           <Link
             href="/app/conta"
             onClick={() => setOpen(false)}
-            className={`account-link ${styles.accountAction} ${isActive("/app/conta") ? "active" : ""}`}
+            className={withStyles(styles, `account-link ${styles.accountAction} ${isActive("/app/conta") ? "active" : ""}`)}
             aria-current={isActive("/app/conta") ? "page" : undefined}
             title={tip("Perfil e configurações")}
           >
             <Settings size={18} aria-hidden="true" />
             <span>Perfil e configurações</span>
           </Link>
-          <button className={`account-link ${styles.accountAction}`} onClick={logout} title={tip("Sair da conta")}>
+          <button className={withStyles(styles, `account-link ${styles.accountAction}`)} onClick={logout} title={tip("Sair da conta")}>
             <LogOut size={18} aria-hidden="true" />
             <span>Sair da conta</span>
           </button>
           {error && <small role="alert">{error}</small>}
-          <div className={`profile ${styles.profile}`}>
-            <span className="avatar">{user.displayName.slice(0, 2).toUpperCase()}</span>
-            <div>
-              <strong>{user.displayName}</strong>
-              <small>{admin ? "Administração" : psych ? "Profissional" : "Paciente"}</small>
-            </div>
-          </div>
+
         </div>
       </aside>
 
-      <div className="workspace">
-        <div className="topbar">
-          <span>
-            {patientSpace
-              ? `${patientSpace.spaceName} · acompanhamento com ${patientSpace.professionalName}`
-              : "Seu cuidado, com continuidade."}
-          </span>
-          <span>
-            <span className="status-dot" /> Ambiente pessoal e protegido
-          </span>
-        </div>
-        <main id="conteudo" className="content" tabIndex={-1}>
-          {children}
-        </main>
-        <footer className="app-footer">
-          Acolira <span>Um cuidado que continua.</span>
-        </footer>
-      </div>
-
+      <WorkspaceFrame header={<>
+        {curvedSidebar ? (
+          <AppTopbar
+            userId={user.id}
+            displayName={user.displayName}
+            showTechnologyBranding={brandedPatient}
+            appearance={appearance}
+            onAppearanceChange={setAppearance}
+            onLogout={() => {
+              void logout();
+            }}
+            logoutError={error}
+          />
+        ) : (
+          <div className={withStyles(styles, "topbar")}>
+            {/* Preservar o cabeçalho atual do Admin */}
+          </div>
+        )}
+      </>}>
+        {children}
+      </WorkspaceFrame>
 
       {patient && (
-        <nav className="patient-bottom-nav" aria-label="Navegação do paciente">
+        <nav className={withStyles(styles, "patient-bottom-nav")} aria-label="Navegação do paciente">
           {patientMobileNav.map(([href, label, Icon]) => {
             const active = isPatientMobileActive(href);
             return (
               <Link
                 key={href}
                 href={href}
-                className={active ? "active" : ""}
+                className={withStyles(styles, active ? "active" : "")}
                 aria-current={active ? "page" : undefined}
               >
                 <Icon size={20} aria-hidden="true" />

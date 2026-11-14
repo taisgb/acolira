@@ -1,0 +1,40 @@
+/* Owned by Relationships.tsx. Legacy markers are retained by withStyles. */
+.relationship-actions {
+  align-items: flex-end;
+  margin-top: var(--space-4);
+}
+@media (max-width: 620px) {
+  .relationship-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .relationship-actions > * {
+    width: 100%;
+  }
+}
+.patient-relationships-list {
+  max-width: 860px;
+  border-top: 1px solid var(--border);
+}
+.patient-relationships-list .relationship-item {
+  padding: 20px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.patient-relationships-list .relationship-item:last-child {
+  border-bottom: 0;
+}
+:global(.role-patient) .relationship-item > p {
+  max-width: 620px;
+}
+:global(.role-patient) .relationship-actions label {
+  flex: 1 1 320px;
+  max-width: 480px;
+}
+@media (max-width: 620px) {
+  :global(.role-patient) .relationship-item :global(.row):global(.spread) {
+    align-items: flex-start;
+  }
+  :global(.role-patient) .relationship-actions label {
+    max-width: none;
+  }
+}

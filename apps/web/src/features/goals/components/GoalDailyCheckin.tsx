@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Check, Minus, X } from "lucide-react";
 import type { CareGoal } from "@/lib/types";
 import { api } from "@/lib/api";
-import styles from "@/features/goals/components/goal-daily-checkin.module.css";
+import styles from "./GoalDailyCheckin.module.css";
 
 type Outcome = "DONE" | "PARTIAL" | "NOT_DONE" | "NO_OPPORTUNITY";
 type NewOutcome = Exclude<Outcome, "NO_OPPORTUNITY">;

@@ -1,0 +1,238 @@
+/* Owned by PatientProfessionalIdentity.tsx. Legacy markers are retained by withStyles. */
+.professional-welcome-mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f0f3ee;
+  color: var(--action-text, var(--primary));
+  font-weight: 700;
+}
+.professional-welcome-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.professional-welcome {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-bottom: 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.professional-welcome :global(.eyebrow) {
+  margin-bottom: 4px;
+  color: var(--action-text, var(--primary));
+}
+.professional-welcome-mark {
+  width: 52px;
+  height: 52px;
+  border: 2px solid color-mix(in srgb, var(--primary) 35%, var(--surface));
+}
+@media (max-width: 820px) {
+  .professional-welcome { align-items: flex-start; }
+}
+.professional-welcome {
+  display: grid;
+  gap: 14px;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 8%, var(--surface)), var(--surface) 72%);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.professional-welcome-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.professional-welcome-main > div {
+  min-width: 0;
+}
+.professional-welcome-main h2 {
+  margin: 2px 0 1px;
+  font-size: 22px;
+  letter-spacing: -.35px;
+}
+.professional-welcome-main small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.professional-welcome > p {
+  max-width: 720px;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.professional-welcome-mark {
+  width: 62px;
+  height: 62px;
+  border-color: color-mix(in srgb, var(--primary) 48%, var(--surface));
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+}
+.professional-welcome-platform {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.professional-welcome-platform > span {
+  width: 34px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+@media (max-width: 820px) {
+  .professional-welcome { padding: 18px; gap: 12px; }
+  .professional-welcome-main { align-items: center; gap: 12px; }
+  .professional-welcome-mark { width: 54px; height: 54px; }
+  .professional-welcome-main h2 { font-size: 19px; }
+}
+.professional-guidance { margin-top: 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border)); border-radius: 14px; background: color-mix(in srgb, var(--primary) 4%, var(--card)); }
+.professional-guidance strong { display: block; margin-bottom: 4px; font-size: 12px; }
+.professional-guidance p { margin: 0; }
+.patient-professional-context {
+  grid-template-columns: minmax(240px, .72fr) minmax(0, 1.28fr);
+  align-items: stretch;
+  gap: 26px;
+  padding: 28px;
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 5%, var(--surface)), var(--surface) 68%);
+  box-shadow: var(--shadow-soft);
+}
+.patient-professional-hero {
+  align-self: center;
+  align-items: center;
+  gap: 16px;
+}
+.patient-professional-mark {
+  width: 76px;
+  height: 76px;
+  border-width: 1.5px;
+}
+.patient-professional-copy {
+  min-width: 0;
+}
+.patient-professional-copy h2 {
+  margin-top: 5px;
+  font-size: 29px;
+  letter-spacing: -0.7px;
+}
+.patient-professional-copy small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+.patient-professional-content {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  gap: 14px;
+  padding-left: 26px;
+  border-left: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+}
+.patient-professional-message {
+  max-width: 720px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.patient-professional-guidance {
+  margin-top: 0;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--primary) 3%, var(--surface));
+}
+.patient-professional-signature {
+  margin-top: 0;
+}
+@media (max-width: 820px) {
+  .patient-professional-context {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding: 18px;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+  .patient-professional-context .professional-welcome-main {
+    gap: 12px;
+  }
+  .patient-professional-context .professional-welcome-mark {
+    width: 58px;
+    height: 58px;
+  }
+  .patient-professional-context .professional-welcome-main h2 {
+    font-size: 22px;
+  }
+  .patient-professional-context .professional-welcome-main small {
+    font-size: 13px;
+  }
+  .patient-professional-content {
+    gap: 12px;
+    padding: 14px 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--primary) 14%, var(--border));
+    border-left: 0;
+  }
+  .patient-professional-message {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .patient-professional-context .professional-guidance {
+    margin-top: 0;
+  }
+  .patient-professional-context .professional-welcome-platform {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .patient-professional-context {
+    padding: 16px 14px;
+  }
+  .patient-professional-context .professional-welcome-main {
+    align-items: center;
+  }
+  .patient-professional-context .professional-welcome-mark {
+    width: 50px;
+    height: 50px;
+  }
+  .patient-professional-context .professional-welcome-main h2 {
+    font-size: 20px;
+  }
+  .patient-professional-context .professional-welcome-main small {
+    font-size: 12px;
+  }
+  .patient-professional-content {
+    padding-top: 12px;
+  }
+  .patient-professional-guidance {
+    padding: 11px 12px;
+  }
+}
+:global(.space-live-preview) .patient-professional-context { margin:0; border:0; border-radius:0; padding:24px; }
+:global(.space-live-preview):global(.mobile) .patient-professional-hero { flex-wrap:wrap; }
+:global(.space-live-preview) .patient-professional-copy { min-width:0; }
+.patient-professional-message, .professional-guidance p { overflow-wrap:anywhere; }
+.professional-guidance p { white-space:pre-line; }
+.patient-professional-mark :global(.space-image) { background-size:contain; background-repeat:no-repeat; background-position:center; }
+:global(.space-live-preview) .patient-professional-context { min-width:0; }
+:global(.space-live-preview) .patient-professional-hero { align-self:start; min-width:0; }
+:global(.space-live-preview) .patient-professional-content { min-width:0; }
+:global(.space-live-preview) .patient-professional-mark { flex:0 0 64px; width:64px; height:64px; }
+:global(.space-live-preview) .patient-professional-copy h2 { overflow-wrap:anywhere; }
+@container (max-width:600px) {
+  :global(.space-live-preview) .patient-professional-context { grid-template-columns:minmax(0,1fr); gap:20px; padding:24px; }
+  :global(.space-live-preview) .patient-professional-hero { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
+  :global(.space-live-preview) .patient-professional-content { padding:18px 0 0; border-left:0; border-top:1px solid var(--border); }
+  :global(.space-live-preview) .patient-professional-copy h2 { font-size:24px; }
+}

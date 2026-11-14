@@ -10,7 +10,7 @@ const css = read("app/_components/Shell.module.css");
 describe("curved sidebar visual contracts from caee4cd", () => {
   it("uses existing surface/accent tokens without introducing a palette or theme", () => {
     expect(css).toMatch(/--sidebar-active-bg:\s*var\(--cream\)/);
-    expect(css).toContain("color: var(--primary)");
+    expect(css).toContain("color: var(--action-text, var(--primary))");
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|!important|url\(/i);
     expect(css).not.toContain("data-theme");
   });

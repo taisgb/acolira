@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Message.module.css";
 import type { ReactNode } from "react";
 
 export function Message({
@@ -10,7 +12,7 @@ export function Message({
 }) {
   return (
     <div
-      className={error ? "notice error" : "notice"}
+      className={withStyles(viewStyles, error ? "notice error" : "notice")}
       role={error ? "alert" : "status"}
       aria-live={error ? "assertive" : "polite"}
     >

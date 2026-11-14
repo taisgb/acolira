@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import styles from "./ErrorState.module.css";
 import { CircleAlert, RotateCcw } from "lucide-react";
 import { Button } from "@/shared/ui/Button/Button";
 
@@ -12,9 +14,9 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="error-state" role="alert">
-      <span className="error-state-icon" aria-hidden="true"><CircleAlert size={23} /></span>
-      <div className="error-state-copy">
+    <div className={withStyles(styles, "error-state")} role="alert">
+      <span className={withStyles(styles, "error-state-icon")} aria-hidden="true"><CircleAlert size={23} /></span>
+      <div className={withStyles(styles, "error-state-copy")}>
         <h3>{title}</h3>
         <p>{description}</p>
       </div>

@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./ToolSessionView.module.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Save, MessageSquareText, CheckCircle2 } from "lucide-react";
@@ -217,7 +219,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
 
   return (
     <>
-      <Button variant="ghost" disabled={busy} onClick={leave}><ArrowRight className="back-icon" size={14} /> Voltar</Button>
+      <Button variant="ghost" disabled={busy} onClick={leave}><ArrowRight className={withStyles(viewStyles, "back-icon")} size={14} /> Voltar</Button>
       <Resource {...session}>
         {session.data && (
           <>
@@ -227,24 +229,24 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
               description={readOnly ? `${session.data.definition.estimatedDuration} · visualização do acompanhamento` : session.data.definition.estimatedDuration}
             />
             {session.data.definition.rules.phases.filter((phase) => !["CREATE", "USE"].includes(phase)).length > 1 && (
-              <div className="tabs">
+              <div className={withStyles(viewStyles, "tabs")}>
                 {session.data.definition.rules.phases.filter((phase) => !["CREATE", "USE"].includes(phase)).map((phase) => (
                   <Button key={phase} variant={session.data?.phase === phase ? "default" : "ghost"} disabled={readOnly || busy || session.data?.status !== "IN_PROGRESS" || (phase === "REVIEW" && !canReview(session.data.definition, values, session.data.configuration))} onClick={() => changePhase(phase)}>{phase === "MAIN" ? "Atividade" : phase === "PLAN" ? (session.data?.phase === "REVIEW" ? "Ajustar plano" : "Plano") : phase === "REVIEW" ? "Registrar tentativa" : phase}</Button>
                 ))}
               </div>
             )}
             {session.data.definition.version === "1.0" && <Message>Esta sessão usa a versão anterior da ferramenta. As respostas e escalas originais foram preservadas.</Message>}
-            {session.data.phase === "REVIEW" && <Card><h2>Plano salvo</h2><dl className="artifact-fields">{session.data.definition.steps.filter(s => (s.config.phase === "PLAN" || (session.data!.definition.version === "1.0" && s.order < (session.data!.definition.code === "DBT-002" ? 10 : 9))) && values[s.key] !== undefined).map(s => <div key={s.id}><dt>{s.title}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{formatAnswer(s.config.answer, values[s.key], { ...session.data!.configuration, ...values }, historicalEmotions.data || emotions.data || [])}</dd></div>)}</dl></Card>}
+            {session.data.phase === "REVIEW" && <Card><h2>Plano salvo</h2><dl className={withStyles(viewStyles, "artifact-fields")}>{session.data.definition.steps.filter(s => (s.config.phase === "PLAN" || (session.data!.definition.version === "1.0" && s.order < (session.data!.definition.code === "DBT-002" ? 10 : 9))) && values[s.key] !== undefined).map(s => <div key={s.id}><dt>{s.title}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{formatAnswer(s.config.answer, values[s.key], { ...session.data!.configuration, ...values }, historicalEmotions.data || emotions.data || [])}</dd></div>)}</dl></Card>}
             {session.data.sourceContext?.status === "UNAVAILABLE" && <Message>O registro de origem está indisponível. Na versão 1.1, preencha o contexto e a intensidade inicial desta prática separadamente.</Message>}
             {session.data.definition.code === "GES-003" && <Message>Você pode interromper a reflexão sem produzir uma síntese. Observe o ambiente e retome o apoio combinado no acompanhamento.</Message>}
             {session.data.customInstruction && <Message><strong>Orientação do profissional:</strong> {session.data.customInstruction}</Message>}
             {session.data.sourceContext?.status === "AVAILABLE" && (
-              <section className="tool-source-context" aria-label="Contexto do registro emocional">
+              <section className={withStyles(viewStyles, "tool-source-context")} aria-label="Contexto do registro emocional">
                 <div>
-                  <div className="eyebrow">CONTEXTO DO REGISTRO</div>
+                  <div className={withStyles(viewStyles, "eyebrow")}>CONTEXTO DO REGISTRO</div>
                   <h3>Registro emocional relacionado</h3>
                 </div>
-                <div className="tool-source-context-value">
+                <div className={withStyles(viewStyles, "tool-source-context-value")}>
                   <span>Intensidade</span>
                   <strong>{session.data.sourceContext.intensity}/5</strong>
                 </div>
@@ -253,27 +255,27 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
             )}
             {message && <Message>{message}</Message>}
             {error && <Message error>{error}</Message>}
-            <div className="tool-progress-block" role="status" aria-live="polite">
-              <div className="tool-progress-copy">
+            <div className={withStyles(viewStyles, "tool-progress-block")} role="status" aria-live="polite">
+              <div className={withStyles(viewStyles, "tool-progress-copy")}>
                 <span>Etapa {currentIndex + 1} de {Math.max(1, visibleSteps.length)}</span>
                 <small>{Object.keys(draft).length ? "Alterações ainda não salvas" : "Progresso salvo"}</small>
               </div>
-              <progress className="tool-session-progress" aria-label="Progresso da atividade" value={currentIndex + 1} max={Math.max(1, visibleSteps.length)} />
+              <progress className={withStyles(viewStyles, "tool-session-progress")} aria-label="Progresso da atividade" value={currentIndex + 1} max={Math.max(1, visibleSteps.length)} />
             </div>
-            <div className="stack tool-session-step">
+            <div className={withStyles(viewStyles, "stack tool-session-step")}>
               {visibleSteps.slice(currentIndex, currentIndex + 1)
                 .map((step) => (
-                  <Card key={step.id} className="tool-focus-card tool-session-focus-card">
-                    <div className="eyebrow">ETAPA {currentIndex + 1}</div>
+                  <Card key={step.id} className={withStyles(viewStyles, "tool-focus-card tool-session-focus-card")}>
+                    <div className={withStyles(viewStyles, "eyebrow")}>ETAPA {currentIndex + 1}</div>
                     <h2>{configuredTitle(session.data!.definition, step, session.data!.configuration)}</h2>
-                    {patientDescription(step) && <p className="hint tool-step-description">{patientDescription(step)}</p>}
-                    {step.type === "source_context" && <p className="hint">As informações acima vêm do registro emocional autorizado e são somente leitura.</p>}
+                    {patientDescription(step) && <p className={withStyles(viewStyles, "hint tool-step-description")}>{patientDescription(step)}</p>}
+                    {step.type === "source_context" && <p className={withStyles(viewStyles, "hint")}>As informações acima vêm do registro emocional autorizado e são somente leitura.</p>}
                     {timerSettings(step, values, session.data!.configuration).seconds.length > 0 && <ToolTimer key={`${step.id}:${timerSettings(step, values, session.data!.configuration).seconds.join(",")}`} {...timerSettings(step, values, session.data!.configuration)} disabled={readOnly || busy || session.data?.status !== "IN_PROGRESS"} />}
                     <ToolPreview step={step} session={session.data!} values={values} emotions={historicalEmotions.data || emotions.data || []} />
                     {step.config.answer && (
-                      <div className="tool-step-field">
+                      <div className={withStyles(viewStyles, "tool-step-field")}>
                         {step.config.repeatBy && Array.isArray(values[step.config.repeatBy]) ? (
-                          <div className="stack nested-field">
+                          <div className={withStyles(viewStyles, "stack nested-field")}>
                             {(values[step.config.repeatBy] as unknown[]).map((marker, index) => {
                               const markerId = typeof marker === "string" ? marker : marker && typeof marker === "object" ? String((marker as Record<string, unknown>).id || index) : String(index);
                               const caption = typeof marker === "string" ? marker : marker && typeof marker === "object" ? markerLabel(marker, index) : `Item ${index + 1}`;
@@ -296,12 +298,12 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
                   </Card>
                 ))}
             </div>
-            <div className="row tool-step-navigation">
+            <div className={withStyles(viewStyles, "row tool-step-navigation")}>
               <Button variant="outline" disabled={currentIndex === 0} onClick={() => setStepIndex(currentIndex - 1)}>Anterior</Button>
               <Button disabled={currentIndex >= visibleSteps.length - 1} onClick={() => { if (readOnly || session.data?.status !== "IN_PROGRESS" || validatePending(visibleSteps.slice(currentIndex, currentIndex + 1))) setStepIndex(currentIndex + 1); }}>Próxima etapa</Button>
             </div>
             {!readOnly && session.data.status === "IN_PROGRESS" && (
-              <div className="row tool-session-actions">
+              <div className={withStyles(viewStyles, "row tool-session-actions")}>
                 <Button variant="outline" disabled={busy} onClick={() => save(false)}><Save /> Salvar progresso</Button>
                 {currentIndex === visibleSteps.length - 1 && (session.data.phase !== "PLAN" || session.data.definition.code === "DBT-002" && (values["05"] !== "nao" || values["05F"] !== "nao-ou-desproporcional" || values["06"] !== "provavelmente-nao" || session.data.configuration.reviewEnabled !== true)) && <Button disabled={busy} onClick={() => save(true)}>Concluir atividade</Button>}
                 {session.data.phase === "PLAN" && <><Button variant="outline" disabled={busy} onClick={leave}>Salvar plano e sair</Button>{(session.data.definition.code !== "DBT-002" || session.data.configuration.reviewEnabled === true && values["05"] === "nao" && (session.data.definition.version === "1.0" || values["05F"] === "nao-ou-desproporcional") && values["06"] === "provavelmente-nao") && <Button disabled={busy} onClick={() => changePhase("REVIEW")}>Registrar tentativa</Button>}</>}
@@ -309,8 +311,8 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
               </div>
             )}
             {session.data.status === "COMPLETED" && (
-              <div className="tool-feedback-entry">
-                <p className="hint">A atividade foi concluída e está salva no seu histórico.</p>
+              <div className={withStyles(viewStyles, "tool-feedback-entry")}>
+                <p className={withStyles(viewStyles, "hint")}>A atividade foi concluída e está salva no seu histórico.</p>
                 <Button variant="outline" type="button" disabled={busy} onClick={() => { setFeedback(""); setFeedbackError(""); setFeedbackOpen(true); }}>
                   <MessageSquareText size={17} /> {readOnly ? "Avaliar atividade" : "Enviar feedback"}
                 </Button>
@@ -320,30 +322,30 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
         )}
       </Resource>
       {feedbackOpen && session.data?.status === "COMPLETED" && (
-        <div className="dialog-backdrop tool-completion-backdrop" role="presentation">
+        <div className={withStyles(viewStyles, "dialog-backdrop tool-completion-backdrop")} role="presentation">
           <section
             ref={feedbackDialogRef}
-            className="tool-completion-dialog"
+            className={withStyles(viewStyles, "tool-completion-dialog")}
             role="dialog"
             tabIndex={-1}
             aria-modal="true"
             aria-labelledby="tool-completion-dialog-heading"
             aria-describedby="tool-completion-dialog-description"
           >
-            <div className="tool-completion-dialog-header">
-              <span className="tool-completion-dialog-icon" aria-hidden="true"><CheckCircle2 size={22} /></span>
+            <div className={withStyles(viewStyles, "tool-completion-dialog-header")}>
+              <span className={withStyles(viewStyles, "tool-completion-dialog-icon")} aria-hidden="true"><CheckCircle2 size={22} /></span>
               <div>
-                <div className="eyebrow">{readOnly ? "AVALIAÇÃO DA ATIVIDADE" : "ATIVIDADE CONCLUÍDA"}</div>
+                <div className={withStyles(viewStyles, "eyebrow")}>{readOnly ? "AVALIAÇÃO DA ATIVIDADE" : "ATIVIDADE CONCLUÍDA"}</div>
                 <h2 id="tool-completion-dialog-heading">{readOnly ? "Avaliação profissional" : "Como foi realizar esta atividade?"}</h2>
               </div>
             </div>
-            <p id="tool-completion-dialog-description" className="tool-completion-description">
+            <p id="tool-completion-dialog-description" className={withStyles(viewStyles, "tool-completion-description")}>
               {readOnly ? "Registre a utilidade percebida. Isso não constitui uma medida de eficácia clínica." : "Sua atividade já está salva. Se quiser, conte como foi para você."}
             </p>
-            <form className="tool-completion-form" onSubmit={sendFeedback}>
-              <fieldset className="tool-completion-rating">
+            <form className={withStyles(viewStyles, "tool-completion-form")} onSubmit={sendFeedback}>
+              <fieldset className={withStyles(viewStyles, "tool-completion-rating")}>
                 <legend>Escolha uma opção</legend>
-                <div className="tool-completion-pills">
+                <div className={withStyles(viewStyles, "tool-completion-pills")}>
                   {(readOnly ? [
                     { id: "USEFUL", label: "Útil" },
                     { id: "PARTIALLY_USEFUL", label: "Parcialmente útil" },
@@ -357,7 +359,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
                       key={option.id}
                       ref={index === 0 ? feedbackFirstOptionRef : undefined}
                       type="button"
-                      className={`tool-completion-pill ${feedback === option.id ? "is-selected" : ""}`}
+                      className={withStyles(viewStyles, `tool-completion-pill ${feedback === option.id ? "is-selected" : ""}`)}
                       aria-pressed={feedback === option.id}
                       disabled={busy}
                       onClick={() => setFeedback(option.id)}
@@ -369,12 +371,12 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
                 </div>
               </fieldset>
               {session.data.definition.category !== "SELF_GUIDED" && (
-                <label className="tool-completion-comment">Comentário opcional
+                <label className={withStyles(viewStyles, "tool-completion-comment")}>Comentário opcional
                   <textarea name="comment" maxLength={500} disabled={busy} placeholder="Se desejar, escreva algumas palavras sobre a experiência." />
                 </label>
               )}
-              {feedbackError && <div role="alert" className="tool-completion-error">{feedbackError}</div>}
-              <div className="tool-completion-actions">
+              {feedbackError && <div role="alert" className={withStyles(viewStyles, "tool-completion-error")}>{feedbackError}</div>}
+              <div className={withStyles(viewStyles, "tool-completion-actions")}>
                 <Button type="button" variant="ghost" disabled={busy} onClick={dismissFeedback}>{readOnly ? "Fechar" : "Agora não"}</Button>
                 <Button type="submit" disabled={!feedback || busy}>
                   <MessageSquareText size={17} /> {busy ? "Enviando…" : "Enviar feedback"}

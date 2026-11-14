@@ -11,7 +11,7 @@ import {
   goalVisual,
 } from '../../src/lib/goal-visuals';
 
-import { CareGoalEditor } from '../../src/components/care-goal-editor';
+import { CareGoalEditor } from '../../src/features/goals/components/CareGoalEditor';
 
 type EditorGoal = ComponentProps<typeof CareGoalEditor>['goal'];
 

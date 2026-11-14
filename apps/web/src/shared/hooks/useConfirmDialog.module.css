@@ -1,0 +1,37 @@
+/* Owned by useConfirmDialog.tsx. Legacy markers are retained by withStyles. */
+.button-destructive {
+  background: #8a3e34 !important;
+  border-color: #8a3e34 !important;
+  color: #fff !important;
+}
+.button-destructive:hover {
+  background: #733329 !important;
+}
+.confirm-dialog-heading {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.confirm-dialog-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  color: var(--action-text, var(--primary));
+}
+.confirm-dialog-heading.is-destructive .confirm-dialog-icon {
+  background: #faeae5;
+  color: #844235;
+}
+@media (max-width: 430px) {
+  .confirm-dialog-heading {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .confirm-dialog-icon {
+    width: 34px;
+    height: 34px;
+  }
+}

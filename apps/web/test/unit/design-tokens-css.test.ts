@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACCENT_PALETTES, ACCENT_THEMES, paletteForHex } from "@acolira/design-tokens";
+import { ACCENT_PALETTES, ACCENT_THEMES, paletteForHex, readableOn } from "@acolira/design-tokens";
 import { accentForTheme, accentStyleVars } from "../../src/features/professional-space/model/professional-space";
 import { buildTokensCss } from "../../scripts/tokens-css";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const generated = read("src/styles/tokens.generated.css");
-const vars = Object.fromEntries([...generated.matchAll(/^\s+(--[a-z0-9-]+): ([^;]+);$/gm)].map(m => [m[1]!, m[2]!]));
+const vars = Object.fromEntries([...generated.split(':root[data-appearance="dark"]')[0]!.matchAll(/^\s+(--[a-z0-9-]+): ([^;]+);$/gm)].map(m => [m[1]!, m[2]!]));
 
 describe("tokens.generated.css", () => {
   it("não diverge do gerador (rode `pnpm --filter @acolira/web tokens`)", () => {
@@ -54,7 +54,9 @@ describe("accentStyleVars", () => {
       expect(v["--primary"]).toBe(accentForTheme(theme, hex));
       expect([v["--ds-accent-strong"], v["--ds-accent-pressed"], v["--ds-accent-soft"], v["--ds-accent-faint"], v["--ds-accent-border"]])
         .toEqual([p.strong, p.pressed, p.soft, p.faint, p.border]);
-      expect(Object.keys(v)).toHaveLength(6);
+      expect(Object.keys(v).sort()).toEqual(["--primary", "--ds-accent-strong", "--ds-accent-pressed", "--ds-accent-soft", "--ds-accent-faint", "--ds-accent-border", "--ds-brand", "--ds-on-brand"].sort());
+      expect(v["--ds-brand"]).toBe(hex && /^#[0-9a-f]{6}$/i.test(hex) ? hex.toUpperCase() : ACCENT_PALETTES[theme].strong);
+      expect(v["--ds-on-brand"]).toBe(readableOn(v["--ds-brand"]));
     });
   }
   it("--primary mantém caixa atual (tema em minúsculas, hex em maiúsculas)", () => {

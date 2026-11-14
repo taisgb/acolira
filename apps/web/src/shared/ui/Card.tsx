@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Card.module.css";
 import type { ReactNode } from "react";
 
 export function Card({
@@ -8,5 +10,5 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
-  return <section className={"card " + className}>{children}</section>;
+  return <section className={withStyles(viewStyles, "card " + className)}>{children}</section>;
 }

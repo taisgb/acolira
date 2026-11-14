@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Invitation.module.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -233,24 +235,24 @@ export function Invitation({
   const state = states[invite.state] || states.INVALID!;
 
   const validContent = (
-    <div className="stack professional-invitation-content">
-      <div className="invitation-intro-copy">
+    <div className={withStyles(viewStyles, "stack professional-invitation-content")}>
+      <div className={withStyles(viewStyles, "invitation-intro-copy")}>
         <p>
           {beta
             ? "Você recebeu um acesso Beta para conhecer o Acolira como profissional de psicologia. Durante o período, você poderá testar os principais recursos e contribuir com a evolução do produto."
             : `Ao aceitar, você cria um vínculo de acompanhamento com ${invite.senderName || "o profissional que enviou o convite"}.`}
         </p>
         {!beta && (
-          <p className="hint">
+          <p className={withStyles(viewStyles, "hint")}>
             Registros emocionais feitos a partir do início do vínculo ficam disponíveis para o profissional vinculado. O compartilhamento de registros anteriores é uma decisão separada e depende do seu consentimento.
           </p>
         )}
         {beta && (
-          <p className="hint">Acesso Beta sem mensalidade, com limite de até 4 pacientes.</p>
+          <p className={withStyles(viewStyles, "hint")}>Acesso Beta sem mensalidade, com limite de até 4 pacientes.</p>
         )}
       </div>
 
-      <dl className="invitation-summary" aria-label="Detalhes do convite">
+      <dl className={withStyles(viewStyles, "invitation-summary")} aria-label="Detalhes do convite">
         {invite.email && (
           <div>
             <dt>Convite enviado para</dt>
@@ -273,7 +275,7 @@ export function Invitation({
 
       {error && <Message error>{error}</Message>}
       {mismatch || (actor && actor.role !== expectedRole) ? (
-        <div className="stack invitation-account-mismatch">
+        <div className={withStyles(viewStyles, "stack invitation-account-mismatch")}>
           <Message>
             {mismatch
               ? "Você está conectado com outro e-mail. Este convite só pode ser aceito pela conta que o recebeu."
@@ -298,7 +300,7 @@ export function Invitation({
           </Button>
         </div>
       ) : mode === "intro" && !actor ? (
-        <div className="invitation-primary-actions">
+        <div className={withStyles(viewStyles, "invitation-primary-actions")}>
           {!invite.hasAccount && (
             <Button onClick={() => setMode("register")}>
               {beta ? "Criar conta profissional" : "Criar conta e continuar"}
@@ -312,7 +314,7 @@ export function Invitation({
           </Button>
         </div>
       ) : (
-        <form className="stack invitation-form" onSubmit={submit}>
+        <form className={withStyles(viewStyles, "stack invitation-form")} onSubmit={submit}>
           {!actor && (
             <>
               <label>
@@ -324,7 +326,7 @@ export function Invitation({
                   autoComplete="username"
                   aria-describedby="invitation-email-help"
                 />
-                <span id="invitation-email-help" className="field-help">Este endereço é definido pelo convite e não pode ser alterado aqui.</span>
+                <span id="invitation-email-help" className={withStyles(viewStyles, "field-help")}>Este endereço é definido pelo convite e não pode ser alterado aqui.</span>
               </label>
               {mode === "register" && (
                 <label>
@@ -349,11 +351,11 @@ export function Invitation({
                   autoComplete={mode === "register" ? "new-password" : "current-password"}
                   placeholder={mode === "register" ? "Pelo menos 12 caracteres" : "Sua senha"}
                 />
-                {mode === "register" && <span className="field-help">Use pelo menos 12 caracteres.</span>}
+                {mode === "register" && <span className={withStyles(viewStyles, "field-help")}>Use pelo menos 12 caracteres.</span>}
               </label>
             </>
           )}
-          <div className="invitation-form-actions">
+          <div className={withStyles(viewStyles, "invitation-form-actions")}>
             <Button disabled={busy}>
               {busy
                 ? "Aguarde…"
@@ -386,30 +388,30 @@ export function Invitation({
   if (useProfessionalFrame && professionalSpace && spaceSlug) {
     return (
       <ProfessionalSpacePublicFrame space={professionalSpace} slug={spaceSlug}>
-        <div className="professional-public-divider" />
+        <div className={withStyles(viewStyles, "professional-public-divider")} />
         {invite.state !== "VALID" ? (
-          <section className="professional-invitation-state" aria-labelledby="invitation-state-title">
-            <span className="professional-invitation-icon" aria-hidden="true">
+          <section className={withStyles(viewStyles, "professional-invitation-state")} aria-labelledby="invitation-state-title">
+            <span className={withStyles(viewStyles, "professional-invitation-icon")} aria-hidden="true">
               <CircleAlert size={21} />
             </span>
             <h2 id="invitation-state-title">{state[0]}</h2>
             <p>{state[1]}</p>
-            <div className="professional-public-actions">
+            <div className={withStyles(viewStyles, "professional-public-actions")}>
               {invite.state === "TEMPORARY" ? (
                 <Button
-                  className="professional-public-primary"
+                  className={withStyles(viewStyles, "professional-public-primary")}
                   onClick={() => void resolve(token)}
                 >
                   Tentar novamente <ArrowRight aria-hidden="true" />
                 </Button>
               ) : (
-                <Button asChild className="professional-public-primary">
+                <Button asChild className={withStyles(viewStyles, "professional-public-primary")}>
                   <Link href="/entrar">
                     Entrar na conta <ArrowRight aria-hidden="true" />
                   </Link>
                 </Button>
               )}
-              <Button asChild variant="outline" className="professional-public-secondary">
+              <Button asChild variant="outline" className={withStyles(viewStyles, "professional-public-secondary")}>
                 <Link href="/">
                   <ArrowLeft size={17} aria-hidden="true" /> Voltar para o espaço
                 </Link>
@@ -417,8 +419,8 @@ export function Invitation({
             </div>
           </section>
         ) : (
-          <section className="professional-invitation-state professional-invitation-valid">
-            <div className="professional-public-access-label">SEU CONVITE</div>
+          <section className={withStyles(viewStyles, "professional-invitation-state professional-invitation-valid")}>
+            <div className={withStyles(viewStyles, "professional-public-access-label")}>SEU CONVITE</div>
             <h2>Convite para seu espaço de acompanhamento</h2>
             <p>
               {invite.senderName || professionalSpace.professionalName} convidou você para se conectar a este espaço no Acolira.
@@ -431,7 +433,7 @@ export function Invitation({
   }
 
   return (
-    <main id="conteudo" tabIndex={-1} className="content narrow invitation-page">
+    <main id="conteudo" tabIndex={-1} className={withStyles(viewStyles, "content narrow invitation-page")}>
       <Header
         eyebrow={beta ? "PROGRAMA BETA" : "SEU CONVITE"}
         title={
@@ -449,11 +451,11 @@ export function Invitation({
             : state[1]
         }
       />
-      <Card className="invitation-card">
+      <Card className={withStyles(viewStyles, "invitation-card")}>
         {invite.state !== "VALID" ? (
-          <div className="stack invitation-state">
-            <span className="invitation-state-icon" aria-hidden="true"><CircleAlert size={22} /></span>
-            <div className="invitation-state-actions">
+          <div className={withStyles(viewStyles, "stack invitation-state")}>
+            <span className={withStyles(viewStyles, "invitation-state-icon")} aria-hidden="true"><CircleAlert size={22} /></span>
+            <div className={withStyles(viewStyles, "invitation-state-actions")}>
               {invite.state === "TEMPORARY" && (
                 <Button onClick={() => void resolve(token)}>Tentar novamente</Button>
               )}

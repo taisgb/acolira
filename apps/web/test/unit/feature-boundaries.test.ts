@@ -60,11 +60,11 @@ it("shared UI and utilities do not depend on features or app composition", () =>
 it("Web sources never import implementations from another application", () => {
   const apps = path.resolve("..");
   const allSources = files(src).filter(file => /\.tsx?$/.test(file));
-  expect(violations(allSources, destination => /^(mobile|api)(?:\/|$)/.test(posix(path.relative(apps, destination))))).toEqual([]);
+  expect(violations(allSources, destination => /^(mobile|api|admin)(?:\/|$)/.test(posix(path.relative(apps, destination))))).toEqual([]);
 });
 
 it("legacy components remain compatibility exports instead of new UI implementations", () => {
-  const errors = files(path.join(src, "components")).filter(file => /\.tsx?$/.test(file)).flatMap(file => {
+  const errors = (existsSync(path.join(src, "components")) ? files(path.join(src, "components")) : []).filter(file => /\.tsx?$/.test(file)).flatMap(file => {
     const ast = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
     return ast.statements.filter(node => !ts.isImportDeclaration(node) && !ts.isExportDeclaration(node) &&
       !(ts.isExpressionStatement(node) && ts.isStringLiteral(node.expression) && node.expression.text === "use client"))
@@ -93,11 +93,7 @@ it("boundary inspection includes reexports, lazy imports, import types and requi
 });
 
 // Exact existing owner-to-module pairs; remove each entry when its feature migrates.
-const legacyStyles: Record<string, string> = {
-  "features/goals/components/GoalDailyCheckin.tsx": "features/goals/components/goal-daily-checkin.module.css",
-  "features/goals/components/GoalEvolution.tsx": "features/goals/components/goal-evolution.module.css",
-  "features/professional/goals/components/ProfessionalGoalsDashboard.tsx": "features/professional/goals/components/professional-goals-dashboard.module.css",
-};
+const legacyStyles: Record<string, string> = {};
 
 function colocatedStyle(file: string, specifier: string) {
   const destination = target(file, specifier);
@@ -116,7 +112,7 @@ it.each([
   ["shared/ui/Card.tsx", "@/shared/ui/Card.module.css", false],
   ["shared/ui/Card.tsx", "./Card.css", false],
   ["shared/ui/Card.ts", "./Card.module.css", false],
-  ["features/goals/components/GoalEvolution.tsx", "@/features/goals/components/goal-evolution.module.css", true],
+  ["features/goals/components/GoalEvolution.tsx", "./GoalEvolution.module.css", true],
 ] as const)("style convention: %s imports %s (%s)", (file, specifier, allowed) => {
   expect(colocatedStyle(path.resolve(src, file), specifier)).toBe(allowed);
 });
@@ -137,4 +133,36 @@ it("feature and shared CSS Modules are colocated, named after and imported by th
   const modules = ["features", "shared"].flatMap(area => files(path.join(src, area))).filter(file => file.endsWith(".module.css"));
   expect(errors).toEqual([]);
   expect(modules.filter(file => !imported.has(file)).map(file => posix(path.relative(src, file)))).toEqual([]);
+});
+
+it("features do not import route composition", () => {
+  expect(violations(sources.filter(file => file.startsWith(path.join(src, "features") + path.sep)), destination => /^app(?:\/|$)/.test(posix(path.relative(src, destination))))).toEqual([]);
+});
+
+it("client entry graphs cannot reach BFF routes, gateway, Node or server-only modules", () => {
+  const all = files(src).filter(file => /\.tsx?$/.test(file));
+  const clientEntries = all.filter(file => /^\s*["']use client["'];/.test(readFileSync(file, "utf8")));
+  const visited = new Set<string>(), errors: string[] = [];
+  function visit(file: string) {
+    if (visited.has(file)) return;
+    visited.add(file);
+    for (const specifier of specifiers(file)) {
+      if (/^(node:|server-only$|next\/headers$)/.test(specifier)) {
+        errors.push(`${posix(path.relative(src, file))} -> ${specifier}`);
+      }
+      const destination = target(file, specifier);
+      if (!destination) continue;
+      const relative = posix(path.relative(src, destination));
+      if (/^(app\/api(?:\/|$)|lib\/gateway(?:\.|$))/.test(relative)) {
+        errors.push(`${posix(path.relative(src, file))} -> ${specifier}`);
+        continue;
+      }
+      const resolved = [destination, `${destination}.ts`, `${destination}.tsx`, path.join(destination, "index.ts"), path.join(destination, "index.tsx")]
+        .find(candidate => all.includes(candidate));
+      if (resolved) visit(resolved);
+    }
+  }
+  clientEntries.forEach(visit);
+  expect(clientEntries.length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./EmotionalRecordPage.module.css";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/shared/ui/Button/Button";
@@ -11,13 +13,13 @@ import { EmotionForm } from "@/features/patient/emotional-records/components/Emo
 export function EmotionalRecordPage() {
   const [saved, setSaved] = useState(false);
   return (
-    <div className="patient-focus-page">
+    <div className={withStyles(viewStyles, "patient-focus-page")}>
       <Header eyebrow="UM MOMENTO PARA VOCÊ" title="Registrar emoção" description="Um passo de cada vez." />
-      <Card className="emotion-flow-card">
+      <Card className={withStyles(viewStyles, "emotion-flow-card")}>
         {saved ? (
-          <div className="stack record-success">
+          <div className={withStyles(viewStyles, "stack record-success")}>
             <Message>Registro salvo.</Message>
-            <div className="row">
+            <div className={withStyles(viewStyles, "row")}>
               <Button asChild><Link href="/app">Voltar para Hoje</Link></Button>
               <Button asChild variant="outline"><Link href="/app/historico">Ver histórico</Link></Button>
             </div>

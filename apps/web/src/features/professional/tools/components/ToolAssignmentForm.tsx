@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./ToolAssignmentForm.module.css";
 import { useState, type FormEvent } from "react";
 import { fieldLabel, validValue } from "@/features/therapeutic-tools/model/tool-runtime";
 import { api } from "@/lib/api";
@@ -46,21 +48,21 @@ export function ToolAssignmentForm({ tool, onDone, fixedPatientId }: { tool: Too
       <h2>Indicar {tool.definition.name}</h2>
       {tool.definition.rules.requiresGuidance && <Message>Combine o uso desta atividade com o paciente antes da indicação.</Message>}
       {tool.definition.rules.requiresContentReview && <Message>Esta adaptação exige revisão do conteúdo e das condições de uso pela profissional responsável.</Message>}
-      <p className="hint">A atividade ficará disponível apenas ao paciente selecionado e dentro do vínculo autorizado.</p>
+      <p className={withStyles(viewStyles, "hint")}>A atividade ficará disponível apenas ao paciente selecionado e dentro do vínculo autorizado.</p>
       {error && <Message error>{error}</Message>}
       <Resource {...patients} loadingVariant="list">
-        <form className="stack assignment-create-form" onSubmit={submit}>
-          {fixedPatientId ? <p className="patient-tool-locked-recipient" role="status">Esta indicação será vinculada automaticamente ao paciente desta ficha.</p> : <label>Paciente<select value={patientId} onChange={(e) => setPatientId(e.target.value)} required><option value="">Selecione</option>{patients.data?.map((p) => <option value={p.id} key={p.id}>{p.displayName}</option>)}</select></label>}
+        <form className={withStyles(viewStyles, "stack assignment-create-form")} onSubmit={submit}>
+          {fixedPatientId ? <p className={withStyles(viewStyles, "patient-tool-locked-recipient")} role="status">Esta indicação será vinculada automaticamente ao paciente desta ficha.</p> : <label>Paciente<select value={patientId} onChange={(e) => setPatientId(e.target.value)} required><option value="">Selecione</option>{patients.data?.map((p) => <option value={p.id} key={p.id}>{p.displayName}</option>)}</select></label>}
           {tool.definition.assignmentFields.map((f) => (
             <fieldset key={f.key}><legend>{fieldLabel(f.key)}{f.required ? " *" : ""}</legend><FieldEditor field={f.field} value={configuration[f.key]} context={configuration} onChange={(value) => setConfiguration((old) => ({ ...old, [f.key]: value }))} /></fieldset>
           ))}
           <label>{tool.definition.rules.firstAssignmentInstruction ? "Orientação (obrigatória na primeira indicação)" : "Orientação opcional"}<textarea name="customInstruction" maxLength={500} placeholder="Uma orientação breve para o paciente." /></label>
-          <div className="grid-two">
+          <div className={withStyles(viewStyles, "grid-two")}>
             <label>Disponível a partir de<input type="datetime-local" name="availableFrom" /></label>
             <label>Disponível até<input type="datetime-local" name="availableUntil" /></label>
           </div>
-          <label className="checkbox-label"><input type="checkbox" name="allowReuse" defaultChecked /> Permitir nova execução após concluir</label>
-          <div className="row"><Button disabled={busy}>Confirmar indicação</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => onDone(false)}>Cancelar</Button></div>
+          <label className={withStyles(viewStyles, "checkbox-label")}><input type="checkbox" name="allowReuse" defaultChecked /> Permitir nova execução após concluir</label>
+          <div className={withStyles(viewStyles, "row")}><Button disabled={busy}>Confirmar indicação</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => onDone(false)}>Cancelar</Button></div>
         </form>
       </Resource>
     </Card>

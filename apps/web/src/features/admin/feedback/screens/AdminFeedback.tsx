@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./AdminFeedback.module.css";
 import { useMemo, useState } from "react";
 import { Eye, MessageSquareText, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
@@ -89,16 +91,16 @@ export function AdminFeedback() {
         description="Retornos enviados por pacientes e profissionais durante o uso da plataforma."
       />
 
-      <div className="stack admin-feedback-stack">
-        <Card className="admin-feedback-filters">
-          <div className="admin-feedback-filter-heading">
+      <div className={withStyles(viewStyles, "stack admin-feedback-stack")}>
+        <Card className={withStyles(viewStyles, "admin-feedback-filters")}>
+          <div className={withStyles(viewStyles, "admin-feedback-filter-heading")}>
             <div>
               <h2>Filtrar retornos</h2>
               <p>Use os filtros para priorizar erros, dúvidas de uso e sugestões.</p>
             </div>
             <MessageSquareText aria-hidden="true" />
           </div>
-          <div className="admin-feedback-filter-grid">
+          <div className={withStyles(viewStyles, "admin-feedback-filter-grid")}>
             <label>
               Status
               <select
@@ -151,7 +153,7 @@ export function AdminFeedback() {
         </Card>
 
         <Message>
-          <span className="admin-feedback-privacy-message">
+          <span className={withStyles(viewStyles, "admin-feedback-privacy-message")}>
             <ShieldCheck size={17} aria-hidden="true" />
             Este espaço é operacional e mostra apenas dados estruturados. O texto livre pode conter conteúdo sensível e só é aberto de forma excepcional, com motivo, e o acesso fica registrado.
           </span>
@@ -168,16 +170,16 @@ export function AdminFeedback() {
               Não há retornos que correspondam aos filtros selecionados.
             </Empty>
           ) : (
-            <div className="admin-feedback-list">
+            <div className={withStyles(viewStyles, "admin-feedback-list")}>
               {data.data?.map((item) => (
-                <Card className="admin-feedback-item" key={item.id}>
-                  <div className="admin-feedback-item-header">
-                    <div className="admin-feedback-badges">
-                      <span className="badge">{categoryLabels[item.category]}</span>
+                <Card className={withStyles(viewStyles, "admin-feedback-item")} key={item.id}>
+                  <div className={withStyles(viewStyles, "admin-feedback-item-header")}>
+                    <div className={withStyles(viewStyles, "admin-feedback-badges")}>
+                      <span className={withStyles(viewStyles, "badge")}>{categoryLabels[item.category]}</span>
                       <Status value={item.userRole} />
                       <Status value={item.status} />
                     </div>
-                    <span className="admin-feedback-date">{dateTime(item.createdAt)}</span>
+                    <span className={withStyles(viewStyles, "admin-feedback-date")}>{dateTime(item.createdAt)}</span>
                   </div>
 
                   {item.hasMessage && (
@@ -188,7 +190,7 @@ export function AdminFeedback() {
                     </div>
                   )}
 
-                  <div className="admin-feedback-meta">
+                  <div className={withStyles(viewStyles, "admin-feedback-meta")}>
                     <span>
                       <strong>Tela:</strong> {item.route || "Não informada"}
                     </span>
@@ -205,7 +207,7 @@ export function AdminFeedback() {
                     )}
                   </div>
 
-                  <div className="admin-feedback-status-control">
+                  <div className={withStyles(viewStyles, "admin-feedback-status-control")}>
                     <label>
                       Status do retorno
                       <select

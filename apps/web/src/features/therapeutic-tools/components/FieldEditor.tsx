@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./FieldEditor.module.css";
 import { CheckCircle2 } from "lucide-react";
 import type { Emotion, ToolField } from "@/lib/types";
 import { fieldLabel, referenceOptions, toggleSelection } from "@/features/therapeutic-tools/model/tool-runtime";
@@ -22,16 +24,16 @@ function ToolPillOptions({
   disabled?: boolean;
   multiple?: boolean;
 }) {
-  if (!options.length) return <p className="hint" role="status">Nenhuma opção disponível nesta etapa.</p>;
+  if (!options.length) return <p className={withStyles(viewStyles, "hint")} role="status">Nenhuma opção disponível nesta etapa.</p>;
   return (
-    <div className="tool-field-pills" role="group" aria-label={multiple ? "Selecione uma ou mais opções" : "Selecione uma opção"}>
+    <div className={withStyles(viewStyles, "tool-field-pills")} role="group" aria-label={multiple ? "Selecione uma ou mais opções" : "Selecione uma opção"}>
       {options.map((option) => {
         const active = selected.includes(option.id);
         return (
           <button
             key={String(option.id)}
             type="button"
-            className={`tool-field-pill${active ? " is-selected" : ""}`}
+            className={withStyles(viewStyles, `tool-field-pill${active ? " is-selected" : ""}`)}
             aria-pressed={active}
             disabled={disabled}
             onClick={() => onSelect(option.id)}
@@ -140,9 +142,9 @@ export function FieldEditor({
     const itemFields = field.item.fields;
     const current = Array.isArray(value) ? value as Record<string, unknown>[] : [];
     return (
-      <div className="stack nested-field">
+      <div className={withStyles(viewStyles, "stack nested-field")}>
         {current.map((item, index) => (
-          <div className="entry" key={String(item.id || index)}>
+          <div className={withStyles(viewStyles, "entry")} key={String(item.id || index)}>
             <FieldEditor field={field.item} value={item} emotions={emotions} context={context} disabled={disabled} onChange={(next) => onChange(current.map((row, i) => i === index ? next as Record<string, unknown> : row))} />
             {!disabled && <Button type="button" variant="ghost" size="sm" onClick={() => onChange(current.filter((_, i) => i !== index))}>Remover item</Button>}
           </div>
@@ -158,9 +160,9 @@ export function FieldEditor({
   if (field.kind === "object") {
     const current = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
     return (
-      <div className="stack nested-field">
+      <div className={withStyles(viewStyles, "stack nested-field")}>
         {field.fields.filter((f) => f.key !== "id").map((f) => (
-          <fieldset className="tool-field-nested-group" key={f.key}>
+          <fieldset className={withStyles(viewStyles, "tool-field-nested-group")} key={f.key}>
             <legend>
               {(f.key === "partA" || f.key === "partB") ? String(context[f.key] || fieldLabel(f.key)) : fieldLabel(f.key)} {f.required && <span aria-hidden="true">*</span>}
             </legend>
@@ -179,9 +181,9 @@ export function FieldEditor({
   }
   if (field.kind === "list") {
     const current = Array.isArray(value) ? value : [];
-    return <div className="stack nested-field">
-      {current.length === 0 && <p className="hint">Nenhum item adicionado.</p>}
-      {current.map((item, index) => <fieldset className="entry" key={index}>
+    return <div className={withStyles(viewStyles, "stack nested-field")}>
+      {current.length === 0 && <p className={withStyles(viewStyles, "hint")}>Nenhum item adicionado.</p>}
+      {current.map((item, index) => <fieldset className={withStyles(viewStyles, "entry")} key={index}>
         <legend>Item {index + 1}</legend>
         <FieldEditor field={field.item} value={item} onChange={(next) => onChange(current.map((old, i) => i === index ? next : old))} emotions={emotions} context={context} disabled={disabled} />
         {!disabled && <Button type="button" variant="ghost" onClick={() => onChange(current.filter((_, i) => i !== index))}>Remover item {index + 1}</Button>}

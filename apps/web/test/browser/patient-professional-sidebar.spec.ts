@@ -36,7 +36,8 @@ test("patient professional brand stays in the sidebar across all patient pages",
     await expect(sidebar.locator(".patient-home-sidebar-logo .space-image")).toBeVisible();
     await expect(sidebar.locator(".patient-home-sidebar-title")).toHaveText("Marina Psicologia");
     await expect(sidebar.locator(".patient-home-sidebar-subtitle")).toHaveText("com Marina Silva");
-    await expect(sidebar.locator(".patient-sidebar-powered-by")).toContainText("acolira");
+    // The preserved user topbar now carries the technology credit.
+    await expect(page.getByLabel("Tecnologia Acolira")).toContainText("acolira");
     await expect(sidebar.locator(":scope > .brand")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }

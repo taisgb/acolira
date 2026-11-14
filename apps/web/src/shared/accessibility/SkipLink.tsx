@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./SkipLink.module.css";
 import { useEffect } from "react";
 
 const TARGET_ID = "conteudo";
@@ -62,7 +64,7 @@ export function SkipLink() {
   return (
     <a
       href={TARGET_HASH}
-      className="skip-link"
+      className={withStyles(viewStyles, "skip-link")}
       onClick={() => {
         // Keep native hash navigation as a fallback if main is not mounted.
         focusMain();

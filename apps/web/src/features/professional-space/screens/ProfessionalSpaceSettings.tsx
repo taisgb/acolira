@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./ProfessionalSpaceSettings.module.css";
 import { useProfessionalOwnSpace } from "@/features/professional-space/hooks/useProfessionalOwnSpace";
 import { CustomAccentColorField } from "@/features/professional-space/components/CustomAccentColorField";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -44,7 +46,7 @@ function ToggleSwitch({
       role="switch"
       aria-checked={checked}
       aria-label={label}
-      className={`preference-switch ${checked ? "is-on" : ""}`}
+      className={withStyles(viewStyles, `preference-switch ${checked ? "is-on" : ""}`)}
       disabled={disabled}
       onClick={onToggle}
     >
@@ -67,7 +69,7 @@ function SettingToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="setting-toggle-row">
+    <div className={withStyles(viewStyles, "setting-toggle-row")}>
       <span>
         <strong>{title}</strong>
         <small>{description}</small>
@@ -249,7 +251,7 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
   }
 
   return (
-    <div className="professional-space-editor">
+    <div className={withStyles(viewStyles, "professional-space-editor")}>
       <Header
         eyebrow="IDENTIDADE PROFISSIONAL"
         title="Seu espaço profissional no Acolira"
@@ -257,20 +259,20 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
       />
       <Resource {...resource} loadingVariant="form">
         {resource.data && <>
-          {!resource.data.enabled && <Message><div className="row spread"><span>Seu plano atual não habilita o Espaço Profissional.</span><Button asChild variant="outline"><Link href="/app/assinatura">Ver planos</Link></Button></div></Message>}
+          {!resource.data.enabled && <Message><div className={withStyles(viewStyles, "row spread")}><span>Seu plano atual não habilita o Espaço Profissional.</span><Button asChild variant="outline"><Link href="/app/assinatura">Ver planos</Link></Button></div></Message>}
           {error && <Message error>{error}</Message>}
           {message && <Message>{message}</Message>}
-          <nav className="space-editor-tabs" aria-label="Seções da personalização">{[
+          <nav className={withStyles(viewStyles, "space-editor-tabs")} aria-label="Seções da personalização">{[
     ["identity", "Identidade", "Nome, CRP e apresentação"],
     ["appearance", "Aparência", "Cores e imagem"],
     ["messages", "Mensagens", "Textos e orientações"],
     ["presence", "Presença digital", "Endereço e links"],
   ].map(([key, label, detail]) => <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key)}><strong>{label}</strong><small>{detail}</small></button>)}</nav>
-          <div className="professional-space-layout">
-            <form className="stack professional-space-form" onSubmit={save} noValidate>
+          <div className={withStyles(viewStyles, "professional-space-layout")}>
+            <form className={withStyles(viewStyles, "stack professional-space-form")} onSubmit={save} noValidate>
 
               <Card>
-                <div className="card-title"><h2>Estado do espaço</h2><Globe2 size={19} aria-hidden="true" /></div>
+                <div className={withStyles(viewStyles, "card-title")}><h2>Estado do espaço</h2><Globe2 size={19} aria-hidden="true" /></div>
                 <SettingToggleRow
                   title="Espaço ativo"
                   description="Ao desativar, as configurações ficam salvas, mas a identidade profissional deixa de ser aplicada aos pacientes e ao endereço personalizado."
@@ -281,11 +283,11 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
               </Card>
 
               <section hidden={section !== "identity"}>
-              <Card className="professional-space-section">
-                <div className="card-title"><h2>Identidade profissional</h2><Palette size={19} aria-hidden="true" /></div>
-                <p className="hint">Profissional: <strong>{professionalName}</strong>. Para alterar seu nome, acesse Conta e privacidade.</p>
-                <label>Nome do espaço<input value={spaceName} aria-invalid={Boolean(fieldErrors.spaceName)} aria-describedby="space-spaceName-help" onChange={(e) => setSpaceName(e.target.value)} maxLength={80} placeholder="Espaço de Marina" disabled={!resource.data.enabled || busy} /></label><small id="space-spaceName-help" className={fieldErrors.spaceName ? "field-error" : "hint"}>{fieldErrors.spaceName || `${spaceName.length}/80 caracteres`}</small>
-                <label>CRP / registro profissional<input value={registration} aria-invalid={Boolean(fieldErrors.registration)} aria-describedby="space-registration-help" onChange={(e) => setRegistration(e.target.value)} maxLength={40} placeholder="Ex.: CRP 03/12345" disabled={!resource.data.enabled || busy} /></label><small id="space-registration-help" className={fieldErrors.registration ? "field-error" : "hint"}>{fieldErrors.registration || `${registration.length}/40 caracteres`}</small>
+              <Card className={withStyles(viewStyles, "professional-space-section")}>
+                <div className={withStyles(viewStyles, "card-title")}><h2>Identidade profissional</h2><Palette size={19} aria-hidden="true" /></div>
+                <p className={withStyles(viewStyles, "hint")}>Profissional: <strong>{professionalName}</strong>. Para alterar seu nome, acesse Conta e privacidade.</p>
+                <label>Nome do espaço<input value={spaceName} aria-invalid={Boolean(fieldErrors.spaceName)} aria-describedby="space-spaceName-help" onChange={(e) => setSpaceName(e.target.value)} maxLength={80} placeholder="Espaço de Marina" disabled={!resource.data.enabled || busy} /></label><small id="space-spaceName-help" className={withStyles(viewStyles, fieldErrors.spaceName ? "field-error" : "hint")}>{fieldErrors.spaceName || `${spaceName.length}/80 caracteres`}</small>
+                <label>CRP / registro profissional<input value={registration} aria-invalid={Boolean(fieldErrors.registration)} aria-describedby="space-registration-help" onChange={(e) => setRegistration(e.target.value)} maxLength={40} placeholder="Ex.: CRP 03/12345" disabled={!resource.data.enabled || busy} /></label><small id="space-registration-help" className={withStyles(viewStyles, fieldErrors.registration ? "field-error" : "hint")}>{fieldErrors.registration || `${registration.length}/40 caracteres`}</small>
                 <SettingToggleRow
                   title="Exibir registro na página pública"
                   description={registration.trim() ? "Mostra seu registro profissional na versão pública do espaço." : "Preencha seu registro profissional para liberar esta opção."}
@@ -296,9 +298,9 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
               </Card>
               </section>
               <section hidden={section !== "appearance"}>
-              <Card className="professional-space-section">
-                <div className="card-title"><h2>Aparência</h2><Palette size={19} aria-hidden="true" /></div>
-                <div><span className="field-label">Cor de destaque</span><div className="theme-options" role="group" aria-label="Cor de destaque">{themes.map((theme) => <button key={theme.id} type="button" className="theme-option" aria-pressed={!accentHex && accentTheme === theme.id} disabled={!resource.data?.enabled || busy} onClick={() => { setAccentTheme(theme.id); if(resource.data?.customColorEnabled) setAccentHex(""); }}><span className="theme-swatch" style={{ background: accentForTheme(theme.id) }} /><span>{theme.label}</span></button>)}</div></div>
+              <Card className={withStyles(viewStyles, "professional-space-section")}>
+                <div className={withStyles(viewStyles, "card-title")}><h2>Aparência</h2><Palette size={19} aria-hidden="true" /></div>
+                <div><span className={withStyles(viewStyles, "field-label")}>Cor de destaque</span><div className={withStyles(viewStyles, "theme-options")} role="group" aria-label="Cor de destaque">{themes.map((theme) => <button key={theme.id} type="button" className={withStyles(viewStyles, "theme-option")} aria-pressed={!accentHex && accentTheme === theme.id} disabled={!resource.data?.enabled || busy} onClick={() => { setAccentTheme(theme.id); if(resource.data?.customColorEnabled) setAccentHex(""); }}><span className={withStyles(viewStyles, "theme-swatch")} style={{ background: accentForTheme(theme.id) }} /><span>{theme.label}</span></button>)}</div></div>
                 <CustomAccentColorField
                   value={accentHex}
                   onChange={(value) => setAccentHex(value)}
@@ -307,17 +309,17 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
                   fallbackColor={accentForTheme(accentTheme)}
                   appliedColor={accentForTheme(accentTheme, accentHex ?? undefined)}
                 />
-                <div className="card-title"><h3>Imagem</h3><ImageIcon size={17} aria-hidden="true" /></div>
-                <p className="hint">Use seu logotipo ou uma foto de perfil em PNG, JPG ou WebP de até 512 KB. Trocar ou remover a imagem salva imediatamente, sem alterar os textos em edição.</p>
-                <div className="row"><Button asChild variant="outline" aria-disabled={!resource.data.enabled || busy}><label className="file-button"><Upload size={17} />{resource.data.logoAvailable ? "Trocar imagem" : "Adicionar imagem"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={!resource.data.enabled || busy} onChange={(e) => { const file=e.target.files?.[0]; e.target.value=""; void uploadLogo(file); }} /></label></Button>{resource.data.logoAvailable && <Button type="button" variant="ghost" disabled={!resource.data.enabled || busy} onClick={() => void removeLogo()}><Trash2 />Remover</Button>}</div>
+                <div className={withStyles(viewStyles, "card-title")}><h3>Imagem</h3><ImageIcon size={17} aria-hidden="true" /></div>
+                <p className={withStyles(viewStyles, "hint")}>Use seu logotipo ou uma foto de perfil em PNG, JPG ou WebP de até 512 KB. Trocar ou remover a imagem salva imediatamente, sem alterar os textos em edição.</p>
+                <div className={withStyles(viewStyles, "row")}><Button asChild variant="outline" aria-disabled={!resource.data.enabled || busy}><label className={withStyles(viewStyles, "file-button")}><Upload size={17} />{resource.data.logoAvailable ? "Trocar imagem" : "Adicionar imagem"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={!resource.data.enabled || busy} onChange={(e) => { const file=e.target.files?.[0]; e.target.value=""; void uploadLogo(file); }} /></label></Button>{resource.data.logoAvailable && <Button type="button" variant="ghost" disabled={!resource.data.enabled || busy} onClick={() => void removeLogo()}><Trash2 />Remover</Button>}</div>
               </Card>
               </section>
 
               <section hidden={section !== "messages"}>
-              <Card className="professional-space-section">
-                <div className="card-title"><h2>Mensagens e apresentação</h2></div>
-                <label>Mensagem de boas-vindas<textarea value={welcomeMessage} aria-invalid={Boolean(fieldErrors.welcomeMessage)} aria-describedby="space-welcomeMessage-help" onChange={(e) => setWelcomeMessage(e.target.value)} maxLength={240} placeholder="Este é um espaço para acompanhar como você tem se sentido entre nossas sessões." disabled={!resource.data.enabled || busy} /></label><small id="space-welcomeMessage-help" className={fieldErrors.welcomeMessage ? "field-error" : "hint"}>{fieldErrors.welcomeMessage || `${welcomeMessage.length}/240 caracteres`}</small>
-                <label>Breve apresentação pública<textarea value={publicBio} aria-invalid={Boolean(fieldErrors.publicBio)} aria-describedby="space-publicBio-help" onChange={(e) => setPublicBio(e.target.value)} maxLength={400} placeholder="Uma apresentação breve sobre seu trabalho." disabled={!resource.data.enabled || busy} /></label><small id="space-publicBio-help" className={fieldErrors.publicBio ? "field-error" : "hint"}>{fieldErrors.publicBio || `${publicBio.length}/400 caracteres`}</small>
+              <Card className={withStyles(viewStyles, "professional-space-section")}>
+                <div className={withStyles(viewStyles, "card-title")}><h2>Mensagens e apresentação</h2></div>
+                <label>Mensagem de boas-vindas<textarea value={welcomeMessage} aria-invalid={Boolean(fieldErrors.welcomeMessage)} aria-describedby="space-welcomeMessage-help" onChange={(e) => setWelcomeMessage(e.target.value)} maxLength={240} placeholder="Este é um espaço para acompanhar como você tem se sentido entre nossas sessões." disabled={!resource.data.enabled || busy} /></label><small id="space-welcomeMessage-help" className={withStyles(viewStyles, fieldErrors.welcomeMessage ? "field-error" : "hint")}>{fieldErrors.welcomeMessage || `${welcomeMessage.length}/240 caracteres`}</small>
+                <label>Breve apresentação pública<textarea value={publicBio} aria-invalid={Boolean(fieldErrors.publicBio)} aria-describedby="space-publicBio-help" onChange={(e) => setPublicBio(e.target.value)} maxLength={400} placeholder="Uma apresentação breve sobre seu trabalho." disabled={!resource.data.enabled || busy} /></label><small id="space-publicBio-help" className={withStyles(viewStyles, fieldErrors.publicBio ? "field-error" : "hint")}>{fieldErrors.publicBio || `${publicBio.length}/400 caracteres`}</small>
                 <SettingToggleRow
                   title="Exibir apresentação na página pública"
                   description="Mostra esse texto na versão pública do seu espaço profissional."
@@ -330,39 +332,39 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
               </section>
 
               <section hidden={section !== "messages"}>
-              <Card className="professional-space-section">
-                <div className="card-title"><h2>Orientação para pacientes</h2></div>
-                <p className="hint">Texto opcional exibido apenas no ambiente autenticado de pacientes vinculados.</p>
-                <label>Orientação para o paciente<textarea value={guidance} aria-invalid={Boolean(fieldErrors.guidance)} aria-describedby="space-guidance-help" onChange={(e) => setGuidance(e.target.value)} maxLength={500} placeholder="Registre no seu ritmo os momentos que gostaria de retomar em nossa conversa." disabled={!resource.data.enabled || busy} /></label><small id="space-guidance-help" className={fieldErrors.guidance ? "field-error" : "hint"}>{fieldErrors.guidance || `${guidance.length}/500 caracteres`}</small>
+              <Card className={withStyles(viewStyles, "professional-space-section")}>
+                <div className={withStyles(viewStyles, "card-title")}><h2>Orientação para pacientes</h2></div>
+                <p className={withStyles(viewStyles, "hint")}>Texto opcional exibido apenas no ambiente autenticado de pacientes vinculados.</p>
+                <label>Orientação para o paciente<textarea value={guidance} aria-invalid={Boolean(fieldErrors.guidance)} aria-describedby="space-guidance-help" onChange={(e) => setGuidance(e.target.value)} maxLength={500} placeholder="Registre no seu ritmo os momentos que gostaria de retomar em nossa conversa." disabled={!resource.data.enabled || busy} /></label><small id="space-guidance-help" className={withStyles(viewStyles, fieldErrors.guidance ? "field-error" : "hint")}>{fieldErrors.guidance || `${guidance.length}/500 caracteres`}</small>
               </Card>
               </section>
 
               <section hidden={section !== "presence"}>
-              <Card className="professional-space-section">
-                <div className="card-title"><h2>Endereço personalizado</h2><Globe2 size={19} aria-hidden="true" /></div>
-                <label>Seu endereço<input value={slug} aria-invalid={Boolean(fieldErrors.slug)} aria-describedby="space-slug-help" onChange={(e) => { setSlug(e.target.value.toLowerCase()); slugRequest.current++; setSlugStatus(""); }} minLength={3} maxLength={40} pattern="[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]" placeholder="marina" disabled={!resource.data.enabled || busy} /></label><small id="space-slug-help" className={fieldErrors.slug ? "field-error" : "hint"}>{fieldErrors.slug || `${slug.length}/40 caracteres`}</small>
+              <Card className={withStyles(viewStyles, "professional-space-section")}>
+                <div className={withStyles(viewStyles, "card-title")}><h2>Endereço personalizado</h2><Globe2 size={19} aria-hidden="true" /></div>
+                <label>Seu endereço<input value={slug} aria-invalid={Boolean(fieldErrors.slug)} aria-describedby="space-slug-help" onChange={(e) => { setSlug(e.target.value.toLowerCase()); slugRequest.current++; setSlugStatus(""); }} minLength={3} maxLength={40} pattern="[a-z](?![a-z0-9-]*--)[a-z0-9-]{1,38}[a-z0-9]" placeholder="marina" disabled={!resource.data.enabled || busy} /></label><small id="space-slug-help" className={withStyles(viewStyles, fieldErrors.slug ? "field-error" : "hint")}>{fieldErrors.slug || `${slug.length}/40 caracteres`}</small>
                 <strong>{slug ? `${slug}.${spaceDomain}` : `seunome.${spaceDomain}`}</strong>
-                <div className="row space-slug-actions"><Button type="button" variant="outline" disabled={!resource.data.enabled || busy || !slug.trim()} onClick={() => void verifySlug()}>Verificar disponibilidade</Button>{slugStatus === "available" && <span className="hint status-inline positive-text">Endereço disponível.</span>}{slugStatus === "unavailable" && <span className="hint status-inline">Esse endereço já está sendo utilizado ou é reservado.</span>}</div>
-                <p className="hint">Endereços usados anteriormente permanecem reservados para sua conta, mesmo depois de uma alteração.</p>
+                <div className={withStyles(viewStyles, "row space-slug-actions")}><Button type="button" variant="outline" disabled={!resource.data.enabled || busy || !slug.trim()} onClick={() => void verifySlug()}>Verificar disponibilidade</Button>{slugStatus === "available" && <span className={withStyles(viewStyles, "hint status-inline positive-text")}>Endereço disponível.</span>}{slugStatus === "unavailable" && <span className={withStyles(viewStyles, "hint status-inline")}>Esse endereço já está sendo utilizado ou é reservado.</span>}</div>
+                <p className={withStyles(viewStyles, "hint")}>Endereços usados anteriormente permanecem reservados para sua conta, mesmo depois de uma alteração.</p>
               </Card>
               </section>
 
               <section hidden={section !== "presence"}>
-              <Card className="professional-space-section">
-                <div className="card-title"><h2>Links profissionais</h2><ExternalLink size={18} aria-hidden="true" /></div>
-                <p className="hint">Opcionais. Somente links HTTPS informados por você serão exibidos.</p>
-                <label>Site<input type="url" value={siteUrl} aria-invalid={Boolean(fieldErrors.siteUrl)} aria-describedby="space-siteUrl-help" onChange={(e) => setSiteUrl(e.target.value)} maxLength={500} placeholder="https://seusite.com.br" disabled={!resource.data.enabled || busy} /></label><small id="space-siteUrl-help" className={fieldErrors.siteUrl ? "field-error" : "hint"}>{fieldErrors.siteUrl || `${siteUrl.length}/500 caracteres`}</small>
-                <label>Agendamento<input type="url" value={schedulingUrl} aria-invalid={Boolean(fieldErrors.schedulingUrl)} aria-describedby="space-schedulingUrl-help" onChange={(e) => setSchedulingUrl(e.target.value)} maxLength={500} placeholder="https://..." disabled={!resource.data.enabled || busy} /></label><small id="space-schedulingUrl-help" className={fieldErrors.schedulingUrl ? "field-error" : "hint"}>{fieldErrors.schedulingUrl || `${schedulingUrl.length}/500 caracteres`}</small>
-                <label>WhatsApp profissional<input type="url" value={whatsappUrl} aria-invalid={Boolean(fieldErrors.whatsappUrl)} aria-describedby="space-whatsappUrl-help" onChange={(e) => setWhatsappUrl(e.target.value)} maxLength={500} placeholder="https://wa.me/..." disabled={!resource.data.enabled || busy} /></label><small id="space-whatsappUrl-help" className={fieldErrors.whatsappUrl ? "field-error" : "hint"}>{fieldErrors.whatsappUrl || `${whatsappUrl.length}/500 caracteres`}</small>
-                <label>Instagram profissional<input type="url" value={instagramUrl} aria-invalid={Boolean(fieldErrors.instagramUrl)} aria-describedby="space-instagramUrl-help" onChange={(e) => setInstagramUrl(e.target.value)} maxLength={500} placeholder="https://instagram.com/..." disabled={!resource.data.enabled || busy} /></label><small id="space-instagramUrl-help" className={fieldErrors.instagramUrl ? "field-error" : "hint"}>{fieldErrors.instagramUrl || `${instagramUrl.length}/500 caracteres`}</small>
+              <Card className={withStyles(viewStyles, "professional-space-section")}>
+                <div className={withStyles(viewStyles, "card-title")}><h2>Links profissionais</h2><ExternalLink size={18} aria-hidden="true" /></div>
+                <p className={withStyles(viewStyles, "hint")}>Opcionais. Somente links HTTPS informados por você serão exibidos.</p>
+                <label>Site<input type="url" value={siteUrl} aria-invalid={Boolean(fieldErrors.siteUrl)} aria-describedby="space-siteUrl-help" onChange={(e) => setSiteUrl(e.target.value)} maxLength={500} placeholder="https://seusite.com.br" disabled={!resource.data.enabled || busy} /></label><small id="space-siteUrl-help" className={withStyles(viewStyles, fieldErrors.siteUrl ? "field-error" : "hint")}>{fieldErrors.siteUrl || `${siteUrl.length}/500 caracteres`}</small>
+                <label>Agendamento<input type="url" value={schedulingUrl} aria-invalid={Boolean(fieldErrors.schedulingUrl)} aria-describedby="space-schedulingUrl-help" onChange={(e) => setSchedulingUrl(e.target.value)} maxLength={500} placeholder="https://..." disabled={!resource.data.enabled || busy} /></label><small id="space-schedulingUrl-help" className={withStyles(viewStyles, fieldErrors.schedulingUrl ? "field-error" : "hint")}>{fieldErrors.schedulingUrl || `${schedulingUrl.length}/500 caracteres`}</small>
+                <label>WhatsApp profissional<input type="url" value={whatsappUrl} aria-invalid={Boolean(fieldErrors.whatsappUrl)} aria-describedby="space-whatsappUrl-help" onChange={(e) => setWhatsappUrl(e.target.value)} maxLength={500} placeholder="https://wa.me/..." disabled={!resource.data.enabled || busy} /></label><small id="space-whatsappUrl-help" className={withStyles(viewStyles, fieldErrors.whatsappUrl ? "field-error" : "hint")}>{fieldErrors.whatsappUrl || `${whatsappUrl.length}/500 caracteres`}</small>
+                <label>Instagram profissional<input type="url" value={instagramUrl} aria-invalid={Boolean(fieldErrors.instagramUrl)} aria-describedby="space-instagramUrl-help" onChange={(e) => setInstagramUrl(e.target.value)} maxLength={500} placeholder="https://instagram.com/..." disabled={!resource.data.enabled || busy} /></label><small id="space-instagramUrl-help" className={withStyles(viewStyles, fieldErrors.instagramUrl ? "field-error" : "hint")}>{fieldErrors.instagramUrl || `${instagramUrl.length}/500 caracteres`}</small>
               </Card>
               </section>
 
-              <div className="professional-space-save"><span role="status">{dirty ? "Alterações não salvas" : "Configurações salvas"}</span><Button disabled={!resource.data.enabled || busy || !dirty}>{busy ? "Salvando…" : "Salvar alterações"}</Button></div>
-              {!resource.data.enabled && <div className="locked-help"><Lock size={17} />As configurações permanecem protegidas até que o recurso esteja disponível no plano.</div>}
+              <div className={withStyles(viewStyles, "professional-space-save")}><span role="status">{dirty ? "Alterações não salvas" : "Configurações salvas"}</span><Button disabled={!resource.data.enabled || busy || !dirty}>{busy ? "Salvando…" : "Salvar alterações"}</Button></div>
+              {!resource.data.enabled && <div className={withStyles(viewStyles, "locked-help")}><Lock size={17} />As configurações permanecem protegidas até que o recurso esteja disponível no plano.</div>}
             </form>
           </div>
-          <div className="professional-space-privacy-note"><Message>O Espaço Profissional personaliza identidade, contexto e orientações. Ele não altera permissões clínicas, vínculos ou regras de privacidade do Acolira.</Message></div>
+          <div className={withStyles(viewStyles, "professional-space-privacy-note")}><Message>O Espaço Profissional personaliza identidade, contexto e orientações. Ele não altera permissões clínicas, vínculos ou regras de privacidade do Acolira.</Message></div>
         </>}
       </Resource>
     </div>

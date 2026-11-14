@@ -1,0 +1,27 @@
+/* Owned by PatientToolChooser.tsx. Legacy markers are retained by withStyles. */
+.patient-tool-chooser { min-width:0; display:grid; gap:20px; }
+.patient-tool-chooser-heading { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:16px; }
+.patient-tool-chooser-heading h2 { margin:6px 0 5px; font-size:clamp(1.3rem,2vw,1.65rem); }
+.patient-tool-chooser-heading p { margin:0; color:var(--muted); font-size:13px; line-height:1.65; }
+.patient-tool-chooser-heading :global(.eyebrow) { font-size:10px; letter-spacing:.14em; }
+.patient-tool-chooser-toolbar { display:grid; gap:13px; }
+.patient-tool-chooser-search { display:flex !important; flex-direction:row !important; align-items:center !important; gap:10px; max-width:620px; border:1px solid #d6dfd8; border-radius:12px; background:var(--surface); padding:0 15px; min-height:46px; }
+.patient-tool-chooser-search svg { color:#537466; flex-shrink:0; }
+.patient-tool-chooser-search input { width:100%; min-width:0; padding:8px 0 !important; border:0 !important; background:transparent !important; outline:0; box-shadow:none !important; }
+.patient-tool-chooser-search:focus-within { outline:2px solid #6b9a7d; outline-offset:2px; }
+.patient-tool-chooser-filters { display:flex; flex-wrap:wrap; gap:8px; }
+.patient-tool-chooser-filters button { min-height:37px; padding:7px 12px; border:1px solid #d8e1da; border-radius:10px; background:var(--surface); color:#355646; cursor:pointer; font-size:12px; }
+.patient-tool-chooser-filters button:global(.is-selected) { background:var(--primary); color:var(--ds-text-on-action); border-color:var(--primary); }
+.patient-tool-chooser-filters button:focus-visible { outline:2px solid #355e4d; outline-offset:2px; }
+.patient-tool-chooser-count { margin:0; color:var(--muted); font-size:12px; }
+.patient-tool-chooser-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.patient-tool-choice { display:flex; flex-direction:column; min-width:0; gap:10px; padding:20px; border:1px solid #dfe6df; border-radius:16px; background:var(--surface); }
+.patient-tool-choice-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.patient-tool-choice-icon { display:grid; place-items:center; flex:none; width:43px; height:43px; border-radius:12px; background:#ecf3ee; color:#315d4a; }
+.patient-tool-choice-objective { font-size:10px; color:#446b55; background:#f2f6f1; padding:5px 9px; border-radius:50px; text-align:right; }
+.patient-tool-choice h3 { margin:0; font-size:15px; line-height:1.4; }
+.patient-tool-choice > p { margin:0 0 6px; font-size:12px; color:var(--muted); line-height:1.7; flex:1; }
+.patient-tool-choice-footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:9px; border-top:1px solid var(--border); padding-top:12px; }
+.patient-tool-choice-footer > span { display:flex; gap:5px; align-items:center; font-size:11px; color:var(--muted); }
+@media (max-width:770px) { .patient-tool-chooser-grid { grid-template-columns:1fr; } }
+@media (max-width:520px) { .patient-tool-choice { padding:15px; } .patient-tool-chooser-heading > :global(.btn) { width:100%; } .patient-tool-choice-footer { align-items:flex-start; } }

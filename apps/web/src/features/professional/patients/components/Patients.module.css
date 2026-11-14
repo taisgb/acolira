@@ -1,0 +1,89 @@
+/* Owned by Patients.tsx. Legacy markers are retained by withStyles. */
+.patient-list { display: flex; flex-direction: column; }
+.patient-row { display: flex; align-items: center; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+.patient-row:last-child { border-bottom: 0; }
+.patient-row > svg { margin-left: auto; color: #98a38d; }
+.patient-row strong { font-size: 14px; font-weight: 500; }
+.patient-row small { display: block; color: var(--muted); }
+.patient-row:global(.is-compact) { min-height: 70px; padding: 14px 0; }
+.patient-row:global(.is-compact) :global(.avatar) { width: 36px; height: 36px; font-size: 11px; }
+.patient-row:global(.is-compact) strong { font-weight: 600; }
+.patient-row:global(.is-compact) small { margin-top: 2px; font-size: 11px; }
+.patient-list-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.patient-list-toolbar .patient-search {
+  width: min(100%, 380px);
+  max-width: 380px;
+}
+.patient-list-toolbar .patient-search > :global(.row) {
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.patient-list-toolbar .patient-search input {
+  min-height: 42px;
+}
+.patient-page-count {
+  flex: 0 0 auto;
+  margin: 0 0 10px;
+}
+:global(.professional-patient-list-surface) .patient-row {
+  min-height: 76px;
+  gap: 14px;
+  padding: 14px 2px;
+}
+:global(.professional-patient-list-surface) .patient-row:hover {
+  background: color-mix(in srgb, var(--primary) 2.5%, var(--surface));
+}
+.patient-row-copy {
+  min-width: 0;
+}
+.patient-row-copy strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.patient-row-copy small {
+  margin-top: 3px;
+}
+.patient-row-action {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+:global(.professional-patient-list-surface) .patient-row > svg {
+  margin-left: 0;
+}
+@media (max-width: 820px) {
+  .patient-list-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .patient-list-toolbar .patient-search {
+    width: 100%;
+    max-width: none;
+  }
+  .patient-page-count {
+    margin: 0;
+  }
+  .patient-row-action {
+    display: none;
+  }
+  :global(.professional-patient-list-surface) .patient-row > svg {
+    margin-left: auto;
+  } }
+@media (max-width: 520px) {
+  :global(.professional-patient-list-surface) .patient-row {
+    min-height: 70px;
+  } }

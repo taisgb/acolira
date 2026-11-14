@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Item.module.css";
 import { useEffect, useState } from "react";
 import { CheckCircle2, RotateCcw, Mic, MoreHorizontal, NotebookPen, Pencil, Play, Trash2 } from "lucide-react";
 import { v7 as uuid } from "uuid";
@@ -77,10 +79,10 @@ export function Item({
   }
   return (
     <>
-    <article className={`entry session-item session-item-${item.type.toLowerCase()}`}>
-      <div className="entry-head session-item-head">
-        <div className="session-item-meta">
-          <span className="session-item-type-icon" aria-hidden="true">
+    <article className={withStyles(viewStyles, `entry session-item session-item-${item.type.toLowerCase()}`)}>
+      <div className={withStyles(viewStyles, "entry-head session-item-head")}>
+        <div className={withStyles(viewStyles, "session-item-meta")}>
+          <span className={withStyles(viewStyles, "session-item-type-icon")} aria-hidden="true">
             {item.type === "TEXT" ? <NotebookPen size={17} /> : <Mic size={17} />}
           </span>
           <div>
@@ -89,9 +91,9 @@ export function Item({
           </div>
         </div>
         {own && !editing && (
-          <details className="entry-menu session-item-menu">
+          <details className={withStyles(viewStyles, "entry-menu session-item-menu")}>
             <summary aria-label="Ações do assunto"><MoreHorizontal size={18} aria-hidden="true" /></summary>
-            <div className="entry-menu-popover">
+            <div className={withStyles(viewStyles, "entry-menu-popover")}>
               {item.type === "TEXT" && <Button variant="ghost" size="sm" onClick={() => setEditing(true)}><Pencil />Editar</Button>}
               <Button variant="ghost" size="sm" onClick={remove}><Trash2 />Excluir</Button>
             </div>
@@ -99,26 +101,26 @@ export function Item({
         )}
       </div>
       {item.type === "TEXT" && editing ? (
-        <div className="stack session-item-edit"><textarea value={content} onChange={(e) => setContent(e.target.value)} maxLength={10000} /><div className="row"><Button size="sm" disabled={busy} onClick={updateText}>Salvar</Button><Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancelar</Button></div></div>
+        <div className={withStyles(viewStyles, "stack session-item-edit")}><textarea value={content} onChange={(e) => setContent(e.target.value)} maxLength={10000} /><div className={withStyles(viewStyles, "row")}><Button size="sm" disabled={busy} onClick={updateText}>Salvar</Button><Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancelar</Button></div></div>
       ) : item.content ? <p>{item.content}</p> : null}
       {item.type === "AUDIO" &&
         (audio ? (
           <audio
-            className="audio-player"
+            className={withStyles(viewStyles, "audio-player")}
             controls
             src={audio}
             autoPlay
             preload="none"
           />
         ) : (
-          <Button variant="outline" size="sm" className="session-audio-play" onClick={play}>
+          <Button variant="outline" size="sm" className={withStyles(viewStyles, "session-audio-play")} onClick={play}>
             <Play />
             Ouvir áudio
           </Button>
         ))}
-      {item.discussedAt ? <small className="session-conversed-date">Conversado em {dateTime(item.discussedAt)}</small> : null}
+      {item.discussedAt ? <small className={withStyles(viewStyles, "session-conversed-date")}>Conversado em {dateTime(item.discussedAt)}</small> : null}
       {own && canManageDiscussion && (
-        <button type="button" className="session-discussion-button" disabled={busy}
+        <button type="button" className={withStyles(viewStyles, "session-discussion-button")} disabled={busy}
           onClick={() => void setDiscussionStatus()}>
           {item.discussedAt ? <RotateCcw size={16} aria-hidden="true" /> : <CheckCircle2 size={16} aria-hidden="true" />}
           {item.discussedAt ? "Voltar para conversar" : "Marcar como conversado"}

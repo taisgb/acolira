@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Relationships.module.css";
 import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { api } from "@/lib/api";
@@ -60,7 +62,7 @@ export function Relationships({ embedded = false }: { embedded?: boolean }) {
         description="Você decide sobre o compartilhamento do seu histórico anterior."
       />}
       {error && <Message error>{error}</Message>}
-      <section className="patient-relationships-list" aria-label="Vínculos de acompanhamento">
+      <section className={withStyles(viewStyles, "patient-relationships-list")} aria-label="Vínculos de acompanhamento">
         <Resource {...data} loadingVariant="list">
           {!data.data?.length ? (
             <Empty title="Seu espaço continua sendo seu">
@@ -69,10 +71,10 @@ export function Relationships({ embedded = false }: { embedded?: boolean }) {
             </Empty>
           ) : (
             data.data.map((r) => (
-              <article className="entry relationship-item" key={r.id}>
-                <div className="row spread">
+              <article className={withStyles(viewStyles, "entry relationship-item")} key={r.id}>
+                <div className={withStyles(viewStyles, "row spread")}>
                   <h3>
-                    <CalendarDays size={17} className="inline" /> Vínculo
+                    <CalendarDays size={17} className={withStyles(viewStyles, "inline")} /> Vínculo
                     iniciado em {dateTime(r.startedAt)}
                   </h3>
                   <Status value={r.status} />
@@ -83,7 +85,7 @@ export function Relationships({ embedded = false }: { embedded?: boolean }) {
                     : `Histórico acessível a partir de ${dateTime(r.historyAccessFrom)}.`}
                 </p>
                 {r.status === "ACTIVE" && (
-                  <div className="row relationship-actions">
+                  <div className={withStyles(viewStyles, "row relationship-actions")}>
                     <label>
                       Compartilhar histórico anterior
                       <select

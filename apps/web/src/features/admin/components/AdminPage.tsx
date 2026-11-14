@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./AdminPage.module.css";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { Empty } from "@/shared/ui/Empty";
@@ -175,12 +177,12 @@ export function AdminPage({
   }
   const [emptyTitle, emptyDescription] = emptyStates[resource] || ["Nenhum resultado nesta página", "Os dados disponíveis aparecerão aqui."];
   return (
-    <section className="admin-data-card" aria-label={titles[resource] || "Dados administrativos"}>
+    <section className={withStyles(viewStyles, "admin-data-card")} aria-label={titles[resource] || "Dados administrativos"}>
       {resource === "subscriptions" && (
-        <div className="admin-section-toolbar">
+        <div className={withStyles(viewStyles, "admin-section-toolbar")}>
           <div>
             <strong>Programa Beta</strong>
-            <div className="hint">
+            <div className={withStyles(viewStyles, "hint")}>
               Encerramento em massa preserva contas, pacientes e dados e migra
               apenas contas BETA para Trial.
             </div>
@@ -198,9 +200,9 @@ export function AdminPage({
             {emptyDescription}
           </Empty>
         ) : (
-          <div className="table-scroll admin-table-scroll">
-            <table className={`admin-table admin-table-${resource}`}>
-              <caption className="sr-only">{titles[resource] || "Dados administrativos"}</caption>
+          <div className={withStyles(viewStyles, "table-scroll admin-table-scroll")}>
+            <table className={withStyles(viewStyles, `admin-table admin-table-${resource}`)}>
+              <caption className={withStyles(viewStyles, "sr-only")}>{titles[resource] || "Dados administrativos"}</caption>
               <thead>
                 <tr>
                   {columns[resource]?.map(([key, label]) => (
@@ -225,9 +227,9 @@ export function AdminPage({
                       </td>
                     ))}
                     {resource === "users" && (
-                      <td data-label="Ações" className="admin-action-cell">
+                      <td data-label="Ações" className={withStyles(viewStyles, "admin-action-cell")}>
                         {r.role === "ADMIN" ? (
-                          <span className="hint">
+                          <span className={withStyles(viewStyles, "hint")}>
                             Gerenciado por CLI segura
                           </span>
                         ) : (
@@ -242,7 +244,7 @@ export function AdminPage({
                       </td>
                     )}
                     {resource === "subscriptions" && (
-                      <td data-label="Ações" className="admin-action-cell">
+                      <td data-label="Ações" className={withStyles(viewStyles, "admin-action-cell")}>
                         <AdminActionMenu label="Gerenciar">
                           <Button
                             variant="ghost"
@@ -271,7 +273,7 @@ export function AdminPage({
                       </td>
                     )}
                     {resource === "relationships" && (
-                      <td data-label="Ações" className="admin-action-cell">
+                      <td data-label="Ações" className={withStyles(viewStyles, "admin-action-cell")}>
                         {r.status === "ACTIVE" ? (
                           <Button
                             variant="outline"
@@ -293,7 +295,7 @@ export function AdminPage({
                       </td>
                     )}
                     {resource === "invitations" && (
-                      <td data-label="Ações" className="admin-action-cell">
+                      <td data-label="Ações" className={withStyles(viewStyles, "admin-action-cell")}>
                         {r.status === "PENDING" ? (
                           <Button
                             variant="outline"

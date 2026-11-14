@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./ProfessionalSpacePublic.module.css";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { CalendarDays, Globe2, Leaf, MessageCircle } from "lucide-react";
@@ -49,11 +51,11 @@ function ProfessionalIdentity({
   preview?: boolean;
 }) {
   return (
-    <div className="professional-public-identity">
-      <div className="professional-public-logo" aria-hidden={!space.logoAvailable}>
+    <div className={withStyles(viewStyles, "professional-public-identity")}>
+      <div className={withStyles(viewStyles, "professional-public-logo")} aria-hidden={!space.logoAvailable}>
         {space.logoAvailable ? (
           <span
-            className="space-image"
+            className={withStyles(viewStyles, "space-image")}
             style={{
               backgroundImage: `url('${logoUrl ?? `/api/backend/public/professional-spaces/${slug}/logo`}')`,
             }}
@@ -64,13 +66,13 @@ function ProfessionalIdentity({
           <span>{space.spaceName.slice(0, 2).toUpperCase()}</span>
         )}
       </div>
-      <div className="professional-public-eyebrow">ESPAÇO PROFISSIONAL</div>
+      <div className={withStyles(viewStyles, "professional-public-eyebrow")}>ESPAÇO PROFISSIONAL</div>
       {preview ? <h2>{space.spaceName}</h2> : <h1>{space.spaceName}</h1>}
-      <p className="professional-public-owner">
+      <p className={withStyles(viewStyles, "professional-public-owner")}>
         Acompanhamento com {space.professionalName}
       </p>
       {space.registration && (
-        <p className="professional-public-registration">{space.registration}</p>
+        <p className={withStyles(viewStyles, "professional-public-registration")}>{space.registration}</p>
       )}
     </div>
   );
@@ -99,7 +101,7 @@ function ProfessionalLinks({ space }: { space: PublicProfessionalSpace }) {
   if (!links.length) return null;
 
   return (
-    <nav className="professional-public-links" aria-label="Links profissionais">
+    <nav className={withStyles(viewStyles, "professional-public-links")} aria-label="Links profissionais">
       {links.map(({ href, label, icon }) => (
         <a key={label} href={href} target="_blank" rel="noopener noreferrer">
           {icon}
@@ -124,21 +126,21 @@ export function ProfessionalSpacePublicFrame({
   const LayoutTag = preview ? "div" : "main";
 
   return (
-    <div className={`professional-public-page${preview ? " is-preview" : ""}${showLinks ? " is-presentation" : ""}`} style={style} data-accent="personalized">
-      <header className="professional-public-topbar">
-        <Link href="/" className="brand professional-public-brand" aria-label="Acolira">
+    <div className={withStyles(viewStyles, `professional-public-page${preview ? " is-preview" : ""}${showLinks ? " is-presentation" : ""}`)} style={style} data-accent="personalized">
+      <header className={withStyles(viewStyles, "professional-public-topbar")}>
+        <Link href="/" className={withStyles(viewStyles, "brand professional-public-brand")} aria-label="Acolira">
           <Leaf aria-hidden="true" />
           acolira<span>•</span>
         </Link>
-        <span className="professional-public-topline">
+        <span className={withStyles(viewStyles, "professional-public-topline")}>
           TECNOLOGIA A SERVIÇO DO CUIDADO
         </span>
       </header>
 
-      <LayoutTag className="professional-public-layout">
-        <section className="professional-public-story" aria-label="Acolira">
-          <div className="professional-public-story-copy">
-            <div className="professional-public-kicker">
+      <LayoutTag className={withStyles(viewStyles, "professional-public-layout")}>
+        <section className={withStyles(viewStyles, "professional-public-story")} aria-label="Acolira">
+          <div className={withStyles(viewStyles, "professional-public-story-copy")}>
+            <div className={withStyles(viewStyles, "professional-public-kicker")}>
               <span aria-hidden="true" />
               ESPAÇO PROFISSIONAL
             </div>
@@ -155,26 +157,26 @@ export function ProfessionalSpacePublicFrame({
               Novas perspectivas.
             </p>
           </div>
-          <div className="professional-public-room" aria-hidden="true" />
+          <div className={withStyles(viewStyles, "professional-public-room")} aria-hidden="true" />
         </section>
 
-        <section className="professional-public-panel">
-          <div className="professional-public-card">
+        <section className={withStyles(viewStyles, "professional-public-panel")}>
+          <div className={withStyles(viewStyles, "professional-public-card")}>
             <ProfessionalIdentity space={space} slug={slug} logoUrl={logoUrl} preview={preview} />
 
             {showWelcome && space.welcomeMessage && (
-              <div className="professional-public-welcome">
+              <div className={withStyles(viewStyles, "professional-public-welcome")}>
                 <span aria-hidden="true" />
                 <p>{space.welcomeMessage}</p>
               </div>
             )}
 
-            {showLinks && space.publicBio && <p className="professional-public-bio">{space.publicBio}</p>}
+            {showLinks && space.publicBio && <p className={withStyles(viewStyles, "professional-public-bio")}>{space.publicBio}</p>}
             {showLinks && <ProfessionalLinks space={space} />}
 
             {children}
 
-            <div className="professional-public-powered">
+            <div className={withStyles(viewStyles, "professional-public-powered")}>
               <Leaf size={16} aria-hidden="true" />
               <span>Tecnologia Acolira</span>
             </div>

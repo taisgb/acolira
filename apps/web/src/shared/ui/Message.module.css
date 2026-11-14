@@ -1,0 +1,34 @@
+/* Owned by Message.tsx. Legacy markers are retained by withStyles. */
+.notice {
+  padding: 14px 17px;
+  background: #eef4ed;
+  border: 1px solid #d7e5d5;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.notice:global(.error) {
+  background: #fff1ed;
+  border-color: #eacbc1;
+  color: #853f30;
+}
+:global(.professional-space-preview-column) .notice {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.notice {
+  display: flex;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  line-height: 1.55;
+}
+.notice:global(.error) {
+  border-color: #e7cbc2;
+  background: #fff7f4;
+}
+@media (prefers-contrast: more) {
+  .notice {
+    border-width: 2px;
+  }
+}
