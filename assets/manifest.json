@@ -1,0 +1,774 @@
+{
+  "version": 1,
+  "policy": "Canonical sources plus necessary deployment derivatives; no private media. Check is read-only; synchronization requires --write.",
+  "assets": [
+    {
+      "id": "tools.atencao-plena",
+      "category": "shared-therapeutic-illustration",
+      "source": "assets/therapeutic-tools/atencao-plena.png",
+      "format": "png",
+      "bytes": 62538,
+      "sha256": "36544b0aa609882c53090b80e2bdd241fac11226c1b17cccdb32d59789940834",
+      "derivatives": [
+        {
+          "path": "apps/web/public/tool-illustrations/atencao_plena.png",
+          "consumer": "apps/web/src/features/patient/tools/model/toolIllustration.ts",
+          "compatibility": "public URL unchanged"
+        },
+        {
+          "path": "apps/mobile/assets/tool-illustrations/atencao_plena.png",
+          "consumer": "Mobile tool illustration bundle",
+          "compatibility": "native require paths unchanged"
+        }
+      ],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "tools.escaneamento-corporal",
+      "category": "shared-therapeutic-illustration",
+      "source": "assets/therapeutic-tools/escaneamento-corporal.png",
+      "format": "png",
+      "bytes": 337662,
+      "sha256": "0b042f27b76cfedb9b3cf6d15412c31e0b51567d687285c0183b893701212135",
+      "derivatives": [
+        {
+          "path": "apps/web/public/tool-illustrations/escaneamento_corporal.png",
+          "consumer": "apps/web/src/features/patient/tools/model/toolIllustration.ts",
+          "compatibility": "public URL unchanged"
+        },
+        {
+          "path": "apps/mobile/assets/tool-illustrations/escaneamento_corporal.png",
+          "consumer": "Mobile tool illustration bundle",
+          "compatibility": "native require paths unchanged"
+        }
+      ],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "tools.grounding-54321",
+      "category": "shared-therapeutic-illustration",
+      "source": "assets/therapeutic-tools/grounding-54321.png",
+      "format": "png",
+      "bytes": 82392,
+      "sha256": "2f297929d9be09b90fa69b4dd478bf17db94c6e99a5f1f9ed41829319d1fd72a",
+      "derivatives": [
+        {
+          "path": "apps/web/public/tool-illustrations/grounding_54321.png",
+          "consumer": "apps/web/src/features/patient/tools/model/toolIllustration.ts",
+          "compatibility": "public URL unchanged"
+        },
+        {
+          "path": "apps/mobile/assets/tool-illustrations/grounding_54321.png",
+          "consumer": "Mobile tool illustration bundle",
+          "compatibility": "native require paths unchanged"
+        }
+      ],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "tools.pausa-consciente",
+      "category": "shared-therapeutic-illustration",
+      "source": "assets/therapeutic-tools/pausa-consciente.png",
+      "format": "png",
+      "bytes": 305619,
+      "sha256": "0fa632b8089d4a13fca796f452e1c57c94ea2ed70b0d343a6bcab5e3ac6caf18",
+      "derivatives": [
+        {
+          "path": "apps/web/public/tool-illustrations/pausa_consciente.png",
+          "consumer": "apps/web/src/features/patient/tools/model/toolIllustration.ts",
+          "compatibility": "public URL unchanged"
+        },
+        {
+          "path": "apps/mobile/assets/tool-illustrations/pausa_consciente.png",
+          "consumer": "Mobile tool illustration bundle",
+          "compatibility": "native require paths unchanged"
+        }
+      ],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "tools.registro-pensamento",
+      "category": "shared-therapeutic-illustration",
+      "source": "assets/therapeutic-tools/registro-pensamento.png",
+      "format": "png",
+      "bytes": 340982,
+      "sha256": "3ff9a3612ba472acaa64fa2586ce56dcd050a9086458bb9e22ed0403bcb46ace",
+      "derivatives": [
+        {
+          "path": "apps/web/public/tool-illustrations/registro_pensamento.png",
+          "consumer": "apps/web/src/features/patient/tools/model/toolIllustration.ts",
+          "compatibility": "public URL unchanged"
+        },
+        {
+          "path": "apps/mobile/assets/tool-illustrations/registro_pensamento.png",
+          "consumer": "Mobile tool illustration bundle",
+          "compatibility": "native require paths unchanged"
+        }
+      ],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "tools.respiracao-guiada",
+      "category": "shared-therapeutic-illustration",
+      "source": "assets/therapeutic-tools/respiracao-guiada.png",
+      "format": "png",
+      "bytes": 61714,
+      "sha256": "5a0e18943377c320390d7e18064b81c109e8ab860afed6b4da504dfe784f6f68",
+      "derivatives": [
+        {
+          "path": "apps/web/public/tool-illustrations/respiracao_guiada.png",
+          "consumer": "apps/web/src/features/patient/tools/model/toolIllustration.ts",
+          "compatibility": "public URL unchanged"
+        },
+        {
+          "path": "apps/mobile/assets/tool-illustrations/respiracao_guiada.png",
+          "consumer": "Mobile tool illustration bundle",
+          "compatibility": "native require paths unchanged"
+        }
+      ],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "brand.acolira-logo.png",
+      "category": "institutional-brand",
+      "source": "assets/brand/acolira-logo.png",
+      "format": "png",
+      "bytes": 30745,
+      "sha256": "b5587c9fecff57c3e66ca6c1c65a78dbf3c167fdfe3f2f4586a60017359954fb",
+      "derivatives": [
+        {
+          "path": "apps/api/email-assets/acolira-logo.png",
+          "consumer": "API MIME/CID allowlist",
+          "compatibility": "API deploy remains self-contained"
+        },
+        {
+          "path": "apps/web/public/email-assets/acolira-logo.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 1136,
+        "height": 376
+      }
+    },
+    {
+      "id": "brand.acolira-logo.svg",
+      "category": "institutional-brand",
+      "source": "assets/brand/acolira-logo.svg",
+      "format": "svg",
+      "bytes": 859,
+      "sha256": "446abee81ae3d0b1eb0afe44d800799544d06ea3f9c87ec5169ecd673e4d56f9",
+      "derivatives": [],
+      "sha256Lf": "a4e2cb1ef273d313897415ec3f5cac9da392b51552384b09d53767f549dd4924",
+      "bytesLf": 853,
+      "hashPolicy": "SVG source validation normalizes only Git CRLF/LF; sha256 and bytes retain checkout inventory. Binary duplicate claims use exact bytes only.",
+      "dimensions": {
+        "viewBoxWidth": 143,
+        "viewBoxHeight": 46.4
+      }
+    },
+    {
+      "id": "brand.acolira-simbolo.png",
+      "category": "institutional-brand",
+      "source": "assets/brand/acolira-simbolo.png",
+      "format": "png",
+      "bytes": 43598,
+      "sha256": "d3105e8c5b9e872e45a6845a70440c83a1693441ed066b84cad1025f673fdba7",
+      "derivatives": [],
+      "dimensions": {
+        "width": 960,
+        "height": 960
+      }
+    },
+    {
+      "id": "brand.acolira-simbolo.svg",
+      "category": "institutional-brand",
+      "source": "assets/brand/acolira-simbolo.svg",
+      "format": "svg",
+      "bytes": 466,
+      "sha256": "f46d1a3899e0f9fbca4d7e7ab597f761b9cde401b7a1528bbe69ca76722f0cb6",
+      "derivatives": [],
+      "sha256Lf": "8d3617ec6096aba588117401da02f71e8f5bf80c7da81db66f49a127a6bba26b",
+      "bytesLf": 463,
+      "hashPolicy": "SVG source validation normalizes only Git CRLF/LF; sha256 and bytes retain checkout inventory. Binary duplicate claims use exact bytes only.",
+      "dimensions": {
+        "viewBoxWidth": 24,
+        "viewBoxHeight": 24
+      }
+    },
+    {
+      "id": "email.account-updated-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/account-updated-v2.png",
+      "format": "png",
+      "bytes": 80750,
+      "sha256": "dbd49c38fdb74e8348cd64c9ddc1eceb2c796f984e04d888aaba11c1c2d0ae87",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/account-updated-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.activity-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/activity-v2.png",
+      "format": "png",
+      "bytes": 104221,
+      "sha256": "9128cfb6048657dc589cbabab94fc723c9808a7247cf033dd8d17ad3e83cbcb5",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/activity-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.footer-wave.png",
+      "category": "email",
+      "source": "apps/api/email-assets/footer-wave.png",
+      "format": "png",
+      "bytes": 1081,
+      "sha256": "4d0e906d63abdb2946f65127b31b99dea60aa061e83e7b3a83c09ecbabd11834",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/footer-wave.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 1200,
+        "height": 110
+      }
+    },
+    {
+      "id": "email.goal-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/goal-v2.png",
+      "format": "png",
+      "bytes": 91257,
+      "sha256": "0b2b36d51ca51f0d443b39ac04f3ecb266607b3904f0f8556f7cdeb43911de1c",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/goal-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.password-reset-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/password-reset-v2.png",
+      "format": "png",
+      "bytes": 107507,
+      "sha256": "356635e010a6cd9fd16359baa0758cf81128840148f53247f2d7a493700e44eb",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/password-reset-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.patient-invite-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/patient-invite-v2.png",
+      "format": "png",
+      "bytes": 102805,
+      "sha256": "0042e4886103a25339ed841517f080c8393e19cfd0501e5002b0c54fa1dba659",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/patient-invite-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.payment-failed-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/payment-failed-v2.png",
+      "format": "png",
+      "bytes": 77781,
+      "sha256": "a3b9cfbaf69103c32ddced8aef05c0cf0b4f069775a56a53999c0860dbb7759d",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/payment-failed-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.payment-success-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/payment-success-v2.png",
+      "format": "png",
+      "bytes": 85261,
+      "sha256": "9c7d5f82a72acd33cf0a0fb9546f52518ce6dbf7eea438cf01832ae0ba228548",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/payment-success-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.plan-renewal-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/plan-renewal-v2.png",
+      "format": "png",
+      "bytes": 92795,
+      "sha256": "3dfdd6a77ef4098718bf5326b4264875607bff7b712e24d61d497261ec3a6ca2",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/plan-renewal-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.security-alert-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/security-alert-v2.png",
+      "format": "png",
+      "bytes": 87941,
+      "sha256": "569a86d12c8ecb3e7e1b51ead9dcbc3a7c5d94d4a58cbb0ba2d4b6641e68a275",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/security-alert-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.subscription-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/subscription-v2.png",
+      "format": "png",
+      "bytes": 117719,
+      "sha256": "d47e7b7cd14a3fa520feeef3cee209419ba7c1e0888592b255938fcdd5b14b04",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/subscription-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.verify-email-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/verify-email-v2.png",
+      "format": "png",
+      "bytes": 116354,
+      "sha256": "1d11e8b2b955f79deecc1baa38c1a5840e663735f55d32102dd32947eed2aef7",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/verify-email-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "email.welcome-v2.png",
+      "category": "email",
+      "source": "apps/api/email-assets/welcome-v2.png",
+      "format": "png",
+      "bytes": 100199,
+      "sha256": "10e029903597697f79473af852224636c5127e9c119505353a0e9c4e5c23cfe8",
+      "derivatives": [
+        {
+          "path": "apps/web/public/email-assets/welcome-v2.png",
+          "consumer": "Legacy public email URL",
+          "compatibility": "Keep previously sent email URLs"
+        }
+      ],
+      "dimensions": {
+        "width": 380,
+        "height": 270
+      }
+    },
+    {
+      "id": "preserved-divergent-web-illustration.planejamento_acao.png",
+      "category": "preserved-divergent-web-illustration",
+      "source": "apps/web/public/tool-illustrations/planejamento_acao.png",
+      "format": "png",
+      "bytes": 339555,
+      "sha256": "517b8345c6dba8e605588a689a3e150c800435a8488559a8d61a4e94c255125a",
+      "derivatives": [],
+      "approval": "Preserved; cross-platform replacement pending visual approval",
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "preserved-divergent-mobile-illustration.planejamento_acao.png",
+      "category": "preserved-divergent-mobile-illustration",
+      "source": "apps/mobile/assets/tool-illustrations/planejamento_acao.png",
+      "format": "png",
+      "bytes": 362322,
+      "sha256": "8d5578d50be624829cf6d5f6cc69ab7e38bfd912eb82360c603e7a02cc125eb1",
+      "derivatives": [],
+      "approval": "Preserved; cross-platform replacement pending visual approval",
+      "dimensions": {
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "id": "preserved-divergent-web-illustration.ritual_relaxamento.png",
+      "category": "preserved-divergent-web-illustration",
+      "source": "apps/web/public/tool-illustrations/ritual_relaxamento.png",
+      "format": "png",
+      "bytes": 336525,
+      "sha256": "60ba957682046c21eefc1b4df3e458899d52b40b8e28ab2fa8e81ab716f223b5",
+      "derivatives": [],
+      "approval": "Preserved; cross-platform replacement pending visual approval",
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "preserved-divergent-mobile-illustration.ritual_relaxamento.png",
+      "category": "preserved-divergent-mobile-illustration",
+      "source": "apps/mobile/assets/tool-illustrations/ritual_relaxamento.png",
+      "format": "png",
+      "bytes": 411206,
+      "sha256": "188a0b71b18e743bdafcfda3830cb2a68eb8bc36e66526974fc46c833bc8654b",
+      "derivatives": [],
+      "approval": "Preserved; cross-platform replacement pending visual approval",
+      "dimensions": {
+        "width": 640,
+        "height": 640
+      }
+    },
+    {
+      "id": "mobile-tool-step.pause_step_ask.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/pause_step_ask.png",
+      "format": "png",
+      "bytes": 91012,
+      "sha256": "ec197b116b1dcc7467b81193ff38fa61a5b0c0b646985fe0ae9f00a4cb04eb92",
+      "derivatives": [],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "mobile-tool-step.pause_step_next.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/pause_step_next.png",
+      "format": "png",
+      "bytes": 97205,
+      "sha256": "41c5923e695031416e3e8b5596ac9a7a3f19dafc87ff07e3d3dfbca4c983f2f5",
+      "derivatives": [],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "mobile-tool-step.pause_step_notice.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/pause_step_notice.png",
+      "format": "png",
+      "bytes": 85191,
+      "sha256": "ee8efdab0c73e150cef087334dc57afb8a06129e9a9ba25ac028f719df7324a3",
+      "derivatives": [],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "mobile-tool-step.pause_step_stop.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/pause_step_stop.png",
+      "format": "png",
+      "bytes": 95698,
+      "sha256": "96706ef6dfe370640035ed82391d35cc906feee422526320a1ffc288e6039a3d",
+      "derivatives": [],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "mobile-tool-step.pause_step_time.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/pause_step_time.png",
+      "format": "png",
+      "bytes": 104364,
+      "sha256": "014b1746bb1e35c62fb500398a8ac72f8e889fd2b1d28b6fe36767982772d1d3",
+      "derivatives": [],
+      "dimensions": {
+        "width": 768,
+        "height": 768
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_breath.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_breath.png",
+      "format": "png",
+      "bytes": 70571,
+      "sha256": "6ebaf414253e6160e5932be88af35aa172303547b33a2098ba8afe9bb57bf831",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_complete.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_complete.png",
+      "format": "png",
+      "bytes": 67438,
+      "sha256": "d7748e655e3cb76bd1b59aab585d1cba7be7074db1a4a228cdaf8d782eb4a911",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_eye.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_eye.png",
+      "format": "png",
+      "bytes": 72875,
+      "sha256": "eede3a071182f6e9e2f2bfb90f3d9e6d6d1952b85956b39b82ea953ee56c53b6",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_feet.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_feet.png",
+      "format": "png",
+      "bytes": 78386,
+      "sha256": "aae286357ec543924ff8d05edbaf6ea66d5c0df207d119cb721ed12e4516e6d8",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_head.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_head.png",
+      "format": "png",
+      "bytes": 69964,
+      "sha256": "7fdefc134973a2bab1afb64f5de861781c95fce7f558e77f3522d4e201eee114",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_hear.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_hear.png",
+      "format": "png",
+      "bytes": 73128,
+      "sha256": "156ae3547bb45b2e9cdeae4fafbe02987c793889ae8938a851a340e594353d7e",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_posture.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_posture.png",
+      "format": "png",
+      "bytes": 79748,
+      "sha256": "e49307845a77fd2ab543376cea07b62087167ba657f73e1ce651192c67b6a120",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_scent.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_scent.png",
+      "format": "png",
+      "bytes": 71759,
+      "sha256": "27b5388766c39189e5093d1fafcb083c114ee7ec0b9233e81b96042ba6bd6438",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_taste.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_taste.png",
+      "format": "png",
+      "bytes": 71515,
+      "sha256": "99653207e9f072c0490a2d1cb4960d38669cd5d751f5fdad627c7f2624416757",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_thought.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_thought.png",
+      "format": "png",
+      "bytes": 73442,
+      "sha256": "2c6e548889ec72de15c39df9c6a25452237e575381d07608dd622bb0fec1765e",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_torso.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_torso.png",
+      "format": "png",
+      "bytes": 70598,
+      "sha256": "fb22401bbd56cd0ed5f4af158455655924a8b50374101914f50b37f93a97696e",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_touch.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_touch.png",
+      "format": "png",
+      "bytes": 71006,
+      "sha256": "8e1e99501ba9a07963d50a9a65920271c936723f74ea2bbeb71b5f8876b4a8b9",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    },
+    {
+      "id": "mobile-tool-step.step_wholebody.png",
+      "category": "mobile-tool-step",
+      "source": "apps/mobile/assets/tool-illustrations/step_wholebody.png",
+      "format": "png",
+      "bytes": 75310,
+      "sha256": "ecba3ae9f8f164f52df3b7b8c02d94512a52a456ee8683b42348c44f510af987",
+      "derivatives": [],
+      "dimensions": {
+        "width": 270,
+        "height": 270
+      }
+    }
+  ],
+  "divergentVariants": [
+    {
+      "web": "apps/web/public/tool-illustrations/planejamento_acao.png",
+      "mobile": "apps/mobile/assets/tool-illustrations/planejamento_acao.png",
+      "policy": "Preserve both variants; no substitution without visual approval"
+    },
+    {
+      "web": "apps/web/public/tool-illustrations/ritual_relaxamento.png",
+      "mobile": "apps/mobile/assets/tool-illustrations/ritual_relaxamento.png",
+      "policy": "Preserve both variants; no substitution without visual approval"
+    }
+  ],
+  "nativeIcons": {
+    "source": "assets/brand/acolira-simbolo.svg",
+    "generator": "apps/mobile/scripts/generate-app-icons.cjs",
+    "policy": "Density/format derivatives are legitimate; generator not run in this migration."
+  },
+  "unmanagedHistorical": "Documentation/previews and unconfirmed residual files are preserved; absence of imports is not proof of disuse."
+}
