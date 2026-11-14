@@ -1,0 +1,2210 @@
+{
+  "snapshotDate": "2026-11-14",
+  "branch": "feat/web-modernization",
+  "head": "076018501322b092541a3a8e060ef5682a8b236a",
+  "comparison": "local main only; no fetch; no index mutations",
+  "counts": {
+    "pending": 269,
+    "modified": 116,
+    "deleted": 40,
+    "untracked": 113,
+    "committedBranchDiff": 21
+  },
+  "commitsProposed": [
+    "C1 additive design-tokens and tests",
+    "C2 canonical assets and tool regressions",
+    "C3 Web architecture, sidebar/appearance, styles, consumers, tests and lockfile; depends C1/C2",
+    "C4 architecture documentation and unchanged user-authored AGENTS instructions"
+  ],
+  "committedFiles": [
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/components.json"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/eslint.config.mjs"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/app/_components/Shell.module.css"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/_components/Shell.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/hooks/useSidebarCollapsed.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/test/browser/curved-sidebar.spec.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/test/browser/patient-professional-sidebar.spec.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/test/unit/architecture-config.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/test/unit/curved-sidebar.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/test/unit/feature-boundaries.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/ADMIN-ARCHITECTURE.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/ARCHITECTURE.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/ASSET-GOVERNANCE.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/DECISIONS.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/DESIGN-SYSTEM.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/MIGRATION-PLAN.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/MOBILE-ARCHITECTURE.md"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "tools/architecture/README.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/RISK-REGISTER.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/SHARED-RESOURCES.md"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "tools/architecture/WEB-ARCHITECTURE.md"
+      ]
+    }
+  ],
+  "userStableBase": [
+    {
+      "original": "apps/web/AGENTS.md",
+      "current": "apps/web/AGENTS.md",
+      "status": "unchanged bytes"
+    },
+    {
+      "original": "apps/web/package.json",
+      "current": "apps/web/package.json",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "apps/web/src/app/_components/Shell.module.css",
+      "current": "apps/web/src/app/_components/Shell.module.css",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "apps/web/src/app/_components/Shell.tsx",
+      "current": "apps/web/src/app/_components/Shell.tsx",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "apps/web/src/features/professional-space/model/professional-space.ts",
+      "current": "apps/web/src/features/professional-space/model/professional-space.ts",
+      "status": "unchanged bytes"
+    },
+    {
+      "original": "packages/design-tokens/src/index.ts",
+      "current": "packages/design-tokens/src/index.ts",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "pnpm-lock.yaml",
+      "current": "pnpm-lock.yaml",
+      "status": "unchanged bytes"
+    },
+    {
+      "original": "apps/web/src/app/_components/AppTopbar.module.css",
+      "current": "apps/web/src/shared/layout/AppTopbar/AppTopbar.module.css",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "apps/web/src/app/_components/AppTopbar.tsx",
+      "current": "apps/web/src/shared/layout/AppTopbar/AppTopbar.tsx",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "apps/web/src/app/_components/AppearanceToggle.module.css",
+      "current": "apps/web/src/shared/ui/AppearanceToggle/AppearanceToggle.module.css",
+      "status": "unchanged bytes"
+    },
+    {
+      "original": "apps/web/src/app/_components/AppearanceToggle.tsx",
+      "current": "apps/web/src/shared/ui/AppearanceToggle/AppearanceToggle.tsx",
+      "status": "unchanged bytes"
+    },
+    {
+      "original": "apps/web/src/app/_components/Shell.appearance.module.css",
+      "current": "apps/web/src/app/_components/Shell.appearance.module.css",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "apps/web/src/shared/hooks/useAppearance.ts",
+      "current": "apps/web/src/shared/hooks/useAppearance.ts",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "apps/web/src/shared/ui/SidebarNavItem/SidebarNavItem.tsx",
+      "current": "apps/web/src/shared/ui/SidebarNavItem/SidebarNavItem.tsx",
+      "status": "unchanged bytes"
+    },
+    {
+      "original": "apps/web/test/unit/appearance-theme.test.ts",
+      "current": "apps/web/test/unit/appearance-theme.test.ts",
+      "status": "evolved preserving authorized base"
+    },
+    {
+      "original": "packages/design-tokens/src/adaptive-accent.ts",
+      "current": "packages/design-tokens/src/adaptive-accent.ts",
+      "status": "unchanged bytes"
+    },
+    {
+      "original": "packages/design-tokens/test/adaptive-accent.test.ts",
+      "current": "packages/design-tokens/test/adaptive-accent.test.ts",
+      "status": "unchanged bytes"
+    }
+  ],
+  "logicalRenames": [
+    {
+      "from": "apps/web/src/features/goals/components/goal-daily-checkin.module.css",
+      "to": "apps/web/src/features/goals/components/GoalDailyCheckin.module.css",
+      "note": "PascalCase plus semantic colors; not binary-identical; not staged"
+    },
+    {
+      "from": "apps/web/src/features/goals/components/goal-evolution.module.css",
+      "to": "apps/web/src/features/goals/components/GoalEvolution.module.css",
+      "note": "PascalCase plus semantic colors; not binary-identical; not staged"
+    },
+    {
+      "from": "apps/web/src/features/professional/goals/components/professional-goals-dashboard.module.css",
+      "to": "apps/web/src/features/professional/goals/components/ProfessionalGoalsDashboard.module.css",
+      "note": "PascalCase plus semantic colors; not binary-identical; not staged"
+    }
+  ],
+  "pendingFiles": [
+    {
+      "status": " M",
+      "path": "apps/web/AGENTS.md",
+      "commit": "C4",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/AGENTS.md",
+        "disposition": "unchanged bytes"
+      },
+      "sha256AtReview": "4e0220bd446a6dfa9926af8b1ef11c2a041cd728ebc21b750df32f28e8c558a2"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/package.json",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/package.json",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "3f8298a2da0d4f68c1a37510b04186673602a7189fda1288396a07371ac35490"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/scripts/tokens-css.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "1f5e0bc1cde7d1a99c800bef7d3c0506efa06172ec0f721fdd6f165237d998b5"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/app/_components/Shell.module.css",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/app/_components/Shell.module.css",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "8086f716e879164c75e359fb0ea5788dee9d32c61e14952cb20adc89a09807ac"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/app/_components/Shell.tsx",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/app/_components/Shell.tsx",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "93267e9900255301e0722ab11e8bb5d506f3d1fd226d4254f7516d77c3a09926"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/app/_components/Workspace.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "7482832fa5256bee54d879618b70311c23e51c276e70188e45a80311db03c597"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/app/globals.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "25c9902b6abc98992f08bb72f1511955f709f4b178b54333c63ac4ef4978cdcd"
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/care-goal-editor.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/common.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/emotion-explanation.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/emotion-face.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/emotion-glyph.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/goal-daily-checkin.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/goal-daily-checkin.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/goal-evolution.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/goal-evolution.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/library.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/patient.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/professional-goals-dashboard.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/professional-goals-dashboard.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/professional-space.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/professional.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/tools.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/components/ui/button.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/account/screens/Account.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ab6eb787a46ab0c493099e4d443141367a2c5895a2fde0ebe05de3ab61436d44"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/components/AdminActionMenu.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "84242b112a3d3ebe6d4a5aefcde221faf415c19b8c76ed2c7aba429c3bc51aad"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/components/AdminCell.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "281dbe72f5d6244ded37ca75d5b55855d06b3f7669a2ab27db72c97e91a04182"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/components/AdminPage.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "59b952b3d01a4274c37162851e65e2660966ce20b5788e210c9afd44d996981d"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/dashboard/screens/AdminHome.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "3affbede9e52e22f9a15376cd68b97e9df5ca75f8abb3fc8f15e2f538071db14"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/feedback/components/RevealFeedbackDialog.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "0cc4222edd0b4af7393f15431e61a9fc2b59f789234516cabbb8143110dabd92"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/feedback/screens/AdminFeedback.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "a20d32f150edad10c5044ad2f46074ad6ad41eaa6d9282172fc70d10afadec8e"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/financial/screens/Finance.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "6bf5d67c6729e13945d321cf47ab92c961719225a5e3e33d5cc7f7b4c18f4646"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/invitations/components/BetaInvitationForm.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "434d93d85ccbef1c91e016f8242fe004fb6739f94480d5f0d06cc4e1bd549763"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/admin/operations/screens/Operations.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "b841e0b2c764d5669e6eb9f2720ae842455e1343b1e88916c967737852d5c01b"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/auth/screens/Auth.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "2a80798ada2443b2f92c987fdfa48ef42c5008c5f5704b87704d4af911b47fc6"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/auth/screens/LinkAction.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9dffb9ce06723639dae9ee412b5dedcbd72764dff6ea664f4da5881d9fff8b76"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/auth/screens/PasswordResetScreen.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "aac707bceb991886b92ff47472de139228c6b0301ac3a2b98a56e57a3a493e96"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/emotions/components/ContextCategories.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "147d7ad82f547f9aa8b96478b3d857b6d95b95e23bdc570b5497c4227c44b3a4"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/emotions/components/EmotionExplanation.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c573b74b4e713d28dbeb380dde2e9078268906e8c23f14d179ee74e95811bb8b"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/emotions/components/EmotionFace.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "98603e3e29f957861a21c5f3d8cf62b525328365598eeb6ca4e67215cc0b663c"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/feedback/components/ProductFeedback.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "1ad44d903cd50cbac876f43af773a0f65b66554e86a7d0b86e3fad2209090b0c"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/goals/components/CareGoalEditor.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "30b225875ef41ec87e465e3093f282adad220c8b830087813f9e9ac191ae22f8"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/goals/components/GoalDailyCheckin.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "0ea511205475dcaf06b6b56acdd2d050270bedefda922495aca40e9091f66835"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/goals/components/GoalEvolution.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "e7e3a938199bc1eedf833a0fd30b9b90e419b9c28146916596bc537c167c8320"
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/features/goals/components/goal-daily-checkin.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/features/goals/components/goal-evolution.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/goals/screens/CareGoals.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "aa9cc93150128096480c536098c1c4446ddf0a9729d9fa49a488410b50ed8476"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/invitations/screens/Invitation.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "672b25ea812dc9aa36b3bf8c79163a22f40081f7f4b49f04512d482b35d61044"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/emotional-history/components/RecordEditForm.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ff945e70db4e370b95656acf994ce1103c37082b5fc6d28b829a4702a736d9cc"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/emotional-history/components/Records.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f188a04f193b3d11f7ba1218a1d6c64b6721608c767660ed7ae2d9e9eb6702f7"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/emotional-history/screens/History.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "8adb4e21ada9ccdd6fa8125dda8e0946ef354afb5b6755b409bdabe43a58d04f"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/emotional-records/components/EmotionForm.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c7dd37c0be96b9d4a4ce329dc9891b7c5d67f92d357b885f097f425ba42bac5e"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/emotional-records/screens/EmotionalRecordPage.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "93b631b4d2b6e510a27a2c54be2cca6a5afd77a7462c870bc9b2c64b5d98eea0"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/goals/screens/PatientGoalsPage.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "265ab1a7afc39371665bfe444894f9a43e99ad7a940c641b5e3265e17af2a78d"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/home/screens/PatientHome.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "2d06d4f3bb73709ed31b11a3494385d6b2b8e2b70e51606b4a536e6880362faf"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/relationships/screens/Relationships.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "25290aa73d24f7e85c964966a6b10c353c369255ffe29a889e5be884f41e168d"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/session-notes/components/Item.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "b9e154b376877f574aab83a373ff553ca15558660b2915779f55930d4652929f"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/session-notes/screens/SessionItems.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "37f97a3997fbf5b0ae255c238cdc076a59917828caafc75071f62dab55a414de"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/tools/screens/PatientTools.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "6db64e357d79ce547bbab1731e05a4bcb970479754192c6f419ccc5127b6b388"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/patient/tools/screens/ToolSessionView.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "104252668523c9eae9f3b2eb87f5ab438d3a581aca6471ab7e92b20f08c09c3e"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional-space/components/PatientProfessionalIdentity.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "53480e24b555d64357cb23dbdd375d5b0fa27818a7a64ab7e6c61450fe8d2a87"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional-space/components/ProfessionalSpacePublic.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "41779db992150488a4ad8b2926c46c5f3862e081bec54a793f2f57897338ea41"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional-space/model/professional-space.ts",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/features/professional-space/model/professional-space.ts",
+        "disposition": "unchanged bytes"
+      },
+      "sha256AtReview": "7eb3a72c324333a4e497604a08701f699e89d550456fe601795e97db96c651f5"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional-space/screens/ProfessionalSpaceSettings.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "7558a7a0d56887cafc2902aac21fc8915c5123b209378d85e892eae3281855dd"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/analytics/screens/PatientAnalytics.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "605dc160cfc97f749897dce13529ad4b58cbb6b0167d08768d6a06e0f9fe9a91"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/dashboard/screens/ProfessionalDashboard.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "8b412bba14e7d11f437c012273e84a6d3d2e13ac830990fa03f149775b2f7b24"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/goals/components/ProfessionalGoalsDashboard.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "52637aedac35840a6ce1af93fc32e11ea1d91e721a35f5e291828a54f65f8ec8"
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/features/professional/goals/components/professional-goals-dashboard.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/invitations/screens/Invitations.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "4e7f04d441662d1d71bf4fc3ff629c9c2768acf80ff23dbd86b33b7ecdc0eb6d"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/patients/components/Patients.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "3184334158f9f6f6014bbce7b24f329781e8bd725dc870474b08b31112f6364b"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/patients/screens/PatientDetail.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "60ce3f9988dc40e816e279771b78b50c5e39d31abf5e694b86134fa2ffa9ad30"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/patients/screens/ProfessionalPatientsPage.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "eff66f55e138f8661fc8e2176f828a0a3df8787767516157d73c54ae5b677854"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/subscription/screens/Billing.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "6124b2586b5550a5eb6febd5f67fe1f31ed95b7fc7206daf4153858df1fed9e6"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/tools/components/PatientToolChooser.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "1e224f0c46bb7aaf8a29bdd471f506be0d535860d2b5d02b93a3a2c19d87afce"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/tools/components/ToolAssignmentForm.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "bd0c357dc1fd1371262a1233157cd865b58a3705c8d03fdd7b1d8344117dbd21"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/tools/screens/Library.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "483e02782d5c46ac7dc98bb44703c4401e0977a281b87883d503ccb7d83b8651"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/professional/tools/screens/ProfessionalPatientTools.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9a876a0c3404952da32e24c4db6bdc229408b1d3aed691bfbdd2b45239c0ce37"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/therapeutic-tools/components/ArtifactsList.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "1781e8e33fb6e22c43796b7325fb4d6bea449a026e8abb42c11c2aabe6ef4b1d"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/therapeutic-tools/components/FieldEditor.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "26ade948fd9806387c94cbbba532d9480024160bc7bb67a091b256179dee1f2e"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/features/therapeutic-tools/components/ToolComponents.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "93ae8f664828b4ca9a50cfd8ae8b12abfd0b745f6e2cb605defa53ddc2092913"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/accessibility/SkipLink.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9279c6b78fbb742e3e54a4c6398f9248652e487055e4ffffa0ddb7fc2e023617"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/feedback/Resource.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "5ded3b0bf0ac63d05463a8c87bb61f5e0a03f49c1d15231cea595394b2fabce5"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/hooks/useConfirmDialog.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f4c28b0cbb4b614d1be5ebaea3023d0935f65516516cf0cf1f5b700f61a8de57"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/hooks/useInputDialog.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f0dc7e40fa03760ec0ab098b2bc5a219d7560bf2f84b06ac60dae4bd4c38b8b3"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/ui/Button/Button.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9bf10a4eef8e8241d54943162b0cc65297b6fd6e623150674b31d5bb6e1aaa3c"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/ui/Card.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c9f3d4b68e845ffb6e0eae21682d9a631c9152460a8ee5a86702a37db896fa8d"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/ui/Empty.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c9030a8fbc3b645b95ba23e8d590b6f2e389f2b0ee6e9ce7c54aab6fa73c62e1"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/ui/ErrorState.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "46e286b07460ecca4ab32ca377fbddf20ca1ba024e72be195efce0f783b86576"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/ui/Header.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9556863e5f3ee8a4337f0e81e050e1004e7a2149b61d94b8e9436ddd07ab6ae2"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/ui/Loading.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "184807fc46f11e4aa4e7ea995a2a4cf0f9a3edc0e61bbf7f161330f0cbccc470"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/ui/Message.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "09c2fb13a5d6d67c21eef436c0cf765c2d2b40928aafff4fc999e89ffcace64a"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/shared/ui/Pager.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c81d36b48e4ecdbf5079d49e6cb9ff0e9673ec7debaf0f9f3f05eb91792c9276"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/00-foundations.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "b7e97802121c6b2aa1ed7654bc735ab31a06127b9b22c4388c37ebeed4bc5b00"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/01-layout.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "a1efa06710b63bda1f01d1c83899c4b1405471fe14feedda1d27e56116af1e5b"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/02-professional-dashboard.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c8823eac7a8e0bae1c620fa84f6106e9fd8a41ed27951da1199efc27009b692f"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/03-patient-foundations.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "8c025a4a334018b16195e1db44be16c9f722898836cb5bacd1f98c7ca093074f"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/04-account-billing.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c2b9a45e6db2c623a069097d7ab8586579b22c5362ececad8e582145f5d2c370"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/05-layout-responsive.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "a74ccf045992349ff9d7ceacc9dc933046496a4aea26eff7e3f249ea23539a91"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/06-professional-space.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ee487ea7a3101462104ecbcd191f965ca67b042cb389a16173f629e5032823ee"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/07-admin.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "46076d1365bc03d24cdf8160bd0dab1ceca3c089e96139f570878460da17ebd2"
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/08-auth.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/09-feedback-library.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f5bc8d080a89d941176c27b56fa22de6c5da482b70029e5e2b5fa341d1021c2e"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/10-account-settings.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "bc89137d1a8ae4d19899f5ab72c725326f8660618ca1a8ef090087f4ff9f50cd"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/11-patient-flows.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "bd4952f9b1a875237c6dc9aa9e7983605bcb2266186e10f3a9f1fa35d6705658"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/12-professional-patients.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "d6ae2937a9abaa3f327971caa95a0d844f793d7af7aea02fd4a3cdfe354dc22f"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/13-patient-history-tools.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "63a38bbd640e65db7819e60bf19ff58cab75e26d610c272317d98745b236e44b"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/14-auth-invitations.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f43b7dc292710038356742c602844e22d3e8b75864f084ad568c150c758b77f8"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/15-shared-states.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "2273d83193cbbae08b9f517d03c83c06d28939f74e8af81644c9be1dc3beb9b1"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/16-accessibility-responsive.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "252d6555c6ba8c81e4b17725b5cb483e3b7f7c57518e38efee475d6e1c45d37e"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/17-analytics-activity-preview.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f36dd1da752159108b3df34edf0f8f0945878ff9ff8aab13d3f72b50d264df72"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/18-patient-professional-brand.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "abc286d68b9012e49ceb94e21e5cf7dbf65afb221cec2ebe050e69558f2107f3"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/19-patient-home-featured.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "e8cdfd4c5b0a8555cbabb39ee364b9dfdc55448a45ad7ae251b2bf19825f705c"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/20-patient-reports.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "cbdb7adecd77957e0d610d3f897c974169558d05efcdf59235070c79270e3dc6"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/21-professional-patient-profile.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ad00da6907d58f86e43c6cf4c41416ccdeffcd2c7747d6f05978c69f60891812"
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/22-professional-records-timeline.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/23-library-objectives.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/23-professional-invitations.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/23-professional-space-refresh.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/24-professional-patient-activities.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/24-professional-space-no-preview.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/25-auth-general-login-refresh.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/25-patient-tool-chooser.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/26-auth-password-flows.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/27-auth-registration-refresh.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/28-patient-history-redesign.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/28-patient-tools-tabs.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/29-care-goal-editor.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/30-care-goals-refinement.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/31-care-goal-checkin.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/32-care-goals-quiet-clinical.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/33-care-goals-system.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/34-patient-goals-navigation.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/35-patient-goals-experience.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ff212471e98001a64c929cec9acb12c716cab797f76a8f65cba11cd7634712fd"
+    },
+    {
+      "status": " D",
+      "path": "apps/web/src/styles/36-emotion-explanation.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "apps/web/src/styles/tokens.generated.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f7ee5a308537d4b086a481e1f5577691e2de5af52f305e52ac2f4c22a217c79f"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/test/browser/patient-professional-sidebar.spec.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "252ad65a7f11513540af7bb8e28f5bfde35e2b6f9d9176b654d079ba113b9254"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/test/browser/screens.spec.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "82185b6152048f83a64847dea5ee7e9bf9b4207c7088735584e2b57260c72d94"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/test/unit/curved-sidebar.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "bc12539ee65df9f829c2bc4ab8529fd780130dd1a9e5cf61513e8a50e3c7b4a7"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/test/unit/design-tokens-css.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "36236121647317bc701b1cbcc5e9ab29909e8581723c8ffbeb8572526753f453"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/test/unit/emotion-face.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ba011ba326038cb2a997531577edee48e512a22949d64c7b4bbe69d7eaf12327"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/test/unit/feature-boundaries.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "0d7fc071dadbb141ecc3af9b28401382a348479e02535b468c4aac6a8eeb7748"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/test/unit/goal-visuals.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "a23fb03c3a866d8f4abd789be331bbce3a0f8cb1ae7cf3d94fe76edb865359ff"
+    },
+    {
+      "status": " M",
+      "path": "apps/web/test/unit/theme-aware-buttons.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c87ec9d8002356784acc9f063adb9605568cb6b6134a16c78fed9ab7f302e8d8"
+    },
+    {
+      "status": " M",
+      "path": "packages/design-tokens/src/index.ts",
+      "commit": "C1",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "packages/design-tokens/src/index.ts",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "ecb4d2749672dec39798e8d705641c25cbf38456e2383719a8b356ac8ec97f8b"
+    },
+    {
+      "status": " M",
+      "path": "pnpm-lock.yaml",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "pnpm-lock.yaml",
+        "disposition": "unchanged bytes"
+      },
+      "sha256AtReview": "e381264724faf336a054459dfa0360d20f911fe1a30764e9034899fee44cde77"
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/ADMIN-ARCHITECTURE.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/ARCHITECTURE.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/ASSET-GOVERNANCE.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/DECISIONS.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/DESIGN-SYSTEM.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/MIGRATION-PLAN.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/MOBILE-ARCHITECTURE.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/README.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/RISK-REGISTER.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/SHARED-RESOURCES.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": " M",
+      "path": "tools/architecture/WEB-ARCHITECTURE.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/app/_components/Shell.appearance.module.css",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/app/_components/Shell.appearance.module.css",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "81c87d99af029e6c7b255916c4fdf14170db2cec3ca206c066ed90e4d1786e8e"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/app/_components/WorkspaceRoutes.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "bc452cbedb226c841249d12c0d23466cbed6d2d2b8f2f8d89419289cd5847b0f"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/app/_components/workspace-navigation.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "133364959a9a6ddda2085c3e549115a00eca24c49d3c2ab629df2d155d024fcf"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/account/hooks/useAccountTimeZone.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "6cf98bd92270fff6493945a55b98de38093844cb24f02465d4dc0f2c8957f131"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/account/screens/Account.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "a18c144efab82193ab91bb325602ef3d0da433b8296950ddd6091d2a9c7808c5"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/components/AdminActionMenu.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "908321d646b001261fe5eb74e3ecac10ea070e2e443293c1a2a3cd9dc36c6f2b"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/components/AdminCell.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "5f5533a27cf3d96c4b8dc521c675c096e3ca99360e44435c947d0d75247b5eaf"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/components/AdminPage.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "2a43b73c8a2dac4a06bcb98e274f51e37e3612441e2eecf575a0cfb5805017a5"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/dashboard/screens/AdminHome.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "737132e51fa4ba34c24bed70d67f4c6a7f8fa54d585eaced4c0c8541c4c30bb9"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/feedback/components/RevealFeedbackDialog.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "28d353f5be8a76f175d474c83cb47e54324d2d9545fcfb03075a0fbed917e80d"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/feedback/screens/AdminFeedback.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "3014195c8bbf60764682e4e86571a0cc6d7ec3b51337b3bb2a271fc83d47b38b"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/financial/screens/Finance.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "45f914c15498f781db5628530face1a0af0a6617dbabc31959249ab029810c36"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/invitations/components/BetaInvitationForm.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f0bb9f90d2dca02fd8d2c665b8707e84190a8ecf777c501638a1c7ece25a6ce8"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/model/navigation.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "37db73269e7f48aaf47a0897109fdb6d0a1d2071bc6002f6fe9f31ef3c70a5c2"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/admin/operations/screens/Operations.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "92ebe28502025510e2670d8e961e79718c69decdad23b505b831a26fbefeacf7"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/auth/hooks/useWorkspaceSession.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "5189eee62708255ccd8b5f9cdf9a80b62a60c43025b3aecf0f5e949d8e8054aa"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/auth/screens/Auth.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "fb8983970d78473e45c5a5b97d97f53f395773dceaa8b568d5e05306a9ec7be6"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/auth/screens/LinkAction.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "de0376431c76e97f9ad63fecc55e9960304e3c61b2e38ef18ebbcf12b990c760"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/auth/screens/PasswordResetScreen.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "617273786d336658a2787b5b369d99ef8defb931dfc6b58c37219cc3f611d574"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/emotions/components/ContextCategories.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "55e3f53f9b5b56ea78bbde46c00d8bf916d855ff6b18a6a63de879b5999baa28"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/emotions/components/EmotionExplanation.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "7b739c00364ede33b750e5b2232fd60a929aa5b30fc967bc26a7f0c0cfba562e"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/emotions/components/EmotionFace.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "b040a44305a1dd2f01626af6e9c857a0e7ff42f8dbe2f9e389bbec6731d10333"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/feedback/components/ProductFeedback.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "3e32de6fc2b83e8d15d7c2ed23896ed012a80bb32895bf2a463b3690acb128e8"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/goals/components/CareGoalEditor.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "8ee139cde04dfcbd6622fa91ecb04a09611658eff87efaf50d7c9af995adca05"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/goals/components/GoalDailyCheckin.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "04c867cd52c41aba240b038a8a61c9d1246056765a330a2a4b75806d197eb860"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/goals/components/GoalEvolution.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "d1816e2759acb86f4164757e8d9cc9eddf873568bf49df41b79b1a9ce1d8d67d"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/goals/screens/CareGoals.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "4185bc987fe991eea9babc59e6a6fa7c5bc12c7b53b8819826e7ab4b88ff0655"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/invitations/screens/Invitation.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "33bca6c11e8502774b44d3f7a2dcccbda3606dd9adcf6b44c899943358094a4b"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/emotional-history/components/RecordEditForm.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "951eed608324bde4786019b4cc921e4aba06210ee0fb718bfc9f559c22ea5bf2"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/emotional-history/components/Records.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "2d9a839c5a4c4ff8ec1367d7503d8761cd0e13546499df262e2893bee77d7c4d"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/emotional-history/screens/History.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "14d4a665cfda32f71bfc2b173ba53a2e352fd122a34618fa4063e7be912f9f5b"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/emotional-records/components/EmotionForm.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "e74dc271dca652ad70629d334e9cb615bfb734e4454f6981108e3761a8eababb"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/emotional-records/screens/EmotionalRecordPage.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "8408bee730c21c15d04100af8d0aac472cc02978284e56433e93f62d57dc2dc7"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/goals/screens/PatientGoalsPage.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "5cf83a1016614953f10bbb9d0540947e08e4ff38a9fc5b1a6f65328f460eb1d2"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/home/screens/PatientHome.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "d798158b5cc911f3de7559a462ef0bde14ce33d5e73a6172075c3766c47ffbb7"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/relationships/screens/Relationships.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "15b7558136d034544b85175a1bda316bdf86f88e52e4571bc20ae6315ee76dd3"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/session-notes/components/Item.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "baed280cc6724bac63e4b016dd741a25f85e22df5bebc80843861390c554effc"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/session-notes/screens/SessionItems.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9768c4f54a81bea8457ffd9d8d4869075f5f6459dfdd0fc20779f5037d345a6e"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/session-notes/screens/SessionNotesPage.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "3b963432ce27badcc1d3f87ccb6a7888d545479253c1d4d63d738c3c357962a4"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/tools/screens/PatientTools.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "fcfc9bce8c00b480b314384fc18c0549d50708957f4570dbbaa1b1a3713416c4"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/patient/tools/screens/ToolSessionView.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ef3c81cb1ec3eeadc34e78300b1b421d033a5b409b75e738e6d7abac1bab2648"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional-space/components/PatientProfessionalIdentity.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "6a196a119e0d3ea0e0dcc9db93a99e19a79dfbec44c4f12c6e1a96adbbcda79a"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional-space/components/ProfessionalSpacePublic.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "2bd62f51a950265db226e4906da394215b10f95eacbade3d73a65052ad299a82"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional-space/screens/ProfessionalSpaceSettings.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "5f2772945593ad72adecaa8c76b4dc2ab554d8d356f29f6676acdacc8eb63282"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/analytics/screens/PatientAnalytics.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "59909f43cedfc1bce57adea59c658d099be214c386bfde6b19299e872b765e84"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/dashboard/screens/ProfessionalDashboard.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "88c76648c2fe7765f57c1a4c56c1fb8a92d0f5f50fd00ed24d84520ff81aea0d"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/goals/components/ProfessionalGoalsDashboard.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "feed93e2181a1f0018c136bd4902c052228a184c2227796148067f85bbb9d7e4"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/invitations/screens/Invitations.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9d1e2405fea8344d49d5cd82d4f2946a54dda4ffb28ce883eeeff9eea897f71d"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/patients/components/Patients.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "1c45a9307d4802eea99623839b97cb5b93aa6c6070b41f413331ba1e0082c619"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/patients/screens/PatientDetail.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "14c0e78072364633e3d6d581d3ab23c63e4897e2eb5870ba6a72ed577cf85d1e"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/patients/screens/ProfessionalPatientsPage.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "caffbd53904dc875b11d7dd53de8d90c68a84be652dcc6e3111ad0f7bb88c825"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/subscription/screens/Billing.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "736a66892e27d2a1e618358cbe23118431f2883a8c906dd2dfce4a35c520ee6c"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/tools/components/PatientToolChooser.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ffab4c77b7cc46f56a5d60b36543b035c9f643f750857d9b627ce492c5d832c1"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/tools/components/ToolAssignmentForm.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "53684cc29e83891504af3ecf31beccc606eccdf2e739bc3f27278bd8d59efa75"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/tools/screens/Library.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ba7ab721d9e61b6eb7b835f6d0f43335f44bb4f4e547e02c23782c3e20893ac2"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/professional/tools/screens/ProfessionalPatientTools.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "757078de32df1d8fda76fcfda2899dc93f8ef5f8e16a00c77e9df1ef0a418b77"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/therapeutic-tools/components/ArtifactsList.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ce8e2e65f8c5fdc748f7ce3d584439a53db96b3c3c6d7728aba1aad2759fea99"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/therapeutic-tools/components/FieldEditor.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "8c3dbdc568c14d38b95c3c86285ca56a69b649cf902e2db90353b6a97c9acefc"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/features/therapeutic-tools/components/ToolComponents.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "71249fb9337128de519f291f91b0cd55f24c5cc53aebadc3785e688626eb5db1"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/accessibility/SkipLink.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "593589ccb5ef98acd544115721e450d0e342789daee965775a21d105316e06b4"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/feedback/Resource.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "39c87ff7efc96050712eb6e05a88b40ee85fa9d8c2470fdb22d2fbd05fe74ce3"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/hooks/useAppearance.ts",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/shared/hooks/useAppearance.ts",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "88436a2975af08d394614b895f696eaf07cdd1a654b173fb0c66320164d95bd5"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/hooks/useConfirmDialog.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "1d130211087941dd2c5df7cc726edd74f4bca9f89e3ec66ae8182425c0bce9c9"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/hooks/useNavigationDrawer.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9a44149b59119c0c26d8f4fd9b5e668dfe20a6a7a3f0137668afb544bb2a3105"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/layout/AppTopbar/AppTopbar.module.css",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/app/_components/AppTopbar.module.css",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "637446e26b58ffb388b3ca26575a6bab8d105eeab4adbfa0dac8542b613d7b3b"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/layout/AppTopbar/AppTopbar.tsx",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/app/_components/AppTopbar.tsx",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "1d28463ad77def096baad2bd4b965f458119ce0f5df581d8e5385d96f2e3b259"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/layout/EntryLayout/EntryLayout.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "4d85b8d74f42b945fd66a8d7f1ca93337ff7e3cca35d46ab661a7e6a172da6df"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/layout/EntryLayout/EntryLayout.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "34ade42573b061b30bdd389d24f74e7d85029f3fa6cf83d851cbac9a42a9d7f9"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/layout/WorkspaceFrame/WorkspaceFrame.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "decd2d076066c66d2169376e627d788ba2b1843569b0b889396d0e3cdfdc5569"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/layout/WorkspaceFrame/WorkspaceFrame.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "2d5f35a8c7d66367cbcfa9110a9936880a2857e3a3c1edcc16cef1d75eb97d71"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/lib/css-modules.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "397880e30096d8dde88b707c0cb1caab441d7cc3cd6ee17fbeaa4748ba8d08aa"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/AppearanceToggle/AppearanceToggle.module.css",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/app/_components/AppearanceToggle.module.css",
+        "disposition": "unchanged bytes"
+      },
+      "sha256AtReview": "396320cc977c807efb082562a628d30773438b8787fd659f049bc237cdaac7ff"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/AppearanceToggle/AppearanceToggle.tsx",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/app/_components/AppearanceToggle.tsx",
+        "disposition": "unchanged bytes"
+      },
+      "sha256AtReview": "b106134cb99d582802fbc5fc5c64c28c6f47af2f1dd96c31059f9f965a036347"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/Card.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "6c6b649b9c7ae12c6655c1b9a893f01ece1aac7cca0ee7eebbdeeab0378cbe7e"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/Dialog/Dialog.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "3667509832f0be53f7013e947dacdea1a4ad1bbda6aa54fc2a3e75e7b14b6d23"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/Dialog/Dialog.tsx",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "99ca2893edb41a0887ec582ed002d8e0f9f73d40004c2300b5b5494a5162ea0f"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/Empty.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "84aeacfd49fdb1a4079238361cacf23e1fe2541ad3df0c65ce9c2cf8f0b5b881"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/ErrorState.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "57d21e86e71fd65cf59d588f5421640195450453406df5c752fe19ffce4fe8fd"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/Header.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "9e1a21ecc6d0d0276dd4e162653fc562d555efdd341127581d83682f6d818ccd"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/Loading.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "42fae1a8d8d4ed9c8ec25e9be7d414af03b56e03508e1187d4e1f562ce0920cc"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/Message.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "b22069b6de98eda51423946a20356d79509d686e82746c8cc436bfe9f1c047b6"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/Pager.module.css",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "ccf776018abf5409b427de6f25edadf5fc3bea13ba77ccf87099663976ed1f62"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/src/shared/ui/SidebarNavItem/SidebarNavItem.tsx",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/src/shared/ui/SidebarNavItem/SidebarNavItem.tsx",
+        "disposition": "unchanged bytes"
+      },
+      "sha256AtReview": "6191c81d817b6f1f1ec1a53de170cdda36b30da52efcd6d2ca32c064d8a5899a"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/test/browser/appearance.spec.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "44f1aa2f2ca07c49194df88bb36bddd6374ab5472cdca82428138242c5d66845"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/test/browser/fixtures/workspace.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "f9d62698965ae56858b01f577eadb7313c9bc4cfea78635f2a1b521259927c08"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/test/unit/appearance-theme.test.ts",
+      "commit": "C3",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "apps/web/test/unit/appearance-theme.test.ts",
+        "disposition": "evolved preserving authorized base"
+      },
+      "sha256AtReview": "575be63afefbabc852284310e023421b0b55e323d4c2504f7d07c301a29db2d6"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/test/unit/css-modules.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "a7ea0d2203106e3962aa67d32f1274a5550b62015ac0b883f0b61be081ade76c"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/test/unit/style-compilation.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "741adf39d916d7527c52419e14f327eb2e5707b477e21a03ff275339031f495e"
+    },
+    {
+      "status": "??",
+      "path": "apps/web/test/unit/workspace-navigation.test.ts",
+      "commit": "C3",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "90f0664a5669bb4a3178da1eeb7d1d155da6f469d005c1c3079e01193eca446e"
+    },
+    {
+      "status": "??",
+      "path": "assets/manifest.json",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "08a3e21a7c1fef4542501671c4df8e84d2273c7115c102ecd5379e8137003080"
+    },
+    {
+      "status": "??",
+      "path": "assets/therapeutic-tools/README.md",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "77b7b318f610227f0d5cfbcdec206abfd6efb97ccb9d0ecf8ea9d711c6cb9ffd"
+    },
+    {
+      "status": "??",
+      "path": "assets/therapeutic-tools/atencao-plena.png",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "36544b0aa609882c53090b80e2bdd241fac11226c1b17cccdb32d59789940834"
+    },
+    {
+      "status": "??",
+      "path": "assets/therapeutic-tools/escaneamento-corporal.png",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "0b042f27b76cfedb9b3cf6d15412c31e0b51567d687285c0183b893701212135"
+    },
+    {
+      "status": "??",
+      "path": "assets/therapeutic-tools/grounding-54321.png",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "2f297929d9be09b90fa69b4dd478bf17db94c6e99a5f1f9ed41829319d1fd72a"
+    },
+    {
+      "status": "??",
+      "path": "assets/therapeutic-tools/pausa-consciente.png",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "0fa632b8089d4a13fca796f452e1c57c94ea2ed70b0d343a6bcab5e3ac6caf18"
+    },
+    {
+      "status": "??",
+      "path": "assets/therapeutic-tools/registro-pensamento.png",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "3ff9a3612ba472acaa64fa2586ce56dcd050a9086458bb9e22ed0403bcb46ace"
+    },
+    {
+      "status": "??",
+      "path": "assets/therapeutic-tools/respiracao-guiada.png",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "5a0e18943377c320390d7e18064b81c109e8ab860afed6b4da504dfe784f6f68"
+    },
+    {
+      "status": "??",
+      "path": "packages/design-tokens/src/adaptive-accent.ts",
+      "commit": "C1",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "packages/design-tokens/src/adaptive-accent.ts",
+        "disposition": "unchanged bytes"
+      },
+      "sha256AtReview": "f50fb1900f485502fdea5c359f8f688e03739e8c83746d252fa01e587afba7cb"
+    },
+    {
+      "status": "??",
+      "path": "packages/design-tokens/src/appearance.ts",
+      "commit": "C1",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "e3befd60f047b9409546f6a97f85156203e3f4b7ea3a636b923652e4596d0153"
+    },
+    {
+      "status": "??",
+      "path": "packages/design-tokens/test/adaptive-accent.test.ts",
+      "commit": "C1",
+      "origin": {
+        "kind": "user-stable-base",
+        "original": "packages/design-tokens/test/adaptive-accent.test.ts",
+        "disposition": "unchanged bytes"
+      },
+      "sha256AtReview": "4c9b6d00d700cfc01ad4ee8d3ce3c1c919724f933efe5db789c7a9e7177794ac"
+    },
+    {
+      "status": "??",
+      "path": "packages/design-tokens/test/appearance.test.ts",
+      "commit": "C1",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "bf08213e5af3e4f00e7955d75dbeea7b2ae0c980a50496f3e9cf51ab69578180"
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/GLOBAL-STYLE-EXCEPTIONS.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/IMPLEMENTATION-STATUS.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/STABILIZATION.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/WEB-TREE.md",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/global-style-exceptions.json",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/removed-web-adapters.json",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/removed-web-styles.json",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/stabilization-files.json",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/architecture/web-style-migration.json",
+      "commit": "C4",
+      "origin": "architecture-documentation",
+      "sha256AtReview": null
+    },
+    {
+      "status": "??",
+      "path": "tools/assets/manifest.mjs",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "c62393a17f293bcb5f186c9be6e0f684078b7350a567210daaf26da543a356b7"
+    },
+    {
+      "status": "??",
+      "path": "tools/assets/manifest.test.mjs",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "a18327c03f0143e2dbe5883a954854628abdb31dfdd347e5e9d5576628c9cfe6"
+    },
+    {
+      "status": "??",
+      "path": "tools/assets/sync-assets.mjs",
+      "commit": "C2",
+      "origin": "approved-modernization-and-P2",
+      "sha256AtReview": "92a031c2e32b260ef34d994136d84e836c024962175586ae5c624d40a0b074df"
+    }
+  ],
+  "notes": [
+    "sha256AtReview is null for deleted files and closure documentation to avoid self-referential hashes",
+    "All listed files proposed for future versioning; no git add or commit executed",
+    "Ignored local harnesses/build artifacts/private configuration excluded",
+    "Existing sidebar commit 0760185 preserved; source hashes unchanged during stabilization"
+  ]
+}

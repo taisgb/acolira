@@ -1,5 +1,8 @@
 # Arquitetura-alvo Mobile
 
+Atualização de 14/11/2026: a implementação Web está em [WEB-ARCHITECTURE.md](WEB-ARCHITECTURE.md) e [IMPLEMENTATION-STATUS.md](IMPLEMENTATION-STATUS.md). Esta aplicação continua em sua fase posterior; nenhum código foi extraído/reorganizado aqui. Adotar os mesmos limites de features/screens/shared, com renderizadores e estilos próprios.
+
+
 APROVADO: mesma organização Feature-Based + Screens da Web, com componentes React Native próprios. A implementação ocorre depois da consolidação Web, em branch própria ainda a definir. Esta direção não autoriza refatorar Mobile durante a fase Web, salvo correções independentes e necessárias com escopo próprio.
 
 Atualização aprovada sobre `ddd3bc3`: Admin será uma aplicação independente, também Feature-Based + Screens. Mobile permanece destinado a psicólogas e pacientes; não recebe telas ou credenciais administrativas. A extração não muda Expo Router, sessão nativa ou contratos Mobile. Pacotes comuns devem permanecer compatíveis com os três frontends; detalhes em [SHARED-RESOURCES.md](SHARED-RESOURCES.md).

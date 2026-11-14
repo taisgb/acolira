@@ -1,5 +1,34 @@
 # Governança de assets
 
+## Implementação de 14/11/2026
+
+O [manifesto versionado](../../assets/manifest.json) é a lista operacional das 45 fontes gerenciadas e de 27 derivados binariamente equivalentes. O inventário histórico abaixo continua válido como referência; não é uma autorização de exclusão. Não houve conversão, alteração de conteúdo clínico ou troca de URL pública.
+
+Seis ilustrações equivalentes têm fonte em `assets/therapeutic-tools/`, com nomes kebab-case. Web e Mobile mantêm os arquivos nos caminhos públicos e de `require` existentes. Planejamento de ação e ritual de relaxamento preservam fontes diferentes por plataforma; não são sincronizados entre si. A marca permanece em `assets/brand`. Imagens de emails mantêm a fonte na API quando exclusivas: a allowlist e os CIDs não mudaram. Recursos nativos continuam sob seu gerador existente, sem regeneração nesta execução.
+
+```sh
+# Somente leitura: verifica hashes das fontes e de cada derivado gerenciado.
+node tools/assets/sync-assets.mjs --check
+# Escrita explícita, somente após revisão da fonte e atualização do hash no manifesto.
+node tools/assets/sync-assets.mjs --write
+```
+
+SVGs institucionais têm hash de bytes de checkout e hash LF separado, para distinguir portabilidade Git de duplicação binária. A verificação nunca normaliza PNGs nem usa equivalência textual para afirmar igualdade binária.
+
+O comando falha diante de fonte alterada sem revisão, derivado divergente ou travessia de diretório. A pré-validação rejeita symlinks/junctions em arquivos e pais, mesmo internos, e arquivos com hardlinks (nlink > 1). Também verifica identidade física (dev/ino) para impedir aliases entre fontes e derivados antes de qualquer escrita. Não remove arquivos e não procura mídia de pacientes. Copiar derivados continua necessário para os builds independentes; centralização da autoria não significa eliminar cópias de deploy. Não há novo pacote compartilhado.
+
+| Família | Fonte operacional | Derivados / compatibilidade |
+|---|---|---|
+| Marca | `assets/brand` | Web/Mobile/email conforme manifesto, sem renomear consumidores |
+| Seis ilustrações comuns | `assets/therapeutic-tools` | Web `public/tool-illustrations` e Mobile `assets/tool-illustrations` |
+| Duas ilustrações divergentes | Fontes existentes em cada aplicação | Aprovação visual necessária antes de unificar |
+| Emails exclusivos | Diretório existente de email-assets na API | Cópias Web preservadas; allowlist CID inalterada |
+| Onboarding e etapas Mobile | Assets existentes do Mobile | Específicos da plataforma; não movidos |
+| Ícones nativos | Símbolo institucional + gerador Mobile existente | Densidades/Android preservados; gerador não executado |
+| Previews e possíveis residuais | Localização histórica | Sem promoção à produção ou exclusão automática |
+
+Para alterar uma fonte: revisar consumidor, compatibilidade pública, peso e variante; atualizar os bytes/hash no manifesto; sincronizar apenas derivados declarados; executar a verificação e os testes dos consumidores. Para excluir, continuam obrigatórios os critérios de compatibilidade da seção final. O manifesto não declara sem uso os arquivos que não administra.
+
 APROVADO: fonte canônica por recurso, derivados identificáveis e compartilhamento controlado. Não mover, converter ou excluir arquivos como efeito colateral da documentação. O inventário detalhado das auditorias anteriores é referência histórica, não lista automática de exclusão.
 
 O futuro `apps/admin` é outro consumidor, ainda não criado. Reutilizar fontes institucionais existentes e registrar seus derivados de publicação, favicon e URLs. Não importar arquivos por caminhos internos de `apps/web`; cópias necessárias ao deploy devem ter fonte e processo identificados, sem novo pacote automático. Assets exclusivos podem acompanhar features do Admin; URLs estáveis podem ficar em seu `public/`.

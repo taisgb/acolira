@@ -17,6 +17,11 @@ Web, Admin e Mobile seguem Feature-Based + Screens, com implementações especí
 | [MIGRATION-PLAN.md](MIGRATION-PLAN.md) | Ondas, validação, aceite e reversão |
 | [RISK-REGISTER.md](RISK-REGISTER.md) | Evidências, pendências e mitigações |
 | [DECISIONS.md](DECISIONS.md) | Decisões aprovadas e decisões ainda pendentes |
+| [STABILIZATION.md](STABILIZATION.md) | Encerramento: validações atuais, proveniência e proposta de commits |
+| [stabilization-files.json](stabilization-files.json) | Lista completa de arquivos pendentes, origens e grupos de commit propostos |
+| [IMPLEMENTATION-STATUS.md](IMPLEMENTATION-STATUS.md) | Resultado, métricas, testes, riscos e estado Git desta execução |
+| [WEB-TREE.md](WEB-TREE.md) | Árvore real e completa dos arquivos da aplicação Web, sem artefatos ignorados |
+| [GLOBAL-STYLE-EXCEPTIONS.md](GLOBAL-STYLE-EXCEPTIONS.md) | Folhas globais residuais e sua política de compatibilidade |
 
 Esta coleção orienta a modernização futura. O [ARCHITECTURE.md da raiz](../../ARCHITECTURE.md), os relatórios anteriores e a seção histórica abaixo permanecem como registros de seus respectivos baselines. Divergências históricas não autorizam alterar contratos em produção.
 

@@ -1,0 +1,25 @@
+{
+  "removed": [
+    "apps/web/src/styles/08-auth.css",
+    "apps/web/src/styles/22-professional-records-timeline.css",
+    "apps/web/src/styles/23-library-objectives.css",
+    "apps/web/src/styles/23-professional-invitations.css",
+    "apps/web/src/styles/23-professional-space-refresh.css",
+    "apps/web/src/styles/24-professional-patient-activities.css",
+    "apps/web/src/styles/24-professional-space-no-preview.css",
+    "apps/web/src/styles/25-auth-general-login-refresh.css",
+    "apps/web/src/styles/25-patient-tool-chooser.css",
+    "apps/web/src/styles/26-auth-password-flows.css",
+    "apps/web/src/styles/27-auth-registration-refresh.css",
+    "apps/web/src/styles/28-patient-history-redesign.css",
+    "apps/web/src/styles/28-patient-tools-tabs.css",
+    "apps/web/src/styles/29-care-goal-editor.css",
+    "apps/web/src/styles/30-care-goals-refinement.css",
+    "apps/web/src/styles/31-care-goal-checkin.css",
+    "apps/web/src/styles/32-care-goals-quiet-clinical.css",
+    "apps/web/src/styles/33-care-goals-system.css",
+    "apps/web/src/styles/34-patient-goals-navigation.css",
+    "apps/web/src/styles/36-emotion-explanation.css"
+  ],
+  "reason": "Empty migrated sheets or replaced legacy goals roots with no JSX/runtime consumer; active styles are colocated. Global goal aliases moved to their actual component owners."
+}

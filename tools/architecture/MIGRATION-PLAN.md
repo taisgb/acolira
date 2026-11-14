@@ -81,3 +81,11 @@ Preservar gates existentes da [CI](../../.github/workflows/ci.yml); sua presenç
 - Registrar os arquivos compartilhados com trabalhos paralelos antes de editar. Havendo conflito, interromper a edição desses arquivos e coordenar.
 - Dependência compartilhada só muda com evidência de compatibilidade Web/Mobile. Não integrar uma quebra ao Mobile e postergar a correção para a fase seguinte.
 - Sem merge, commit, push ou implementação autorizados apenas por este documento.
+
+## Checkpoint executado — 14/11/2026
+
+A execução integral autorizada aproveitou a fundação e a sidebar já integradas. Sessão/fuso, resolução de screens, frame/topbar, navegação, drawer, diálogos, colocação de estilos, aparência e governança de assets receberam implementação. Fachadas sem consumidores e folhas vazias/substituídas foram retiradas; manifestos registram a proveniência. Os números finais e os testes estão no registro de implementação, substituindo o resultado histórico de módulos nativos ausentes como descrição do ambiente atual.
+
+As folhas globais residuais constituem exceções explícitas de compatibilidade, sem autorização para novas regras de tela. Concluir sua retirada exige validar consumidores transversais e comparar estados visuais. A nova composição de produto da Home, a extração Admin, a migração Mobile e as correções operacionais P1 continuam trilhas distintas; não foram executadas como efeito colateral.
+
+Antes de integrar: revisão humana do diff e da aparência; confirmar base estável do usuário; repetir gates no checkout final; aprovar ambiente integrado dedicado. Reversão deve reverter o patch de cada responsabilidade e suas referências juntos, preservando a base do usuário e URLs dos assets. Nenhum commit/merge/push realizado.

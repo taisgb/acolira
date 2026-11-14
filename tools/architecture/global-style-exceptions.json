@@ -1,0 +1,117 @@
+[
+  {
+    "file": "apps/web/src/styles/00-foundations.css",
+    "reason": "Reset, elementos HTML, tipografia, escalas, aliases semânticos e utilitários transversais.",
+    "lines": 211
+  },
+  {
+    "file": "apps/web/src/styles/01-layout.css",
+    "reason": "Fundamentos compartilhados de conteúdo/grid/avatar e compatibilidade de primitivas ainda usadas em múltiplas telas.",
+    "lines": 184
+  },
+  {
+    "file": "apps/web/src/styles/02-professional-dashboard.css",
+    "reason": "Compatibilidade de uma variante emocional dinâmica e busca compartilhada; não adicionar apresentação nova.",
+    "lines": 7
+  },
+  {
+    "file": "apps/web/src/styles/03-patient-foundations.css",
+    "reason": "Seletores transversais históricos de paciente; consumidores e estados compostos preservados.",
+    "lines": 106
+  },
+  {
+    "file": "apps/web/src/styles/04-account-billing.css",
+    "reason": "Compatibilidade de elementos compartilhados/legados de conta, assinatura e administração.",
+    "lines": 45
+  },
+  {
+    "file": "apps/web/src/styles/05-layout-responsive.css",
+    "reason": "Breakpoints, limites de conteúdo, tipografia e compatibilidade responsiva transversal.",
+    "lines": 132
+  },
+  {
+    "file": "apps/web/src/styles/06-professional-space.css",
+    "reason": "Identidade/ações públicas e slots compartilhados entre acesso, paciente e prévia profissional.",
+    "lines": 180
+  },
+  {
+    "file": "apps/web/src/styles/07-admin.css",
+    "reason": "Classes comuns das telas administrativas durante a coexistência; extração Admin separada.",
+    "lines": 151
+  },
+  {
+    "file": "apps/web/src/styles/09-feedback-library.css",
+    "reason": "Acessibilidade e animação compartilhada de skeletons; compatibilidade de feedback/biblioteca.",
+    "lines": 145
+  },
+  {
+    "file": "apps/web/src/styles/10-account-settings.css",
+    "reason": "Compatibilidade de classes internas históricas de configurações; novas declarações ficam no módulo.",
+    "lines": 56
+  },
+  {
+    "file": "apps/web/src/styles/11-patient-flows.css",
+    "reason": "Layout transversal de paciente/notas/registro e seletores compostos com outros módulos.",
+    "lines": 246
+  },
+  {
+    "file": "apps/web/src/styles/12-professional-patients.css",
+    "reason": "Compatibilidade entre listagem, perfil e subpáginas profissionais.",
+    "lines": 200
+  },
+  {
+    "file": "apps/web/src/styles/13-patient-history-tools.css",
+    "reason": "Menus, registros e controles compartilhados entre histórico/notas/ferramentas.",
+    "lines": 199
+  },
+  {
+    "file": "apps/web/src/styles/14-auth-invitations.css",
+    "reason": "Compatibilidade residual de ações de convite/autenticação; layouts ativos estão colocados.",
+    "lines": 17
+  },
+  {
+    "file": "apps/web/src/styles/15-shared-states.css",
+    "reason": "Animação de skeletons e estado de bootstrap do workspace, sem dados de domínio.",
+    "lines": 52
+  },
+  {
+    "file": "apps/web/src/styles/16-accessibility-responsive.css",
+    "reason": "Fundamentos de acessibilidade, motion e responsividade transversal.",
+    "lines": 106
+  },
+  {
+    "file": "apps/web/src/styles/17-analytics-activity-preview.css",
+    "reason": "Slots de análise e ferramentas com múltiplos consumidores históricos.",
+    "lines": 28
+  },
+  {
+    "file": "apps/web/src/styles/18-patient-professional-brand.css",
+    "reason": "Contexto de identidade do paciente, com slots cruzados de layout.",
+    "lines": 27
+  },
+  {
+    "file": "apps/web/src/styles/19-patient-home-featured.css",
+    "reason": "Compatibilidade do contexto de shell/Home identificada, sem alteração do fluxo.",
+    "lines": 62
+  },
+  {
+    "file": "apps/web/src/styles/20-patient-reports.css",
+    "reason": "Compatibilidade de relatórios embutidos no perfil profissional.",
+    "lines": 10
+  },
+  {
+    "file": "apps/web/src/styles/21-professional-patient-profile.css",
+    "reason": "Seletores de integração entre perfil e subpáginas; sem redefinir monitoramento.",
+    "lines": 41
+  },
+  {
+    "file": "apps/web/src/styles/35-patient-goals-experience.css",
+    "reason": "Compatibilidade de raízes antigas e renderizações compostas de metas.",
+    "lines": 116
+  },
+  {
+    "file": "apps/web/src/styles/tokens.generated.css",
+    "reason": "Gerado exclusivamente de design-tokens; não editar manualmente.",
+    "lines": 84
+  }
+]

@@ -46,10 +46,16 @@ Não usar intensidade emocional como diagnóstico, valência ou indicador autom�
 
 ## Temas e dark mode
 
-FATO: personalização atual está em [professional-space/model](../../apps/web/src/features/professional-space/model/professional-space.ts) e no modelo equivalente Mobile. Aparência escura observada em outro worktree não equivale a cobertura consolidada da base-alvo.
+IMPLEMENTADO em 14/11/2026: tokens neutros em `packages/design-tokens/src/appearance.ts`, gerador CSS e preferência por conta/host em `useAppearance`. Superfícies e ações usam semântica separada do HEX de identidade. A cobertura de renderização e seus limites estão em IMPLEMENTATION-STATUS.md.
 
-APROVADO: preservar dark mode quando aplicável. PENDENTE: escopo de experiências/superfícies e homologação. Consolidar semântica dos tokens antes de replicar overrides locais. Nenhuma ampliação de escopo ou recoloração da marca é autorizada implicitamente.
+FATO: personalização atual está em [professional-space/model](../../apps/web/src/features/professional-space/model/professional-space.ts) e no modelo equivalente Mobile. A aparência da base estável do usuário foi consolidada nesta branch, mantendo o Admin claro.
+
+APROVADO nesta execução: aparência global para paciente e profissional. A aparência não redefine cores oficiais de emoções nem a marca. Homologação visual humana e cobertura exaustiva de estados seguem como limites de validação, sem declarar aprovação de produção.
 
 ## Verificação
 
 Snapshots de strings CSS protegem alguns contratos, mas não comprovam contraste, comportamento ou aparência. Exigir comparação renderizada e testes acessíveis por componente/fluxo. Mudanças em tokens precisam verificar consumidores Web e Mobile, inclusive estados personalizados e institucionais. Reversão deve restaurar apenas o patch visual da feature, sem alterar dados ou contratos.
+
+## Correção de contraste na homologação — 14/11/2026
+
+A aparência distingue texto de alerta (danger), fundo de ação destrutiva (dangerFill) e texto sobre essa ação (onDanger). O texto de alerta escuro mantém o rosa claro; o botão usa o fundo destrutivo já existente e foreground canônico. Não reutilizar um token de texto como fundo. O adaptador CSS publica os papéis separadamente e o Button consome destructive-foreground. Os testes verificam contraste de pelo menos 4,5:1 nos dois modos e nos estados normal/hover renderizados, sem modificar desativação, consentimento ou autenticação.

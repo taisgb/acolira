@@ -1,0 +1,19 @@
+[
+  "apps/web/src/components/care-goal-editor.tsx",
+  "apps/web/src/components/common.tsx",
+  "apps/web/src/components/emotion-explanation.tsx",
+  "apps/web/src/components/emotion-face.tsx",
+  "apps/web/src/components/emotion-glyph.tsx",
+  "apps/web/src/components/goal-daily-checkin.module.css",
+  "apps/web/src/components/goal-daily-checkin.tsx",
+  "apps/web/src/components/goal-evolution.module.css",
+  "apps/web/src/components/goal-evolution.tsx",
+  "apps/web/src/components/library.tsx",
+  "apps/web/src/components/patient.tsx",
+  "apps/web/src/components/professional-goals-dashboard.module.css",
+  "apps/web/src/components/professional-goals-dashboard.tsx",
+  "apps/web/src/components/professional-space.tsx",
+  "apps/web/src/components/professional.tsx",
+  "apps/web/src/components/tools.tsx",
+  "apps/web/src/components/ui/button.tsx"
+]

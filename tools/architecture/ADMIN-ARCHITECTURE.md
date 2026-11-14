@@ -1,10 +1,13 @@
 # Arquitetura-alvo Admin independente
 
+Atualização de 14/11/2026: a implementação Web está em [WEB-ARCHITECTURE.md](WEB-ARCHITECTURE.md) e [IMPLEMENTATION-STATUS.md](IMPLEMENTATION-STATUS.md). Esta aplicação continua em sua fase posterior; nenhum código foi extraído/reorganizado aqui. Adotar os mesmos limites de features/screens/shared, com renderizadores e estilos próprios.
+
+
 APROVADO sobre `ddd3bc3`, em `feat/web-modernization`: `apps/admin` será o frontend administrativo independente. Terá autenticação administrativa, navegação, layout e publicação próprios, preferencialmente em `admin.acolira.com.br`. A API e o PostgreSQL continuam compartilhados. Este documento planeja a extração; não cria a aplicação nem altera segurança ou rotas.
 
 ## Estado atual e responsabilidades futuras
 
-FATO: [features/admin](../../apps/web/src/features/admin/screens/Admin.tsx) pertence à Web; o [Workspace](../../apps/web/src/app/_components/Workspace.tsx) seleciona telas administrativas. [Auth](../../apps/web/src/features/auth/screens/Auth.tsx), [PasswordResetScreen](../../apps/web/src/features/auth/screens/PasswordResetScreen.tsx), [BFF de sessão](../../apps/web/src/app/api/session/route.ts) e [gateway](../../apps/web/src/lib/gateway.ts) também atendem esses fluxos. Extrair apenas a pasta admin não produz uma aplicação independente.
+FATO: [features/admin](../../apps/web/src/features/admin/screens/Admin.tsx) pertence à Web; o [WorkspaceRoutes](../../apps/web/src/app/_components/WorkspaceRoutes.tsx), composto pelo Workspace, seleciona telas administrativas. [Auth](../../apps/web/src/features/auth/screens/Auth.tsx), [PasswordResetScreen](../../apps/web/src/features/auth/screens/PasswordResetScreen.tsx), [BFF de sessão](../../apps/web/src/app/api/session/route.ts) e [gateway](../../apps/web/src/lib/gateway.ts) também atendem esses fluxos. Extrair apenas a pasta admin não produz uma aplicação independente.
 
 FATO: o BFF atual aceita `admin-login`, login comum e refresh no mesmo handler e usa os mesmos nomes de cookies. O gateway reconhece `ADMIN_WEB_ORIGIN` e exclui o hostname administrativo da aceitação por wildcard profissional; isso não comprova publicação ou isolamento de uma aplicação Admin. DNS, ingress e cookies efetivamente servidos não foram verificados nesta etapa.
 

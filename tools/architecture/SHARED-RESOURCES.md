@@ -61,3 +61,7 @@ flowchart TD
 FATO: clientes reexportam regras de ferramentas por caminhos relativos profundos. Testes de tokens importam o Mobile. Esses vínculos devem ser explicitados e reduzidos progressivamente, sem quebrar consumidores.
 
 PROPOSTA: testes internos de pacote autocontidos e testes separados de integração com adaptadores. Antes de ampliar um pacote, demonstrar dois consumidores reais, comportamento puro, contrato estável, testes e política de compatibilidade. Novos pacotes exigem justificativa e aprovação; não há aprovação para `packages/ui`, `packages/domain` ou `packages/assets`.
+
+## Resultado desta implementação
+
+Design-tokens recebeu semântica de aparência aditiva; o adaptador nativo e suas cores atuais não mudaram. Emotion-faces e contratos clínicos ficaram intactos. Não foram criados pacotes UI/assets/domain. O manifesto de assets controla autoria comum e derivados de build, mantendo fontes exclusivas na aplicação responsável. Datas/fusos Web/Mobile ainda têm cópias idênticas protegidas por teste de equivalência; a formalização de exports e sua extração permanecem para etapa compatível, sem criar dependência de framework ou alterar o Mobile agora. Testes cross-platform existentes continuam isolando Expo/React Native; não foram removidos nem mascarados.

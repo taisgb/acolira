@@ -6,19 +6,21 @@ Atualização aprovada sobre `ddd3bc3`: quatro aplicações na arquitetura-alvo.
 
 ## Estrutura real de referência
 
+Atualização implementada de 14/11/2026: Web sem a raiz de adaptadores components; composição e estilos colocados descritos em [WEB-ARCHITECTURE.md](WEB-ARCHITECTURE.md). O Mobile abaixo continua na estrutura anterior, sem refatoração nesta fase.
+
 ```text
 acolira/
 ├── apps/
 │   ├── api/       src/{modules,infrastructure,security,config,shared}
 │   │             migrations/, catalog/, openapi/, email-assets/, scripts/, test/
-│   ├── web/       src/{app,features,shared,lib,components,styles}, public/, test/
+│   ├── web/       src/{app,features,shared,lib,styles}, public/, test/
 │   └── mobile/    app/, src/{features,shared,providers,lib,components,theme}
 │                 assets/, android/, plugins/, scripts/
 ├── packages/     design-tokens/, contracts/, config/, emotion-faces/
-├── assets/brand/
+├── assets/       brand/, therapeutic-tools/, manifest.json
 ├── infra/
 ├── previews/
-├── tools/architecture/
+├── tools/        architecture/, assets/
 └── package.json, pnpm-workspace.yaml, pnpm-lock.yaml, Dockerfile.*, compose*.yaml
 ```
 

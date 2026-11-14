@@ -19,7 +19,7 @@ Atualização sobre `ddd3bc3`: Admin independente aprovado. A decisão altera o 
 | D-09 | API mantém autoridade de segurança | Preservar contratos, autenticação, autorização, vínculos, consentimentos e regras clínicas |
 | D-10 | Web primeiro em `feat/web-modernization`; Mobile depois | API/Mobile continuam funcionais; refatoração Mobile em branch própria |
 | D-11 | Não importar implementações entre aplicações | Recursos puros pertencem à camada compartilhada adequada |
-| D-12 | Integrar futuramente a sidebar curva | Preservar funcionalidades; não confundir commit e alterações locais |
+| D-12 | Preservar sidebar curva integrada | Integrada em 0760185; evolução atual preserva base estável do usuário |
 | D-13 | Home profissional é a primeira implementação visual completa | Quatro indicadores, acompanhamento, feed preservado e Quiet Clinical |
 | D-14 | Monitoramento permanece trabalho separado | Não alterar contratos nem implementar regras clínicas nesta modernização |
 | D-15 | Correções P1 têm trilha separada | Não mascarar dependências operacionais como parte de um redesign |
@@ -41,7 +41,7 @@ D-17 a D-22 substituem a responsabilidade permanente de administração na Web d
 | P-02 | Preencher seis pacientes e ajustar contrato que retorna cinco | Preservar contrato até coordenação; cinco respeita o teto aprovado |
 | P-03 | Janela do indicador de registros | Preservar 24 horas enquanto não houver nova aprovação |
 | P-04 | Nomenclatura do contador de ferramentas | Hoje representa versões distintas ativas; não mudar significado |
-| P-05 | Escopo de dark mode | Preservar onde aplicável; ampliação depende de definição e homologação |
+| P-05 | Homologação de aparência | Escopo global paciente/profissional aprovado nesta execução e implementado; aceite visual humano continua necessário |
 | P-06 | Sidebar curva também no paciente | Commit observado atua em paciente/profissional; não retirar comportamento implicitamente |
 | P-07 | Variantes de planejamento/relaxamento e logo SVG em contornos | Não substituir imagem nem redesenhar marca |
 | P-08 | Compatibilidade de URLs de emails antigos | Não excluir por ausência de import |
@@ -61,3 +61,11 @@ D-17 a D-22 substituem a responsabilidade permanente de administração na Web d
 - Aprovar matriz de rotas, semântica de logout global, período de coexistência, critérios de corte/rollback e data de retirada do Admin Web. Detalhes de infraestrutura e eventuais ajustes API têm autorização própria.
 
 Alteração de decisão deve registrar motivo, impacto nos consumidores, validação, compatibilidade e aprovação. Fatos históricos não devem ser reescritos para parecer que a arquitetura-alvo já foi implementada.
+
+## Implementação autorizada de 14/11/2026
+
+D-23: executar a modernização estrutural de toda a Web, preservando as implementações existentes, sem extração Admin ou reorganização Mobile simultâneas. A autorização do usuário permite evoluir as alterações estáveis locais de Shell, aparência, tokens e dependências, preservando seu conteúdo. Não autoriza commits, merge ou push.
+
+D-24: fontes compartilhadas somente quando equivalentes; seis ilustrações comuns passaram a ter autoria em assets/therapeutic-tools. Os derivados necessários a deploy continuam nos caminhos existentes. Variantes divergentes, mídia privada e recursos nativos não foram substituídos.
+
+FATOS, métricas, exceções e gates da entrega estão em IMPLEMENTATION-STATUS.md; o manifesto de migração de estilos e a árvore são registros operacionais, não decisões novas de produto.

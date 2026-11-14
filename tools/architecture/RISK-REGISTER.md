@@ -2,7 +2,7 @@
 
 Baseline: auditorias anteriores na branch `feat/web-modernization`, commit `edb2336`, formalizadas em 13/11/2026. Revalidar o item antes de atuar; não presumir estado de outro worktree. Severidade indica prioridade, não comprova incidente. Nenhuma validação integrada foi executada nesta documentação.
 
-Atualização documental sobre `ddd3bc3`: a extração Admin foi aprovada como direção. Seus riscos abaixo são prospectivos; não são vulnerabilidades comprovadas de uma aplicação já criada. A pendência de typecheck e o aviso de encerramento Vitest da fundação Web permanecem registrados no [plano](MIGRATION-PLAN.md), sem nova execução nesta etapa.
+Atualização documental sobre `ddd3bc3`: a extração Admin foi aprovada como direção. Seus riscos abaixo são prospectivos; não são vulnerabilidades comprovadas de uma aplicação já criada. A pendência de typecheck e o aviso de encerramento Vitest da fundação Web permanecem como histórico no [plano](MIGRATION-PLAN.md). O estado atual das verificações locais está em [STABILIZATION.md](STABILIZATION.md): typechecks aprovados e nenhum aviso de handles na execução final; isso não declara correção de um problema independente de encerramento.
 
 ## Segurança operacional P1 — trilha separada
 
@@ -55,3 +55,24 @@ Compartilhar API/PostgreSQL mantém acoplamento de disponibilidade, carga e evol
 ## Regras para encerrar um risco
 
 Registrar patch, branch/commit, testes, limites e aceite do responsável. Presença de código ou teste por string não equivale a validação operacional. Falha de cleanup, interrupção e infraestrutura indisponível precisam aparecer no resultado. Nunca marcar como corrigido algo existente somente em outro worktree ou ainda dependente de integração.
+
+## Atualização de evidência — 14/11/2026
+
+- AR-01/AR-02 mitigados estruturalmente: hooks de sessão/fuso e drawer, WorkspaceRoutes, configuração de navegação e layouts compartilhados extraídos; regras de API/autorização não foram alteradas.
+- AR-03 mitigado parcialmente: grande redução medida das folhas globais; exceções transversais permanecem explícitas e não devem receber regras novas de páginas.
+- DS-01: semântica global implementada e cenários sintéticos claro/escuro/personalização em validação; homologação visual humana não é substituída por testes.
+- AS-01: hashes e consumidores gerenciados em manifesto; URLs públicas, CID, variantes divergentes e Android preservados. Os dois SVGs institucionais têm hash de inventário dos bytes e hash LF separado para portabilidade Git; isso não prova duplicação binária por normalização.
+- OP-01 confirmado ainda na base desta branch: smoke-live.mjs contém ALTER ROLE. Nenhum smoke foi executado ou corrigido nesta modernização; não presumir integração da correção P1 de outro worktree.
+- Typecheck Web e Mobile foram executados neste ambiente com dependências presentes. Resultados históricos de módulos ausentes não são o estado atual; não houve instalação de dependências nesta execução.
+- Alterações estáveis do usuário foram explicitamente autorizadas para evolução. AGENTS.md, lockfile e dependências preexistentes devem ser preservados na revisão; não restaurar versões antigas sobre eles.
+- Build Turbopack inicial ficou sem progresso no sandbox. Na estabilização, o build padrão Turbopack passou em execução isolada com valores dotenv desativados, sem credenciais herdadas e HTTP/fetch de saída bloqueados; 192 testes de navegador passaram sobre esse build. A limitação de validação do compilador está encerrada, sem declaração de deploy ou performance.
+
+PR-01/PR-02, AX-01, contexto Docker e geradores de migrations não foram corrigidos nem homologados por esta reorganização. Permanecem nos responsáveis e trilhas já registrados.
+
+## Encerramento da estabilização — 14/11/2026
+
+Reestruturação e correções P2 aprovadas pelo responsável para esta etapa. Web: 261 testes; tokens: 68; ferramenta de assets: 11; navegador isolado: 192, sem falhas, skips ou retries. Typechecks Web/Mobile/tokens, lint Web e integridade de 45 fontes/27 derivados aprovados. Limites, proveniência e plano Git em [STABILIZATION.md](STABILIZATION.md).
+
+Uma primeira execução unitária concorrente com build pesado atingiu o timeout de 30 segundos no carregamento da configuração ESLint. A suíte completa, serializada sem build concorrente, passou mantendo timeout e asserções. Há sensibilidade a recursos no cold start; não confundir a repetição bem-sucedida com correção desse risco de infraestrutura.
+
+P2 de contraste destrutivo e de aliases físicos de assets mitigados com regressões automatizadas; aprovação não encerra os P1 operacionais acima. Nenhum commit, merge, push ou teste contra API/PostgreSQL reais nesta etapa.
