@@ -76,3 +76,15 @@ Reestruturação e correções P2 aprovadas pelo responsável para esta etapa. W
 Uma primeira execução unitária concorrente com build pesado atingiu o timeout de 30 segundos no carregamento da configuração ESLint. A suíte completa, serializada sem build concorrente, passou mantendo timeout e asserções. Há sensibilidade a recursos no cold start; não confundir a repetição bem-sucedida com correção desse risco de infraestrutura.
 
 P2 de contraste destrutivo e de aliases físicos de assets mitigados com regressões automatizadas; aprovação não encerra os P1 operacionais acima. Nenhum commit, merge, push ou teste contra API/PostgreSQL reais nesta etapa.
+
+
+
+## Integracao da Onda 4 - 14/11/2026
+
+- BR-01: compatibilidade estrutural validada por testes automatizados.
+- DS-01: regressao de aparencia e contraste aprovada; homologacao visual pendente.
+- OP-01 e OP-02: permanecem abertos.
+- OP-03 e OP-04: sem novas evidencias de encerramento.
+- Migrations 0073, 0074 e 0075 aguardam validacao em PostgreSQL isolado.
+- Testes com mocks nao comprovam isolamento RLS ou autorizacao real.
+- Nenhum aceite de producao concedido neste checkpoint.

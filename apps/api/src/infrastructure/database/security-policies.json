@@ -921,6 +921,16 @@
   },
   {
     "schemaname": "auth_private",
+    "tablename": "account_closure_events",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
     "tablename": "account_closures",
     "policyname": "migration_owner",
     "permissive": "PERMISSIVE",
@@ -941,8 +951,48 @@
   },
   {
     "schemaname": "auth_private",
+    "tablename": "account_reactivation_holds",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "account_recovery_buckets",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "account_recovery_requests",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
     "tablename": "admin_mfa",
     "policyname": "admin_mfa_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
+    "tablename": "admin_permissions",
+    "policyname": "migration_owner",
     "permissive": "PERMISSIVE",
     "roles": "{acolira_migrator}",
     "cmd": "ALL",
@@ -1052,6 +1102,26 @@
   {
     "schemaname": "billing_private",
     "tablename": "checkouts",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "billing_private",
+    "tablename": "patient_limit_overrides",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "billing_private",
+    "tablename": "plan_grants",
     "policyname": "migration_owner",
     "permissive": "PERMISSIVE",
     "roles": "{acolira_migrator}",

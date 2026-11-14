@@ -16,7 +16,8 @@
     "db:rollback": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/migrate.js down",
     "openapi": "pnpm build && node dist/scripts/openapi.js",
     "db:seed": "pnpm build && node --env-file-if-exists=../../.env dist/scripts/seed.js",
-    "admin:provision": "node --env-file-if-exists=../../.env dist/scripts/provision-admin.js"
+    "admin:provision": "node --env-file-if-exists=../../.env dist/scripts/provision-admin.js",
+    "admin:grant-permission": "node --env-file-if-exists=../../.env dist/scripts/grant-admin-permission.js"
   },
   "dependencies": {
     "@aws-sdk/client-kms": "3.1137.0",

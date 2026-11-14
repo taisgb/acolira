@@ -15,6 +15,8 @@ import type { AdminService } from './modules/admin/service.js';
 import { analyticsRoutes } from './modules/analytics/routes.js';
 import type { AnalyticsService } from './modules/analytics/service.js';
 import { recoveryRoutes } from './modules/password-recovery/routes.js';
+import { accountRecoveryRoutes } from './modules/account-recovery/routes.js';
+import type { AccountRecoveryService } from './modules/account-recovery/service.js';
 import type { PasswordRecoveryService } from './modules/password-recovery/service.js';
 import { randomUUID } from 'node:crypto';
 import Fastify, { LogController, type FastifyError } from 'fastify';
@@ -40,7 +42,7 @@ import type { SessionItemService } from './modules/session-items/service.js';
 import { feedbackRoutes } from './modules/feedback/routes.js';
 import type { FeedbackService } from './modules/feedback/service.js';
 
-export async function buildApp(config: Config, dependencies: { checkDatabase: () => Promise<void>; account?:AccountService; tools?:ToolService; reports?:ReportService; auth?: AuthService; recovery?:PasswordRecoveryService; analytics?:AnalyticsService; admin?:AdminService; care?:CareServices; billing?:BillingService; sessionItems?:SessionItemService; pushDevices?:PushDeviceService; notifications?:ProfessionalNotificationService; feedback?:FeedbackService; goals?:GoalService }) {
+export async function buildApp(config: Config, dependencies: { checkDatabase: () => Promise<void>; account?:AccountService; tools?:ToolService; reports?:ReportService; auth?: AuthService; recovery?:PasswordRecoveryService; accountRecovery?:AccountRecoveryService; analytics?:AnalyticsService; admin?:AdminService; care?:CareServices; billing?:BillingService; sessionItems?:SessionItemService; pushDevices?:PushDeviceService; notifications?:ProfessionalNotificationService; feedback?:FeedbackService; goals?:GoalService }) {
   const app = Fastify({
     logger: loggerOptions(config), logController: new LogController({ disableRequestLogging: true }),
     genReqId: () => randomUUID(), requestIdHeader: false, trustProxy: false,
@@ -103,6 +105,7 @@ export async function buildApp(config: Config, dependencies: { checkDatabase: ()
   authRoutes(app,dependencies.auth);
   accountRoutes(app,dependencies.account);
   recoveryRoutes(app,dependencies.recovery);
+  accountRecoveryRoutes(app,dependencies.accountRecovery);
   adminRoutes(app,dependencies.admin);
   analyticsRoutes(app,dependencies.analytics);
   reportRoutes(app,dependencies.reports);

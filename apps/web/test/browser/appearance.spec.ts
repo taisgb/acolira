@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { fixture } from "./fixtures/workspace";
 
 const id = "0199ac11-1000-7000-8000-000000000001";
-const key = `acolira:appearance:127.0.0.1:5197:${id}`;
+const storageKey = (baseURL: string, userId = id) => `acolira:appearance:${new URL(baseURL).host}:${encodeURIComponent(userId)}`;
 
 test.beforeEach(async ({ context, baseURL }) => {
   expect(process.env.PLAYWRIGHT_BASE_URL).toBeTruthy();
@@ -12,7 +12,8 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 for (const role of ["PATIENT", "PSYCHOLOGIST"] as const) {
   for (const width of [390, 1440]) {
-    test(`${role} ${width}: document appearance persists through navigation`, async ({ page }) => {
+    test(`${role} ${width}: document appearance persists through navigation`, async ({ page, baseURL }) => {
+      const key = storageKey(baseURL!);
       await fixture(page, role);
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/app");
@@ -38,16 +39,19 @@ for (const role of ["PATIENT", "PSYCHOLOGIST"] as const) {
       await expect(page.locator(".card").first()).toHaveCSS("background-color", "rgb(35, 38, 43)");
       await expect(page.locator("input").first()).toHaveCSS("background-color", "rgb(35, 38, 43)");
       expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe("dark");
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
       await page.getByRole("button", { name: "Ativar modo claro" }).filter({ visible: true }).first().click();
       await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");
       await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 248, 245)");
+      expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe("light");
     });
   }
 }
 
-test("Admin retains its existing light layout despite a stored clinical appearance", async ({ page }) => {
+test("Admin retains its existing light layout despite a stored clinical appearance", async ({ page, baseURL }) => {
   await fixture(page, "ADMIN");
-  await page.addInitScript(k => localStorage.setItem(k, "dark"), key);
+  await page.addInitScript(k => localStorage.setItem(k, "dark"), storageKey(baseURL!));
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");
@@ -121,9 +125,9 @@ for (const role of ["PATIENT", "PSYCHOLOGIST"] as const) for (const hex of ["#FE
   });
 }
 
-test("another account's preference cannot change this account's appearance", async ({ page }) => {
+test("another account's preference cannot change this account's appearance", async ({ page, baseURL }) => {
   await fixture(page, "PATIENT");
-  await page.addInitScript(() => localStorage.setItem("acolira:appearance:127.0.0.1:5197:another-account", "dark"));
+  await page.addInitScript(k => localStorage.setItem(k, "dark"), storageKey(baseURL!, "another-account"));
   await page.goto("/app");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");
 });
@@ -146,6 +150,7 @@ test("feedback dialog inherits appearance, locks scroll and restores focus", asy
   const trigger = page.getByRole("button", { name: "Enviar feedback do beta" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Conte como foi sua experiência" });
+  await expect(dialog.getByRole("textbox")).toBeFocused();
   await expect(dialog).toHaveCSS("background-color", "rgb(35, 38, 43)");
   await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
   await dialog.getByRole("button", { name: "Cancelar", exact: true }).focus();
@@ -154,6 +159,12 @@ test("feedback dialog inherits appearance, locks scroll and restores focus", asy
   await page.keyboard.press("Shift+Tab");
   await expect(dialog.getByRole("button", { name: "Cancelar", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+  await trigger.click();
+  await expect(dialog.getByRole("textbox")).toBeFocused();
+  await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");

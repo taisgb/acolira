@@ -13,7 +13,7 @@ import type {AuthService} from '../auth/service.js';
 import {hashRefreshToken,newRefreshToken} from '../auth/tokens.js';
 import {emailSchema} from '../auth/contracts.js';
 import {DEFAULT_ACTIVITY_TIME_ZONE} from '../care/home-focus-rules.js';
-const message=z.strictObject({to:emailSchema,kind:z.enum(['confirm-email-change','email-change-requested','email-changed','account-closed']),token:z.string().max(43)});
+const message=z.strictObject({to:emailSchema,kind:z.enum(['confirm-email-change','email-change-requested','email-changed','account-closed','account-recovery','account-restored','account-restored-password-reset']),token:z.string().max(43)});
 const binding=(id:string,userId:string)=>({resource:'account-email' as const,patientId:userId,id});
 type PatientDetails = {
  firstName:string|null;

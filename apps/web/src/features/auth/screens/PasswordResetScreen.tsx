@@ -1,13 +1,15 @@
 "use client";
 
-import { EntryLayout } from "@/shared/layout/EntryLayout/EntryLayout";
+import { RecoveryFlow, RecoverySuccess, RecoveryUnavailable } from "@/shared/layout/EntryLayout/RecoveryFlow";
 import { withStyles } from "@/shared/lib/css-modules";
-import viewStyles from "./PasswordResetScreen.module.css";
+import localStyles from "./PasswordResetScreen.module.css";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Leaf, ShieldCheck } from "lucide-react";
 import { Button } from "@/shared/ui/Button/Button";
 import { Message } from "@/shared/ui/Message";
+
+const viewStyles = { ...localStyles };
 
 type ResetScreenProps = {
   adminRecovery?: boolean;
@@ -39,7 +41,7 @@ export function PasswordResetScreen({ adminRecovery = false, token, tokenReady, 
   }
 
   return (
-    <EntryLayout className={withStyles(viewStyles, "auth-layout auth-layout--general-login auth-layout--password-reset")}>
+    <RecoveryFlow >
       <aside className={withStyles(viewStyles, "auth-story")}>
         <Link href="/" className={withStyles(viewStyles, "brand")} aria-label="Acolira — início">
           <Leaf aria-hidden="true" />
@@ -61,18 +63,18 @@ export function PasswordResetScreen({ adminRecovery = false, token, tokenReady, 
             <p>Defina uma senha para voltar a acessar sua conta com segurança.</p>
           </div>
           {message ? (
-            <div className={withStyles(viewStyles, "auth-password-flow-success")} role="status">
+            <RecoverySuccess  role="status">
               <CheckCircle2 size={24} aria-hidden="true" />
               <div><strong>Senha atualizada</strong><p>{message}</p></div>
               <Button asChild><Link href={adminRecovery ? "/admin/entrar" : "/entrar"}>Entrar na conta <ArrowRight aria-hidden="true" size={16} /></Link></Button>
-            </div>
+            </RecoverySuccess>
           ) : !tokenReady ? (
             <p className={withStyles(viewStyles, "auth-password-flow-check")} role="status">Verificando link de recuperação…</p>
           ) : !token ? (
-            <div className={withStyles(viewStyles, "auth-password-flow-unavailable")}>
+            <RecoveryUnavailable >
               <Message error>Este link está incompleto, expirou ou não contém o código necessário. Abra novamente o e-mail de recuperação ou solicite outro link.</Message>
               <Button asChild><Link href={adminRecovery ? "/admin/recuperar" : "/recuperar"}>Solicitar novo link <ArrowRight aria-hidden="true" size={16} /></Link></Button>
-            </div>
+            </RecoveryUnavailable>
           ) : (
             <form onSubmit={handleSubmit} className={withStyles(viewStyles, "stack auth-fields")} noValidate={false}>
               <div className={withStyles(viewStyles, "auth-password-field")}>
@@ -106,6 +108,6 @@ export function PasswordResetScreen({ adminRecovery = false, token, tokenReady, 
         </section>
         <footer>Acolira · Um cuidado que continua.</footer>
       </main>
-    </EntryLayout>
+    </RecoveryFlow>
   );
 }

@@ -7,6 +7,8 @@ import { ProfessionalOwnSpaceProvider } from "@/features/professional-space/hook
 import { Auth } from "@/features/auth/screens/Auth";
 import { Shell } from "@/app/_components/Shell";
 import { LinkAction } from "@/features/auth/screens/LinkAction";
+import { AccountRecovery } from "@/features/account-recovery/screens/AccountRecovery";
+import { ACCOUNT_RECOVERY_PATH } from "@/features/account-recovery/model/account-recovery";
 import { Invitation } from "@/features/invitations/screens/Invitation";
 import { Button } from "@/shared/ui/Button/Button";
 import { Card } from "@/shared/ui/Card";
@@ -31,6 +33,7 @@ export function Workspace() {
     "reset-password",
   ].find((x) => path === "/" + x || (x === "reset-password" && path === "/admin/reset-password"));
   if (loading) return <main className="workspace-bootstrap-state"><Loading variant="content" /></main>;
+  if (path === ACCOUNT_RECOVERY_PATH) return <AccountRecovery />;
   if (action === "accept-invitation") return <Invitation user={user} onComplete={load} />;
   if (action)
     return (

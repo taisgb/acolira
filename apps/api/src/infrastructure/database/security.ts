@@ -22,6 +22,13 @@ const tables: Record<string, Access> = {
   'auth_private.email_changes': {},
   'auth_private.account_outbox': {},
   'auth_private.account_closures': {},
+  'auth_private.account_closure_events': {},
+  'auth_private.account_recovery_requests': {},
+  'auth_private.account_recovery_buckets': {},
+  'auth_private.account_reactivation_holds': {},
+  'auth_private.admin_permissions': {},
+  'billing_private.plan_grants': {},
+  'billing_private.patient_limit_overrides': {},
   'app.sync_operations': {select:true,insert:['patient_id','dedupe_key','operation_id','resource_type','action','client_generated_id','resource_id','request_encrypted']},
   'app.therapeutic_approaches': {"select":true},
   'app.therapeutic_goals': {"select":true},
@@ -249,6 +256,31 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
     if(timeZones.rows[0]?.ready!==true)throw unavailable();
     const pushDevices=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready FROM unnest(ARRAY['auth_api.register_push_device(uuid,uuid,text,text,text,jsonb,text)','auth_api.revoke_push_device(uuid)']) AS signature`);
     if(pushDevices.rows[0]?.ready!==true)throw unavailable();
+    const accountRecovery=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
+      FROM unnest(ARRAY['auth_api.request_account_recovery(text,text,text)','auth_api.queue_account_recovery_mail(uuid,uuid,jsonb)','auth_api.account_recovery_target(text)','auth_api.record_account_recovery_failure(text)','auth_api.confirm_account_recovery(text,text,text,uuid,jsonb)']) AS signature`);
+    if(accountRecovery.rows[0]?.ready!==true)throw unavailable();
+    // set_user_status precisa ser a versao que grava o impedimento de reativacao (0073); a 0007 nao basta.
+    const holdsWriter=await client.query<{ready:boolean}>(`SELECT COALESCE(bool_and(p.prosrc LIKE '%account_reactivation_holds%' AND has_function_privilege(p.oid,'EXECUTE')),false) AS ready
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='admin_api' AND p.proname='set_user_status' AND p.pronargs=2`);
+    if(holdsWriter.rows[0]?.ready!==true)throw unavailable();
+    // A reativacao de contas encerradas depende destes gatilhos; sem eles a regra de prazo nao e garantida.
+    const accountRecoveryTriggers=await client.query<{ready:boolean}>(`SELECT count(*)=3 AS ready FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE t.tgenabled='O' AND ((n.nspname,c.relname,t.tgname) IN (('auth_private','account_closures','guard_account_closure_change'),('auth_private','account_closure_events','account_closure_events_immutable'),('app','users','guard_closed_account')))`);
+    if(accountRecoveryTriggers.rows[0]?.ready!==true)throw unavailable();
+    // Gestao administrativa de planos (0075): API administrativa presente e consumidores na versao que considera a concessao vigente.
+    const planGrantsApi=await client.query<{ready:boolean}>(`SELECT bool_and(to_regprocedure(signature) IS NOT NULL AND COALESCE(has_function_privilege(to_regprocedure(signature),'EXECUTE'),false)) AS ready
+      FROM unnest(ARRAY['admin_api.has_plan_grants()','admin_api.plan_access(uuid)','admin_api.create_plan_grant(uuid,uuid,timestamptz,timestamptz,text,text)','admin_api.revoke_plan_grant(uuid,text,text)','admin_api.set_patient_limit(uuid,integer,text,text)','admin_api.clear_patient_limit(uuid,text,text)']) AS signature`);
+    if(planGrantsApi.rows[0]?.ready!==true)throw unavailable();
+    // Funcoes internas existem, mas o runtime nao pode executa-las (inclui a escrita de permissoes, exclusiva do papel de migracao).
+    const planGrantsPrivate=await client.query<{ok:boolean}>(`SELECT count(*)=7 AND COALESCE(bool_and(NOT has_function_privilege('acolira_app',p.oid,'EXECUTE')),false) AS ok
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+      WHERE (n.nspname,p.proname,p.pronargs) IN (('admin_api','require_plan_grants',0),('auth_private','set_admin_permission',4),('auth_private','admin_permission_active',2),('billing_private','active_grant',1),('billing_private','effective_access',1),('billing_private','effective_feature',2),('billing_private','effective_patient_limit',1))`);
+    if(planGrantsPrivate.rows[0]?.ok!==true)throw unavailable();
+    const planGrantsConsumers=await client.query<{ready:boolean}>(`SELECT count(*)=7 AND COALESCE(bool_and(has_function_privilege(p.oid,'EXECUTE') OR n.nspname='billing_private'),false) AS ready
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+      WHERE (n.nspname,p.proname) IN (('app','psychologist_has_access'),('billing_api','has_feature'),('billing_api','entitlements'),('billing_private','patient_limit'),('billing_api','public_professional_space'),('billing_api','public_professional_logo'),('app','tool_professional_access'))
+        AND (strpos(p.prosrc,'effective_')>0 OR strpos(p.prosrc,'grant_feature')>0 OR strpos(p.prosrc,'active_grant')>0)`);
+    if(planGrantsConsumers.rows[0]?.ready!==true)throw unavailable();
     const pushTrigger=await client.query<{ready:boolean}>(`SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='app.sessions'::regclass AND tgname='revoke_push_after_session_revoke' AND tgenabled='O' AND tgfoid=(SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth_private' AND p.proname='revoke_push_on_session_change' AND p.pronargs=0)) AS ready`);
     if(pushTrigger.rows[0]?.ready!==true)throw unavailable();
   });

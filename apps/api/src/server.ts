@@ -16,6 +16,7 @@ import { AdminService } from './modules/admin/service.js';
 import { AnalyticsRepository } from './modules/analytics/repository.js';
 import { AnalyticsService } from './modules/analytics/service.js';
 import { PasswordRecoveryService } from './modules/password-recovery/service.js';
+import { AccountRecoveryService } from './modules/account-recovery/service.js';
 import { loadConfig } from './config/env.js';
 import { createPool } from './infrastructure/database/pool.js';
 import { assertDatabaseSecurity } from './infrastructure/database/security.js';
@@ -72,6 +73,7 @@ async function main() {
     const account=new AccountService(pool,auth,crypto,email,config.ACTIVITY_TIME_ZONE);
     startupStage = 'recovery-services';
     const recovery=await PasswordRecoveryService.create(pool,crypto,email);
+    const accountRecovery=await AccountRecoveryService.create(pool,crypto);
     const tools=new ToolService(new ToolRepository(pool),crypto,care.entitlements);
     const goals=new GoalService(pool,crypto,config.ACTIVITY_TIME_ZONE);
     const reports=new ReportService(new AnalyticsRepository(pool,config.ACTIVITY_TIME_ZONE),care.entitlements,goals);
@@ -99,7 +101,7 @@ async function main() {
     const feedback=new FeedbackService(pool,crypto);
     const paymentProvider=billingConfig.BILLING_PROVIDER==='mercadopago'?new MercadoPagoPaymentProvider(billingConfig):null;
     const billing=new BillingService(new BillingRepository(pool),care.entitlements,paymentProvider,config.PUBLIC_ROOT_DOMAIN);
-    const app = await buildApp(config, { auth, account, recovery, admin, analytics, reports, tools, care, billing,sessionItems,pushDevices,notifications,feedback,goals, checkDatabase: async () => {await assertDatabaseSecurity(pool);await assertActivityTimeZoneMatchesDatabase(pool,config.ACTIVITY_TIME_ZONE);await storage?.assertPrivate();} });
+    const app = await buildApp(config, { auth, account, recovery, accountRecovery, admin, analytics, reports, tools, care, billing,sessionItems,pushDevices,notifications,feedback,goals, checkDatabase: async () => {await assertDatabaseSecurity(pool);await assertActivityTimeZoneMatchesDatabase(pool,config.ACTIVITY_TIME_ZONE);await storage?.assertPrivate();} });
     for(const deliveryWorker of [pushWorker,professionalPushWorker]){
       if(!deliveryWorker)continue;
       let stopPush:(()=>Promise<void>)|undefined;

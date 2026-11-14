@@ -3,7 +3,9 @@ import { Link, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
+  Alert,
   Image,
+  Linking,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,6 +20,8 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useAuth } from "@/providers/auth-provider";
 import { readPendingInvitation } from "@/lib/pending-actions";
 import { colors } from "@/theme/tokens";
+import { mobileEnvironment } from "@/lib/environment";
+import { ACCOUNT_RECOVERY_LINK_LABEL, accountRecoveryUrl } from "@/features/auth/model/account-recovery-link";
 
 // Arquivos de imagem reais e independentes, sem ilustrações montadas na interface.
 const logo = require("../../../../assets/login/acolira-logo.png");
@@ -54,6 +58,14 @@ export default function LoginScreen() {
       setError(cause instanceof Error ? cause.message : "Não foi possível entrar.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function openAccountRecovery() {
+    try {
+      await Linking.openURL(accountRecoveryUrl(mobileEnvironment.linkHost));
+    } catch {
+      Alert.alert("Não foi possível abrir a página", "Confira sua conexão e tente novamente.");
     }
   }
 
@@ -204,6 +216,15 @@ export default function LoginScreen() {
               <Link href="/(auth)/recover" style={styles.recoverLink}>
                 Esqueci minha senha
               </Link>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={ACCOUNT_RECOVERY_LINK_LABEL}
+                accessibilityHint="Abre a página de recuperação no navegador. Vale para contas encerradas há 30 dias ou menos."
+                onPress={() => { void openAccountRecovery(); }}
+                hitSlop={6}
+              >
+                <Text style={styles.recoverLink}>{ACCOUNT_RECOVERY_LINK_LABEL}</Text>
+              </Pressable>
             </View>
 
             <View style={styles.bottomArea}>

@@ -78,3 +78,42 @@ Não recriar o commit de sidebar já existente nem separar TSX/CSS, remoções/i
 - O conjunto pendente é grande e contém arquivos novos indispensáveis. Usar o inventário para evitar commits incompletos; revalidar a base de integração e alterações concorrentes antes de qualquer integração futura.
 
 Baseline local aprovado pelas verificações executadas, pronto para revisão da preparação Git e autorização de commits. Nenhuma nova modernização visual foi iniciada. Integração/publicação permanecem ações separadas e não autorizadas nesta etapa.
+
+
+
+## Integracao da Onda 4 - 14/11/2026
+
+- Branch: integration/web-onda-4.
+- Base da modernizacao: dc221f6.
+- MERGE_HEAD: 6a3d0b3.
+- Conflitos resolvidos e arquitetura por features preservada.
+- Recuperacao de contas e concessoes administrativas de planos integradas.
+- CSS Modules colocados em seus proprietarios canonicos.
+- Dialogos compartilhados e restauracao de foco corrigida.
+- Testes de aparencia independentes da porta local.
+
+### Evidencias de validacao
+
+| Verificacao | Resultado |
+|---|---|
+| API - unitarios | 462/462 |
+| Web - unitarios e arquitetura | 278/278 |
+| Web - E2E | 207/207 |
+| Design Tokens | 68/68 |
+| Mobile - recuperacao de conta | 2/2 |
+| Total de testes | 1017 aprovados |
+| Assets | 45 fontes e 27 derivados |
+| TypeScript e ESLint | Aprovados |
+| Build Web - Turbopack | Aprovado |
+| Build API | Aprovado |
+| Git diff --check | Aprovado |
+
+Testes Web executados com mocks e servidor local isolado.
+Testes unitarios API executados com bloqueio temporario de
+conexoes de saida via sockets Node.js.
+
+Permanecem pendentes a homologacao visual humana, a validacao
+com PostgreSQL isolado e as migrations 0073, 0074 e 0075.
+
+Este checkpoint nao representa autorizacao de deploy,
+publicacao ou merge na main.

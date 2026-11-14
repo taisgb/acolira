@@ -11,6 +11,7 @@ import { Resource } from "@/shared/feedback/Resource";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useInputDialog } from "@/shared/hooks/useInputDialog";
 import { useResource } from "@/shared/hooks/useResource";
+import Link from "next/link";
 import { Button } from "@/shared/ui/Button/Button";
 import type { Row } from "@/features/admin/model/presentation";
 import { columns } from "@/features/admin/model/presentation";
@@ -233,19 +234,29 @@ export function AdminPage({
                             Gerenciado por CLI segura
                           </span>
                         ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => toggle(r)}
-                          >
-                            {r.status === "ACTIVE" ? "Bloquear" : "Reativar"}
-                          </Button>
+                          <>
+                            {r.role === "PSYCHOLOGIST" && (
+                              <Button asChild variant="ghost" size="sm">
+                                <Link href={`/admin/psychologists/${String(r.id)}`}>Acesso e plano</Link>
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => toggle(r)}
+                            >
+                              {r.status === "ACTIVE" ? "Bloquear" : "Reativar"}
+                            </Button>
+                          </>
                         )}
                       </td>
                     )}
                     {resource === "subscriptions" && (
                       <td data-label="Ações" className={withStyles(viewStyles, "admin-action-cell")}>
                         <AdminActionMenu label="Gerenciar">
+                          <Button asChild variant="ghost" size="sm">
+                            <Link href={`/admin/psychologists/${String(r.psychologist_id)}`}>Acesso e plano</Link>
+                          </Button>
                           <Button
                             variant="ghost"
                             size="sm"

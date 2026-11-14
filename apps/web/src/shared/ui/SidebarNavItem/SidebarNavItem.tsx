@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type ComponentType, type Ref } from "react";
+import { useRef, type ComponentType, type RefObject } from "react";
 import type { IconHandle } from "@animateicons/react";
 import type { LucideIcon } from "lucide-react";
 
 export type AnimatedSidebarIcon = ComponentType<{
-  ref?: Ref<IconHandle>;
+  ref?: RefObject<IconHandle | null>;
   size?: number;
   color?: string;
   duration?: number;

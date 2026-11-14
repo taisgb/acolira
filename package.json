@@ -17,6 +17,7 @@
     "openapi": "pnpm --filter @acolira/api openapi",
     "db:seed": "pnpm --filter @acolira/api db:seed",
     "admin:provision": "pnpm --filter @acolira/api admin:provision",
+    "admin:grant-permission": "pnpm --filter @acolira/api admin:grant-permission",
     "dev:web": "pnpm --filter @acolira/web dev",
     "start:web": "pnpm --filter @acolira/web start",
     "test:web:e2e": "pnpm --filter @acolira/web test:e2e",

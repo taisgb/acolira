@@ -589,3 +589,17 @@ Arquivos: tools/assets/manifest.mjs e tools/assets/manifest.test.mjs. Governanç
 - git diff --check passou; AGENTS.md, lockfile e modelo profissional preservam os hashes da base estável do usuário.
 
 Os dois achados P2 estão corrigidos e disponíveis para nova revisão. Homologação visual humana, integração em infraestrutura dedicada e autorização de commit/integração permanecem passos distintos. Os snapshots Git anteriores nesta página são históricos e incluem a modernização prévia; não representam somente este patch.
+
+
+
+## Integracao da Onda 4 - 14/11/2026
+
+- Recuperacao de contas encerradas integrada ao fluxo Web.
+- Mobile encaminha a recuperacao para a pagina HTTPS.
+- Gestao administrativa de concessoes e limites integrada.
+- Permissao PLAN_GRANTS preservada.
+- Primitivas, CSS Modules e fronteiras arquiteturais preservados.
+- Persistencia da aparencia e foco dos dialogos validados.
+- Extracao do Admin e modernizacao Mobile permanecem etapas futuras.
+
+Detalhes e evidencias atualizadas em [STABILIZATION.md](STABILIZATION.md).

@@ -1,0 +1,8 @@
+.plan-dialog-copy p {
+  margin: 4px 0 0;
+}
+.plan-action-dialog form {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
