@@ -8,6 +8,10 @@
 **/*.p12
 **/*.pfx
 **/*.jks
+**/id_rsa*
+**/id_ecdsa*
+**/id_ed25519*
+**/*.sqlite*
 **/*.keystore
 **/google-services.json
 **/*firebase-adminsdk*.json
