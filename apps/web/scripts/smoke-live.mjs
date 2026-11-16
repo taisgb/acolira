@@ -2,6 +2,10 @@ import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import {
+  assertDisposableCluster,
+  disposableTestUrl,
+} from "./disposable-postgres.mjs";
 import { buildApp } from "../../api/dist/src/app.js";
 import { loadConfig } from "../../api/dist/src/config/env.js";
 import { loadAuthConfig } from "../../api/dist/src/modules/auth/config.js";
@@ -17,12 +21,9 @@ const require = createRequire(
 const webRequire = createRequire(new URL("../package.json", import.meta.url));
 const { Pool } = require("pg"),
   { chromium } = webRequire("@playwright/test");
-const adminUrl = process.env.TEST_DATABASE_ADMIN_URL;
-if (
-  !adminUrl ||
-  !/^\/acolira_test(?:_[a-z0-9]+)?$/.test(new URL(adminUrl).pathname)
-)
-  throw Error("Dedicated TEST_DATABASE_ADMIN_URL for acolira_test required");
+const adminUrl = disposableTestUrl(
+  process.env.TEST_DATABASE_ADMIN_URL,
+).toString();
 const baseUrl = new URL(adminUrl);
 const roleUrl = (role) => {
   const url = new URL(baseUrl);
@@ -39,16 +40,52 @@ let dbCreated = false,
   migrator,
   runtime,
   app,
-  browser;
+  browser,
+  cleaning;
+// Each step runs even if a previous one fails, so the temporary database is
+// dropped and the original test error is never masked by a cleanup error.
+function cleanup() {
+  cleaning ??= (async () => {
+    const steps = [
+      () => browser?.close(),
+      () => app?.close(),
+      () => runtime?.end(),
+      () => migrator?.end(),
+      async () => {
+        if (!dbCreated) return;
+        assert(/^acolira_test_web_[a-f0-9]{12}$/.test(database));
+        await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
+      },
+      () => admin.end(),
+    ];
+    for (const step of steps)
+      try {
+        await step();
+      } catch (error) {
+        console.error(`Smoke cleanup step failed: ${error?.message ?? error}`);
+      }
+  })();
+  return cleaning;
+}
+for (const signal of ["SIGINT", "SIGTERM"])
+  process.once(signal, () => {
+    cleanup().finally(() => process.exit(130));
+  });
 try {
   const version = Number(
     (await admin.query("SHOW server_version_num")).rows[0].server_version_num,
   );
   assert(version >= 170000 && version < 180000);
+  // OP-01: roles are cluster-wide. Prove the cluster is disposable first.
+  await assertDisposableCluster(admin);
   await admin.query(`CREATE DATABASE "${database}"`);
   dbCreated = true;
-  for (const role of ["acolira_migrator", "acolira_app"])
+  for (const role of ["acolira_migrator", "acolira_app"]) {
+    await admin.query(
+      `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${role}') THEN CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; END IF; END $$`,
+    );
     await admin.query(`ALTER ROLE ${role} PASSWORD '${password}'`);
+  }
   await admin.query(`REVOKE ALL ON DATABASE "${database}" FROM PUBLIC`);
   await admin.query(
     `GRANT CONNECT,CREATE ON DATABASE "${database}" TO acolira_migrator`,
@@ -153,13 +190,5 @@ try {
     "PASS: browser -> Next BFF -> Fastify -> PostgreSQL 17; login, HttpOnly cookies, CSRF denial, record, shared note, professional endpoint denial, logout.",
   );
 } finally {
-  await browser?.close();
-  await app?.close();
-  await runtime?.end();
-  await migrator?.end();
-  if (dbCreated) {
-    assert(/^acolira_test_web_[a-f0-9]{12}$/.test(database));
-    await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
-  }
-  await admin.end();
+  await cleanup();
 }

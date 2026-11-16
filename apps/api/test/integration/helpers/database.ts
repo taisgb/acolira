@@ -11,6 +11,19 @@ export function isolatedTestUrl() {
   if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||!/^\/acolira_test(?:_[a-z0-9]+)?$/.test(url.pathname))throw new Error('Dedicated local acolira_test database required');
   return url;
 }
+// OP-02: roles are cluster-wide, so a database named acolira_test does not
+// prove isolation. Before ALTER ROLE or destructive teardown, require an
+// explicit disposable declaration and a cluster that holds nothing else.
+// Keep in sync with apps/web/scripts/disposable-postgres.mjs (OP-01).
+const disposableDatabase=/^(?:acolira_test(?:_[a-z0-9_]+)?|acolira_restore_[0-9]+)$/;
+const clusterRoles=new Set(['acolira_migrator','acolira_app']);
+export async function assertDisposableCluster(admin: Pick<pg.Pool,'query'>) {
+  isolatedTestUrl();
+  if(process.env.ACOLIRA_DISPOSABLE_POSTGRES!=='1')throw new Error('Set ACOLIRA_DISPOSABLE_POSTGRES=1 only for a dedicated, disposable PostgreSQL cluster');
+  const databases=(await admin.query<{datname:string}>("SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'")).rows.filter(row=>!disposableDatabase.test(row.datname));
+  const roles=(await admin.query<{rolname:string}>("SELECT rolname FROM pg_roles WHERE rolname NOT LIKE 'pg\\_%' AND rolname <> current_user")).rows.filter(row=>!clusterRoles.has(row.rolname));
+  if(databases.length||roles.length)throw new Error(`PostgreSQL cluster is not exclusive to Acolira tests (${databases.length} foreign databases, ${roles.length} foreign roles); refusing to alter global roles`);
+}
 export async function rollbackThroughMigration(migrator: pg.Pool, target: string) {
   isolatedTestUrl();
   const names = (await migrator.query<{name:string}>('SELECT name FROM migrations.applied ORDER BY name DESC')).rows.map(row=>row.name);
@@ -30,6 +43,7 @@ export async function createTestDatabase() {
   const admin = new pg.Pool({connectionString:url});
   const version = Number((await admin.query('SHOW server_version_num')).rows[0].server_version_num);
   if (version < 170000 || version >= 180000) throw new Error('PostgreSQL 17 required');
+  await assertDisposableCluster(admin);
   const password = randomUUID();
   for (const role of ['acolira_migrator','acolira_app']) {
     await admin.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${role}') THEN CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; END IF; END $$`);
