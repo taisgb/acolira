@@ -2,7 +2,7 @@
 
 import { withStyles } from "@/shared/lib/css-modules";
 import viewStyles from "./Item.module.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, RotateCcw, Mic, MoreHorizontal, NotebookPen, Pencil, Play, Trash2 } from "lucide-react";
 import { v7 as uuid } from "uuid";
 import type { SessionItem } from "@/lib/types";
@@ -30,11 +30,16 @@ export function Item({
     [busy, setBusy] = useState(false);
   const confirmation = useConfirmDialog();
   useEffect(()=>()=>{if(audio)URL.revokeObjectURL(audio);},[audio]);
+  // PR-02: audio resolved after unmount is revoked instead of kept in memory.
+  const mounted = useRef(false);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   async function play() {
     try {
-      setAudio(await authenticatedAudioBlobUrl(`/session-items/${item.id}/audio`));
+      const url = await authenticatedAudioBlobUrl(`/session-items/${item.id}/audio`);
+      if (!mounted.current) { URL.revokeObjectURL(url); return; }
+      setAudio(url);
     } catch (e) {
-      setError(ErrorText(e));
+      if (mounted.current) setError(ErrorText(e));
     }
   }
   async function updateText() {

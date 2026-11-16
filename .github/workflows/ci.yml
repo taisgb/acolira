@@ -30,6 +30,8 @@ jobs:
 
     env:
       TEST_DATABASE_ADMIN_URL: postgresql://postgres@localhost:5432/acolira_test
+      # Service container is created per job and destroyed afterwards (OP-01/OP-02).
+      ACOLIRA_DISPOSABLE_POSTGRES: '1'
 
     steps:
       - name: Checkout

@@ -88,3 +88,15 @@ P2 de contraste destrutivo e de aliases físicos de assets mitigados com regress
 - Migrations 0073, 0074 e 0075 aguardam validacao em PostgreSQL isolado.
 - Testes com mocks nao comprovam isolamento RLS ou autorizacao real.
 - Nenhum aceite de producao concedido neste checkpoint.
+
+## Estabilizacao do Beta - 16/11/2026 (branch `fix/beta-stabilization`, base `be125b2`)
+
+- Base: CI do PR #12 em `be125b2` verde em todos os gates (lint, TS, unit, integracao, mobile, build, Playwright, OpenAPI, audit, Gitleaks). `46d01bc` e `be125b2` confirmados.
+- OP-01/OP-02 (P1): CORRIGIDO NO CODIGO. Smoke e helpers de integracao exigem `ACOLIRA_DISPOSABLE_POSTGRES=1` e cluster apenas com bancos `acolira_test*`/`acolira_restore_*` e roles `acolira_migrator`/`acolira_app` antes de qualquer DDL/ALTER ROLE. Testes negativos com cliente simulado provam recusa sem SQL de escrita. Limpeza do smoke resiliente e com SIGINT/SIGTERM. Pendente: execucao do CI nesta branch.
+- PR-01 (P2): CORRIGIDO. Rascunhos limpos em logout e troca de conta.
+- PR-02 (P2): CORRIGIDO. Audio tardio revogado apos desmontagem, troca de paciente ou paginacao.
+- OP-03 (P1): politica ampliada (chaves SSH, SQLite). Validacao com canarios PENDENTE: Docker indisponivel no ambiente desta execucao.
+- Geradores 0015/0034: recusam sobrescrita divergente; reproduzem os arquivos atuais byte a byte (verificado em copia isolada).
+- `tools/beta-readiness-local.mjs` restaurado espelhando o CI. `.env.example` e `docs/` seguem fora do versionamento por decisao anterior (`46e35ee`); decisao da responsavel.
+- Residual P2: URL assinada de audio (`audio-url`) vale 60 s mesmo apos revogacao do vinculo; e-mails sem teste explicito de ausencia de conteudo clinico; privacidade do bucket R2 depende de auditoria manual.
+- Nao executado aqui: integracao/E2E local (sem PostgreSQL descartavel), staging, backup/restauracao real, e-mail real, dispositivos.

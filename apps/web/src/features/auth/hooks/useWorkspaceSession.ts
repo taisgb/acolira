@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { ErrorText } from "@/shared/lib/error-text";
+import { clearPendingSessionDrafts } from "@/features/patient/tools/pendingDrafts";
 
 /** Browser session state; authentication and authorization remain in the BFF/API. */
 export function useWorkspaceSession(onSignedOut: () => void) {
@@ -24,11 +25,13 @@ export function useWorkspaceSession(onSignedOut: () => void) {
   }, []);
 
   const logout = useCallback(() => {
+    clearPendingSessionDrafts();
     setUser(null);
     onSignedOut();
   }, [onSignedOut]);
 
   const acceptLogin = useCallback(async () => {
+    clearPendingSessionDrafts();
     setUser(await api<User>("/me"));
     setError("");
   }, []);

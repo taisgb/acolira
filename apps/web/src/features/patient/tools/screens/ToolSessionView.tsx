@@ -18,9 +18,8 @@ import { Resource } from "@/shared/feedback/Resource";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useResource } from "@/shared/hooks/useResource";
 import { FieldEditor } from "@/features/therapeutic-tools/components/FieldEditor";
+import { pendingSessionDrafts } from "@/features/patient/tools/pendingDrafts";
 
-// Memory only: preserves pending edits across SPA back/forward navigation.
-const pendingSessionDrafts = new Map<string, Record<string, unknown>>();
 
 export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly?: boolean }) {
   const session = useResource<ToolSession>(`/tool-sessions/${id}`);

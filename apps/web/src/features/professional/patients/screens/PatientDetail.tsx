@@ -189,7 +189,10 @@ function NextSessionSection({ patientId }: { patientId: string }) {
   const [sort, setSort] = useState<SessionSort>("RECENT");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const audioUrlsRef = useRef<Record<string,string>>({});
-  useEffect(()=>()=>{Object.values(audioUrlsRef.current).forEach(URL.revokeObjectURL);audioUrlsRef.current={};},[]);
+  // PR-02: bumping the generation discards audio that arrives after unmount,
+  // patient change or pagination, so late blobs are revoked and never shown.
+  const audioGeneration = useRef(0);
+  useEffect(()=>()=>{audioGeneration.current++;Object.values(audioUrlsRef.current).forEach(URL.revokeObjectURL);audioUrlsRef.current={};},[patientId]);
   const [audioErrors, setAudioErrors] = useState<Record<string, string>>({});
   const [audioLoading, setAudioLoading] = useState<string | null>(null);
   const items = useResource<SessionItem[]>(`/psychologist/patients/${patientId}/session-items?limit=${SESSION_PAGE_SIZE}&offset=${offset}`);
@@ -213,21 +216,25 @@ function NextSessionSection({ patientId }: { patientId: string }) {
     if (audioLoading === id) return;
     setAudioLoading(id);
     setAudioErrors(current => ({ ...current, [id]: "" }));
+    const generation = audioGeneration.current;
     try {
       const url = await authenticatedAudioBlobUrl(`/psychologist/patients/${patientId}/session-items/${id}/audio`);
+      if(generation!==audioGeneration.current){URL.revokeObjectURL(url);return;}
       if(audioUrlsRef.current[id])URL.revokeObjectURL(audioUrlsRef.current[id]);
       audioUrlsRef.current[id]=url;
       setAudioUrls(current => ({ ...current, [id]: url }));
     } catch(error) {
-      setAudioErrors(current => ({ ...current, [id]: ErrorText(error) }));
+      if(generation===audioGeneration.current)setAudioErrors(current => ({ ...current, [id]: ErrorText(error) }));
     } finally {
-      setAudioLoading(null);
+      if(generation===audioGeneration.current)setAudioLoading(null);
     }
   }
 
   //Função que atualiza o estado de offset, revoga as URLs de áudio existentes e limpa os estados de áudio e erros.
   function goToOffset(next: number) {
     setOffset(next);
+    audioGeneration.current++;
+    setAudioLoading(null);
     Object.values(audioUrlsRef.current).forEach(URL.revokeObjectURL);
     audioUrlsRef.current={};
     setAudioUrls({});
