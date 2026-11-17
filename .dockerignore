@@ -3,6 +3,13 @@
 **/.git
 **/.env
 **/.env.*
+**/.aws
+**/.ssh
+**/.gnupg
+**/.netrc
+**/.npmrc
+!.npmrc
+**/*credentials*.json
 **/*.pem
 **/*.key
 **/*.p12
@@ -22,6 +29,11 @@
 **/*.bak-*
 **/*.backup-*
 **/*.sql.gz
+**/*.sql
+!apps/api/migrations/????_*.up.sql
+!apps/api/migrations/????_*.down.sql
+!infra/bootstrap.sql
+!infra/repair-local-migrator-connect.sql
 **/*.log
 .acolira-backups
 **/.acolira-backups

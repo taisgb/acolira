@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// Container identity has independent behavioural tests, including mismatched servers.
+vi.mock('../../../../tools/disposable-postgres.mjs',()=>({assertDisposableContainer:vi.fn()}));
 import { assertDisposableCluster } from "../../scripts/disposable-postgres.mjs";
 
 // No connection is opened: a fake admin records every SQL statement so the

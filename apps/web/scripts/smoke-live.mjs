@@ -33,7 +33,7 @@ const roleUrl = (role) => {
   return url.toString();
 };
 const webOrigin = process.env.WEB_SMOKE_ORIGIN || "http://localhost:5173";
-const admin = new Pool({ connectionString: adminUrl });
+const admin = new Pool({ connectionString: adminUrl, connectionTimeoutMillis: 5000, query_timeout: 15000 });
 const database = "acolira_test_web_" + randomBytes(6).toString("hex"),
   password = randomBytes(24).toString("hex");
 let dbCreated = false,
@@ -42,6 +42,10 @@ let dbCreated = false,
   app,
   browser,
   cleaning;
+let interrupted = false;
+function checkInterrupted() {
+  if (interrupted) throw new Error('Smoke interrupted');
+}
 // Each step runs even if a previous one fails, so the temporary database is
 // dropped and the original test error is never masked by a cleanup error.
 function cleanup() {
@@ -62,6 +66,7 @@ function cleanup() {
       try {
         await step();
       } catch (error) {
+        process.exitCode = 1;
         console.error(`Smoke cleanup step failed: ${error?.message ?? error}`);
       }
   })();
@@ -69,7 +74,11 @@ function cleanup() {
 }
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => {
-    cleanup().finally(() => process.exit(130));
+    interrupted = true;
+    process.exitCode = 130;
+    // Let in-flight setup settle before finally inspects dbCreated/pools.
+    // Closing the browser interrupts pending page waits without racing DDL cleanup.
+    void browser?.close().catch(() => {});
   });
 try {
   const version = Number(
@@ -78,9 +87,12 @@ try {
   assert(version >= 170000 && version < 180000);
   // OP-01: roles are cluster-wide. Prove the cluster is disposable first.
   await assertDisposableCluster(admin);
+  checkInterrupted();
   await admin.query(`CREATE DATABASE "${database}"`);
   dbCreated = true;
+  checkInterrupted();
   for (const role of ["acolira_migrator", "acolira_app"]) {
+    checkInterrupted();
     await admin.query(
       `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${role}') THEN CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; END IF; END $$`,
     );
@@ -98,6 +110,7 @@ try {
     fileURLToPath(new URL("../../api/migrations", import.meta.url)),
     "up",
   );
+  checkInterrupted();
   const role = (
     await runtime.query(
       "SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user",
@@ -129,6 +142,7 @@ try {
     },
   });
   await app.listen({ port: 3000, host: "127.0.0.1" });
+  checkInterrupted();
   const email = "web-smoke@example.test",
     loginPassword = randomBytes(20).toString("hex");
   await auth.register({
@@ -138,6 +152,7 @@ try {
     role: "PATIENT",
   });
   browser = await chromium.launch({ channel: "chrome", headless: true });
+  checkInterrupted();
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(webOrigin + "/entrar");

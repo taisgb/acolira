@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 
 const command = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const gates = [
+  ["disposable cluster guard", ["node", "--test", "tools/disposable-postgres.test.mjs"]],
+  ["Docker context canaries", ["node", "tools/docker-context-canary.mjs"]],
   ["lint", ["pnpm", "lint"]],
   ["mobile typecheck", ["pnpm", "mobile:typecheck"]],
   ["mobile contracts", ["pnpm", "mobile:contracts"]],
