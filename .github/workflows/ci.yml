@@ -39,6 +39,56 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify Docker context with synthetic canaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/acolira-docker-canary.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          context="$work/context"
+          output="$work/exported"
+          mkdir -p "$context/public" "$output"
+          cp .dockerignore "$context/.dockerignore"
+          printf 'safe synthetic source\n' > "$context/public/safe.txt"
+          canaries=(
+            ".git/config"
+            ".env"
+            ".env.local"
+            "nested/.env.production"
+            "secrets/client.pem"
+            "secrets/client.key"
+            "secrets/client.p12"
+            "secrets/id_ed25519"
+            "secrets/service-account-dev.json"
+            "secrets/google-services.json"
+            "db/sample.dump"
+            "db/sample.backup"
+            "db/sample.bak"
+            "db/sample.bak-2026"
+            "db/sample.sql.gz"
+            "db/sample.sqlite3"
+            "db/sample.log"
+            "nested/backups/clinical.csv"
+            "nested/.local/private.txt"
+            "mobile-backup/private.txt"
+            "docs/clinical-note.txt"
+          )
+          for path in "${canaries[@]}"; do
+            mkdir -p "$context/$(dirname "$path")"
+            printf 'SYNTHETIC_CANARY_ONLY\n' > "$context/$path"
+          done
+          printf 'FROM scratch\nCOPY . /context/\n' |
+            docker buildx build --progress=plain --file - \
+              --output "type=local,dest=$output" "$context"
+          test -f "$output/context/public/safe.txt"
+          for path in "${canaries[@]}"; do
+            if [[ -e "$output/context/$path" ]]; then
+              echo "::error::Docker context unexpectedly includes synthetic canary: $path"
+              exit 1
+            fi
+          done
+          echo "Docker ignore policy excluded all ${#canaries[@]} synthetic sensitive fixtures."
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
 
