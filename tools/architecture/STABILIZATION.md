@@ -117,3 +117,13 @@ com PostgreSQL isolado e as migrations 0073, 0074 e 0075.
 
 Este checkpoint nao representa autorizacao de deploy,
 publicacao ou merge na main.
+
+## Continuação operacional — 17/11/2026
+
+Base atual do PR #12: `d11d54e` (inclui PR #15). Correções `46d01bc`/`be125b2` e estabilização de 16/11 já integradas; não foram duplicadas. Main remota: `6a3d0b3`; ambos os HEADs têm Actions aprovado. O workspace original em `main` local `edb2336` tinha quatro alterações do usuário, preservadas. Trabalho novo em `codex/beta-readiness-20261117`, worktree `.local/beta-readiness-20261117`.
+
+Revalidação encontrou P1 na prova física de isolamento do PostgreSQL, limpeza de setup/interrupção e persistência tardia dos rascunhos após limpeza. Correções mínimas e regressões estão nesta branch; detalhes/classificação em [RISK-REGISTER.md](RISK-REGISTER.md), procedimento em [BETA-READINESS.md](BETA-READINESS.md). Nenhuma migration histórica foi modificada.
+
+O CI verde da base não aprova os novos patches. Docker Desktop local respondeu inicialmente com indisponibilidade/erro 500 e timeout; posteriormente ficou operacional. Canários reais: 26 excluídos e 4 arquivos necessários preservados. A primeira integração recusou o metadata legado de `--tmpfs`; a leitura foi corrigida com regressão e a suíte foi reiniciada em outro container descartável. Nenhum teste destrutivo foi executado contra outro PostgreSQL. Resultados finais em [BETA-REVIEW-20261117.md](BETA-REVIEW-20261117.md). Staging e dispositivos permanecem externos. Sem aprovação para dados reais, merge ou deploy.
+
+Fechamento local: 18 testes da guarda, 25 unitários direcionados, 5 Playwright, lint/TS/build API/Web, OpenAPI e contratos mobile aprovados. Integração: 545 aprovados antes de queda do Docker, 65 restantes aprovados em repetição direcionada; todos os 610 cenários cobertos, sem execução integral única verde. Containers próprios removidos. Falha/interrupção POSIX fica para CI Linux; smoke real, infraestrutura e dispositivos continuam no gate #13. Backlog #14 atualizado com PR-01 elevado a P1 e aviso residual P2 de encerramento Vite.
