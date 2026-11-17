@@ -18,7 +18,7 @@ import { Resource } from "@/shared/feedback/Resource";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useResource } from "@/shared/hooks/useResource";
 import { FieldEditor } from "@/features/therapeutic-tools/components/FieldEditor";
-import { pendingSessionDrafts } from "@/features/patient/tools/pendingDrafts";
+import { createPendingDraftScope } from "@/features/patient/tools/pendingDrafts";
 
 
 export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly?: boolean }) {
@@ -28,6 +28,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
   const [stepIndex, setStepIndex] = useState(0);
   const [finalizing, setFinalizing] = useState(false);
   const actionRef = useRef(false);
+  const [pendingSessionDrafts] = useState(createPendingDraftScope);
   const draftRef = useRef<Record<string, unknown>>(readOnly ? {} : pendingSessionDrafts.get(id) || {});
   const [draft, updateDraft] = useState<Record<string, unknown>>(draftRef.current);
   const [message, setMessage] = useState("");
