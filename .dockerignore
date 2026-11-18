@@ -29,6 +29,8 @@
 **/*.bak-*
 **/*.backup-*
 **/*.sql.gz
+**/*.pgdump
+**/secrets
 **/*.sql
 !apps/api/migrations/????_*.up.sql
 !apps/api/migrations/????_*.down.sql

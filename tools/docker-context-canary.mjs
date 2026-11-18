@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 // must exclude every canary while retaining the files needed by migrations.
 const root = mkdtempSync(join(tmpdir(), 'acolira-context-'));
 const context = join(root, 'context'), output = join(root, 'output');
-const forbidden = ['.env', '.env.production', 'apps/api/.env', '.aws/credentials', '.ssh/config', '.gnupg/private', 'nested/.npmrc', '.netrc', 'credentials.json', 'nested/client-credentials.json', 'private.pem', 'nested/id_ed25519', 'nested/key.p12', 'db.sqlite', 'clinical.dump', 'clinical.backup', 'clinical.bak-123', 'clinical.sql.gz', 'clinical.sql', 'nested/export.sql', 'infra/clinical.sql', 'apps/api/migrations/backup.sql', 'backups/data.json', '.local/patient.json', 'node_modules/private.txt', '.git/config'];
+const forbidden = ['.env', '.env.production', 'apps/api/.env', '.aws/credentials', '.ssh/config', '.gnupg/private', 'nested/.npmrc', '.netrc', 'credentials.json', 'nested/client-credentials.json', 'private.pem', 'nested/id_ed25519', 'nested/key.p12', 'db.sqlite', 'clinical.dump', 'clinical.backup', 'clinical.bak-123', 'clinical.sql.gz', 'clinical.pgdump', 'secrets/token.txt', 'nested/secrets/api.txt', 'clinical.sql', 'nested/export.sql', 'infra/clinical.sql', 'apps/api/migrations/backup.sql', 'backups/data.json', '.local/patient.json', 'node_modules/private.txt', '.git/config'];
 const allowed = ['package.json', '.npmrc', 'apps/api/migrations/0075_canary.up.sql', 'infra/bootstrap.sql'];
 function put(path, value) {
   const target = join(context, path); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, value);
