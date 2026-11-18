@@ -10,7 +10,7 @@ const NEUTRAL = "Estes registros são compartilhados com a psicóloga vinculada 
 
 export function sharingNotice(status: SharingStatus, professionalName?: string | null): string {
   const name = professionalName?.trim() || FALLBACK_RECIPIENT;
-  if (status === "active") return `O que você registrar aqui (texto e áudio) fica disponível para ${name}. Não são anotações privadas.`;
+  if (status === "active") return `O que você registrar aqui (texto e áudio) fica disponível para ${name} enquanto o vínculo estiver ativo e o histórico autorizado. Não são anotações privadas.`;
   if (status === "none") return "Quando você tiver vínculo com uma psicóloga, ela poderá ver estes registros, conforme o histórico que você autorizar. Não são anotações privadas.";
   // loading e error: não afirmar nada além da regra geral.
   return NEUTRAL;
@@ -21,7 +21,7 @@ export function composerReminder(kind: "TEXT" | "AUDIO", status: SharingStatus, 
   const what = kind === "TEXT" ? "Este texto" : "Este áudio";
   if (status === "active") {
     const name = professionalName?.trim() || FALLBACK_RECIPIENT;
-    return `${what} ficará disponível para ${name}. Não é uma anotação privada.`;
+    return `${what} ficará disponível para ${name} enquanto o vínculo estiver ativo e o histórico autorizado. Não é uma anotação privada.`;
   }
   if (status === "none") return `${what} poderá ser visto pela psicóloga que você vincular, conforme o histórico autorizado. Não é uma anotação privada.`;
   return `${what} é compartilhado com a psicóloga vinculada à sua conta. Não é uma anotação privada.`;
