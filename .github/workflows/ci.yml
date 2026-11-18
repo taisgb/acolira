@@ -21,8 +21,10 @@ jobs:
           POSTGRES_DB: acolira_test
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
-        ports: ["5432:5432"]
+        ports: ["127.0.0.1:5432:5432"]
         options: >-
+          --label acolira.disposable=true
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U postgres -d acolira_test"
           --health-interval 5s
           --health-timeout 5s
@@ -72,6 +74,15 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Disposable PostgreSQL guard tests
+        run: node --test tools/disposable-postgres.test.mjs
+
+      - name: Disposable PostgreSQL cleanup and interruption
+        run: node --test tools/disposable-postgres-lifecycle.test.mjs
+
+      - name: Docker context sensitive canaries
+        run: node tools/docker-context-canary.mjs
+
       - name: Install PostgreSQL 17 backup tools
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -84,6 +95,8 @@ jobs:
           echo "PG_BIN=/usr/lib/postgresql/17/bin" >> "$GITHUB_ENV"
 
       - name: Integration tests
+        env:
+          ACOLIRA_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: pnpm test:integration
 
       - name: Build

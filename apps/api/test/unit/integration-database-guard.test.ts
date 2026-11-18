@@ -1,5 +1,7 @@
 import {afterEach,expect,it,vi} from 'vitest';
-import {assertDisposableCluster,isolatedTestUrl} from '../integration/helpers/database.js';
+// Container identity is exercised independently by tools/disposable-postgres.test.mjs.
+vi.mock('../../../../tools/disposable-postgres.mjs',()=>({assertDisposableContainer:vi.fn()}));
+import {assertDisposableCluster,isolatedTestUrl,rollbackThroughMigration} from '../integration/helpers/database.js';
 afterEach(()=>vi.unstubAllEnvs());
 it.each(['postgresql://postgres@localhost:5432/acolira_test','postgresql://postgres@127.0.0.1:55973/acolira_test_push'])('accepts dedicated local test databases independently of port: %s',value=>{
  vi.stubEnv('TEST_DATABASE_ADMIN_URL',value);expect(isolatedTestUrl().toString()).toBe(value);
@@ -29,5 +31,11 @@ it('refuses undeclared clusters without querying them',async()=>{
  vi.stubEnv('TEST_DATABASE_ADMIN_URL',local);vi.stubEnv('ACOLIRA_DISPOSABLE_POSTGRES','');
  const admin=fakeAdmin();
  await expect(assertDisposableCluster(admin)).rejects.toThrow(/ACOLIRA_DISPOSABLE_POSTGRES/);
+ expect(admin.queries).toEqual([]);
+});
+it('refuses destructive rollback with a pool not created by the verified helper',async()=>{
+ vi.stubEnv('TEST_DATABASE_ADMIN_URL',local);
+ const admin=fakeAdmin();
+ await expect(rollbackThroughMigration(admin as unknown as import('pg').Pool,'0075_admin_plan_grants.up.sql')).rejects.toThrow(/verified disposable test pool/);
  expect(admin.queries).toEqual([]);
 });

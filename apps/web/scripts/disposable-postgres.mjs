@@ -43,4 +43,6 @@ export async function assertDisposableCluster(admin, env = process.env) {
     throw new Error(
       `PostgreSQL cluster is not exclusive to Acolira tests (${databases.length} foreign databases, ${roles.length} foreign roles); refusing to alter global roles`,
     );
+  const { assertDisposableContainer } = await import('../../../tools/disposable-postgres.mjs');
+  await assertDisposableContainer(admin, env);
 }

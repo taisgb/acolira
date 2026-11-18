@@ -45,6 +45,7 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (migrator) {
+      await assertDisposableCluster(admin);
       await migrator.query('DROP TABLE IF EXISTS app.rls_probe');
       while ((await migrator.query('SELECT name FROM migrations.applied')).rowCount) await migrate(migrator, directory, 'down');
     }

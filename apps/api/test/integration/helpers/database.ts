@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { assertDisposableContainer } from '../../../../../tools/disposable-postgres.mjs';
 import { migrate } from '../../../src/infrastructure/database/migrate.js';
 
 export const migrationDirectory = fileURLToPath(new URL('../../../migrations',import.meta.url));
+const verifiedMigrators = new WeakSet<pg.Pool>();
 export function isolatedTestUrl() {
   const value=process.env.TEST_DATABASE_ADMIN_URL;
   if(!value)throw new Error('Dedicated TEST_DATABASE_ADMIN_URL required');
@@ -23,9 +25,11 @@ export async function assertDisposableCluster(admin: Pick<pg.Pool,'query'>) {
   const databases=(await admin.query<{datname:string}>("SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'")).rows.filter(row=>!disposableDatabase.test(row.datname));
   const roles=(await admin.query<{rolname:string}>("SELECT rolname FROM pg_roles WHERE rolname NOT LIKE 'pg\\_%' AND rolname <> current_user")).rows.filter(row=>!clusterRoles.has(row.rolname));
   if(databases.length||roles.length)throw new Error(`PostgreSQL cluster is not exclusive to Acolira tests (${databases.length} foreign databases, ${roles.length} foreign roles); refusing to alter global roles`);
+  await assertDisposableContainer(admin);
 }
 export async function rollbackThroughMigration(migrator: pg.Pool, target: string) {
   isolatedTestUrl();
+  if (!verifiedMigrators.has(migrator)) throw new Error('Rollback requires a verified disposable test pool');
   const names = (await migrator.query<{name:string}>('SELECT name FROM migrations.applied ORDER BY name DESC')).rows.map(row=>row.name);
   const end = names.indexOf(target);
   if(end < 0) throw new Error('Requested rollback boundary is not applied');
@@ -41,25 +45,38 @@ export async function createTestDatabase() {
   const url = isolatedTestUrl().toString();
   if (!url || !/^\/acolira_test(?:_[a-z0-9]+)?$/.test(new URL(url).pathname)) throw new Error('Dedicated TEST_DATABASE_ADMIN_URL with database acolira_test[_suffix] required');
   const admin = new pg.Pool({connectionString:url});
-  const version = Number((await admin.query('SHOW server_version_num')).rows[0].server_version_num);
-  if (version < 170000 || version >= 180000) throw new Error('PostgreSQL 17 required');
-  await assertDisposableCluster(admin);
-  const password = randomUUID();
-  for (const role of ['acolira_migrator','acolira_app']) {
-    await admin.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${role}') THEN CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; END IF; END $$`);
-    await admin.query(`ALTER ROLE ${role} PASSWORD '${password}'`);
+  let migrator: pg.Pool | undefined;
+  let runtime: pg.Pool | undefined;
+  try {
+    const version = Number((await admin.query('SHOW server_version_num')).rows[0].server_version_num);
+    if (version < 170000 || version >= 180000) throw new Error('PostgreSQL 17 required');
+    await assertDisposableCluster(admin);
+    const password = randomUUID();
+    for (const role of ['acolira_migrator','acolira_app']) {
+      await admin.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${role}') THEN CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; END IF; END $$`);
+      await admin.query(`ALTER ROLE ${role} PASSWORD '${password}'`);
+    }
+    const name = new URL(url).pathname.slice(1);
+    await admin.query(`REVOKE ALL ON DATABASE "${name}" FROM PUBLIC`);
+    await admin.query(`GRANT CONNECT,CREATE ON DATABASE "${name}" TO acolira_migrator`);
+    await admin.query(`GRANT CONNECT ON DATABASE "${name}" TO acolira_app`);
+    await admin.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
+    const asRole = (role: string, max: number) => { const u=new URL(url); u.username=role; u.password=password; return new pg.Pool({connectionString:u.toString(),max}); };
+    migrator = asRole('acolira_migrator',2);
+    runtime = asRole('acolira_app',4);
+    await migrate(migrator,migrationDirectory,'up');
+    verifiedMigrators.add(migrator);
+    return testDatabase(admin, migrator, runtime);
+  } catch (error) {
+    await Promise.allSettled([admin.end(),migrator?.end(),runtime?.end()]);
+    throw error;
   }
-  const name = new URL(url).pathname.slice(1);
-  await admin.query(`REVOKE ALL ON DATABASE "${name}" FROM PUBLIC`);
-  await admin.query(`GRANT CONNECT,CREATE ON DATABASE "${name}" TO acolira_migrator`);
-  await admin.query(`GRANT CONNECT ON DATABASE "${name}" TO acolira_app`);
-  await admin.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
-  const asRole = (role: string, max: number) => { const u=new URL(url); u.username=role; u.password=password; return new pg.Pool({connectionString:u.toString(),max}); };
-  const migrator = asRole('acolira_migrator',2);
-  const runtime = asRole('acolira_app',4);
-  await migrate(migrator,migrationDirectory,'up');
+}
+function testDatabase(admin: pg.Pool, migrator: pg.Pool, runtime: pg.Pool) {
   return { admin,migrator,runtime, async close() {
+    verifiedMigrators.delete(migrator);
     try {
+      await assertDisposableCluster(admin);
       if((await admin.query("SELECT to_regclass('app.care_goals') AS tbl")).rows[0].tbl){
         await admin.query('TRUNCATE app.care_goal_observations,app.care_goals');
         await admin.query('DROP TRIGGER IF EXISTS required_emotional_record_context ON app.emotional_records');

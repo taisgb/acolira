@@ -98,6 +98,22 @@ describe("browser gateway boundaries", () => {
     ])
       expect(permittedPath(path), path).toBe(false);
   });
+  it("rejects control characters that URL parsing would strip before normalizing dot segments (H-01)", () => {
+    for (const path of [
+      "/me/.\t./psychologist/home-focus",
+      "/me/.\n./admin/users",
+      "/me/.\r./billing/webhooks/mercadopago",
+      "/me/..\t/admin/users",
+      "/me/\t../admin/users",
+      "/me/.\u0000./admin/users",
+      "/me/. ./admin/users",
+      "/emotions\t",
+      "/me/a\u0085b",
+    ])
+      expect(permittedPath(path), JSON.stringify(path)).toBe(false);
+    expect(permittedPath("/me")).toBe(true);
+    expect(permittedPath("/me/professional-space/logo")).toBe(true);
+  });
   it("allows clinical and operational routes while requiring backend authorization", () => {
     for (const path of [
       "/me",

@@ -129,14 +129,14 @@ Informações emocionais podem constituir **dados pessoais sensíveis** sob a LG
 - Push e e-mails não devem incluir conteúdo clínico; envio remoto exige consentimento, proteção de dispositivos e ativação controlada.
 - Retenção, exclusão física, backup, restauração e resposta a incidentes exigem políticas e testes antes de produção.
 
-Consulte [segurança do banco](docs/database-security.md), [identidade](docs/identity.md), [consentimentos e criptografia](docs/care.md), [conta e privacidade](docs/account-privacy.md) e [política offline](docs/mobile-offline-policy.md).
+Consulte o [gate operacional do Beta](tools/architecture/BETA-READINESS.md) para configuração, segurança do banco, identidade, privacidade e fontes canônicas disponíveis nesta revisão.
 
 ## Como executar localmente
 
 **Pré-requisitos:** Node.js 24 LTS, pnpm conforme `packageManager`, PostgreSQL 17 e Docker Compose opcional para serviços locais.
 
 1. Instale dependências: `pnpm install --frozen-lockfile`.
-2. Copie `.env.example` para `.env` e configure **segredos próprios** por ambiente. Nunca versionar `.env`.
+2. Configure **segredos próprios** por ambiente conforme o [gate operacional do Beta](tools/architecture/BETA-READINESS.md). `.env.example` não está versionado nesta revisão. Nunca versionar `.env`.
 3. Suba os serviços disponíveis no Compose: `docker compose up -d postgres mailpit` (confirme os nomes com `docker compose config --services` caso a configuração tenha mudado).
 4. Conecte ao banco `acolira` como administrador e execute `\i infra/bootstrap.sql` **apenas na criação do banco**. Use bancos separados por ambiente.
 5. Defina senhas para `acolira_migrator` e `acolira_app` via `\password`, configure URLs corretamente codificadas e nunca utilize a credencial administrativa na API.
@@ -146,10 +146,10 @@ Consulte [segurança do banco](docs/database-security.md), [identidade](docs/ide
    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
    ```
 
-   Defina `JWT_SECRET_BASE64` sem expor o valor em logs ou commits. Configure separadamente `LOCAL_CRYPTO_KEYS_JSON` segundo `docs/care.md`.
+   Defina `JWT_SECRET_BASE64` sem expor o valor em logs ou commits. No desenvolvimento isolado, configure separadamente `LOCAL_CRYPTO_KEYS_JSON` conforme o [validador de criptografia](apps/api/src/modules/care/config.ts); staging exige KMS conforme o [gate operacional](tools/architecture/BETA-READINESS.md).
 7. Execute `pnpm db:migrate`, `pnpm db:seed` e `pnpm dev`, após validar a necessidade de seed para o ambiente.
 
-As variáveis de ambiente estão documentadas em `.env.example`, na raiz do repositório. O arquivo `.env` real não é versionado e deve ser preenchido por ambiente. `ACTIVITY_TIME_ZONE` define o fuso IANA usado como padrão na contagem de dias de inatividade (default `America/Sao_Paulo`).
+As fontes canônicas das variáveis e o roteiro de configuração estão no [gate operacional do Beta](tools/architecture/BETA-READINESS.md). O arquivo `.env` real não é versionado e deve ser preenchido por ambiente. `ACTIVITY_TIME_ZONE` define o fuso IANA usado como padrão na contagem de dias de inatividade (default `America/Sao_Paulo`). Referências históricas a `docs/` abaixo não estão disponíveis nesta revisão; para a homologação use o roteiro versionado do Beta.
 
 **Serviços locais:** Mailpit disponibiliza a interface em `http://localhost:8025` no Compose documentado. Executar mobile em dispositivo físico exige configurar a URL acessível da API; `adb reverse` é uma opção de desenvolvimento USB, não de produção.
 

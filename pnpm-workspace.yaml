@@ -34,6 +34,13 @@ auditConfig:
 
   ignoreGhsas:
     - GHSA-g3hv-75wg-m249
+    # Aceite temporario de risco (autorizado em 18/11/2026, issue #14).
+    # picomatch <=4.0.7, CVE-2026-112366 (ReDoS via extglob). Sem versao corrigida
+    # publicada. Exige que o atacante controle o padrao glob. Presente apenas em
+    # ferramentas de build/lint (Metro/Expo CLI, typescript-eslint); ausente da
+    # arvore de producao da API e do web e do bundle mobile exportado.
+    # REVISAO OBRIGATORIA ate 18/12/2026: remover esta linha assim que houver patch.
+    - GHSA-fc5q-39xc-vjpf
 
 # Idade mínima das versões: 24 horas
 minimumReleaseAge: 1440
