@@ -19,7 +19,7 @@ O Acolira reúne registros emocionais, histórico, ferramentas terapêuticas, me
 - Pacientes **não pagam** pelo uso da plataforma; as assinaturas pertencem às profissionais.
 - Cada psicóloga acessa **somente** dados de pacientes vinculados a sua conta, conforme autorizações e consentimentos aplicáveis.
 - Um paciente pode registrar emoções antes de se vincular; o acesso profissional ao histórico anterior depende de consentimento específico e revogável.
-- A área **“Para falar na próxima sessão”** é compartilhada com a psicóloga vinculada, respeitando os limites vigentes de consentimento e autorização. Web, mobile e backend devem preservar esse comportamento.
+- A área **“Para falar na próxima sessão”** (textos e áudios) é **compartilhada por padrão** com a psicóloga de vínculo ativo, dentro dos limites de autorização e histórico. **Não é exclusivamente privada.** Encerrado o vínculo, a psicóloga perde o acesso e o paciente mantém seus itens. O encerramento da conta inicia o fluxo de exclusão sujeito à política de retenção, que ainda precisa ser implementada integralmente. Web, mobile e backend devem preservar essa regra. Consulte [a decisão de produto](docs/decisions/2026-11-18-para-falar-na-proxima-sessao.md).
 - Administradores não devem consultar conteúdo clínico sem necessidade operacional e autorização legítima.
 - Na interface, utilizar **“Psicóloga + nome”** ou apenas o nome; nunca o tratamento automático “Dra.”.
 
