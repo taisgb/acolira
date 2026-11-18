@@ -114,3 +114,12 @@ P2 de contraste destrutivo e de aliases físicos de assets mitigados com regress
 - Roteiro essencial de configuração/homologação recuperado em [BETA-READINESS.md](BETA-READINESS.md). Não recria `.env.example` nem documentação privada. Staging, HTTPS, KMS, e-mail real, monitoramento e restauração operacional continuam sem aceite externo.
 - Validação local final: 18 guardas Node + 25 unitários direcionados + 5 Playwright aprovados; TypeScript/lint/build API/Web, OpenAPI sem diff e contratos mobile aprovados. Integração real: 545 passaram, queda do daemon interrompeu 65; esses 65 passaram em novo cluster. Todos os containers próprios foram removidos, incluindo a limpeza manual por ID após recuperação do daemon. Não houve uma única execução integral verde local; CI no novo SHA continua obrigatório.
 - P2 / VT-01 registrado na issue #14: timeout de encerramento Vite no Windows após unitários aprovados/exit 0. Não corrigido por não impedir os gates e por não reproduzir falha no CI da base. Dois testes reais POSIX de interrupção/falha do runner ficam no CI Linux; execução local Windows não os comprova.
+
+## Consolidacao - 18/11/2026 (branch `fix/beta-consolidation`, base `codex/beta-readiness-20261117` @ `3b3a531`)
+
+- Base: as tres correcoes do Codex (PR-01 por geracao em `5cd8712`, guarda de container PostgreSQL e canarios Docker em `e67f926`, docs em `3b3a531`). A branch `fix/beta-gate-verification` foi absorvida; seus commits de `.dockerignore` e de documentacao ficam substituidos por este.
+- H-01 (P1): incluido (`60e7c30`, cherry-pick de `df42f96`). Nao estava na branch do Codex.
+- OP-03: acrescentados `**/*.pgdump` e `**/secrets`, com canarios no `docker-context-canary.mjs`.
+- Verificado aqui: Web tsc/lint/290 unit (inclui `pending-drafts` e regressao H-01); API tsc/470 unit; `tools/disposable-postgres.test.mjs` 18/18.
+- Recusa esperada, sem Docker: a integracao recusa um PostgreSQL 17 local sem container identificado ("Dedicated ACOLIRA_POSTGRES_CONTAINER ID required"), antes de qualquer `ALTER ROLE`; os 2 testes de ciclo de vida e o canario Docker exigem Docker. Integracao, ciclo de vida, canarios, backup/restauracao e E2E dependem do CI.
+- Ponto de atencao para o CI: a guarda exige `Config.Image === 'postgres:17'` e apenas montagens tmpfs no servico; confirmar no primeiro run.
