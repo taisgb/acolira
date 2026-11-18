@@ -119,7 +119,7 @@ const advanced = {
     questions: [
       "O que faz sentido para você ao olhar para os registros deste período?",
     ],
-    limitations: ["Não inclui notas privadas."],
+    limitations: ["Não inclui itens de Para falar na próxima sessão."],
     activities: [],
   },
 };
