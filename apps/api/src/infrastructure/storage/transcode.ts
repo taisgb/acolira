@@ -61,6 +61,13 @@ const VOICE_FILTERS = [
  'loudnorm=I=-19:TP=-2:LRA=7',
 ].join(',');
 
+/**
+ * DB-004: a codificacao ocorre dentro da transacao do upload, e o pool encerra sessoes ociosas em transacao
+ * apos 10 s (idle_in_transaction_session_timeout). O teto do encoder fica abaixo disso para falhar de forma
+ * limpa (503 AUDIO_PROCESSING_UNAVAILABLE, nada gravado) em vez de perder a conexao no meio da operacao.
+ * Medicao (WAV maximo de 5 MiB, 2 vCPU): ~4,2 s isolado e ~4,4 s com 2 conversoes simultaneas.
+ */
+export const ENCODER_TIMEOUT_MS=8000;
 let activeConversions=0;
 const MAX_CONCURRENT_CONVERSIONS=2;
 export async function transcodeWavToM4a(wav:Buffer,ffmpegPath='ffmpeg'):Promise<Buffer> {
@@ -81,7 +88,7 @@ async function convert(wav:Buffer,ffmpegPath:string):Promise<Buffer> {
    '-ac','1','-ar','24000',
    '-c:a','aac','-profile:a','aac_low','-b:a','64k',
    '-movflags','+faststart','-f','ipod',output
-  ],wav,30000);
+  ],wav,ENCODER_TIMEOUT_MS);
   if(!ok)throw new AppError('AUDIO_PROCESSING_UNAVAILABLE',503);
   const size=(await stat(output)).size;
   // AAC 64 kbps for <= 60 seconds remains below 1 MiB. Fail closed on anomalous output.
