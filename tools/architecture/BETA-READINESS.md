@@ -38,3 +38,28 @@ Registrar SHA implantado, responsável, data e evidência de cada item, sem cont
 - Monitorar disponibilidade, falhas de autenticação/MFA e filas; definir responsável e canal de incidente. Em suspeita de exposição: suspender ingresso e o acesso afetado, revogar sessões/credenciais conforme alcance, preservar auditoria sem copiar conteúdo clínico, conter a origem, recuperar em ambiente separado e documentar decisão de retomada pela responsável.
 
 Nenhum item acima deve ser marcado aprovado apenas pela existência de flags, documentação ou mocks. Pendência de infraestrutura mantém o gate #13 aberto.
+
+## Estabilização pré-Beta (27/11/2026) — configuração e operação
+
+**Ambientes implantados**
+- `NODE_ENV=production` em staging e produção; a identidade vem de `APP_ENV=staging|production` (obrigatória). `NODE_ENV=staging` é recusado pelo validador da API.
+- `BFF_ORIGIN_SECRET` (≥ 32 caracteres, igual no web e na API) é obrigatório; o web (`upstream()`) também falha fechado quando `APP_ENV` é implantado e o segredo falta.
+- `TRUSTED_PROXY_CIDRS`: lista de IPs/CIDRs exatos do ingress. Vazio = a API não confia em `X-Forwarded-For`. Nunca usar faixas abertas (`0.0.0.0/0`, `::/0`), o validador as recusa. Sem isso, atrás de um ingress, o tráfego anônimo direto (app mobile) compartilha o IP do proxy no rate limit.
+- `BFF_TRUSTED_CLIENT_IP_HEADER` (web): só habilitar se o ingress SOBRESCREVE o cabeçalho e bloqueia acesso direto ao web.
+
+**Readiness e liveness**
+- `GET /api/v1/health/live`: sem dependências, usado pelo `HEALTHCHECK` da imagem e pelo monitor de disponibilidade.
+- `GET /api/v1/health/ready`: uma checagem por vez, cache `READINESS_CACHE_MS` (5000 em produção), timeout de 3 s, 30 req/min, resposta `{status}` sem detalhe. Restrinja a rota no ingress ao monitor.
+
+**HSTS e CSP (responsabilidade do ingress/aplicação)**
+- HSTS: emitir no ingress, só em HTTPS, de forma progressiva: `max-age=300` → `86400` → `31536000; includeSubDomains` após validar todos os subdomínios. Não preload no Beta.
+- CSP: permanece `Report-Only` (`apps/web/next.config.ts`). O Next.js emite scripts inline de hidratação; aplicar `script-src 'self'` sem nonce quebraria a interface. Para enforcement: nonce por requisição (proxy do Next), coleta de relatórios em staging e teste em navegador. Pendente de staging.
+
+**Monitoramento mínimo do Beta (sem plataforma nova)**
+- Uptime externo em `live` da API e na rota pública do web; alerta em falhas consecutivas de `ready`.
+- Logs estruturados com `request_id` (já gerado por requisição e sanitizado; cobertura em `config-logger.test.ts`). Alertar em taxa de 5xx e em falha de worker de e-mail, push e áudio.
+- Incidente: congelar convites, revogar sessões afetadas pelo painel administrativo, preservar logs e avisar a titular conforme a decisão jurídica (pendente).
+
+**Imagem da API**: `Dockerfile.api` em três estágios; execução como `node`, `NODE_ENV=production` apenas no estágio final, sem compiladores, `HEALTHCHECK` em `live`. `tools/dockerfile-hardening.test.mjs` verifica isso sem Docker; os canários do contexto Docker continuam em `tools/docker-context-canary.mjs`.
+
+**Android**: `android/` versionada ⇒ o EAS não sincroniza `app.config.ts` com o código nativo. O host dos App Links vem de `EXPO_PUBLIC_LINK_HOST` (placeholder no manifesto) e o release recusa assinatura de debug. `apps/mobile/scripts/test-native-android-config.mjs` impede a divergência.
