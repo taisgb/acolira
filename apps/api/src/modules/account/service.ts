@@ -205,7 +205,7 @@ export class AccountService {
    const toolDefinitions=await rows('SELECT v.id,v.tool_id,v.version,v.definition FROM app.tool_versions v WHERE EXISTS(SELECT 1 FROM app.tool_sessions s WHERE s.patient_id=$1 AND s.tool_version_id=v.id) OR EXISTS(SELECT 1 FROM app.patient_tool_assignments a WHERE a.patient_id=$1 AND a.tool_version_id=v.id) ORDER BY v.id');
    const emotionCatalog=await rows('SELECT e.id,e.code,e.name,e.valence FROM app.emotions e WHERE EXISTS(SELECT 1 FROM app.emotional_records r WHERE r.patient_id=$1 AND r.emotion_id=e.id) ORDER BY e.id');
    const emotionVariants=await rows('SELECT v.id,v.emotion_id,v.code,v.name FROM app.emotion_variants v WHERE EXISTS(SELECT 1 FROM app.emotional_records r WHERE r.patient_id=$1 AND r.emotion_variant_id=v.id) ORDER BY v.id');
-   const careGoals=await new GoalService(this.pool,this.crypto,this.fallbackTimeZone).list(actor,null,true);
+   const careGoals=await new GoalService(this.pool,this.crypto,this.fallbackTimeZone).exportAllIn(actor,c);
    const productFeedbackRows=(await c.query<Row>('SELECT * FROM care_api.export_own_product_feedback() LIMIT 10001')).rows;if(productFeedbackRows.length>10000)throw new AppError('EXPORT_TOO_LARGE',413);budget(productFeedbackRows);
    // Mesmo recurso/AAD usado por FeedbackService.submit (resource 'product-feedback', patientId=autor, id=relato).
    const productFeedback=await decrypt(productFeedbackRows,[{encrypted:'message_encrypted',plain:'message',resource:'product-feedback'}]);

@@ -11,12 +11,27 @@ const row=z.object({id:z.uuid(),patient_id:z.uuid(),psychologist_id:z.uuid(),def
 export class GoalService {
  constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly fallbackTimeZone:string=DEFAULT_ACTIVITY_TIME_ZONE){}
  private allow(actor:Identity,role?:'PATIENT'|'PSYCHOLOGIST') {if((role && actor.role!==role)||!['PATIENT','PSYCHOLOGIST'].includes(actor.role))throw new AppError('ACCESS_DENIED',403);}
+ private mapDatabaseError(e:unknown){const code=(e as {code?:string}).code;if(code==='42501')return new AppError('ACCESS_DENIED',403);if(code==='40001'||code==='23505')return new AppError('VERSION_CONFLICT',409);if(code==='22023')return new AppError('VALIDATION_ERROR',400);return e;}
  private async call(actor:Identity,sql:string,args:unknown[]) {
   try{return await withIdentity(this.pool,actor,async c=>{await c.query("SET LOCAL statement_timeout='5s'");return (await c.query<{result:unknown}>(sql,args)).rows[0]?.result;});}
-  catch(e){const code=(e as {code?:string}).code;if(code==='42501')throw new AppError('ACCESS_DENIED',403);if(code==='40001'||code==='23505')throw new AppError('VERSION_CONFLICT',409);if(code==='22023')throw new AppError('VALIDATION_ERROR',400);throw e;}
+  catch(e){throw this.mapDatabaseError(e);}
  }
  async list(actor:Identity,patientId:string|null=null,exportAll=false){
-  this.allow(actor,exportAll?'PATIENT':undefined);const rows=z.array(row).parse(await this.call(actor,exportAll?'SELECT care_api.export_care_goals() AS result':'SELECT care_api.list_care_goals($1) AS result',exportAll?[]:[patientId]));
+  this.allow(actor,exportAll?'PATIENT':undefined);
+  return this.materialize(await this.call(actor,exportAll?'SELECT care_api.export_care_goals() AS result':'SELECT care_api.list_care_goals($1) AS result',exportAll?[]:[patientId]));
+ }
+ /**
+  * DB-005: leitura de exportacao feita no MESMO cliente transacional (REPEATABLE READ) da exportacao.
+  * Nao abre segunda conexao do pool (evita esgotar o pool com exportacoes simultaneas) e mantem
+  * metas e demais conjuntos no mesmo snapshot. A funcao SQL continua validando o ator.
+  */
+ async exportAllIn(actor:Identity,client:Pick<pg.PoolClient,'query'>){
+  this.allow(actor,'PATIENT');
+  try{return await this.materialize((await client.query<{result:unknown}>('SELECT care_api.export_care_goals() AS result')).rows[0]?.result);}
+  catch(e){throw this.mapDatabaseError(e);}
+ }
+ private async materialize(raw:unknown){
+  const rows=z.array(row).parse(raw);
   if(rows.length>10000||rows.some(r=>r.observations.length>10000))throw new AppError('EXPORT_TOO_LARGE',413);
   const result=[];
   for(const r of rows){
