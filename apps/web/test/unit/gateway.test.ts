@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { permittedPath, publicPath, sameOrigin } from "../../src/lib/gateway";
-afterEach(() => vi.unstubAllEnvs());
+import { permittedPath, publicPath, sameOrigin, upstream } from "../../src/lib/gateway";
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 describe("browser gateway boundaries", () => {
   it("rejects missing and hostile origins even when the destination host is manipulated", () => {
     vi.stubEnv("WEB_ORIGIN", "https://acolira.example");
@@ -155,5 +155,27 @@ describe("browser gateway boundaries", () => {
       "/care-goals",
     ])
       expect(publicPath(path)).toBe(false);
+  });
+
+  it("fails closed in deployed environments without a strong BFF origin secret", async () => {
+    vi.stubEnv("API_INTERNAL_URL", "http://api.internal:3000");
+    vi.stubEnv("APP_ENV", "staging");
+    for (const secret of ["", "short"]) {
+      vi.stubEnv("BFF_ORIGIN_SECRET", secret);
+      await expect(upstream("/health/live")).rejects.toThrow("BFF_ORIGIN_SECRET_NOT_CONFIGURED");
+    }
+    vi.stubEnv("BFF_ORIGIN_SECRET", "x".repeat(32));
+    const fetchMock = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    await upstream("/health/live");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps local development working without APP_ENV or a secret", async () => {
+    vi.stubEnv("API_INTERNAL_URL", "http://127.0.0.1:3000");
+    vi.stubEnv("APP_ENV", "");
+    vi.stubEnv("BFF_ORIGIN_SECRET", "");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+    await expect(upstream("/health/live")).resolves.toBeInstanceOf(Response);
   });
 });

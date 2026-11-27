@@ -80,6 +80,9 @@ jobs:
       - name: Disposable PostgreSQL cleanup and interruption
         run: node --test tools/disposable-postgres-lifecycle.test.mjs
 
+      - name: API image hardening (static)
+        run: node --test tools/dockerfile-hardening.test.mjs
+
       - name: Docker context sensitive canaries
         run: node tools/docker-context-canary.mjs
 

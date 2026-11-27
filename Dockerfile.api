@@ -1,21 +1,51 @@
 # syntax=docker/dockerfile:1
-FROM node:24-bookworm-slim
+# Imagem de release da API: multi-stage, dependencias de producao, sem root, NODE_ENV=production.
+# NODE_ENV so e definido no estagio final: o build precisa das devDependencies.
 
-ENV NODE_ENV=development
+ARG NODE_IMAGE=node:24-bookworm-slim
+
+# ---- build: compila o TypeScript (precisa de devDependencies e toolchain nativa) ----
+FROM ${NODE_IMAGE} AS build
 WORKDIR /workspace
-
-# FFmpeg is required by the audio processing pipeline.
-# Build tools support native dependencies such as argon2 when prebuilt binaries are unavailable.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg python3 make g++ ca-certificates \
+    && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-
 RUN npm install --global pnpm@10.34.5
-
-# Workspace manifests and full source are needed to resolve any internal packages.
+# O .dockerignore exclui .env, chaves, dumps e backups do contexto.
 COPY . .
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --filter @acolira/api...
 RUN pnpm --filter @acolira/api build
 
+# ---- prod-deps: somente dependencias de producao da API (argon2 pode compilar aqui) ----
+FROM ${NODE_IMAGE} AS prod-deps
+WORKDIR /workspace
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN npm install --global pnpm@10.34.5
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/api/package.json apps/api/package.json
+RUN pnpm install --prod --frozen-lockfile --filter @acolira/api...
+
+# ---- runtime ----
+FROM ${NODE_IMAGE} AS runtime
+# FFmpeg e exigido pelo processamento de audio; nao ha compiladores na imagem final.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production
 WORKDIR /workspace/apps/api
+COPY --from=prod-deps --chown=root:root /workspace/node_modules /workspace/node_modules
+COPY --from=prod-deps --chown=root:root /workspace/apps/api/node_modules ./node_modules
+COPY --from=build --chown=root:root /workspace/apps/api/package.json ./package.json
+COPY --from=build --chown=root:root /workspace/apps/api/dist ./dist
+COPY --from=build --chown=root:root /workspace/apps/api/email-assets ./email-assets
+COPY --from=build --chown=root:root /workspace/apps/api/migrations ./migrations
+COPY --from=build --chown=root:root /workspace/apps/api/catalog ./catalog
+COPY --from=build --chown=root:root /workspace/apps/api/scripts ./scripts
+USER node
+EXPOSE 3000
+# HOST/PORT vem do ambiente (HOST=0.0.0.0 no container). A checagem usa somente liveness.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/v1/health/live').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 CMD ["node", "dist/src/server.js"]

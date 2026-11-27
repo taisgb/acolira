@@ -137,6 +137,10 @@ export function publicPath(path: string) {
   );
 }
 
+export function isDeployedEnvironment() {
+  return ["staging", "production"].includes(process.env.APP_ENV ?? "");
+}
+
 export async function upstream(
   path: string,
   init: RequestInit = {},
@@ -150,6 +154,14 @@ export async function upstream(
 
   if (!base) {
     throw Error("API_NOT_CONFIGURED");
+  }
+
+  const secret = process.env.BFF_ORIGIN_SECRET;
+
+  // Ambientes implantados (staging/producao) falham fechado sem segredo forte:
+  // sem ele a API nao distingue clientes e o rate limit agrupa todos pelo IP do ingress.
+  if (isDeployedEnvironment() && (!secret || secret.length < 32)) {
+    throw Error("BFF_ORIGIN_SECRET_NOT_CONFIGURED");
   }
 
   const headers = new Headers(init.headers);
@@ -170,8 +182,6 @@ export async function upstream(
   const origin = header
     ? request?.headers.get(header)
     : null;
-
-  const secret = process.env.BFF_ORIGIN_SECRET;
 
   if (
     origin &&
