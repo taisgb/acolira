@@ -23,6 +23,9 @@
         "EXPO_PUBLIC_API_URL": "https://api-staging.acolira.com.br",
         "EXPO_PUBLIC_LINK_HOST": "app-staging.acolira.com.br",
         "EXPO_PUBLIC_APP_VERSION": "0.28.0"
+      },
+      "android": {
+        "buildType": "apk"
       }
     },
     "production": {

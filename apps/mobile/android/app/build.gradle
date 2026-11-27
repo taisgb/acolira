@@ -95,6 +95,14 @@ android {
         versionCode 1
         versionName "0.28.0"
 
+        // Host dos App Links (o EAS nao sincroniza app.config.ts com android/ versionada).
+        // Vem de EXPO_PUBLIC_LINK_HOST, o mesmo valor usado por eas.json e pela web (assetlinks.json).
+        def appLinkHost = System.getenv("EXPO_PUBLIC_LINK_HOST") ?: "app.acolira.com.br"
+        if (!(appLinkHost ==~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/)) {
+            throw new GradleException("EXPO_PUBLIC_LINK_HOST invalido")
+        }
+        addManifestPlaceholders([appLinkHost: appLinkHost])
+
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
     signingConfigs {
@@ -110,9 +118,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Release NUNCA usa a chave de debug. A assinatura vem das credenciais do EAS Build
+            // (injetadas no build remoto) ou de um keystore fornecido explicitamente; veja o
+            // bloqueio em taskGraph.whenReady abaixo.
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
@@ -178,5 +186,16 @@ dependencies {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
+    }
+}
+
+// Recusa gerar APK/AAB de release sem assinatura de release (impede build assinado com a chave de debug).
+gradle.taskGraph.whenReady { graph ->
+    def releaseBuild = graph.allTasks.any { it.path.startsWith(":app:") && it.name ==~ /^(assemble|bundle|package)(.*)Release$/ }
+    if (releaseBuild) {
+        def config = android.buildTypes.release.signingConfig
+        if (config == null || config.name == "debug") {
+            throw new GradleException("Release sem assinatura de release: use o EAS Build com credenciais de producao/internas.")
+        }
     }
 }
