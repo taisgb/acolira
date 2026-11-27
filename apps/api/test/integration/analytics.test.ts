@@ -190,6 +190,25 @@ describe('expanded analytics and consensual goals',()=>{
   const after=await analytics.get(f.psych.identity,f.patient.id,query,true);
   expect(after).toMatchObject({contextCoverage:{recordsWithSharedTags:4}});
  });
+ it('DB-006: encontra e opera meta ativa antiga fora da janela de 100 metas, sem ampliar acesso',async()=>{
+  const f=await fixture(),other=await user('PATIENT');
+  await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ADVANCED') WHERE psychologist_id=$1",[f.psych.id]);
+  const goals=new GoalService(db.runtime,crypto);
+  const {id}=await goals.create(f.psych.identity,f.patient.id,{title:'Meta antiga',measurement:'Minutos',unit:'minutos',baseline:0,target:15});
+  await goals.status(f.patient.identity,id,{status:'ACTIVE',expectedVersion:1});
+  await db.admin.query("INSERT INTO app.care_goals SELECT (jsonb_populate_record(NULL::app.care_goals,to_jsonb(g)||jsonb_build_object('id',gen_random_uuid(),'status','WITHDRAWN','created_at',now()+make_interval(secs=>n)))).* FROM app.care_goals g,generate_series(1,100) n WHERE g.id=$1",[id]);
+  expect((await goals.list(f.patient.identity)).some(g=>g.id===id)).toBe(false);
+  expect((await goals.getById(f.patient.identity,null,id))?.id).toBe(id);
+  await expect(goals.observe(f.patient.identity,id,{value:7})).resolves.toHaveProperty('id');
+  const current=await goals.getById(f.psych.identity,f.patient.id,id);
+  await expect(goals.update(f.psych.identity,f.patient.id,id,{title:'Meta antiga revisada',measurement:'Minutos',unit:'minutos',baseline:0,target:15,expectedVersion:current!.version})).resolves.toBeUndefined();
+  // Negativos: outro paciente, outra psicologa e perfil nao autorizado nao enxergam a meta.
+  expect(await goals.getById(other.identity,null,id)).toBeUndefined();
+  await expect(goals.getById(f.psych.identity,other.id,id)).rejects.toMatchObject({code:'ACCESS_DENIED'});
+  await expect(goals.getById({...f.psych.identity,role:'ADMIN'},f.patient.id,id)).rejects.toMatchObject({code:'ACCESS_DENIED'});
+  await db.admin.query("UPDATE app.subscriptions SET status='EXPIRED' WHERE psychologist_id=$1",[f.psych.id]);
+  await expect(goals.getById(f.psych.identity,f.patient.id,id)).rejects.toMatchObject({code:'ACCESS_DENIED'});
+ });
  it('requires patient acceptance, encrypts goals, isolates people and retains patient ownership after withdrawal or plan expiry',async()=>{
   const f=await fixture(),other=await user('PATIENT');
   await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ADVANCED') WHERE psychologist_id=$1",[f.psych.id]);

@@ -16,6 +16,11 @@ export class GoalService {
   try{return await withIdentity(this.pool,actor,async c=>{await c.query("SET LOCAL statement_timeout='5s'");return (await c.query<{result:unknown}>(sql,args)).rows[0]?.result;});}
   catch(e){throw this.mapDatabaseError(e);}
  }
+ /** DB-006: busca direta por id (sem a janela de 100 metas de list). Autorizacao integral na funcao SQL. */
+ async getById(actor:Identity,patientId:string|null,goalId:string){
+  this.allow(actor);
+  return (await this.materialize(await this.call(actor,'SELECT care_api.get_care_goal($1,$2) AS result',[patientId,goalId])))[0];
+ }
  async list(actor:Identity,patientId:string|null=null,exportAll=false){
   this.allow(actor,exportAll?'PATIENT':undefined);
   return this.materialize(await this.call(actor,exportAll?'SELECT care_api.export_care_goals() AS result':'SELECT care_api.list_care_goals($1) AS result',exportAll?[]:[patientId]));
@@ -53,7 +58,7 @@ export class GoalService {
  async update(actor:Identity,patientId:string,id:string,input:z.infer<typeof goalUpdate>){
   this.allow(actor,'PSYCHOLOGIST');
   const valid=goalUpdate.parse(input);
-  const current=(await this.list(actor,patientId)).find(goal=>goal.id===id);
+  const current=await this.getById(actor,patientId,id);
   if(!current || !['PROPOSED','ACTIVE'].includes(current.status))throw new AppError('RESOURCE_NOT_FOUND',404);
   if(current.version!==valid.expectedVersion)throw new AppError('VERSION_CONFLICT',409);
   // Once accepted, preserve the meaning of existing observations and consent.
@@ -76,8 +81,7 @@ export class GoalService {
   const valid=goalMeasurementObservation.parse(input);
   // Check the mode against the authenticated patient's goal, before encrypting.
   // list() is access-checked in care_api, including patient ownership.
-  const visible=await this.list(actor);
-  const selected=visible.find(goal=>goal.id===goalId);
+  const selected=await this.getById(actor,null,goalId);
   if(!selected || selected.status!=='ACTIVE')throw new AppError('RESOURCE_NOT_FOUND',404);
   const mode=selected.trackingType??'QUANTITATIVE';
   if (!['QUALITATIVE','QUANTITATIVE'].includes(mode) || (mode==='QUALITATIVE') !== ('kind' in valid))throw new AppError('VALIDATION_ERROR',400);
