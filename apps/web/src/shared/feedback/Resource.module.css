@@ -1,0 +1,3 @@
+/* Owned by Resource.tsx. Legacy markers are retained by withStyles. */
+.plan-unavailable { border-color: var(--border); background: var(--surface, var(--surface)); }
+.plan-unavailable :global(.error-state-icon) { color: var(--muted); background: transparent; }

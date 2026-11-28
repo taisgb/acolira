@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Operations.module.css";
 import { dateTime } from "@/shared/lib/utils";
 import { Empty } from "@/shared/ui/Empty";
 import { Header } from "@/shared/ui/Header";
@@ -61,18 +63,18 @@ export function Operations() {
           </Button>
         }
       />
-      <div className="admin-operations-stack">
-        <section className="admin-operation-panel" aria-labelledby="admin-workers-title">
-          <div className="admin-operation-heading">
+      <div className={withStyles(viewStyles, "admin-operations-stack")}>
+        <section className={withStyles(viewStyles, "admin-operation-panel")} aria-labelledby="admin-workers-title">
+          <div className={withStyles(viewStyles, "admin-operation-heading")}>
             <div>
-              <div className="eyebrow">PROCESSOS</div>
+              <div className={withStyles(viewStyles, "eyebrow")}>PROCESSOS</div>
               <h2 id="admin-workers-title">Workers</h2>
               <p>Instâncias responsáveis por e-mails, cobrança e tarefas de manutenção.</p>
             </div>
             <Resource {...data} loadingVariant="stats">
-              <div className="admin-operation-summary" aria-label="Resumo dos processos">
+              <div className={withStyles(viewStyles, "admin-operation-summary")} aria-label="Resumo dos processos">
                 <span><strong>{data.data?.total ?? 0}</strong> registros</span>
-                <span className={(data.data?.needsAttention ?? 0) > 0 ? "needs-attention" : ""}><strong>{data.data?.needsAttention ?? 0}</strong> com atenção</span>
+                <span className={withStyles(viewStyles, (data.data?.needsAttention ?? 0) > 0 ? "needs-attention" : "")}><strong>{data.data?.needsAttention ?? 0}</strong> com atenção</span>
               </div>
             </Resource>
           </div>
@@ -80,9 +82,9 @@ export function Operations() {
             {data.data?.items.length === 0 ? (
               <Empty title="Nenhum processo registrado">Os processos aparecerão após a primeira execução dos workers.</Empty>
             ) : (
-              <div className="table-scroll admin-table-scroll">
-                <table className="admin-table admin-operations-table">
-                  <caption className="sr-only">Processos em segundo plano</caption>
+              <div className={withStyles(viewStyles, "table-scroll admin-table-scroll")}>
+                <table className={withStyles(viewStyles, "admin-table admin-operations-table")}>
+                  <caption className={withStyles(viewStyles, "sr-only")}>Processos em segundo plano</caption>
                   <thead>
                     <tr>
                       <th>Processo</th>
@@ -96,7 +98,7 @@ export function Operations() {
                       <tr key={w.instanceId + w.worker}>
                         <td data-label="Processo">
                           {queueNames[w.worker] || w.worker}
-                          <small className="block">Instância {w.instanceId.slice(0, 8)}</small>
+                          <small className={withStyles(viewStyles, "block")}>Instância {w.instanceId.slice(0, 8)}</small>
                         </td>
                         <td data-label="Status"><Status value={w.state} /></td>
                         <td data-label="Último sinal">{dateTime(w.observedAt)}</td>
@@ -110,10 +112,10 @@ export function Operations() {
           </Resource>
         </section>
 
-        <section className="admin-operation-panel" aria-labelledby="admin-queues-title">
-          <div className="admin-operation-heading">
+        <section className={withStyles(viewStyles, "admin-operation-panel")} aria-labelledby="admin-queues-title">
+          <div className={withStyles(viewStyles, "admin-operation-heading")}>
             <div>
-              <div className="eyebrow">FILAS</div>
+              <div className={withStyles(viewStyles, "eyebrow")}>FILAS</div>
               <h2 id="admin-queues-title">Estado das filas</h2>
               <p>Volume atual de tarefas pendentes, em execução, concluídas ou que exigem revisão.</p>
             </div>
@@ -122,9 +124,9 @@ export function Operations() {
             {overview.data?.queues.length === 0 ? (
               <Empty title="Nenhuma fila registrada">Atualize a leitura após a inicialização do processamento em segundo plano.</Empty>
             ) : (
-              <div className="table-scroll admin-table-scroll">
-                <table className="admin-table admin-operations-table admin-queue-table">
-                  <caption className="sr-only">Estado das filas de processamento</caption>
+              <div className={withStyles(viewStyles, "table-scroll admin-table-scroll")}>
+                <table className={withStyles(viewStyles, "admin-table admin-operations-table admin-queue-table")}>
+                  <caption className={withStyles(viewStyles, "sr-only")}>Estado das filas de processamento</caption>
                   <thead>
                     <tr>
                       <th>Fila</th>
@@ -144,8 +146,8 @@ export function Operations() {
                         <td data-label="Prontos">{q.ready}</td>
                         <td data-label="Em execução">{q.inFlight}</td>
                         <td data-label="Concluídos">{q.succeeded}</td>
-                        <td data-label="Falhas" className={q.failed > 0 ? "admin-cell-attention" : ""}>{q.failed}</td>
-                        <td data-label="Revisão" className={q.review > 0 ? "admin-cell-attention" : ""}>{q.review}</td>
+                        <td data-label="Falhas" className={withStyles(viewStyles, q.failed > 0 ? "admin-cell-attention" : "")}>{q.failed}</td>
+                        <td data-label="Revisão" className={withStyles(viewStyles, q.review > 0 ? "admin-cell-attention" : "")}>{q.review}</td>
                       </tr>
                     ))}
                   </tbody>

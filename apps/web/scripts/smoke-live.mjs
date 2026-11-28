@@ -2,6 +2,10 @@ import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import {
+  assertDisposableCluster,
+  disposableTestUrl,
+} from "./disposable-postgres.mjs";
 import { buildApp } from "../../api/dist/src/app.js";
 import { loadConfig } from "../../api/dist/src/config/env.js";
 import { loadAuthConfig } from "../../api/dist/src/modules/auth/config.js";
@@ -17,12 +21,9 @@ const require = createRequire(
 const webRequire = createRequire(new URL("../package.json", import.meta.url));
 const { Pool } = require("pg"),
   { chromium } = webRequire("@playwright/test");
-const adminUrl = process.env.TEST_DATABASE_ADMIN_URL;
-if (
-  !adminUrl ||
-  !/^\/acolira_test(?:_[a-z0-9]+)?$/.test(new URL(adminUrl).pathname)
-)
-  throw Error("Dedicated TEST_DATABASE_ADMIN_URL for acolira_test required");
+const adminUrl = disposableTestUrl(
+  process.env.TEST_DATABASE_ADMIN_URL,
+).toString();
 const baseUrl = new URL(adminUrl);
 const roleUrl = (role) => {
   const url = new URL(baseUrl);
@@ -32,23 +33,71 @@ const roleUrl = (role) => {
   return url.toString();
 };
 const webOrigin = process.env.WEB_SMOKE_ORIGIN || "http://localhost:5173";
-const admin = new Pool({ connectionString: adminUrl });
+const admin = new Pool({ connectionString: adminUrl, connectionTimeoutMillis: 5000, query_timeout: 15000 });
 const database = "acolira_test_web_" + randomBytes(6).toString("hex"),
   password = randomBytes(24).toString("hex");
 let dbCreated = false,
   migrator,
   runtime,
   app,
-  browser;
+  browser,
+  cleaning;
+let interrupted = false;
+function checkInterrupted() {
+  if (interrupted) throw new Error('Smoke interrupted');
+}
+// Each step runs even if a previous one fails, so the temporary database is
+// dropped and the original test error is never masked by a cleanup error.
+function cleanup() {
+  cleaning ??= (async () => {
+    const steps = [
+      () => browser?.close(),
+      () => app?.close(),
+      () => runtime?.end(),
+      () => migrator?.end(),
+      async () => {
+        if (!dbCreated) return;
+        assert(/^acolira_test_web_[a-f0-9]{12}$/.test(database));
+        await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
+      },
+      () => admin.end(),
+    ];
+    for (const step of steps)
+      try {
+        await step();
+      } catch (error) {
+        process.exitCode = 1;
+        console.error(`Smoke cleanup step failed: ${error?.message ?? error}`);
+      }
+  })();
+  return cleaning;
+}
+for (const signal of ["SIGINT", "SIGTERM"])
+  process.once(signal, () => {
+    interrupted = true;
+    process.exitCode = 130;
+    // Let in-flight setup settle before finally inspects dbCreated/pools.
+    // Closing the browser interrupts pending page waits without racing DDL cleanup.
+    void browser?.close().catch(() => {});
+  });
 try {
   const version = Number(
     (await admin.query("SHOW server_version_num")).rows[0].server_version_num,
   );
   assert(version >= 170000 && version < 180000);
+  // OP-01: roles are cluster-wide. Prove the cluster is disposable first.
+  await assertDisposableCluster(admin);
+  checkInterrupted();
   await admin.query(`CREATE DATABASE "${database}"`);
   dbCreated = true;
-  for (const role of ["acolira_migrator", "acolira_app"])
+  checkInterrupted();
+  for (const role of ["acolira_migrator", "acolira_app"]) {
+    checkInterrupted();
+    await admin.query(
+      `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${role}') THEN CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; END IF; END $$`,
+    );
     await admin.query(`ALTER ROLE ${role} PASSWORD '${password}'`);
+  }
   await admin.query(`REVOKE ALL ON DATABASE "${database}" FROM PUBLIC`);
   await admin.query(
     `GRANT CONNECT,CREATE ON DATABASE "${database}" TO acolira_migrator`,
@@ -61,6 +110,7 @@ try {
     fileURLToPath(new URL("../../api/migrations", import.meta.url)),
     "up",
   );
+  checkInterrupted();
   const role = (
     await runtime.query(
       "SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user",
@@ -92,6 +142,7 @@ try {
     },
   });
   await app.listen({ port: 3000, host: "127.0.0.1" });
+  checkInterrupted();
   const email = "web-smoke@example.test",
     loginPassword = randomBytes(20).toString("hex");
   await auth.register({
@@ -101,6 +152,7 @@ try {
     role: "PATIENT",
   });
   browser = await chromium.launch({ channel: "chrome", headless: true });
+  checkInterrupted();
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(webOrigin + "/entrar");
@@ -153,13 +205,5 @@ try {
     "PASS: browser -> Next BFF -> Fastify -> PostgreSQL 17; login, HttpOnly cookies, CSRF denial, record, shared note, professional endpoint denial, logout.",
   );
 } finally {
-  await browser?.close();
-  await app?.close();
-  await runtime?.end();
-  await migrator?.end();
-  if (dbCreated) {
-    assert(/^acolira_test_web_[a-f0-9]{12}$/.test(database));
-    await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
-  }
-  await admin.end();
+  await cleanup();
 }

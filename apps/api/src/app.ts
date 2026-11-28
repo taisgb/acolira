@@ -45,7 +45,7 @@ import type { FeedbackService } from './modules/feedback/service.js';
 export async function buildApp(config: Config, dependencies: { checkDatabase: () => Promise<void>; account?:AccountService; tools?:ToolService; reports?:ReportService; auth?: AuthService; recovery?:PasswordRecoveryService; accountRecovery?:AccountRecoveryService; analytics?:AnalyticsService; admin?:AdminService; care?:CareServices; billing?:BillingService; sessionItems?:SessionItemService; pushDevices?:PushDeviceService; notifications?:ProfessionalNotificationService; feedback?:FeedbackService; goals?:GoalService }) {
   const app = Fastify({
     logger: loggerOptions(config), logController: new LogController({ disableRequestLogging: true }),
-    genReqId: () => randomUUID(), requestIdHeader: false, trustProxy: false,
+    genReqId: () => randomUUID(), requestIdHeader: false, trustProxy: config.TRUSTED_PROXY_CIDRS.length ? config.TRUSTED_PROXY_CIDRS : false,
     bodyLimit: 65536, requestTimeout: 15000, connectionTimeout: 10000,
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -97,9 +97,28 @@ export async function buildApp(config: Config, dependencies: { checkDatabase: ()
   });
   const status = z.strictObject({ status: z.enum(['ok', 'unavailable']) });
   app.get('/api/v1/health/live', { config: { public: true }, schema: { tags: ['Health'], security: [], response: { 200: status } } }, async () => ({ status: 'ok' as const }));
-  app.get('/api/v1/health/ready', { config: { public: true }, schema: { tags: ['Health'], security: [], response: { 200: status, 503: status } } }, async (_request, reply) => {
-    try { await dependencies.checkDatabase(); return { status: 'ok' as const }; }
-    catch { return reply.code(503).send({ status: 'unavailable' }); }
+  // Readiness: uma unica checagem em andamento por vez, resultado reaproveitado por READINESS_CACHE_MS,
+  // limite de tempo e rate limit proprio. A resposta nunca traz detalhes. Restrinja a rota no ingress ao monitoramento.
+  let readyCache: { at: number; ok: boolean } | null = null;
+  let readyInFlight: Promise<boolean> | null = null;
+  const checkReady = (): Promise<boolean> => {
+    if (readyCache && config.READINESS_CACHE_MS > 0 && Date.now() - readyCache.at < config.READINESS_CACHE_MS) return Promise.resolve(readyCache.ok);
+    readyInFlight ??= (async () => {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          dependencies.checkDatabase(),
+          new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('readiness timeout')), 3000); }),
+        ]);
+        return true;
+      } catch { return false; }
+      finally { clearTimeout(timer); }
+    })().then(ok => { readyCache = { at: Date.now(), ok }; readyInFlight = null; return ok; });
+    return readyInFlight;
+  };
+  app.get('/api/v1/health/ready', { config: { public: true, rateLimit: { max: 30, timeWindow: '1 minute' } }, schema: { tags: ['Health'], security: [], response: { 200: status, 503: status } } }, async (_request, reply) => {
+    if (await checkReady()) return { status: 'ok' as const };
+    return reply.code(503).send({ status: 'unavailable' });
   });
   // OpenAPI is exported offline; no publicly accessible documentation endpoint.
   authRoutes(app,dependencies.auth);

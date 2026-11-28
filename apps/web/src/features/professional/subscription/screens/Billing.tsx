@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Billing.module.css";
 import { useRef, useState } from "react";
 import { ArrowUpRight, Check, History } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -177,15 +179,15 @@ export function Billing({ userId }: { userId: string }) {
       />
       <Resource {...sub}>
         {sub.data && (
-          <Card className="billing-current-card">
-            <div className="row spread">
+          <Card className={withStyles(viewStyles, "billing-current-card")}>
+            <div className={withStyles(viewStyles, "row spread")}>
               <div>
-                <div className="eyebrow">PLANO ATUAL</div>
+                <div className={withStyles(viewStyles, "eyebrow")}>PLANO ATUAL</div>
                 <h2>{sub.data.plan_name}</h2>
               </div>
               <Status value={sub.data.status} />
             </div>
-            <p className="hint billing-current-copy">
+            <p className={withStyles(viewStyles, "hint billing-current-copy")}>
               {sub.data.status === "TRIALING"
                 ? `Período de teste até ${dateTime(sub.data.trial_ends_at)}`
                 : sub.data.status === "BETA"
@@ -194,7 +196,7 @@ export function Billing({ userId }: { userId: string }) {
                   ? `Período atual até ${dateTime(sub.data.current_period_end)}`
                   : "Confira abaixo os recursos disponíveis."}
             </p>
-            <div className="billing-current-meta">
+            <div className={withStyles(viewStyles, "billing-current-meta")}>
               {currentPlan && activePatientCount !== undefined && (
                 <div>
                   <span>Pacientes ativos</span>
@@ -222,14 +224,14 @@ export function Billing({ userId }: { userId: string }) {
           </Card>
         )}
       </Resource>
-      <section className="billing-options-header">
+      <section className={withStyles(viewStyles, "billing-options-header")}>
         <div>
           <h2>Planos disponíveis</h2>
-          <p className="hint">Escolha de acordo com o volume de pacientes e os recursos que fazem sentido para a sua rotina. O acesso dos pacientes é sempre gratuito.</p>
+          <p className={withStyles(viewStyles, "hint")}>Escolha de acordo com o volume de pacientes e os recursos que fazem sentido para a sua rotina. O acesso dos pacientes é sempre gratuito.</p>
         </div>
-        <div className="billing-cycle-control" role="group" aria-label="Ciclo de cobrança">
-          <button type="button" className={!annual ? "active" : ""} aria-pressed={!annual} onClick={() => setAnnual(false)}>Mensal</button>
-          <button type="button" className={annual ? "active" : ""} aria-pressed={annual} onClick={() => setAnnual(true)}>Anual</button>
+        <div className={withStyles(viewStyles, "billing-cycle-control")} role="group" aria-label="Ciclo de cobrança">
+          <button type="button" className={withStyles(viewStyles, !annual ? "active" : "")} aria-pressed={!annual} onClick={() => setAnnual(false)}>Mensal</button>
+          <button type="button" className={withStyles(viewStyles, annual ? "active" : "")} aria-pressed={annual} onClick={() => setAnnual(true)}>Anual</button>
         </div>
       </section>
       {message && <Message>{message}</Message>}
@@ -244,7 +246,7 @@ export function Billing({ userId }: { userId: string }) {
       )}
       {checkout?.url && (
         <Message>
-          <div className="row spread">
+          <div className={withStyles(viewStyles, "row spread")}>
             <span>
               Seu checkout está pronto. O plano só muda após a confirmação
               financeira.
@@ -275,7 +277,7 @@ export function Billing({ userId }: { userId: string }) {
             .sort((a, b) => a.price.amount - b.price.amount);
 
           return (
-            <div className="plans-grid">
+            <div className={withStyles(viewStyles, "plans-grid")}>
               {visiblePlans.map(({ plan, price }) => {
                 const isCurrent = sub.data?.plan_code === plan.code;
                 const sameCycle = Boolean(sub.data?.billing_cycle && price.billingCycle === sub.data.billing_cycle);
@@ -284,33 +286,33 @@ export function Billing({ userId }: { userId: string }) {
                 const copy = planCopy[plan.code];
 
                 return (
-                  <Card key={plan.id} className={`plan-option-card ${isCurrent ? "is-current" : ""}`}>
-                    <div className="plan-option-heading">
+                  <Card key={plan.id} className={withStyles(viewStyles, `plan-option-card ${isCurrent ? "is-current" : ""}`)}>
+                    <div className={withStyles(viewStyles, "plan-option-heading")}>
                       <div>
-                        <div className="eyebrow">PLANO</div>
+                        <div className={withStyles(viewStyles, "eyebrow")}>PLANO</div>
                         <h3>{plan.name}</h3>
                       </div>
-                      {isCurrent && <span className="badge">Plano atual</span>}
+                      {isCurrent && <span className={withStyles(viewStyles, "badge")}>Plano atual</span>}
                     </div>
-                    <p className="plan-description">
+                    <p className={withStyles(viewStyles, "plan-description")}>
                       {copy?.description || "Recursos para acompanhar pacientes entre as sessões."}
                     </p>
-                    <div className="price">
+                    <div className={withStyles(viewStyles, "price")}>
                       {money(price.amount)}
                       <small> / {annual ? "ano" : "mês"}</small>
                     </div>
-                    <p className="plan-patient-limit">Até <strong>{plan.patient_limit} pacientes ativos</strong></p>
-                    <div className="divider" />
-                    <div className="plan-features" aria-label={`Recursos do plano ${plan.name}`}>
+                    <p className={withStyles(viewStyles, "plan-patient-limit")}>Até <strong>{plan.patient_limit} pacientes ativos</strong></p>
+                    <div className={withStyles(viewStyles, "divider")} />
+                    <div className={withStyles(viewStyles, "plan-features")} aria-label={`Recursos do plano ${plan.name}`}>
                       {features.map((feature) => (
                         <div key={feature}>
-                          <Check size={14} className="inline" aria-hidden="true" />
+                          <Check size={14} className={withStyles(viewStyles, "inline")} aria-hidden="true" />
                           <span>{feature}</span>
                         </div>
                       ))}
                     </div>
                     <Button
-                      className="plan-option-action"
+                      className={withStyles(viewStyles, "plan-option-action")}
                       variant={isCurrent ? "outline" : "default"}
                       disabled={busy || Boolean(pending) || isCurrent}
                       onClick={() => isDowngrade ? schedule(price.id) : buy(price.id)}
@@ -324,10 +326,10 @@ export function Billing({ userId }: { userId: string }) {
           );
         })()}
       </Resource>
-      <div className="billing-history-section">
+      <div className={withStyles(viewStyles, "billing-history-section")}>
         <BillingEvents />
       </div>
-      <p className="hint billing-legal-note">
+      <p className={withStyles(viewStyles, "hint billing-legal-note")}>
         O pagamento ocorre no provedor. A contratação não aplica pró-rata.
         Downgrades elegíveis são agendados para o fim do período pago e preservam o ciclo atual. Consulte as condições antes de confirmar. Não armazenamos dados do seu cartão.
       </p>
@@ -342,11 +344,11 @@ function BillingEvents() {
   const data = useResource<BillingEvent[]>("/billing/events?limit=10&offset=0");
   return (
     <Card>
-      <div className="card-title"><h2>Histórico financeiro</h2><History size={18} /></div>
+      <div className={withStyles(viewStyles, "card-title")}><h2>Histórico financeiro</h2><History size={18} /></div>
       <Resource {...data} loadingVariant="list">
-        {!data.data?.length ? <p className="hint">Nenhum evento financeiro registrado.</p> : data.data.map((event, i) => (
-          <div className="entry" key={`${event.created_at}-${i}`}>
-            <div className="row spread"><strong>{event.status === "APPROVED" ? "Pagamento aprovado" : event.status === "REJECTED" ? "Pagamento rejeitado" : "Pagamento revertido"}</strong><span>{money(event.amount)}</span></div>
+        {!data.data?.length ? <p className={withStyles(viewStyles, "hint")}>Nenhum evento financeiro registrado.</p> : data.data.map((event, i) => (
+          <div className={withStyles(viewStyles, "entry")} key={`${event.created_at}-${i}`}>
+            <div className={withStyles(viewStyles, "row spread")}><strong>{event.status === "APPROVED" ? "Pagamento aprovado" : event.status === "REJECTED" ? "Pagamento rejeitado" : "Pagamento revertido"}</strong><span>{money(event.amount)}</span></div>
             <small>{dateTime(event.created_at)} · período {dateTime(event.period_start)} a {dateTime(event.period_end)}</small>
           </div>
         ))}

@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Invitations.module.css";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Mail, Plus, Search, Send, ShieldCheck, X } from "lucide-react";
@@ -87,31 +89,31 @@ export function Invitations() {
     document.getElementById("invite-email")?.focus();
   }
 
-  return <div className="professional-invites" id="convites-conteudo">
-    <header className="professional-invites-hero">
-      <div className="professional-invites-hero-art" aria-hidden="true" />
-      <div className="professional-invites-hero-copy">
-        <span className="eyebrow">ESPAÇO PROFISSIONAL</span>
+  return <div className={withStyles(viewStyles, "professional-invites")} id="convites-conteudo">
+    <header className={withStyles(viewStyles, "professional-invites-hero")}>
+      <div className={withStyles(viewStyles, "professional-invites-hero-art")} aria-hidden="true" />
+      <div className={withStyles(viewStyles, "professional-invites-hero-copy")}>
+        <span className={withStyles(viewStyles, "eyebrow")}>ESPAÇO PROFISSIONAL</span>
         <h1>Convites</h1>
         <p>Convide seus pacientes por e-mail e acompanhe cada convite enviado.</p>
       </div>
     </header>
 
-    <section className="professional-invites-form-card" aria-labelledby="invite-create-title">
-      <div className="professional-invites-form-pane">
+    <section className={withStyles(viewStyles, "professional-invites-form-card")} aria-labelledby="invite-create-title">
+      <div className={withStyles(viewStyles, "professional-invites-form-pane")}>
         <h2 id="invite-create-title">Enviar novo convite</h2>
         <p>Informe o e-mail do paciente. Ele informará o próprio nome ao criar a conta.</p>
-        <form className="professional-invites-form" onSubmit={sendInvitation}>
-          <label htmlFor="invite-email">E-mail do paciente <span className="professional-invites-required">*</span></label>
-          <div className="professional-invites-form-bottom">
-            <div className="professional-invites-input-with-icon"><Mail aria-hidden="true" size={18}/><input id="invite-email" name="email" type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="off" placeholder="paciente@exemplo.com" /></div>
+        <form className={withStyles(viewStyles, "professional-invites-form")} onSubmit={sendInvitation}>
+          <label htmlFor="invite-email">E-mail do paciente <span className={withStyles(viewStyles, "professional-invites-required")}>*</span></label>
+          <div className={withStyles(viewStyles, "professional-invites-form-bottom")}>
+            <div className={withStyles(viewStyles, "professional-invites-input-with-icon")}><Mail aria-hidden="true" size={18}/><input id="invite-email" name="email" type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="off" placeholder="paciente@exemplo.com" /></div>
             <Button type="submit" disabled={busy}><Send size={16} aria-hidden="true"/>{busy ? "Enviando…" : "Enviar convite"}</Button>
           </div>
           {notice && <Message>{notice}</Message>}
-          {error && <Message error>{error}{errorCode === "PATIENT_LIMIT_REACHED" && <> <Link href="/app/assinatura" className="text-link">Ver plano e assinatura</Link></>}</Message>}
+          {error && <Message error>{error}{errorCode === "PATIENT_LIMIT_REACHED" && <> <Link href="/app/assinatura" className={withStyles(viewStyles, "text-link")}>Ver plano e assinatura</Link></>}</Message>}
         </form>
       </div>
-      <aside className="professional-invites-steps" aria-label="Como funciona o convite">
+      <aside className={withStyles(viewStyles, "professional-invites-steps")} aria-label="Como funciona o convite">
         <h3><ShieldCheck size={18} aria-hidden="true"/> O que acontece depois?</h3>
         <ol>
           <li><span>1</span>O paciente recebe o convite no e-mail informado.</li>
@@ -121,31 +123,31 @@ export function Invitations() {
       </aside>
     </section>
 
-    <section className="professional-invites-history" aria-labelledby="invite-history-title">
-      <div className="professional-invites-history-head">
+    <section className={withStyles(viewStyles, "professional-invites-history")} aria-labelledby="invite-history-title">
+      <div className={withStyles(viewStyles, "professional-invites-history-head")}>
         <div><h2 id="invite-history-title">Convites enviados</h2><p>Acompanhe os status e gerencie os convites pendentes.</p></div>
-        <button type="button" className="professional-invites-refresh" onClick={invitationData.reload}>Atualizar</button>
+        <button type="button" className={withStyles(viewStyles, "professional-invites-refresh")} onClick={invitationData.reload}>Atualizar</button>
       </div>
-      <div className="professional-invites-toolbar">
-        <label className="professional-invites-search"><Search size={17} aria-hidden="true"/><span className="sr-only">Buscar convite por e-mail</span><input value={search} onChange={e=>{setSearch(e.target.value);setOffset(0);}} placeholder="Buscar por e-mail" /></label>
-        <label className="professional-invites-select"><span className="sr-only">Filtrar status</span><select value={statusFilter} onChange={e=>{setStatusFilter(e.target.value as StatusFilter);setOffset(0);}}><option value="ALL">Todos os status</option><option value="PENDING">Aguardando aceite</option><option value="ACCEPTED">Aceitos</option><option value="EXPIRED">Expirados</option><option value="CANCELED">Cancelados</option></select></label>
-        <label className="professional-invites-select"><span className="sr-only">Ordenação</span><select value={sort} onChange={e=>{setSort(e.target.value as SortOrder);setOffset(0);}}><option value="RECENT">Mais recentes</option><option value="OLDEST">Mais antigos</option></select></label>
+      <div className={withStyles(viewStyles, "professional-invites-toolbar")}>
+        <label className={withStyles(viewStyles, "professional-invites-search")}><Search size={17} aria-hidden="true"/><span className={withStyles(viewStyles, "sr-only")}>Buscar convite por e-mail</span><input value={search} onChange={e=>{setSearch(e.target.value);setOffset(0);}} placeholder="Buscar por e-mail" /></label>
+        <label className={withStyles(viewStyles, "professional-invites-select")}><span className={withStyles(viewStyles, "sr-only")}>Filtrar status</span><select value={statusFilter} onChange={e=>{setStatusFilter(e.target.value as StatusFilter);setOffset(0);}}><option value="ALL">Todos os status</option><option value="PENDING">Aguardando aceite</option><option value="ACCEPTED">Aceitos</option><option value="EXPIRED">Expirados</option><option value="CANCELED">Cancelados</option></select></label>
+        <label className={withStyles(viewStyles, "professional-invites-select")}><span className={withStyles(viewStyles, "sr-only")}>Ordenação</span><select value={sort} onChange={e=>{setSort(e.target.value as SortOrder);setOffset(0);}}><option value="RECENT">Mais recentes</option><option value="OLDEST">Mais antigos</option></select></label>
       </div>
-      {list.error && <Message error>{list.error} <button type="button" className="professional-invites-refresh" onClick={list.reload}>Tentar novamente</button></Message>}
-      {list.loading && !list.data ? <Loading variant="list"/> : rows.length === 0 ? <Empty title={list.data?.length ? "Nenhum convite corresponde aos filtros" : "Nenhum convite enviado"}>Ajuste os filtros ou envie o primeiro convite por e-mail.</Empty> : <div className="professional-invites-list">
-        <div className="professional-invites-columns" aria-hidden="true"><span>E-MAIL</span><span>ÚLTIMA ATUALIZAÇÃO</span><span>STATUS ATUAL</span><span>AÇÕES</span></div>
-        {rows.map(item => <article className="professional-invites-row" key={item.email}>
-          <div className="professional-invites-recipient"><span className="professional-invites-avatar" aria-hidden="true">{item.email.slice(0,1).toLocaleUpperCase("pt-BR")}</span><div><span>{item.email}</span></div></div>
-          <div className="professional-invites-dates"><span>{displayDate(item.updatedAt)}</span>{item.status === "PENDING" && <small>Expira em {displayDate(item.expiresAt)}</small>}</div>
-          <div><span className={`professional-invites-status is-${item.status.toLowerCase()}`}>{statusLabels[item.status]}</span></div>
-          <div className="professional-invites-row-actions">
-            {!item.patientId && item.status === "PENDING" ? <button type="button" className="professional-invites-cancel" onClick={()=>void cancelInvitation(item)}><X size={14} aria-hidden="true"/> Cancelar</button>
-            : item.patientId ? <Link href={`/app/pacientes/${item.patientId}`} className="professional-invites-action">Ver paciente <ArrowRight size={14} aria-hidden="true"/></Link>
-            : <button type="button" className="professional-invites-action" onClick={()=>prepareNewInvite(item)}><Plus size={14} aria-hidden="true"/> Novo convite</button>}
+      {list.error && <Message error>{list.error} <button type="button" className={withStyles(viewStyles, "professional-invites-refresh")} onClick={list.reload}>Tentar novamente</button></Message>}
+      {list.loading && !list.data ? <Loading variant="list"/> : rows.length === 0 ? <Empty title={list.data?.length ? "Nenhum convite corresponde aos filtros" : "Nenhum convite enviado"}>Ajuste os filtros ou envie o primeiro convite por e-mail.</Empty> : <div className={withStyles(viewStyles, "professional-invites-list")}>
+        <div className={withStyles(viewStyles, "professional-invites-columns")} aria-hidden="true"><span>E-MAIL</span><span>ÚLTIMA ATUALIZAÇÃO</span><span>STATUS ATUAL</span><span>AÇÕES</span></div>
+        {rows.map(item => <article className={withStyles(viewStyles, "professional-invites-row")} key={item.email}>
+          <div className={withStyles(viewStyles, "professional-invites-recipient")}><span className={withStyles(viewStyles, "professional-invites-avatar")} aria-hidden="true">{item.email.slice(0,1).toLocaleUpperCase("pt-BR")}</span><div><span>{item.email}</span></div></div>
+          <div className={withStyles(viewStyles, "professional-invites-dates")}><span>{displayDate(item.updatedAt)}</span>{item.status === "PENDING" && <small>Expira em {displayDate(item.expiresAt)}</small>}</div>
+          <div><span className={withStyles(viewStyles, `professional-invites-status is-${item.status.toLowerCase()}`)}>{statusLabels[item.status]}</span></div>
+          <div className={withStyles(viewStyles, "professional-invites-row-actions")}>
+            {!item.patientId && item.status === "PENDING" ? <button type="button" className={withStyles(viewStyles, "professional-invites-cancel")} onClick={()=>void cancelInvitation(item)}><X size={14} aria-hidden="true"/> Cancelar</button>
+            : item.patientId ? <Link href={`/app/pacientes/${item.patientId}`} className={withStyles(viewStyles, "professional-invites-action")}>Ver paciente <ArrowRight size={14} aria-hidden="true"/></Link>
+            : <button type="button" className={withStyles(viewStyles, "professional-invites-action")} onClick={()=>prepareNewInvite(item)}><Plus size={14} aria-hidden="true"/> Novo convite</button>}
           </div>
         </article>)}
       </div>}
-      <div className="professional-invites-footer"><p>Uma linha por e-mail. Busca, filtros e ordenação consideram todos os destinatários.</p><Pager offset={offset} count={list.data?.length ?? 0} onChange={setOffset}/></div>
+      <div className={withStyles(viewStyles, "professional-invites-footer")}><p>Uma linha por e-mail. Busca, filtros e ordenação consideram todos os destinatários.</p><Pager offset={offset} count={list.data?.length ?? 0} onChange={setOffset}/></div>
     </section>
     {confirmation.dialog}
   </div>;

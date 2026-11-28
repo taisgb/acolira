@@ -1,4 +1,7 @@
 "use client";
+import { EntryLayout } from "@/shared/layout/EntryLayout/EntryLayout";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Auth.module.css";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
@@ -132,7 +135,7 @@ export function Auth({
 
   if (!spaceResolved && !admin) {
     return (
-      <div className="professional-public-loading">
+      <div className={withStyles(viewStyles, "professional-public-loading")}>
         <Loading variant="content" />
       </div>
     );
@@ -150,8 +153,8 @@ export function Auth({
           showWelcome
           showLinks
         >
-          <div className="professional-public-actions">
-            <Button asChild className="professional-public-primary">
+          <div className={withStyles(viewStyles, "professional-public-actions")}>
+            <Button asChild className={withStyles(viewStyles, "professional-public-primary")}>
               <Link href="/entrar">
                 Entrar no meu espaço <ArrowRight aria-hidden="true" />
               </Link>
@@ -159,7 +162,7 @@ export function Auth({
             <Button
               type="button"
               variant="outline"
-              className="professional-public-secondary"
+              className={withStyles(viewStyles, "professional-public-secondary")}
               onClick={() => setInviteHelp((current) => !current)}
               aria-expanded={inviteHelp}
               aria-controls="professional-invite-help"
@@ -169,7 +172,7 @@ export function Auth({
             {inviteHelp && (
               <div
                 id="professional-invite-help"
-                className="professional-public-invite-help"
+                className={withStyles(viewStyles, "professional-public-invite-help")}
                 role="status"
               >
                 <strong>Abra o link que recebeu por e-mail.</strong>
@@ -186,9 +189,9 @@ export function Auth({
 
     return (
       <ProfessionalSpacePublicFrame space={professionalSpace} slug={spaceSlug}>
-        <div className="professional-public-divider" />
-        <section className="professional-public-access" aria-labelledby="professional-access-title">
-          <span className="professional-public-access-label">ACESSO AO ESPAÇO</span>
+        <div className={withStyles(viewStyles, "professional-public-divider")} />
+        <section className={withStyles(viewStyles, "professional-public-access")} aria-labelledby="professional-access-title">
+          <span className={withStyles(viewStyles, "professional-public-access-label")}>ACESSO AO ESPAÇO</span>
           <h2 id="professional-access-title">Acesse seu espaço</h2>
           <p>Entre com sua conta para continuar seu acompanhamento com segurança.</p>
 
@@ -198,7 +201,7 @@ export function Auth({
             </Message>
           )}
 
-          <form id="acesso" onSubmit={submit} className="stack professional-public-login-form">
+          <form id="acesso" onSubmit={submit} className={withStyles(viewStyles, "stack professional-public-login-form")}>
             <label>
               E-mail
               <input
@@ -221,20 +224,20 @@ export function Auth({
                 placeholder="Sua senha"
               />
             </label>
-            <Link className="text-link align-right" href={admin ? "/admin/recuperar" : "/recuperar"}>
+            <Link className={withStyles(viewStyles, "text-link align-right")} href={admin ? "/admin/recuperar" : "/recuperar"}>
               Esqueci minha senha
             </Link>
-            <Link className="text-link align-right" href="/recuperar-conta">
+            <Link className={withStyles(viewStyles, "text-link align-right")} href="/recuperar-conta">
               Encerrou sua conta? Recupere em até 30 dias
             </Link>
             {error && <Message error>{error}</Message>}
-            <Button disabled={busy} type="submit" className="professional-public-primary">
+            <Button disabled={busy} type="submit" className={withStyles(viewStyles, "professional-public-primary")}>
               {busy ? "Aguarde…" : "Entrar na conta"}
               <ArrowRight aria-hidden="true" />
             </Button>
           </form>
 
-          <Link className="professional-public-back" href="/">
+          <Link className={withStyles(viewStyles, "professional-public-back")} href="/">
             <ArrowLeft size={16} aria-hidden="true" />
             Voltar para o espaço
           </Link>
@@ -244,14 +247,14 @@ export function Auth({
   }
 
   return (
-    <div className={`auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
-      <aside className="auth-story">
-        <Link href="/" className="brand">
+    <EntryLayout className={withStyles(viewStyles, `auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`)} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
+      <aside className={withStyles(viewStyles, "auth-story")}>
+        <Link href="/" className={withStyles(viewStyles, "brand")}>
           <Leaf />
           acolira<span>•</span>
         </Link>
-        <div className="story-body">
-          <div className="eyebrow">UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
+        <div className={withStyles(viewStyles, "story-body")}>
+          <div className={withStyles(viewStyles, "eyebrow")}>UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
           <h1>
             Pequenos registros.
             <br />
@@ -261,26 +264,26 @@ export function Auth({
             Entre uma sessão e outra, há uma vida acontecendo. Acolha suas
             emoções e leve o que importa para a conversa.
           </p>
-          <div className="botanical" aria-hidden="true">
+          <div className={withStyles(viewStyles, "botanical")} aria-hidden="true">
             <div />
             <div />
             <div />
             <span />
           </div>
         </div>
-        <div className="story-footer">
+        <div className={withStyles(viewStyles, "story-footer")}>
           <ShieldCheck size={18} /> Cuidado começa com privacidade.
         </div>
       </aside>
-      <main className="auth-main" id="conteudo" tabIndex={-1}>
-        <div className="auth-form">
+      <main className={withStyles(viewStyles, "auth-main")} id="conteudo" tabIndex={-1}>
+        <div className={withStyles(viewStyles, "auth-form")}>
           {spaceSlug && spaceResolved && !professionalSpace && (
             <Message error>
               Este Espaço Profissional não está disponível. Confira o endereço informado ou acesse o Acolira pelo endereço principal.
             </Message>
           )}
-          <div className="auth-heading">
-            <span className="badge">{authCopy.eyebrow}</span>
+          <div className={withStyles(viewStyles, "auth-heading")}>
+            <span className={withStyles(viewStyles, "badge")}>{authCopy.eyebrow}</span>
             <h2>{authCopy.title}</h2>
             <p>{authCopy.description}</p>
           </div>
@@ -293,7 +296,7 @@ export function Auth({
                 para continuar.
               </Message>
             )}
-          <form id="acesso" onSubmit={submit} className="stack auth-fields">
+          <form id="acesso" onSubmit={submit} className={withStyles(viewStyles, "stack auth-fields")}>
             {register && (
               <>
                 <label>
@@ -306,19 +309,19 @@ export function Auth({
                     placeholder="Seu nome"
                   />
                 </label>
-                <fieldset className="auth-register-role">
+                <fieldset className={withStyles(viewStyles, "auth-register-role")}>
                   <legend>Quero usar o Acolira como</legend>
-                  <div className="auth-register-role-options">
-                    <label className="auth-register-role-option" htmlFor="auth-register-role-patient" aria-label="Paciente">
+                  <div className={withStyles(viewStyles, "auth-register-role-options")}>
+                    <label className={withStyles(viewStyles, "auth-register-role-option")} htmlFor="auth-register-role-patient" aria-label="Paciente">
                       <input id="auth-register-role-patient" type="radio" name="role" value="PATIENT" defaultChecked required />
                       <span><strong>Paciente</strong><small>Acesso gratuito, sem assinatura</small></span>
                     </label>
-                    <label className="auth-register-role-option" htmlFor="auth-register-role-psychologist" aria-label="Psicóloga">
+                    <label className={withStyles(viewStyles, "auth-register-role-option")} htmlFor="auth-register-role-psychologist" aria-label="Psicóloga">
                       <input id="auth-register-role-psychologist" type="radio" name="role" value="PSYCHOLOGIST" required />
                       <span><strong>Psicóloga(o)</strong><small>Para acompanhar pacientes</small></span>
                     </label>
                   </div>
-                  <span className="field-help">Apenas contas profissionais possuem planos e assinatura.</span>
+                  <span className={withStyles(viewStyles, "field-help")}>Apenas contas profissionais possuem planos e assinatura.</span>
                 </fieldset>
               </>
             )}
@@ -334,9 +337,9 @@ export function Auth({
             </label>
             {!recovery && (
               generalLogin ? (
-                <div className="auth-password-field">
+                <div className={withStyles(viewStyles, "auth-password-field")}>
                   <label htmlFor="auth-general-password">Senha</label>
-                  <div className="auth-password-control">
+                  <div className={withStyles(viewStyles, "auth-password-control")}>
                     <input
                       id="auth-general-password"
                       name="password"
@@ -349,7 +352,7 @@ export function Auth({
                     />
                     <button
                       type="button"
-                      className="auth-password-toggle"
+                      className={withStyles(viewStyles, "auth-password-toggle")}
                       aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
                       aria-pressed={passwordVisible}
                       onClick={() => setPasswordVisible((visible) => !visible)}
@@ -359,10 +362,10 @@ export function Auth({
                   </div>
                 </div>
               ) : register ? (
-                <div className="auth-register-password-fields">
-                  <div className="auth-password-field">
+                <div className={withStyles(viewStyles, "auth-register-password-fields")}>
+                  <div className={withStyles(viewStyles, "auth-password-field")}>
                     <label htmlFor="auth-register-password">Criar senha</label>
-                    <div className="auth-password-control">
+                    <div className={withStyles(viewStyles, "auth-password-control")}>
                       <input
                         id="auth-register-password"
                         name="password"
@@ -376,7 +379,7 @@ export function Auth({
                       />
                       <button
                         type="button"
-                        className="auth-password-toggle"
+                        className={withStyles(viewStyles, "auth-password-toggle")}
                         aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
                         aria-pressed={passwordVisible}
                         onClick={() => setPasswordVisible((visible) => !visible)}
@@ -384,11 +387,11 @@ export function Auth({
                         {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                       </button>
                     </div>
-                    <span id="auth-password-help" className="field-help">Use de 12 a 128 caracteres.</span>
+                    <span id="auth-password-help" className={withStyles(viewStyles, "field-help")}>Use de 12 a 128 caracteres.</span>
                   </div>
-                  <div className="auth-password-field">
+                  <div className={withStyles(viewStyles, "auth-password-field")}>
                     <label htmlFor="auth-register-confirm-password">Confirmar senha</label>
-                    <div className="auth-password-control">
+                    <div className={withStyles(viewStyles, "auth-password-control")}>
                       <input
                         id="auth-register-confirm-password"
                         name="confirmPassword"
@@ -401,7 +404,7 @@ export function Auth({
                       />
                       <button
                         type="button"
-                        className="auth-password-toggle"
+                        className={withStyles(viewStyles, "auth-password-toggle")}
                         aria-label={confirmVisible ? "Ocultar confirmação da senha" : "Mostrar confirmação da senha"}
                         aria-pressed={confirmVisible}
                         onClick={() => setConfirmVisible((visible) => !visible)}
@@ -441,7 +444,7 @@ export function Auth({
               </label>
             )}
             {!register && !recovery && (
-              <Link className="text-link align-right" href={admin ? "/admin/recuperar" : "/recuperar"}>
+              <Link className={withStyles(viewStyles, "text-link align-right")} href={admin ? "/admin/recuperar" : "/recuperar"}>
                 Esqueci minha senha
               </Link>
             )}
@@ -460,7 +463,7 @@ export function Auth({
               <ArrowRight />
             </Button>
           </form>
-          <div className="auth-switch">
+          <div className={withStyles(viewStyles, "auth-switch")}>
             {register || recovery ? (
               <Link href={admin ? "/admin/entrar" : "/entrar"}>Voltar para entrar</Link>
             ) : admin ? (
@@ -477,7 +480,7 @@ export function Auth({
               </div>
             )}
           </div>
-          <div className="auth-note">
+          <div className={withStyles(viewStyles, "auth-note")}>
             {admin
               ? "Acesso restrito à administração da plataforma."
               : recovery
@@ -489,6 +492,6 @@ export function Auth({
         </div>
         <footer>Acolira · Um cuidado que continua.</footer>
       </main>
-    </div>
+    </EntryLayout>
   );
 }

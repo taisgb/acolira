@@ -1,0 +1,913 @@
+/* Owned by PatientHome.tsx. Legacy markers are retained by withStyles. */
+.patient-checkin-card {
+  display: flex;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.patient-checkin-card :global(.hint) {
+  max-width: 470px;
+  margin: 8px 0 18px;
+}
+@media (max-width: 820px) {
+  .patient-checkin-card {
+    min-height: 0;
+  }
+  .patient-checkin-card {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+}
+.patient-home-page {
+  min-width: 0;
+}
+.patient-home-page > :global(.page-header) {
+  margin-bottom: var(--space-6);
+}
+.patient-primary-icon, .patient-quick-link-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--action-text, var(--primary));
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+}
+.patient-primary-icon, .patient-quick-link-icon {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 14px;
+  border-radius: 11px;
+}
+.patient-today-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+  gap: 22px;
+  align-items: stretch;
+  margin-bottom: 26px;
+}
+.patient-home-quick-list {
+  display: grid;
+  align-content: start;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.patient-home-quick-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 108px;
+  padding: 18px 4px;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  transition: background-color .15s ease, color .15s ease;
+}
+.patient-home-quick-row:last-child {
+  border-bottom: 0;
+}
+.patient-home-quick-row:hover {
+  background: color-mix(in srgb, var(--primary) 3%, transparent);
+}
+.patient-home-quick-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.patient-home-quick-row .patient-quick-link-icon {
+  width: 38px;
+  height: 38px;
+  margin: 0;
+}
+.patient-home-quick-row > svg {
+  color: var(--muted);
+}
+.patient-home-quick-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.patient-home-quick-copy :global(.eyebrow) {
+  margin: 0 0 2px;
+}
+.patient-home-quick-copy strong {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.patient-home-quick-copy small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.patient-checkin-card {
+  min-height: 216px;
+  justify-content: center;
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 5%, var(--surface)), var(--surface) 72%);
+}
+.patient-checkin-card h2 {
+  font-size: 22px;
+}
+.patient-checkin-card [data-slot="button"] {
+  min-height: 44px;
+}
+:global(.patient-session-card) .patient-quick-link-icon {
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+.patient-home-section {
+  min-width: 0;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--border);
+}
+.patient-home-section {
+  display: flex;
+  min-height: 184px;
+  flex-direction: column;
+  gap: 12px;
+}
+.patient-home-section > :global(.text-link), .patient-section-link {
+  margin-top: auto;
+  width: fit-content;
+}
+.patient-recent-block {
+  min-height: 0;
+  margin-top: 4px;
+  padding-top: 24px;
+}
+.patient-recent-block :global(.patient-section-heading) {
+  align-items: center;
+  margin-bottom: 6px;
+}
+.patient-recent-block .patient-section-link {
+  margin-top: 0;
+}
+.patient-recent-section :global(.emotional-record) {
+  padding: 12px 0;
+}
+.patient-recent-section :global(.emotional-record):first-of-type {
+  padding-top: 4px;
+}
+@media (max-width: 820px) {
+  .patient-today-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .patient-checkin-card {
+    min-height: 0;
+  }
+  .patient-checkin-card {
+    padding: 20px;
+  }
+  .patient-checkin-card h2 {
+    font-size: 20px;
+  }
+  :global(.patient-session-card) .patient-quick-link-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .patient-home-section {
+    min-height: 0;
+    padding-top: 18px;
+  }
+  .patient-home-section > :global(.text-link), .patient-section-link {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 430px) {
+  .patient-home-quick-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    min-height: 96px;
+    padding: 15px 2px;
+  }
+  .patient-home-quick-row .patient-quick-link-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .patient-home-quick-copy strong {
+    font-size: 14px;
+  }
+  .patient-home-quick-copy small {
+    font-size: 11px;
+  }
+  .patient-checkin-card {
+    border-radius: 14px;
+  }
+  .patient-primary-icon {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 12px;
+  }
+  .patient-recent-block :global(.patient-section-heading) {
+    align-items: flex-start;
+  }
+  .patient-recent-block .patient-section-link {
+    flex: 0 0 auto;
+    font-size: 11px;
+  }
+}
+.patient-premium-home { min-width: 0; }
+.patient-premium-home :global(.patient-identity-featured) {
+  position: relative;
+  display: grid;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(18px, 3vw, 45px);
+  min-height: 270px;
+  padding: 40px clamp(25px, 3.1vw, 46px);
+  margin: 0 calc(-1 * var(--home-inline-pad)) 30px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    radial-gradient(ellipse at 32% 44%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 66%),
+    linear-gradient(112deg, #faf8f7 0%, #f9f7f6 56%, #eff3ed 100%);
+  overflow: hidden;
+}
+.patient-premium-home :global(.patient-featured-botanical) {
+  position: absolute;
+  z-index: -1;
+  top: -14px;
+  right: 31%;
+  width: 170px;
+  height: 270px;
+  color: var(--action-text, var(--primary));
+  opacity: .30;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-hero) {
+  position: relative;
+  align-self: center;
+  gap: 22px;
+  z-index: 1;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-mark) {
+  width: 112px;
+  height: 112px;
+  flex: 0 0 112px;
+  border-width: 2px;
+  background: var(--surface);
+  color: var(--action-text, var(--primary));
+  font-size: 29px;
+  box-shadow: 0 3px 22px color-mix(in srgb, var(--primary) 9%, transparent);
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-mark) :global(.space-image) {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) :global(.eyebrow) {
+  color: var(--ink);
+  font-size: 10px;
+  letter-spacing: 1.7px;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 2.8vw, 45px);
+  line-height: 1.11;
+  font-weight: 400;
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) small {
+  margin: 6px 0 18px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 540;
+}
+.patient-premium-home :global(.patient-featured-intro) {
+  max-width: 485px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-content) {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  align-content: center;
+  padding: 0;
+  border: 0;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  width: 100%;
+  margin: 0;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--primary) 10%, var(--border));
+  border-radius: 17px;
+  background: rgba(255,255,255,.83);
+  box-shadow: 0 8px 25px rgba(28,44,34,.035);
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) > svg {
+  flex-shrink: 0;
+  color: var(--action-text, var(--primary));
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.patient-premium-home > :global(.page-header) h1, .patient-premium-home .patient-checkin-card h2, .patient-premium-home .patient-recent-block h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -.55px;
+}
+.patient-premium-home > :global(.page-header) h1 { font-size: clamp(30px, 3vw, 41px); }
+.patient-premium-home .patient-today-layout {
+  grid-template-columns: minmax(0, 1.12fr) minmax(280px, .9fr);
+  gap: 18px;
+}
+.patient-premium-home .patient-checkin-card {
+  position: relative;
+  isolation: isolate;
+  min-height: 260px;
+  padding: 28px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #fcf9fb, color-mix(in srgb, var(--primary) 5%, var(--surface)));
+}
+.patient-premium-home .patient-checkin-card h2 { font-size: 27px; }
+.patient-premium-home .patient-checkin-card :global(.hint) { max-width: 440px; }
+.patient-premium-home .patient-home-quick-list {
+  gap: 12px;
+  border: 0;
+}
+.patient-premium-home .patient-home-quick-row {
+  min-height: 116px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 85%, var(--cream));
+}
+.patient-premium-home .patient-home-quick-row:last-child { border-bottom: 1px solid var(--border); }
+.patient-premium-home .patient-home-quick-row:hover { border-color: color-mix(in srgb, var(--primary) 28%, var(--border)); }
+.patient-premium-home .patient-recent-block {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.patient-premium-home .patient-recent-block :global(.patient-section-heading) { grid-column: 1 / -1; }
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) :global(.emotional-record-main) {
+  width: 100%;
+  grid-template-columns: 36px minmax(0, 1fr);
+}
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) :global(.intensity-badge) { display: none; }
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) :global(.emotional-record-copy) h3 { font-size: 13px; }
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) :global(.emotional-record-copy) small { font-size: 11px; }
+.patient-premium-home .patient-recent-block > :global(.empty), .patient-premium-home .patient-recent-block > :global(.loading-state), .patient-premium-home .patient-recent-block > :global(.error-state) { grid-column: 1 / -1; }
+@media (max-width: 1150px) {
+  .patient-premium-home :global(.patient-identity-featured) { gap: 18px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-mark) { flex-basis: 88px; width: 88px; height: 88px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-hero) { gap: 15px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) h2 { font-size: clamp(27px, 3vw, 34px); }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) { padding: 17px; }
+}
+@media (max-width: 980px) {
+  .patient-premium-home :global(.patient-identity-featured) { grid-template-columns: minmax(0,1fr); gap: 24px; padding-block: 32px; }
+  .patient-premium-home :global(.patient-featured-botanical) { right: 3%; opacity: .18; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) { max-width: 760px; }
+  .patient-premium-home .patient-today-layout { grid-template-columns: minmax(0,1fr); }
+  .patient-premium-home .patient-home-quick-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .patient-premium-home .patient-recent-block { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 820px) {
+  .patient-premium-home :global(.patient-identity-featured) { margin-bottom: 25px; }
+  .patient-premium-home .patient-recent-block { grid-template-columns: 1fr; }
+}
+@media (max-width: 590px) {
+  .patient-premium-home :global(.patient-identity-featured) {
+    padding: 26px 20px;
+    gap: 18px;
+    margin-bottom: 23px;
+  }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-hero) { gap: 14px; align-items: center; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-mark) { flex: 0 0 70px; width: 70px; height: 70px; font-size: 19px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) h2 { font-size: 27px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) small { font-size: 13px; margin-bottom: 10px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-featured-intro) { font-size: 12px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) { padding: 16px; gap: 10px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) p { font-size: 12px; }
+  .patient-premium-home .patient-home-quick-list { grid-template-columns: 1fr; }
+  .patient-premium-home .patient-home-quick-row { min-height: 94px; }
+  .patient-premium-home .patient-checkin-card { min-height: 235px; padding: 22px; }
+  .patient-premium-home .patient-checkin-card h2 { font-size: 24px; }
+  .patient-premium-home .patient-recent-block { display: flex; flex-direction: column; }
+  .patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) { width: 100%; }
+}
+@media (max-width: 430px) {
+  .patient-premium-home :global(.patient-identity-featured) { padding-inline: 15px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) :global(.eyebrow) { font-size: 9px; letter-spacing: 1.1px; }
+  .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) h2 { font-size: 24px; }
+  .patient-premium-home :global(.patient-featured-botanical) { width: 110px; right: -20px; opacity: .14; }
+}
+.patient-premium-home {
+  width: 100%;
+  min-width: 0;
+}
+.patient-premium-home :global(.patient-identity-featured) {
+  width: calc(100% + (2 * var(--home-inline-pad)));
+  max-width: none;
+  margin: 0 calc(-1 * var(--home-inline-pad)) 30px;
+  grid-template-columns: minmax(0, 1.28fr) minmax(330px, .9fr);
+  padding: clamp(32px, 3.6vw, 54px) clamp(32px, 4vw, 68px);
+  min-height: 285px;
+  gap: clamp(26px, 3.6vw, 60px);
+  background:
+    radial-gradient(ellipse at 17% 59%, rgba(231, 233, 221, .24), transparent 49%),
+    radial-gradient(ellipse at 94% 24%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 42%),
+    linear-gradient(105deg, #faf8f6 0%, #fbf9f8 42%, #edf2ec 100%);
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-hero), .patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-content) {
+  z-index: 1;
+  min-width: 0;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) h2 {
+  font-size: clamp(32px, 3.2vw, 48px);
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-mark) {
+  width: clamp(100px, 8.5vw, 132px);
+  height: clamp(100px, 8.5vw, 132px);
+  flex: 0 0 clamp(100px, 8.5vw, 132px);
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) {
+  border-color: color-mix(in srgb, var(--primary) 11%, var(--border));
+  background: var(--surface);
+}
+@media (min-width: 1600px) {
+  .patient-premium-home :global(.patient-identity-featured) {
+    padding-inline: clamp(58px, 5vw, 100px);
+  }
+}
+@media (max-width: 1200px) {
+  .patient-premium-home :global(.patient-identity-featured) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+    padding-inline: 30px;
+    gap: 24px;
+  }
+}
+@media (max-width: 980px) {
+  .patient-premium-home :global(.patient-identity-featured) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 28px;
+  }
+}
+@media (max-width: 820px) {
+  .patient-premium-home :global(.patient-identity-featured) {
+    width: calc(100% + (2 * var(--home-inline-pad)));
+    grid-template-columns: minmax(0,1fr);
+    margin-inline: calc(-1 * var(--home-inline-pad));
+    padding-inline: max(22px, env(safe-area-inset-left));
+  }
+}
+@media (max-width: 590px) {
+  .patient-premium-home :global(.patient-identity-featured) { padding-inline: 20px; }
+}
+@media (max-width: 430px) {
+  .patient-premium-home :global(.patient-identity-featured) { padding-inline: 16px; }
+}
+@media (min-width: 821px) and (max-width: 1100px) {
+  :global(.role-patient) .patient-home-page > :global(.patient-professional-context) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 22px;
+  }
+
+  :global(.role-patient) .patient-home-page > :global(.patient-professional-context) :global(.patient-professional-hero), :global(.role-patient) .patient-home-page > :global(.patient-professional-context) :global(.patient-professional-content) {
+    min-width: 0;
+  }
+
+  :global(.role-patient) .patient-home-page > :global(.patient-professional-context) :global(.patient-professional-content) {
+    padding: 16px 0 0;
+    border-left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+  }
+}
+@media (min-width: 1101px) {
+  :global(.role-patient) :global(.content):has(.patient-home-page), :global(.role-patient) :global(.content):has(.patient-premium-home) {
+    max-width: none;
+  }
+}
+@media (min-width: 821px) {
+  :global(.role-patient) :global(.content) :is(.patient-premium-home, .patient-home-page)
+  :is(:global(.patient-identity-featured), :global(.patient-professional-context)) {
+    box-sizing: border-box;
+    width: calc(100% + var(--home-inline-pad, 24px) + var(--home-inline-pad, 24px));
+    max-width: none;
+    margin-left: calc(0px - var(--home-inline-pad, 24px));
+    margin-right: calc(0px - var(--home-inline-pad, 24px));
+  }
+}
+.patient-premium-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.patient-premium-home :global(.patient-identity-featured) {
+  min-height: clamp(215px, 20vw, 300px);
+  margin-bottom: clamp(20px, 2vw, 30px);
+  background:
+    radial-gradient(ellipse at 93% 10%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 37%),
+    linear-gradient(110deg,
+      color-mix(in srgb, var(--primary) 4%, var(--surface) 96%),
+      color-mix(in srgb, var(--primary) 6%, var(--surface) 94%));
+}
+
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) {
+  background: color-mix(in srgb, var(--surface) 94%, var(--primary));
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--primary) 5%, transparent);
+}
+.patient-premium-home > :global(.page-header) {
+  margin: 0 0 clamp(16px, 1.5vw, 22px);
+  padding: 0;
+}
+.patient-premium-home > :global(.page-header) h1 {
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.14;
+}
+.patient-premium-home > :global(.page-header) p {
+  margin-top: 7px;
+}
+.patient-premium-home .patient-today-layout {
+  grid-template-columns: minmax(0, 1.15fr) minmax(290px, .98fr);
+  gap: clamp(13px, 1.2vw, 18px);
+  align-items: stretch;
+  margin-bottom: 18px;
+}
+.patient-premium-home .patient-checkin-card {
+  min-height: 202px;
+  padding: clamp(22px, 2vw, 32px);
+  border-radius: 15px;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--primary) 4%, var(--surface)),
+    color-mix(in srgb, var(--primary) 8%, var(--surface)));
+}
+.patient-premium-home .patient-checkin-card h2 {
+  font-size: clamp(24px, 2vw, 30px);
+  line-height: 1.2;
+}
+.patient-premium-home .patient-checkin-card :global(.hint) { margin-bottom: 15px; }
+.patient-premium-home .patient-checkin-card [data-slot="button"] {
+  position: relative;
+  z-index: 1;
+}
+.patient-premium-home .patient-home-quick-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(2, minmax(0,1fr));
+  gap: 12px;
+  border: 0;
+}
+.patient-premium-home .patient-home-quick-row, .patient-premium-home .patient-home-quick-row:last-child {
+  position: relative;
+  isolation: isolate;
+  min-height: 94px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  background: linear-gradient(110deg, var(--surface), color-mix(in srgb, var(--primary) 4%, var(--surface)));
+}
+.patient-premium-home .patient-home-quick-row:hover {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.patient-premium-home .patient-home-quick-copy strong { font-size: clamp(14px, 1.1vw, 17px); }
+.patient-premium-home .patient-home-quick-copy small { line-height: 1.35; }
+.patient-premium-home .patient-recent-block {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 18px;
+  padding-top: 14px;
+  gap: 11px;
+}
+.patient-premium-home .patient-recent-block :global(.patient-section-heading) {
+  margin: 0 0 1px;
+}
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) {
+  min-height: 84px;
+  border-radius: 13px;
+  padding: 12px 14px;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact):hover {
+  border-color: color-mix(in srgb, var(--primary) 27%, var(--border));
+}
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) :global(.emotional-record-main) {
+  gap: 10px;
+  align-items: center;
+}
+.patient-premium-home .patient-recent-block :global(.emotional-record):global(.is-compact) :global(.record-emotion-icon) {
+  width: 37px;
+  height: 37px;
+  border-radius: 11px;
+}
+.patient-premium-home :global(.patient-home-goals) {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: clamp(18px, 2vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--surface);
+}
+.patient-premium-home :global(.patient-home-goals-heading) {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 16px;
+}
+.patient-premium-home :global(.patient-home-goals-heading-icon) {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--action-text, var(--primary));
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 14%, var(--border));
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+}
+.patient-premium-home :global(.patient-home-goals-heading-copy) {
+  min-width: 0;
+  flex: 1;
+}
+.patient-premium-home :global(.patient-home-goals-heading) h2 {
+  margin: 0 0 4px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(22px, 2vw, 27px);
+  letter-spacing: -.45px;
+  color: var(--ink);
+}
+.patient-premium-home :global(.patient-home-goals-heading) p {
+  margin: 0;
+  max-width: 720px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.patient-premium-home :global(.patient-home-goals-all) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--action-text, var(--primary));
+  background: color-mix(in srgb, var(--primary) 4%, var(--surface));
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.patient-premium-home :global(.patient-home-goals-all):focus-visible, .patient-premium-home :global(.patient-home-goal-details) summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.patient-premium-home :global(.patient-home-goals-list) { display: grid; gap: 8px; }
+.patient-premium-home :global(.patient-home-goal-item) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, .95fr) 28px;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.patient-premium-home :global(.patient-home-goal-main) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+.patient-premium-home :global(.patient-home-goal-symbol) {
+  display: grid;
+  flex: 0 0 33px;
+  width: 33px;
+  height: 33px;
+  place-items: center;
+  color: var(--action-text, var(--primary));
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  border-radius: 10px;
+}
+.patient-premium-home :global(.patient-home-goal-description) { display: grid; gap: 3px; min-width: 0; }
+.patient-premium-home :global(.patient-home-goal-description) strong {
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.patient-premium-home :global(.patient-home-goal-description) small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.patient-premium-home :global(.patient-home-goal-measure) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.patient-premium-home :global(.patient-home-goal-track) {
+  width: 100%;
+  height: 8px;
+  background: color-mix(in srgb, var(--primary) 9%, #e5e8e4);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.patient-premium-home :global(.patient-home-goal-track) > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: inherit;
+}
+.patient-premium-home :global(.patient-home-goal-measure) > strong {
+  width: 43px;
+  flex-shrink: 0;
+  color: var(--action-text, var(--primary));
+  font-size: 14px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.patient-premium-home :global(.patient-home-goal-no-progress) {
+  font-size: 11px;
+  color: var(--muted);
+}
+.patient-premium-home :global(.patient-home-goal-details) { min-width: 0; }
+.patient-premium-home :global(.patient-home-goal-details) summary {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  color: var(--action-text, var(--primary));
+  border-radius: 7px;
+  cursor: pointer;
+  list-style: none;
+}
+.patient-premium-home :global(.patient-home-goal-details) summary::-webkit-details-marker { display:none; }
+.patient-premium-home :global(.patient-home-goal-details)[open] summary svg { transform:rotate(180deg); }
+.patient-premium-home :global(.patient-home-goal-details)[open] { display:contents; }
+.patient-premium-home :global(.patient-home-goal-details)[open] summary { grid-column:3; grid-row:1; }
+.patient-premium-home :global(.patient-home-goal-details-body) {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+}
+.patient-premium-home :global(.patient-home-goal-details-body) p { margin: 0; color:var(--muted); font-size: 12px; }
+.patient-premium-home :global(.patient-home-goal-actions), .patient-premium-home :global(.patient-home-goal-register) { display: flex; flex-wrap:wrap; align-items:end; gap:9px; }
+.patient-premium-home :global(.patient-home-goal-register) label { min-width: 160px; }
+.patient-premium-home :global(.patient-sharing-note) { margin-top: 0; }
+@media (max-width: 1020px) {
+  .patient-premium-home .patient-today-layout { grid-template-columns: 1fr; }
+  .patient-premium-home .patient-home-quick-list { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: 1fr; }
+}
+@media (max-width: 700px) {
+  .patient-premium-home .patient-home-quick-list { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .patient-premium-home .patient-recent-block { grid-template-columns: 1fr; }
+  .patient-premium-home :global(.patient-home-goal-item) { grid-template-columns: minmax(0,1fr) 28px; gap: 9px; }
+  .patient-premium-home :global(.patient-home-goal-main) { grid-column:1; }
+  .patient-premium-home :global(.patient-home-goal-measure) { grid-column:1; grid-row:2; padding-left: 45px; }
+  .patient-premium-home :global(.patient-home-goal-details) { grid-column:2; grid-row:1 / span 2; }
+  .patient-premium-home :global(.patient-home-goal-details)[open] summary { grid-column:2; grid-row:1; }
+  .patient-premium-home :global(.patient-home-goal-details-body) { grid-column:1 / -1; }
+  .patient-premium-home :global(.patient-home-goals-heading) { flex-wrap:wrap; }
+  .patient-premium-home :global(.patient-home-goals-all) { margin-left: 59px; }
+}
+@media (max-width: 440px) {
+  .patient-premium-home .patient-checkin-card { padding: 20px; }
+  .patient-premium-home .patient-home-quick-row { padding: 13px; }
+  .patient-premium-home :global(.patient-home-goals) { padding: 16px; }
+  .patient-premium-home :global(.patient-home-goal-item) { padding: 10px; }
+}
+.patient-premium-home :global(.patient-identity-featured) {
+  min-height: 190px;
+  padding: 22px clamp(26px, 3vw, 46px);
+  margin-bottom: 18px;
+  column-gap: clamp(18px, 2vw, 36px);
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--primary) 3%, var(--surface)),
+    color-mix(in srgb, var(--primary) 6%, var(--surface)));
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-mark) {
+  width: clamp(88px, 7vw, 114px);
+  height: clamp(88px, 7vw, 114px);
+  flex-basis: clamp(88px, 7vw, 114px);
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-hero) { gap: 20px; }
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) h2 {
+  font-size: clamp(31px, 3vw, 42px);
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-copy) small {
+  margin: 4px 0 8px;
+  font-size: 15px;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-featured-intro) {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) {
+  padding: 16px 19px;
+  border-radius: 14px;
+}
+.patient-premium-home :global(.patient-identity-featured) :global(.patient-professional-guidance) p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.patient-premium-home > :global(.page-header) { margin-bottom: 14px; }
+.patient-premium-home > :global(.page-header) h1 { font-size: clamp(30px, 2.65vw, 38px); }
+.patient-premium-home .patient-today-layout {
+  grid-template-columns: minmax(0, 1.32fr) minmax(300px, 1fr);
+  margin-bottom: 16px;
+}
+.patient-premium-home .patient-checkin-card {
+  min-height: 208px;
+  padding: 22px 25px;
+}
+.patient-premium-home .patient-primary-icon {
+  width: 35px; height: 35px; margin-bottom: 9px;
+}
+.patient-premium-home .patient-checkin-card h2 {
+  font-size: clamp(23px, 2vw, 28px);
+  margin-bottom: 7px;
+}
+.patient-premium-home .patient-checkin-card :global(.hint) {
+  line-height: 1.45;
+  margin-bottom: 12px;
+  max-width: 445px;
+}
+.patient-premium-home .patient-home-quick-row {
+  min-height: 97px;
+  padding: 16px 19px;
+  grid-template-columns: 34px minmax(0, 1fr) 16px;
+}
+.patient-premium-home .patient-home-quick-list {
+  gap: 12px;
+}
+.patient-premium-home .patient-home-quick-row > svg { position: relative; z-index: 2; }
+.patient-premium-home .patient-home-quick-copy { position: relative; z-index: 2; }
+.patient-premium-home .patient-home-quick-copy strong { max-width: none; }
+.patient-premium-home .patient-recent-block { margin-bottom: 14px; }
+.patient-premium-home :global(.patient-home-goals-state) {
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 2%, var(--surface));
+  min-height: 76px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.patient-premium-home :global(.patient-home-goals-state) > svg {
+  flex-shrink: 0; color: var(--action-text, var(--primary));
+}
+.patient-premium-home :global(.patient-home-goals-state) > div { flex: 1; min-width: 0; }
+.patient-premium-home :global(.patient-home-goals-state) strong { color: var(--ink); display: block; margin-bottom: 4px; }
+.patient-premium-home :global(.patient-home-goals-state) p { margin: 0; line-height: 1.5; }
+.patient-premium-home :global(.patient-home-goals-state) button {
+  border: 1px solid var(--border); border-radius: 9px;
+  background: var(--surface); padding: 8px 12px;
+  color: var(--action-text, var(--primary)); cursor: pointer; white-space: nowrap;
+}
+.patient-premium-home :global(.patient-home-goals-state) button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 1060px) {
+  .patient-premium-home :global(.patient-identity-featured) { padding: 26px; }
+  .patient-premium-home .patient-today-layout { grid-template-columns: minmax(0,1fr); }
+  .patient-premium-home .patient-home-quick-list { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto; }
+}
+@media (max-width: 720px) {
+  .patient-premium-home :global(.patient-identity-featured) { min-height: auto; grid-template-columns: 1fr; }
+  .patient-premium-home .patient-home-quick-list { grid-template-columns: minmax(0,1fr); }
+  .patient-premium-home :global(.patient-home-goals-state) { flex-wrap: wrap; padding: 14px; }
+  .patient-premium-home :global(.patient-home-goals-state) button { margin-left: 38px; }
+}
+.patient-premium-home a.patient-home-quick-row::before, .patient-premium-home a.patient-home-quick-row::after { content: none; display: none; }

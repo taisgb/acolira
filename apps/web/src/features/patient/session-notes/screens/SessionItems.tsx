@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./SessionItems.module.css";
 import { useRef, useState, type FormEvent } from "react";
 import { Mic, NotebookPen, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { v7 as uuid } from "uuid";
@@ -91,9 +93,9 @@ export function SessionItems() {
     }
   }
   return (
-    <div className="session-page-stack">
-      <aside className="session-context-note session-sharing-note" aria-label="Compartilhamento dos registros">
-        <span className="session-sharing-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
+    <div className={withStyles(viewStyles, "session-page-stack")}>
+      <aside className={withStyles(viewStyles, "session-context-note session-sharing-note")} aria-label="Compartilhamento dos registros">
+        <span className={withStyles(viewStyles, "session-sharing-icon")} aria-hidden="true"><ShieldCheck size={20} /></span>
         <div>
           <strong>Compartilhamento dos registros</strong>
           <p>{sharingDescription}</p>
@@ -102,18 +104,18 @@ export function SessionItems() {
 
       {error && <Message error>{error}</Message>}
 
-      <div className="session-quick-actions" role="group" aria-label="Registrar para a próxima sessão">
+      <div className={withStyles(viewStyles, "session-quick-actions")} role="group" aria-label="Registrar para a próxima sessão">
         <button type="button" onClick={() => setEntryMode("TEXT")}
           aria-pressed={entryMode === "TEXT"}><NotebookPen size={22} aria-hidden="true" /> Escrever assunto</button>
         <button type="button" onClick={() => setEntryMode("AUDIO")}
           aria-pressed={entryMode === "AUDIO"}><Mic size={22} aria-hidden="true" /> Gravar áudio</button>
       </div>
 
-      <div className="session-main-grid">
-        <section className="session-composer-card" aria-labelledby="session-composer-title">
-          <div className="patient-section-heading session-composer-heading">
+      <div className={withStyles(viewStyles, "session-main-grid")}>
+        <section className={withStyles(viewStyles, "session-composer-card")} aria-labelledby="session-composer-title">
+          <div className={withStyles(viewStyles, "patient-section-heading session-composer-heading")}>
             <div>
-              <div className="eyebrow">NOVO ASSUNTO</div>
+              <div className={withStyles(viewStyles, "eyebrow")}>NOVO ASSUNTO</div>
               <h2 id="session-composer-title">O que você quer lembrar de conversar?</h2>
             </div>
           </div>
@@ -121,7 +123,7 @@ export function SessionItems() {
             id="session-entry-text"
             aria-labelledby="session-mode-text"
             onSubmit={create}
-            className="stack session-composer-form"
+            className={withStyles(viewStyles, "stack session-composer-form")}
             hidden={entryMode !== "TEXT"}
           >
             <label htmlFor="session-new-text">Anotação</label>
@@ -136,8 +138,8 @@ export function SessionItems() {
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Uma situação, uma reflexão ou algo que ficou com você…"
             />
-            <span id="session-new-text-counter" className="session-text-counter">{draft.length}/10000</span>
-            <div className="session-composer-actions">
+            <span id="session-new-text-counter" className={withStyles(viewStyles, "session-text-counter")}>{draft.length}/10000</span>
+            <div className={withStyles(viewStyles, "session-composer-actions")}>
               <Button disabled={busy || !draft.trim()} type="submit">
                 {busy
                   ? "Salvando…"
@@ -149,23 +151,23 @@ export function SessionItems() {
           </form>
 
           {entryMode === "AUDIO" && (
-            <div id="session-entry-audio" role="region" aria-labelledby="session-mode-audio" className="session-audio-panel">
+            <div id="session-entry-audio" role="region" aria-labelledby="session-mode-audio" className={withStyles(viewStyles, "session-audio-panel")}>
               {audioCapabilities.loading ? (
-                <p className="hint" role="status">Verificando disponibilidade do recurso de áudio…</p>
+                <p className={withStyles(viewStyles, "hint")} role="status">Verificando disponibilidade do recurso de áudio…</p>
               ) : audioCapabilities.error ? (
-                <div className="session-audio-availability">
+                <div className={withStyles(viewStyles, "session-audio-availability")}>
                   <p>Não foi possível verificar se a gravação está disponível.</p>
-                  <button type="button" className="text-link" onClick={audioCapabilities.reload}>Tentar novamente</button>
+                  <button type="button" className={withStyles(viewStyles, "text-link")} onClick={audioCapabilities.reload}>Tentar novamente</button>
                 </div>
               ) : audioCapabilities.data?.canCreateAudio === true ? (
                 <>
-                  <div className="session-audio-recorder">
+                  <div className={withStyles(viewStyles, "session-audio-recorder")}>
                     <AudioRecorder onSaved={() => setRevision((x) => x + 1)} />
                   </div>
-                  <details className="session-audio-upload-options">
+                  <details className={withStyles(viewStyles, "session-audio-upload-options")}>
                     <summary>Ou envie um arquivo de áudio WAV</summary>
-                    <form className="stack session-audio-upload" onSubmit={upload}>
-                      <p className="hint">Arquivo WAV de até 60 segundos e 12 MB.</p>
+                    <form className={withStyles(viewStyles, "stack session-audio-upload")} onSubmit={upload}>
+                      <p className={withStyles(viewStyles, "hint")}>Arquivo WAV de até 60 segundos e 12 MB.</p>
                       <label htmlFor="session-upload-audio">Arquivo de áudio</label>
                       <input id="session-upload-audio" name="audio" type="file" accept="audio/wav,.wav" required />
                       <Button disabled={busy} type="submit" variant="outline">Enviar áudio</Button>
@@ -173,7 +175,7 @@ export function SessionItems() {
                   </details>
                 </>
               ) : (
-                <div className="session-audio-availability">
+                <div className={withStyles(viewStyles, "session-audio-availability")}>
                   <Mic size={22} aria-hidden="true" />
                   <strong>Áudio indisponível neste momento</strong>
                   <p>O envio de áudios depende de um vínculo ativo e de um plano que inclua esse recurso. Você pode continuar registrando por texto.</p>
@@ -183,8 +185,8 @@ export function SessionItems() {
           )}
         </section>
 
-        <section className="session-saved-section" aria-labelledby="saved-session-items-title">
-          <div className="session-discussion-tabs" role="tablist" aria-label="Situação dos assuntos">
+        <section className={withStyles(viewStyles, "session-saved-section")} aria-labelledby="saved-session-items-title">
+          <div className={withStyles(viewStyles, "session-discussion-tabs")} role="tablist" aria-label="Situação dos assuntos">
             <button type="button" role="tab" aria-selected={discussionTab === "pending"}
               onClick={() => { setOffset(0); setDiscussionTab("pending"); }}>Para conversar</button>
             <button type="button" role="tab" aria-selected={discussionTab === "done"}
@@ -192,17 +194,17 @@ export function SessionItems() {
               <CheckCircle2 size={16} aria-hidden="true" /> Já conversados
             </button>
           </div>
-          <div className="patient-section-heading">
+          <div className={withStyles(viewStyles, "patient-section-heading")}>
             <div>
-              <div className="eyebrow">{discussionTab === "pending" ? "PRÓXIMA SESSÃO" : "HISTÓRICO"}</div>
+              <div className={withStyles(viewStyles, "eyebrow")}>{discussionTab === "pending" ? "PRÓXIMA SESSÃO" : "HISTÓRICO"}</div>
               <h2 id="saved-session-items-title">{discussionTab === "pending" ? "Assuntos para conversar" : "Já conversados"}</h2>
             </div>
           </div>
-          <p className="hint session-saved-description">{discussionTab === "pending"
+          <p className={withStyles(viewStyles, "hint session-saved-description")}>{discussionTab === "pending"
             ? "Registros que deseja levar para conversar na terapia."
             : "Registros preservados no histórico, que você pode reabrir."}</p>
           {discussionTab === "done" && !canManageDiscussion ? (
-            <p role="status" className="hint">A organização dos assuntos conversados estará disponível após a atualização do servidor.</p>
+            <p role="status" className={withStyles(viewStyles, "hint")}>A organização dos assuntos conversados estará disponível após a atualização do servidor.</p>
           ) : (
             <ItemList
               key={`${discussionTab}-${offset}-${revision}`}

@@ -1,0 +1,1703 @@
+[
+  {
+    "owner": "apps/web/src/features/professional/invitations/screens/Invitations.tsx",
+    "module": "apps/web/src/features/professional/invitations/screens/Invitations.module.css",
+    "sources": [
+      "apps/web/src/styles/23-professional-invitations.css"
+    ],
+    "rules": 88,
+    "localClasses": [
+      "professional-invites",
+      "professional-invites-hero",
+      "professional-invites-hero-art",
+      "professional-invites-hero-copy",
+      "professional-invites-form-card",
+      "professional-invites-history",
+      "professional-invites-form-pane",
+      "professional-invites-history-head",
+      "professional-invites-form",
+      "professional-invites-required",
+      "professional-invites-input-with-icon",
+      "professional-invites-form-bottom",
+      "professional-invites-steps",
+      "professional-invites-refresh",
+      "professional-invites-toolbar",
+      "professional-invites-search",
+      "professional-invites-select",
+      "professional-invites-columns",
+      "professional-invites-row",
+      "professional-invites-recipient",
+      "professional-invites-avatar",
+      "professional-invites-dates",
+      "professional-invites-status",
+      "professional-invites-row-actions",
+      "professional-invites-action",
+      "professional-invites-cancel",
+      "professional-invites-footer"
+    ],
+    "currentRuleGroups": 88,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/auth/screens/Auth.tsx",
+    "module": "apps/web/src/features/auth/screens/Auth.module.css",
+    "sources": [
+      "apps/web/src/styles/00-foundations.css",
+      "apps/web/src/styles/06-professional-space.css",
+      "apps/web/src/styles/26-auth-password-flows.css",
+      "apps/web/src/styles/27-auth-registration-refresh.css"
+    ],
+    "rules": 45,
+    "localClasses": [
+      "align-right",
+      "professional-public-invite-help",
+      "professional-public-access",
+      "professional-public-login-form",
+      "professional-public-back",
+      "professional-public-loading",
+      "auth-layout--password-recovery",
+      "auth-layout--registration",
+      "auth-register-role-option",
+      "auth-register-role",
+      "auth-register-role-options",
+      "auth-register-password-fields"
+    ],
+    "currentRuleGroups": 45,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/ui/Message.tsx",
+    "module": "apps/web/src/shared/ui/Message.module.css",
+    "sources": [
+      "apps/web/src/styles/00-foundations.css",
+      "apps/web/src/styles/06-professional-space.css",
+      "apps/web/src/styles/15-shared-states.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 6,
+    "localClasses": [
+      "notice"
+    ],
+    "currentRuleGroups": 6,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/accessibility/SkipLink.tsx",
+    "module": "apps/web/src/shared/accessibility/SkipLink.module.css",
+    "sources": [
+      "apps/web/src/styles/00-foundations.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 4,
+    "localClasses": [
+      "skip-link"
+    ],
+    "currentRuleGroups": 4,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/app/_components/Shell.tsx",
+    "module": "apps/web/src/app/_components/Shell.module.css",
+    "sources": [
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/04-account-billing.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/06-professional-space.css",
+      "apps/web/src/styles/07-admin.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/16-accessibility-responsive.css",
+      "apps/web/src/styles/18-patient-professional-brand.css",
+      "apps/web/src/styles/19-patient-home-featured.css",
+      "apps/web/src/styles/34-patient-goals-navigation.css"
+    ],
+    "rules": 86,
+    "localClasses": [
+      "app-layout",
+      "sidebar",
+      "workspace-label",
+      "sidebar-bottom",
+      "account-link",
+      "workspace",
+      "app-footer",
+      "mobile-bar",
+      "sidebar-overlay",
+      "patient-bottom-nav",
+      "patient-mobile-brand",
+      "mobile-space-mark",
+      "mobile-space-copy",
+      "sidebar-nav-section",
+      "sidebar-nav-section-label",
+      "patient-home-sidebar-brand",
+      "patient-home-sidebar-logo",
+      "patient-home-sidebar-title",
+      "patient-home-sidebar-subtitle"
+    ],
+    "currentRuleGroups": 115,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/account/screens/Account.tsx",
+    "module": "apps/web/src/features/account/screens/Account.module.css",
+    "sources": [
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/10-account-settings.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 60,
+    "localClasses": [
+      "profile",
+      "account-identity-card",
+      "account-identity-avatar",
+      "account-identity-copy",
+      "account-verification-pill",
+      "is-verified",
+      "account-settings-grid",
+      "account-settings-section",
+      "account-settings-title",
+      "account-settings-list",
+      "account-settings-row",
+      "account-settings-icon",
+      "account-settings-copy",
+      "account-settings-chevron",
+      "account-details-section",
+      "account-section-heading",
+      "account-detail-list",
+      "account-detail-card",
+      "is-danger",
+      "account-detail-trigger",
+      "account-detail-summary",
+      "account-detail-status",
+      "account-detail-body",
+      "account-session-heading",
+      "account-sessions-embedded"
+    ],
+    "currentRuleGroups": 60,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/ui/Header.tsx",
+    "module": "apps/web/src/shared/ui/Header.module.css",
+    "sources": [
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/07-admin.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 23,
+    "localClasses": [
+      "page-header",
+      "page-header-copy",
+      "page-header-actions"
+    ],
+    "currentRuleGroups": 23,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/ui/Card.tsx",
+    "module": "apps/web/src/shared/ui/Card.module.css",
+    "sources": [
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/04-account-billing.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 7,
+    "localClasses": [
+      "card"
+    ],
+    "currentRuleGroups": 7,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/ui/Empty.tsx",
+    "module": "apps/web/src/shared/ui/Empty.module.css",
+    "sources": [
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/15-shared-states.css"
+    ],
+    "rules": 16,
+    "localClasses": [
+      "empty-icon",
+      "empty-copy",
+      "empty-action",
+      "empty"
+    ],
+    "currentRuleGroups": 16,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/emotional-records/components/EmotionForm.tsx",
+    "module": "apps/web/src/features/patient/emotional-records/components/EmotionForm.module.css",
+    "sources": [
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/03-patient-foundations.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/17-analytics-activity-preview.css",
+      "apps/web/src/styles/36-emotion-explanation.css"
+    ],
+    "rules": 85,
+    "localClasses": [
+      "emotion-grid",
+      "emotion-choice",
+      "intensity-labels",
+      "emotion-flow",
+      "emotion-flow-progress",
+      "emotion-progress",
+      "emotion-flow-actions",
+      "emotion-flow-step",
+      "patient-step-heading",
+      "patient-step-field",
+      "emotion-choice-icon",
+      "emotion-variant-panel",
+      "intensity-selected",
+      "emotion-review",
+      "emotion-review-row",
+      "emotion-review-context",
+      "patient-step-field--context",
+      "patient-context-input-wrap",
+      "patient-context-input-icon",
+      "patient-context-character-counter"
+    ],
+    "currentRuleGroups": 86,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/session-notes/components/Item.tsx",
+    "module": "apps/web/src/features/patient/session-notes/components/Item.module.css",
+    "sources": [
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/13-patient-history-tools.css"
+    ],
+    "rules": 19,
+    "localClasses": [
+      "entry-head",
+      "session-item",
+      "session-item-head",
+      "session-item-meta",
+      "session-item-type-icon",
+      "session-item-menu",
+      "session-item-edit",
+      "session-audio-play"
+    ],
+    "currentRuleGroups": 19,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/emotional-history/components/Records.tsx",
+    "module": "apps/web/src/features/patient/emotional-history/components/Records.module.css",
+    "sources": [
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/12-professional-patients.css",
+      "apps/web/src/styles/13-patient-history-tools.css",
+      "apps/web/src/styles/16-accessibility-responsive.css",
+      "apps/web/src/styles/17-analytics-activity-preview.css",
+      "apps/web/src/styles/28-patient-history-redesign.css"
+    ],
+    "rules": 83,
+    "localClasses": [
+      "intensity-badge",
+      "patient-record",
+      "record-emotion-icon",
+      "emotional-record",
+      "emotional-record-main",
+      "emotional-record-copy",
+      "record-variant",
+      "record-context",
+      "professional-record",
+      "record-entry-menu",
+      "patient-history-filters",
+      "patient-history-filter",
+      "patient-history-clear",
+      "patient-history-record-grid",
+      "patient-history-record-identity",
+      "patient-history-record-context",
+      "patient-history-context-tags"
+    ],
+    "currentRuleGroups": 83,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/dashboard/screens/ProfessionalDashboard.tsx",
+    "module": "apps/web/src/features/professional/dashboard/screens/ProfessionalDashboard.module.css",
+    "sources": [
+      "apps/web/src/styles/02-professional-dashboard.css",
+      "apps/web/src/styles/05-layout-responsive.css"
+    ],
+    "rules": 111,
+    "localClasses": [
+      "professional-home-page",
+      "professional-home-hero",
+      "professional-home-hero-copy",
+      "professional-home-botanical",
+      "professional-home-indicators",
+      "professional-home-card",
+      "professional-home-stat",
+      "professional-home-stat-icon",
+      "professional-home-stat-content",
+      "professional-home-stat-label",
+      "professional-home-stat-number",
+      "professional-home-stat-arrow",
+      "professional-dashboard-layout",
+      "professional-dashboard-main",
+      "professional-dashboard-side",
+      "professional-home-card-head",
+      "professional-home-patient-list",
+      "professional-home-patient",
+      "professional-home-patient-identity",
+      "professional-home-recent-row",
+      "professional-home-recent-info",
+      "professional-home-patient-frequency",
+      "professional-home-patient-arrow",
+      "professional-home-period",
+      "professional-home-chart",
+      "professional-home-chart-grid",
+      "professional-home-chart-label",
+      "professional-home-chart-line",
+      "professional-home-chart-point",
+      "professional-home-chart-empty",
+      "professional-home-chart-note",
+      "professional-home-aside-card",
+      "professional-home-aside-section",
+      "professional-home-plan-name",
+      "professional-home-plan-description",
+      "professional-home-plan-link",
+      "professional-home-recent-list",
+      "professional-home-record-icon",
+      "professional-home-no-records",
+      "dashboard-disclaimer",
+      "professional-home-stat-icon--sage",
+      "professional-home-stat-icon--sand",
+      "professional-home-stat-icon--mist",
+      "professional-home-record-icon--positive",
+      "professional-home-record-icon--neutral"
+    ],
+    "currentRuleGroups": 111,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/patients/components/Patients.tsx",
+    "module": "apps/web/src/features/professional/patients/components/Patients.module.css",
+    "sources": [
+      "apps/web/src/styles/02-professional-dashboard.css",
+      "apps/web/src/styles/12-professional-patients.css"
+    ],
+    "rules": 28,
+    "localClasses": [
+      "patient-list",
+      "patient-row",
+      "patient-list-toolbar",
+      "patient-search",
+      "patient-page-count",
+      "patient-row-copy",
+      "patient-row-action"
+    ],
+    "currentRuleGroups": 28,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/emotional-records/screens/EmotionalRecordPage.tsx",
+    "module": "apps/web/src/features/patient/emotional-records/screens/EmotionalRecordPage.module.css",
+    "sources": [
+      "apps/web/src/styles/03-patient-foundations.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/11-patient-flows.css"
+    ],
+    "rules": 14,
+    "localClasses": [
+      "patient-focus-page",
+      "emotion-flow-card",
+      "record-success"
+    ],
+    "currentRuleGroups": 14,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/home/screens/PatientHome.tsx",
+    "module": "apps/web/src/features/patient/home/screens/PatientHome.module.css",
+    "sources": [
+      "apps/web/src/styles/03-patient-foundations.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/18-patient-professional-brand.css",
+      "apps/web/src/styles/19-patient-home-featured.css"
+    ],
+    "rules": 233,
+    "localClasses": [
+      "patient-checkin-card",
+      "patient-home-page",
+      "patient-primary-icon",
+      "patient-quick-link-icon",
+      "patient-today-layout",
+      "patient-home-quick-list",
+      "patient-home-quick-row",
+      "patient-home-quick-copy",
+      "patient-home-section",
+      "patient-section-link",
+      "patient-recent-block",
+      "patient-recent-section",
+      "patient-premium-home"
+    ],
+    "currentRuleGroups": 233,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/session-notes/screens/SessionItems.tsx",
+    "module": "apps/web/src/features/patient/session-notes/screens/SessionItems.module.css",
+    "sources": [
+      "apps/web/src/styles/03-patient-foundations.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/13-patient-history-tools.css"
+    ],
+    "rules": 98,
+    "localClasses": [
+      "session-audio-recorder",
+      "session-audio-upload",
+      "session-page-stack",
+      "session-main-grid",
+      "session-composer-card",
+      "session-saved-section",
+      "session-saved-description",
+      "session-context-note",
+      "session-composer-heading",
+      "session-composer-form",
+      "session-composer-actions",
+      "session-text-counter",
+      "session-audio-panel",
+      "session-audio-availability",
+      "session-audio-upload-options",
+      "session-sharing-note",
+      "session-sharing-icon",
+      "session-quick-actions",
+      "session-discussion-tabs"
+    ],
+    "currentRuleGroups": 98,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/ui/Pager.tsx",
+    "module": "apps/web/src/shared/ui/Pager.module.css",
+    "sources": [
+      "apps/web/src/styles/03-patient-foundations.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/12-professional-patients.css"
+    ],
+    "rules": 6,
+    "localClasses": [
+      "pager"
+    ],
+    "currentRuleGroups": 6,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/tools/screens/ToolSessionView.tsx",
+    "module": "apps/web/src/features/patient/tools/screens/ToolSessionView.module.css",
+    "sources": [
+      "apps/web/src/styles/03-patient-foundations.css",
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/13-patient-history-tools.css",
+      "apps/web/src/styles/16-accessibility-responsive.css",
+      "apps/web/src/styles/28-patient-tools-tabs.css"
+    ],
+    "rules": 63,
+    "localClasses": [
+      "back-icon",
+      "tool-session-step",
+      "tool-step-description",
+      "tool-step-field",
+      "tool-session-actions",
+      "tool-progress-block",
+      "tool-progress-copy",
+      "tool-session-progress",
+      "tool-focus-card",
+      "tool-step-navigation",
+      "tool-source-context",
+      "tool-source-context-value",
+      "tool-session-focus-card",
+      "tool-feedback-entry",
+      "tool-completion-backdrop",
+      "tool-completion-dialog",
+      "tool-completion-dialog-header",
+      "tool-completion-dialog-icon",
+      "tool-completion-description",
+      "tool-completion-form",
+      "tool-completion-rating",
+      "tool-completion-pills",
+      "tool-completion-pill",
+      "tool-completion-comment",
+      "tool-completion-error",
+      "tool-completion-actions"
+    ],
+    "currentRuleGroups": 64,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/patients/screens/PatientDetail.tsx",
+    "module": "apps/web/src/features/professional/patients/screens/PatientDetail.module.css",
+    "sources": [
+      "apps/web/src/styles/03-patient-foundations.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/12-professional-patients.css",
+      "apps/web/src/styles/16-accessibility-responsive.css",
+      "apps/web/src/styles/20-patient-reports.css",
+      "apps/web/src/styles/21-professional-patient-profile.css",
+      "apps/web/src/styles/22-professional-records-timeline.css"
+    ],
+    "rules": 281,
+    "localClasses": [
+      "patient-detail-tabs",
+      "patient-detail-page",
+      "patient-detail-content",
+      "patient-profile-page",
+      "patient-profile-hero",
+      "patient-profile-botanical",
+      "patient-profile-hero-content",
+      "patient-profile-back",
+      "patient-profile-heading",
+      "patient-profile-avatar",
+      "patient-profile-name",
+      "patient-profile-status",
+      "patient-profile-hero-action",
+      "patient-profile-tabs",
+      "patient-profile-panel",
+      "patient-profile-overview",
+      "patient-profile-metrics",
+      "patient-profile-metric",
+      "patient-profile-metric-icon",
+      "patient-profile-insights",
+      "patient-profile-info-grid",
+      "patient-profile-card",
+      "patient-profile-card-head",
+      "patient-profile-emotions",
+      "patient-profile-emotion",
+      "patient-profile-emotion-symbol",
+      "patient-profile-emotion-main",
+      "patient-profile-emotion-track",
+      "patient-profile-disclaimer",
+      "patient-profile-empty",
+      "patient-profile-week",
+      "patient-profile-week-day",
+      "patient-profile-week-bar-area",
+      "patient-profile-week-bar",
+      "is-partial",
+      "patient-profile-soft-action",
+      "patient-profile-data-list",
+      "patient-profile-data-note",
+      "patient-profile-subpage",
+      "patient-profile-sensitive",
+      "patient-profile-destructive",
+      "patient-profile-session-summary",
+      "patient-profile-session-bullets",
+      "patient-profile-audio-error",
+      "patient-session",
+      "patient-session-heading",
+      "patient-session-refresh",
+      "patient-session-toolbar",
+      "patient-session-types",
+      "patient-session-search-wrap",
+      "patient-session-search",
+      "patient-session-sort",
+      "patient-session-items",
+      "patient-session-item",
+      "patient-session-item-icon",
+      "is-audio",
+      "patient-session-item-main",
+      "patient-session-item-top",
+      "patient-session-item-body",
+      "patient-session-audio",
+      "patient-session-play",
+      "patient-session-reload-audio",
+      "patient-session-audio-controls",
+      "patient-session-empty",
+      "patient-session-clear",
+      "patient-session-footer",
+      "patient-session-pagination",
+      "patient-session-privacy"
+    ],
+    "currentRuleGroups": 281,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/tools/screens/PatientTools.tsx",
+    "module": "apps/web/src/features/patient/tools/screens/PatientTools.module.css",
+    "sources": [
+      "apps/web/src/styles/03-patient-foundations.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/13-patient-history-tools.css",
+      "apps/web/src/styles/16-accessibility-responsive.css",
+      "apps/web/src/styles/28-patient-tools-tabs.css"
+    ],
+    "rules": 211,
+    "localClasses": [
+      "patient-tool-tabs",
+      "tool-catalog-grid",
+      "tool-catalog-item",
+      "tool-start-action",
+      "patient-tools-page",
+      "tool-catalog-icon",
+      "patient-tool-section",
+      "patient-tool-section-heading",
+      "assigned-tools-list",
+      "assigned-tool-item",
+      "tool-catalog-copy",
+      "assigned-tool-main",
+      "assigned-tool-icon",
+      "assigned-tool-copy",
+      "assigned-tool-heading",
+      "assigned-tool-guidance",
+      "patient-tools-redesign",
+      "patient-tools-redesign-tabs",
+      "patient-tools-tab-count",
+      "patient-tools-tab-panel",
+      "patient-tools-catalog-grid",
+      "patient-tools-practice",
+      "patient-tools-practice-icon",
+      "patient-tools-practice-footer",
+      "patient-tools-materials-section",
+      "patient-tools-assignments",
+      "patient-tools-completed-icon",
+      "patient-tools-archived-section",
+      "patient-tools-grouped-list",
+      "patient-tools-grouped-card",
+      "patient-tools-grouped-main",
+      "patient-tools-grouped-text",
+      "patient-tools-grouped-count",
+      "patient-tools-grouped-actions",
+      "patient-tools-grouped-action",
+      "patient-tools-history-note",
+      "patient-tools-practice-actions",
+      "patient-tools-assignment-actions",
+      "patient-tools-practice-done",
+      "patient-tools-saved-content",
+      "patient-tools-search-area",
+      "patient-tools-search-label",
+      "patient-tools-indicated-card",
+      "patient-tool-illustration",
+      "patient-tools-duration",
+      "patient-tools-primary-pill",
+      "patient-tools-secondary-pill",
+      "patient-tools-card-history",
+      "patient-tools-card-history-panel"
+    ],
+    "currentRuleGroups": 211,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/subscription/screens/Billing.tsx",
+    "module": "apps/web/src/features/professional/subscription/screens/Billing.module.css",
+    "sources": [
+      "apps/web/src/styles/04-account-billing.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/13-patient-history-tools.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 45,
+    "localClasses": [
+      "billing-current-card",
+      "billing-current-copy",
+      "billing-current-meta",
+      "billing-options-header",
+      "billing-cycle-control",
+      "billing-history-section",
+      "billing-legal-note",
+      "plans-grid",
+      "plan-option-card",
+      "plan-option-heading",
+      "plan-description",
+      "price",
+      "plan-patient-limit",
+      "plan-features",
+      "plan-option-action"
+    ],
+    "currentRuleGroups": 45,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/tools/screens/Library.tsx",
+    "module": "apps/web/src/features/professional/tools/screens/Library.module.css",
+    "sources": [
+      "apps/web/src/styles/04-account-billing.css",
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/23-library-objectives.css"
+    ],
+    "rules": 43,
+    "localClasses": [
+      "library-card",
+      "library-grid",
+      "library-back",
+      "library-detail-header",
+      "library-detail-description",
+      "library-meta",
+      "library-goals",
+      "library-page",
+      "library-page-hero",
+      "library-toolbar",
+      "library-search-field",
+      "library-objective-filters",
+      "library-result-count",
+      "library-objective-card",
+      "library-card-heading",
+      "library-card-icon",
+      "library-card-objective"
+    ],
+    "currentRuleGroups": 43,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/patients/screens/ProfessionalPatientsPage.tsx",
+    "module": "apps/web/src/features/professional/patients/screens/ProfessionalPatientsPage.module.css",
+    "sources": [
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/12-professional-patients.css",
+      "apps/web/src/styles/17-analytics-activity-preview.css"
+    ],
+    "rules": 105,
+    "localClasses": [
+      "professional-patients-surface",
+      "professional-patients-page",
+      "professional-patients-hero",
+      "professional-patients-botanical",
+      "professional-patients-hero-copy",
+      "professional-patients-invite",
+      "professional-patients-toolbar",
+      "professional-patients-search",
+      "professional-patients-filters",
+      "professional-patients-options",
+      "professional-patients-sort",
+      "professional-patients-rows",
+      "professional-patients-row",
+      "professional-patients-person",
+      "professional-patients-identity",
+      "professional-patients-name",
+      "professional-patients-status",
+      "professional-patients-frequency",
+      "professional-patients-emotions",
+      "patient-directory-bars",
+      "has-records",
+      "patient-directory-no-bars",
+      "professional-patients-emotion-icons",
+      "professional-patients-emotion",
+      "professional-patients-view",
+      "professional-patients-options-menu",
+      "professional-patients-empty",
+      "professional-patients-clear",
+      "professional-patients-alert",
+      "professional-patients-footer",
+      "professional-patients-pagination",
+      "professional-patients-footnote"
+    ],
+    "currentRuleGroups": 105,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional-space/components/PatientProfessionalIdentity.tsx",
+    "module": "apps/web/src/features/professional-space/components/PatientProfessionalIdentity.module.css",
+    "sources": [
+      "apps/web/src/styles/06-professional-space.css",
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/17-analytics-activity-preview.css"
+    ],
+    "rules": 63,
+    "localClasses": [
+      "professional-welcome-mark",
+      "professional-welcome",
+      "professional-welcome-main",
+      "professional-welcome-platform",
+      "professional-guidance",
+      "patient-professional-context",
+      "patient-professional-hero",
+      "patient-professional-mark",
+      "patient-professional-copy",
+      "patient-professional-content",
+      "patient-professional-message",
+      "patient-professional-guidance",
+      "patient-professional-signature"
+    ],
+    "currentRuleGroups": 63,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional-space/screens/ProfessionalSpaceSettings.tsx",
+    "module": "apps/web/src/features/professional-space/screens/ProfessionalSpaceSettings.module.css",
+    "sources": [
+      "apps/web/src/styles/06-professional-space.css",
+      "apps/web/src/styles/16-accessibility-responsive.css",
+      "apps/web/src/styles/17-analytics-activity-preview.css",
+      "apps/web/src/styles/23-professional-space-refresh.css",
+      "apps/web/src/styles/24-professional-space-no-preview.css"
+    ],
+    "rules": 102,
+    "localClasses": [
+      "theme-options",
+      "theme-option",
+      "theme-swatch",
+      "file-button",
+      "locked-help",
+      "professional-space-layout",
+      "professional-space-form",
+      "professional-space-section",
+      "setting-toggle-row",
+      "professional-space-save",
+      "space-slug-actions",
+      "status-inline",
+      "positive-text",
+      "field-error",
+      "space-editor-tabs",
+      "professional-space-editor",
+      "professional-space-privacy-note"
+    ],
+    "currentRuleGroups": 102,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional-space/components/ProfessionalSpacePublic.tsx",
+    "module": "apps/web/src/features/professional-space/components/ProfessionalSpacePublic.module.css",
+    "sources": [
+      "apps/web/src/styles/06-professional-space.css",
+      "apps/web/src/styles/16-accessibility-responsive.css",
+      "apps/web/src/styles/17-analytics-activity-preview.css"
+    ],
+    "rules": 98,
+    "localClasses": [
+      "professional-public-page",
+      "professional-public-topbar",
+      "professional-public-brand",
+      "professional-public-topline",
+      "professional-public-layout",
+      "professional-public-story",
+      "professional-public-story-copy",
+      "professional-public-kicker",
+      "professional-public-room",
+      "professional-public-panel",
+      "professional-public-card",
+      "professional-public-identity",
+      "professional-public-logo",
+      "professional-public-eyebrow",
+      "professional-public-owner",
+      "professional-public-registration",
+      "professional-public-welcome",
+      "professional-public-bio",
+      "professional-public-links",
+      "professional-public-powered",
+      "is-presentation"
+    ],
+    "currentRuleGroups": 98,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/invitations/screens/Invitation.tsx",
+    "module": "apps/web/src/features/invitations/screens/Invitation.module.css",
+    "sources": [
+      "apps/web/src/styles/06-professional-space.css",
+      "apps/web/src/styles/08-auth.css",
+      "apps/web/src/styles/14-auth-invitations.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 56,
+    "localClasses": [
+      "professional-invitation-state",
+      "professional-invitation-icon",
+      "professional-invitation-valid",
+      "professional-invitation-content",
+      "invitation-page",
+      "invitation-card",
+      "invitation-state",
+      "invitation-state-icon",
+      "invitation-form",
+      "invitation-intro-copy",
+      "invitation-summary",
+      "invitation-primary-actions",
+      "invitation-form-actions",
+      "invitation-state-actions",
+      "invitation-account-mismatch"
+    ],
+    "currentRuleGroups": 56,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/dashboard/screens/AdminHome.tsx",
+    "module": "apps/web/src/features/admin/dashboard/screens/AdminHome.module.css",
+    "sources": [
+      "apps/web/src/styles/07-admin.css"
+    ],
+    "rules": 17,
+    "localClasses": [
+      "admin-overview-stack",
+      "admin-overview-section",
+      "admin-overview-heading",
+      "admin-overview-finance-grid",
+      "admin-stats-access",
+      "admin-mrr-card",
+      "admin-stats-primary"
+    ],
+    "currentRuleGroups": 17,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/operations/screens/Operations.tsx",
+    "module": "apps/web/src/features/admin/operations/screens/Operations.module.css",
+    "sources": [
+      "apps/web/src/styles/07-admin.css"
+    ],
+    "rules": 17,
+    "localClasses": [
+      "admin-operation-heading",
+      "admin-operations-stack",
+      "admin-operation-panel",
+      "admin-operation-summary",
+      "needs-attention",
+      "admin-cell-attention"
+    ],
+    "currentRuleGroups": 17,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/financial/screens/Finance.tsx",
+    "module": "apps/web/src/features/admin/financial/screens/Finance.module.css",
+    "sources": [
+      "apps/web/src/styles/07-admin.css"
+    ],
+    "rules": 17,
+    "localClasses": [
+      "admin-finance-explainer",
+      "admin-finance-layout",
+      "admin-finance-primary",
+      "admin-finance-access-stats",
+      "admin-card-actions"
+    ],
+    "currentRuleGroups": 17,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/components/AdminPage.tsx",
+    "module": "apps/web/src/features/admin/components/AdminPage.module.css",
+    "sources": [
+      "apps/web/src/styles/07-admin.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 12,
+    "localClasses": [
+      "admin-data-card",
+      "admin-section-toolbar",
+      "admin-action-cell"
+    ],
+    "currentRuleGroups": 12,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/components/AdminCell.tsx",
+    "module": "apps/web/src/features/admin/components/AdminCell.module.css",
+    "sources": [
+      "apps/web/src/styles/07-admin.css"
+    ],
+    "rules": 2,
+    "localClasses": [
+      "admin-id-value"
+    ],
+    "currentRuleGroups": 2,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/components/AdminActionMenu.tsx",
+    "module": "apps/web/src/features/admin/components/AdminActionMenu.module.css",
+    "sources": [
+      "apps/web/src/styles/07-admin.css"
+    ],
+    "rules": 9,
+    "localClasses": [
+      "admin-action-menu",
+      "admin-action-menu-popover"
+    ],
+    "currentRuleGroups": 9,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/invitations/components/BetaInvitationForm.tsx",
+    "module": "apps/web/src/features/admin/invitations/components/BetaInvitationForm.module.css",
+    "sources": [
+      "apps/web/src/styles/07-admin.css"
+    ],
+    "rules": 12,
+    "localClasses": [
+      "admin-beta-invite",
+      "admin-beta-invite-copy",
+      "admin-beta-invite-form"
+    ],
+    "currentRuleGroups": 12,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/feedback/screens/AdminFeedback.tsx",
+    "module": "apps/web/src/features/admin/feedback/screens/AdminFeedback.module.css",
+    "sources": [
+      "apps/web/src/styles/07-admin.css",
+      "apps/web/src/styles/09-feedback-library.css"
+    ],
+    "rules": 19,
+    "localClasses": [
+      "admin-feedback-list",
+      "admin-feedback-item",
+      "admin-feedback-stack",
+      "admin-feedback-filter-grid",
+      "admin-feedback-privacy-message",
+      "admin-feedback-item-header",
+      "admin-feedback-badges",
+      "admin-feedback-date",
+      "admin-feedback-meta",
+      "admin-feedback-status-control"
+    ],
+    "currentRuleGroups": 19,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/ui/Loading.tsx",
+    "module": "apps/web/src/shared/ui/Loading.module.css",
+    "sources": [
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/15-shared-states.css"
+    ],
+    "rules": 32,
+    "localClasses": [
+      "skeleton-block",
+      "skeleton-stats",
+      "skeleton-card",
+      "skeleton-list",
+      "skeleton-list-row",
+      "skeleton-form",
+      "skeleton-form-row",
+      "skeleton-form-action",
+      "skeleton-content",
+      "skeleton-content-title",
+      "skeleton-content-line",
+      "is-short",
+      "skeleton-content-surface"
+    ],
+    "currentRuleGroups": 32,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/hooks/useConfirmDialog.tsx",
+    "module": "apps/web/src/shared/hooks/useConfirmDialog.module.css",
+    "sources": [
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/15-shared-states.css"
+    ],
+    "rules": 7,
+    "localClasses": [
+      "button-destructive",
+      "confirm-dialog-heading",
+      "confirm-dialog-icon",
+      "is-destructive"
+    ],
+    "currentRuleGroups": 7,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/relationships/screens/Relationships.tsx",
+    "module": "apps/web/src/features/patient/relationships/screens/Relationships.module.css",
+    "sources": [
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/11-patient-flows.css"
+    ],
+    "rules": 10,
+    "localClasses": [
+      "relationship-actions",
+      "patient-relationships-list",
+      "relationship-item"
+    ],
+    "currentRuleGroups": 10,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/tools/screens/ProfessionalPatientTools.tsx",
+    "module": "apps/web/src/features/professional/tools/screens/ProfessionalPatientTools.module.css",
+    "sources": [
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/13-patient-history-tools.css",
+      "apps/web/src/styles/24-professional-patient-activities.css",
+      "apps/web/src/styles/25-patient-tool-chooser.css"
+    ],
+    "rules": 95,
+    "localClasses": [
+      "assignment-details",
+      "assignment-edit-form",
+      "professional-tools-view",
+      "professional-tool-section",
+      "professional-assignment-list",
+      "professional-tool-session-list",
+      "professional-assignment-item",
+      "professional-assignment-main",
+      "professional-tool-icon",
+      "professional-assignment-title",
+      "professional-assignment-guidance",
+      "professional-assignment-actions",
+      "professional-tool-session-row",
+      "patient-activities-v2",
+      "patient-activities-intro",
+      "patient-activities-section-title",
+      "patient-activities-heading-icon",
+      "patient-activities-filter",
+      "patient-activities-row-content",
+      "patient-activity-status",
+      "patient-activities-dates",
+      "patient-activities-reuse",
+      "patient-activities-cancel",
+      "patient-activities-arrow",
+      "patient-activities-empty-filter",
+      "patient-activities-privacy-note",
+      "patient-tool-assignment-back"
+    ],
+    "currentRuleGroups": 95,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/tools/components/ToolAssignmentForm.tsx",
+    "module": "apps/web/src/features/professional/tools/components/ToolAssignmentForm.module.css",
+    "sources": [
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/25-patient-tool-chooser.css"
+    ],
+    "rules": 2,
+    "localClasses": [
+      "assignment-create-form",
+      "patient-tool-locked-recipient"
+    ],
+    "currentRuleGroups": 2,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/feedback/components/ProductFeedback.tsx",
+    "module": "apps/web/src/features/feedback/components/ProductFeedback.module.css",
+    "sources": [
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/10-account-settings.css"
+    ],
+    "rules": 26,
+    "localClasses": [
+      "feedback-dialog",
+      "feedback-dialog-heading",
+      "feedback-close",
+      "feedback-form",
+      "feedback-intro",
+      "feedback-character-count",
+      "feedback-privacy-note",
+      "feedback-contact-option",
+      "feedback-dialog-actions",
+      "feedback-success",
+      "feedback-success-icon",
+      "feedback-backdrop"
+    ],
+    "currentRuleGroups": 26,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/admin/feedback/components/RevealFeedbackDialog.tsx",
+    "module": "apps/web/src/features/admin/feedback/components/RevealFeedbackDialog.module.css",
+    "sources": [
+      "apps/web/src/styles/09-feedback-library.css"
+    ],
+    "rules": 1,
+    "localClasses": [
+      "admin-feedback-message"
+    ],
+    "currentRuleGroups": 1,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/emotional-history/screens/History.tsx",
+    "module": "apps/web/src/features/patient/emotional-history/screens/History.module.css",
+    "sources": [
+      "apps/web/src/styles/11-patient-flows.css",
+      "apps/web/src/styles/13-patient-history-tools.css",
+      "apps/web/src/styles/28-patient-history-redesign.css"
+    ],
+    "rules": 25,
+    "localClasses": [
+      "patient-history-page",
+      "patient-history-list"
+    ],
+    "currentRuleGroups": 25,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/emotional-history/components/RecordEditForm.tsx",
+    "module": "apps/web/src/features/patient/emotional-history/components/RecordEditForm.module.css",
+    "sources": [
+      "apps/web/src/styles/11-patient-flows.css"
+    ],
+    "rules": 15,
+    "localClasses": [
+      "record-edit-form",
+      "record-edit-group",
+      "record-edit-emotions",
+      "record-edit-emotion",
+      "record-edit-intensity",
+      "record-edit-actions"
+    ],
+    "currentRuleGroups": 15,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/therapeutic-tools/components/ArtifactsList.tsx",
+    "module": "apps/web/src/features/therapeutic-tools/components/ArtifactsList.module.css",
+    "sources": [
+      "apps/web/src/styles/13-patient-history-tools.css"
+    ],
+    "rules": 20,
+    "localClasses": [
+      "tool-artifacts-section",
+      "tool-artifacts-heading",
+      "artifact-list",
+      "artifact-item",
+      "artifact-item-heading",
+      "artifact-nested-fields",
+      "artifact-value-list",
+      "artifact-empty-value",
+      "artifact-actions"
+    ],
+    "currentRuleGroups": 20,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/auth/screens/LinkAction.tsx",
+    "module": "apps/web/src/features/auth/screens/LinkAction.module.css",
+    "sources": [
+      "apps/web/src/styles/14-auth-invitations.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 26,
+    "localClasses": [
+      "link-action-form",
+      "link-action-page",
+      "link-action-shell",
+      "link-action-heading",
+      "link-action-icon",
+      "link-action-card",
+      "link-action-auth-required",
+      "link-action-success"
+    ],
+    "currentRuleGroups": 26,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/feedback/Resource.tsx",
+    "module": "apps/web/src/shared/feedback/Resource.module.css",
+    "sources": [
+      "apps/web/src/styles/15-shared-states.css"
+    ],
+    "rules": 2,
+    "localClasses": [
+      "plan-unavailable"
+    ],
+    "currentRuleGroups": 2,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/goals/screens/CareGoals.tsx",
+    "module": "apps/web/src/features/goals/screens/CareGoals.module.css",
+    "sources": [
+      "apps/web/src/styles/17-analytics-activity-preview.css",
+      "apps/web/src/styles/29-care-goal-editor.css",
+      "apps/web/src/styles/32-care-goals-quiet-clinical.css",
+      "apps/web/src/styles/33-care-goals-system.css"
+    ],
+    "rules": 76,
+    "localClasses": [
+      "analysis-insight",
+      "goal-list-heading",
+      "patient-home-goal-item",
+      "patient-home-goal-details-body",
+      "patient-home-goal-main",
+      "patient-home-goal-description",
+      "patient-home-goal-register"
+    ],
+    "currentRuleGroups": 77,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/therapeutic-tools/components/ToolComponents.tsx",
+    "module": "apps/web/src/features/therapeutic-tools/components/ToolComponents.module.css",
+    "sources": [
+      "apps/web/src/styles/17-analytics-activity-preview.css"
+    ],
+    "rules": 15,
+    "localClasses": [
+      "activity-timer",
+      "activity-clock",
+      "activity-breath-orb",
+      "inhale",
+      "exhale",
+      "natural",
+      "activity-transformed-thought",
+      "activity-body-map",
+      "activity-body-silhouette",
+      "activity-body-region",
+      "activity-body-options"
+    ],
+    "currentRuleGroups": 15,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/emotions/components/ContextCategories.tsx",
+    "module": "apps/web/src/features/emotions/components/ContextCategories.module.css",
+    "sources": [
+      "apps/web/src/styles/17-analytics-activity-preview.css"
+    ],
+    "rules": 32,
+    "localClasses": [
+      "context-categories",
+      "context-category-options",
+      "context-category-chip",
+      "context-categories--record",
+      "context-categories-heading-icon",
+      "context-category-icon",
+      "context-category-selection-note"
+    ],
+    "currentRuleGroups": 32,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/analytics/screens/PatientAnalytics.tsx",
+    "module": "apps/web/src/features/professional/analytics/screens/PatientAnalytics.module.css",
+    "sources": [
+      "apps/web/src/styles/20-patient-reports.css",
+      "apps/web/src/styles/33-care-goals-system.css"
+    ],
+    "rules": 105,
+    "localClasses": [
+      "patient-report-page",
+      "report-toolbar",
+      "report-toolbar-actions",
+      "report-period-control",
+      "report-custom-period",
+      "report-dashboard",
+      "report-stats",
+      "report-stat",
+      "report-stat-icon",
+      "report-stat-text",
+      "report-grid-two",
+      "report-grid-three",
+      "report-card",
+      "report-card-title",
+      "report-chart-note",
+      "report-distribution-layout",
+      "report-donut",
+      "report-donut-center",
+      "report-distribution-rows",
+      "report-distribution-row",
+      "report-distribution-label",
+      "report-color-dot",
+      "report-progress",
+      "report-distribution-count",
+      "report-table-wrap",
+      "report-table",
+      "report-median",
+      "report-timeline",
+      "report-legend",
+      "report-timeline-scroll",
+      "report-details",
+      "report-context-list",
+      "report-context-row",
+      "report-points-list",
+      "report-premium-subtitle",
+      "report-premium-list",
+      "report-advanced-content",
+      "report-premium",
+      "report-footer-note",
+      "report-empty-text",
+      "report-upgrade-state",
+      "report-upgrade-icon",
+      "report-goals-detail"
+    ],
+    "currentRuleGroups": 105,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/professional/tools/components/PatientToolChooser.tsx",
+    "module": "apps/web/src/features/professional/tools/components/PatientToolChooser.module.css",
+    "sources": [
+      "apps/web/src/styles/25-patient-tool-chooser.css"
+    ],
+    "rules": 28,
+    "localClasses": [
+      "patient-tool-chooser",
+      "patient-tool-chooser-heading",
+      "patient-tool-chooser-toolbar",
+      "patient-tool-chooser-search",
+      "patient-tool-chooser-filters",
+      "patient-tool-chooser-count",
+      "patient-tool-chooser-grid",
+      "patient-tool-choice",
+      "patient-tool-choice-heading",
+      "patient-tool-choice-icon",
+      "patient-tool-choice-objective",
+      "patient-tool-choice-footer"
+    ],
+    "currentRuleGroups": 28,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/auth/screens/PasswordResetScreen.tsx",
+    "module": "apps/web/src/features/auth/screens/PasswordResetScreen.module.css",
+    "sources": [
+      "apps/web/src/styles/26-auth-password-flows.css"
+    ],
+    "rules": 14,
+    "localClasses": [
+      "auth-layout--password-reset",
+      "auth-password-flow-success",
+      "auth-password-flow-unavailable",
+      "auth-password-flow-check"
+    ],
+    "currentRuleGroups": 14,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/therapeutic-tools/components/FieldEditor.tsx",
+    "module": "apps/web/src/features/therapeutic-tools/components/FieldEditor.module.css",
+    "sources": [
+      "apps/web/src/styles/28-patient-tools-tabs.css"
+    ],
+    "rules": 12,
+    "localClasses": [
+      "tool-field-pills",
+      "tool-field-pill",
+      "tool-field-nested-group"
+    ],
+    "currentRuleGroups": 12,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/goals/components/CareGoalEditor.tsx",
+    "module": "apps/web/src/features/goals/components/CareGoalEditor.module.css",
+    "sources": [
+      "apps/web/src/styles/29-care-goal-editor.css",
+      "apps/web/src/styles/31-care-goal-checkin.css",
+      "apps/web/src/styles/32-care-goals-quiet-clinical.css",
+      "apps/web/src/styles/33-care-goals-system.css"
+    ],
+    "rules": 154,
+    "localClasses": [
+      "goal-editor-header",
+      "goal-editor-cancel",
+      "goal-editor-steps",
+      "goal-editor-fields",
+      "goal-editor-card",
+      "goal-editor-heading",
+      "goal-editor-icons",
+      "goal-editor-help",
+      "goal-editor-modes",
+      "goal-editor-notice",
+      "goal-editor-grid",
+      "goal-editor-footer",
+      "goal-editor-next",
+      "goal-editor-frequency",
+      "goal-editor-frequency-options",
+      "goal-editor"
+    ],
+    "currentRuleGroups": 155,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/patient/goals/screens/PatientGoalsPage.tsx",
+    "module": "apps/web/src/features/patient/goals/screens/PatientGoalsPage.module.css",
+    "sources": [
+      "apps/web/src/styles/35-patient-goals-experience.css"
+    ],
+    "rules": 177,
+    "localClasses": [
+      "patient-goals-page",
+      "pgx",
+      "pgx-hero",
+      "pgx-eyebrow",
+      "pgx-hero-icon",
+      "pgx-stats",
+      "pgx-stat",
+      "pgx-stat-icon",
+      "pgx-tabs",
+      "pgx-section-layout",
+      "pgx-main-column",
+      "pgx-aside-column",
+      "pgx-section",
+      "pgx-section-heading",
+      "pgx-count",
+      "pgx-card-list",
+      "pgx-active-grid",
+      "pgx-goal-card",
+      "pgx-goal-card-top",
+      "pgx-goal-glyph",
+      "pgx-goal-copy",
+      "pgx-open",
+      "pgx-link-icon",
+      "pgx-goal-card-footer",
+      "pgx-status",
+      "pgx-mini-progress",
+      "pgx-bar",
+      "pgx-latest",
+      "pgx-week",
+      "pgx-week-day",
+      "pgx-week-name",
+      "pgx-week-dot",
+      "pgx-week--compact",
+      "pgx-surface",
+      "pgx-side-heading",
+      "pgx-help",
+      "pgx-help-note",
+      "pgx-empty-inline",
+      "pgx-state",
+      "pgx-state--empty",
+      "pgx-back",
+      "pgx-detail-grid",
+      "pgx-detail-main",
+      "pgx-detail-aside",
+      "pgx-goal-title-row",
+      "pgx-guidance",
+      "pgx-detail-progress",
+      "pgx-action-panel",
+      "pgx-actions",
+      "pgx-primary",
+      "pgx-secondary",
+      "pgx-record-form",
+      "pgx-answer-grid",
+      "pgx-answer",
+      "pgx-side-panel",
+      "pgx-history-list",
+      "pgx-history-surface",
+      "pgx-history-item",
+      "pgx-history-mark",
+      "pgx-history-copy",
+      "pgx-empty-copy",
+      "pgx-pagination",
+      "pgx-privacy",
+      "pgx-state--small",
+      "pgx-archive",
+      "pgx-status--active",
+      "pgx-status--proposed",
+      "pgx-status--declined",
+      "pgx-status--withdrawn"
+    ],
+    "currentRuleGroups": 177,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/emotions/components/EmotionFace.tsx",
+    "module": "apps/web/src/features/emotions/components/EmotionFace.module.css",
+    "sources": [
+      "apps/web/src/styles/36-emotion-explanation.css"
+    ],
+    "rules": 6,
+    "localClasses": [
+      "emotion-face",
+      "face-eyes",
+      "face-mouth",
+      "face-rest",
+      "face-active"
+    ],
+    "currentRuleGroups": 28,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/features/emotions/components/EmotionExplanation.tsx",
+    "module": "apps/web/src/features/emotions/components/EmotionExplanation.module.css",
+    "sources": [
+      "apps/web/src/styles/36-emotion-explanation.css"
+    ],
+    "rules": 39,
+    "localClasses": [
+      "emotion-preview-face",
+      "emotion-preview-copy",
+      "emotion-preview-top",
+      "emotion-preview-link",
+      "emotion-detail-dialog",
+      "emotion-detail-overlay",
+      "emotion-detail-backdrop",
+      "emotion-detail-handle",
+      "emotion-detail-close",
+      "emotion-detail-content",
+      "emotion-detail-heading",
+      "emotion-detail-face",
+      "emotion-detail-kicker",
+      "emotion-detail-description",
+      "emotion-detail-section",
+      "emotion-detail-distinction",
+      "emotion-detail-notice",
+      "emotion-detail-actions",
+      "emotion-detail-confirm",
+      "emotion-detail-dismiss"
+    ],
+    "currentRuleGroups": 51,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/layout/EntryLayout/EntryLayout.tsx",
+    "module": "apps/web/src/shared/layout/EntryLayout/EntryLayout.module.css",
+    "sources": [
+      "apps/web/src/styles/00-foundations.css",
+      "apps/web/src/styles/05-layout-responsive.css",
+      "apps/web/src/styles/08-auth.css",
+      "apps/web/src/styles/14-auth-invitations.css",
+      "apps/web/src/styles/16-accessibility-responsive.css",
+      "apps/web/src/styles/25-auth-general-login-refresh.css"
+    ],
+    "rules": 121,
+    "localClasses": [
+      "layout"
+    ],
+    "currentRuleGroups": 121,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/ui/Dialog/Dialog.tsx",
+    "module": "apps/web/src/shared/ui/Dialog/Dialog.module.css",
+    "sources": [
+      "apps/web/src/styles/09-feedback-library.css",
+      "apps/web/src/styles/15-shared-states.css",
+      "apps/web/src/styles/16-accessibility-responsive.css"
+    ],
+    "rules": 23,
+    "localClasses": [
+      "backdrop",
+      "confirm-dialog",
+      "input-dialog"
+    ],
+    "currentRuleGroups": 26,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/ui/ErrorState.tsx",
+    "module": "apps/web/src/shared/ui/ErrorState.module.css",
+    "sources": [
+      "apps/web/src/styles/15-shared-states.css"
+    ],
+    "rules": 11,
+    "localClasses": [
+      "error-state",
+      "error-state-icon",
+      "error-state-copy"
+    ],
+    "currentRuleGroups": 11,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  },
+  {
+    "owner": "apps/web/src/shared/layout/WorkspaceFrame/WorkspaceFrame.tsx",
+    "module": "apps/web/src/shared/layout/WorkspaceFrame/WorkspaceFrame.module.css",
+    "sources": [
+      "apps/web/src/app/_components/Shell.module.css",
+      "apps/web/src/styles/01-layout.css",
+      "apps/web/src/styles/05-layout-responsive.css"
+    ],
+    "rules": 0,
+    "localClasses": [],
+    "currentRuleGroups": 7,
+    "provenance": "sources are historical origins; current ownership follows the colocated module, including delegated shared layout/slots"
+  }
+]

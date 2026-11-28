@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { ACCENT_PALETTES, defaultAccentPalette, paletteForHex, resolveAccentPalette } from "@acolira/design-tokens";
+import { ACCENT_PALETTES, adaptiveAccent, defaultAccentPalette, paletteForHex, resolveAccentPalette } from "@acolira/design-tokens";
 import type { AccentTheme, ProfessionalSpace } from "@/lib/types";
 
 /** Paleta do tema; tema ausente ou desconhecido usa a paleta padrão do pacote (SAGE). */
@@ -18,7 +18,10 @@ export function accentForTheme(theme: AccentTheme | null | undefined, accentHex?
 export function accentStyleVars(theme: AccentTheme | null | undefined, accentHex?: string | null, customColorEnabled?: boolean) {
   const palette = resolveAccentPalette({ theme: theme && Object.prototype.hasOwnProperty.call(ACCENT_PALETTES, theme) ? theme : undefined, accentHex, customColorEnabled });
   const hexPalette = customColorEnabled === false ? null : paletteForHex(accentHex);
+  const identity = adaptiveAccent(customColorEnabled === false ? null : accentHex, themePalette(theme));
   return {
+    "--ds-brand": identity.brand,
+    "--ds-on-brand": identity.onBrand,
     "--primary": hexPalette ? hexPalette.strong : themePalette(theme).strong.toLowerCase(),
     "--ds-accent-strong": palette.strong,
     "--ds-accent-pressed": palette.pressed,

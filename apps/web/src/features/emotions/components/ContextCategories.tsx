@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./ContextCategories.module.css";
 import { useState } from "react";
 import {
   BookOpen, BriefcaseBusiness, Heart, HeartPulse, LayoutGrid,
@@ -36,17 +38,17 @@ export function ContextCategories({
   appearance?: "default" | "record";
 }) {
   return (
-    <fieldset className={`context-categories ${appearance === "record" ? "context-categories--record" : ""}`}>
+    <fieldset className={withStyles(viewStyles, `context-categories ${appearance === "record" ? "context-categories--record" : ""}`)}>
       <legend>
-        {appearance === "record" && <span className="context-categories-heading-icon" aria-hidden="true"><LayoutGrid size={19} /></span>}
+        {appearance === "record" && <span className={withStyles(viewStyles, "context-categories-heading-icon")} aria-hidden="true"><LayoutGrid size={19} /></span>}
         Quais áreas fizeram parte deste momento?
       </legend>
-      <p className="hint">Selecione de 1 a 4 categorias. Essas informações serão compartilhadas com quem acompanha você.</p>
-      <div className="context-category-options">
+      <p className={withStyles(viewStyles, "hint")}>Selecione de 1 a 4 categorias. Essas informações serão compartilhadas com quem acompanha você.</p>
+      <div className={withStyles(viewStyles, "context-category-options")}>
         {Object.entries(contextLabels).map(([code, label]) => {
           const Icon = contextIcons[code];
           return (
-            <label key={code} className={`context-category-chip ${tags.includes(code) ? "is-selected" : ""}`}>
+            <label key={code} className={withStyles(viewStyles, `context-category-chip ${tags.includes(code) ? "is-selected" : ""}`)}>
               <input
                 name="contextTags"
                 type="checkbox"
@@ -61,14 +63,14 @@ export function ContextCategories({
                   )
                 }
               />
-              {appearance === "record" && <span className={`context-category-icon context-category-icon--${code.toLowerCase()}`} aria-hidden="true"><Icon size={17} strokeWidth={1.9} /></span>}
+              {appearance === "record" && <span className={withStyles(viewStyles, `context-category-icon context-category-icon--${code.toLowerCase()}`)} aria-hidden="true"><Icon size={17} strokeWidth={1.9} /></span>}
               <span>{label}</span>
             </label>
           );
         })}
       </div>
       {appearance === "record" && (
-        <p className="context-category-selection-note" role="status">
+        <p className={withStyles(viewStyles, "context-category-selection-note")} role="status">
           {tags.length === 0
             ? "Escolha pelo menos uma área para continuar."
             : `${tags.length} de 4 áreas selecionadas.`}

@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./PatientToolChooser.module.css";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Clock3, Search } from "lucide-react";
 import {
@@ -43,10 +45,10 @@ export function PatientToolChooser({ onChoose, onCancel }: Props) {
   });
 
   return (
-    <section className="patient-tool-chooser" aria-labelledby="patient-tool-chooser-title">
-      <div className="patient-tool-chooser-heading">
+    <section className={withStyles(viewStyles, "patient-tool-chooser")} aria-labelledby="patient-tool-chooser-title">
+      <div className={withStyles(viewStyles, "patient-tool-chooser-heading")}>
         <div>
-          <span className="eyebrow">INDICAÇÃO DE ATIVIDADE</span>
+          <span className={withStyles(viewStyles, "eyebrow")}>INDICAÇÃO DE ATIVIDADE</span>
           <h2 id="patient-tool-chooser-title">Escolher ferramenta</h2>
           <p>Selecione a ferramenta que deseja indicar ao paciente deste acompanhamento.</p>
         </div>
@@ -54,35 +56,35 @@ export function PatientToolChooser({ onChoose, onCancel }: Props) {
           <ArrowLeft size={16} aria-hidden="true" /> Voltar às atividades
         </Button>
       </div>
-      <div className="patient-tool-chooser-toolbar">
-        <label className="patient-tool-chooser-search">
+      <div className={withStyles(viewStyles, "patient-tool-chooser-toolbar")}>
+        <label className={withStyles(viewStyles, "patient-tool-chooser-search")}>
           <Search size={18} aria-hidden="true" />
-          <span className="sr-only">Buscar ferramenta</span>
+          <span className={withStyles(viewStyles, "sr-only")}>Buscar ferramenta</span>
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome, objetivo ou abordagem" />
         </label>
-        <div className="patient-tool-chooser-filters" role="group" aria-label="Filtrar ferramentas por objetivo">
-          <button type="button" className={objective === "todas" ? "is-selected" : ""} aria-pressed={objective === "todas"} onClick={() => setObjective("todas")}>Todas</button>
+        <div className={withStyles(viewStyles, "patient-tool-chooser-filters")} role="group" aria-label="Filtrar ferramentas por objetivo">
+          <button type="button" className={withStyles(viewStyles, objective === "todas" ? "is-selected" : "")} aria-pressed={objective === "todas"} onClick={() => setObjective("todas")}>Todas</button>
           {LIBRARY_OBJECTIVES.map(({ id, label }) => (
-            <button key={id} type="button" className={objective === id ? "is-selected" : ""} aria-pressed={objective === id} onClick={() => setObjective(id)}>{label}</button>
+            <button key={id} type="button" className={withStyles(viewStyles, objective === id ? "is-selected" : "")} aria-pressed={objective === id} onClick={() => setObjective(id)}>{label}</button>
           ))}
         </div>
       </div>
       <Resource {...tools} loadingVariant="list">
-        <p className="patient-tool-chooser-count" role="status">{matches.length} {matches.length === 1 ? "ferramenta encontrada" : "ferramentas encontradas"}</p>
+        <p className={withStyles(viewStyles, "patient-tool-chooser-count")} role="status">{matches.length} {matches.length === 1 ? "ferramenta encontrada" : "ferramentas encontradas"}</p>
         {matches.length ? (
-          <div className="patient-tool-chooser-grid">
+          <div className={withStyles(viewStyles, "patient-tool-chooser-grid")}>
             {matches.map((tool) => {
               const presentation = libraryPresentation(tool.definition.code);
               const Icon = presentation.icon;
               return (
-                <article className="patient-tool-choice" key={tool.id}>
-                  <div className="patient-tool-choice-heading">
-                    <span className="patient-tool-choice-icon" aria-hidden="true"><Icon size={22}/></span>
-                    <span className="patient-tool-choice-objective">{libraryObjectiveLabel(presentation.primary)}</span>
+                <article className={withStyles(viewStyles, "patient-tool-choice")} key={tool.id}>
+                  <div className={withStyles(viewStyles, "patient-tool-choice-heading")}>
+                    <span className={withStyles(viewStyles, "patient-tool-choice-icon")} aria-hidden="true"><Icon size={22}/></span>
+                    <span className={withStyles(viewStyles, "patient-tool-choice-objective")}>{libraryObjectiveLabel(presentation.primary)}</span>
                   </div>
                   <h3>{tool.definition.name}</h3>
                   <p>{tool.definition.description}</p>
-                  <div className="patient-tool-choice-footer">
+                  <div className={withStyles(viewStyles, "patient-tool-choice-footer")}>
                     <span><Clock3 size={14} aria-hidden="true"/> {tool.definition.estimatedDuration}</span>
                     <Button type="button" variant="outline" size="sm" onClick={() => onChoose(tool)}>
                       Selecionar <ArrowRight size={15} aria-hidden="true"/>

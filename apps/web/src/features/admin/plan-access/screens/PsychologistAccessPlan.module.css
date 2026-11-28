@@ -1,0 +1,69 @@
+.plan-access {
+  display: grid;
+  max-width: 900px;
+  gap: 0;
+}
+.plan-feedback:empty {
+  display: none;
+}
+.plan-feedback,
+.plan-access > :global(.notice),
+.plan-access > :global(.hint) {
+  margin-bottom: 16px;
+}
+.plan-section {
+  padding: 22px 0;
+  border-top: 1px solid var(--border);
+}
+.plan-section-heading {
+  margin-bottom: 12px;
+}
+.plan-section-heading h2 {
+  font-size: 17px;
+  letter-spacing: -.2px;
+}
+.plan-section-heading :global(.hint) {
+  margin-top: 3px;
+}
+.plan-subtitle {
+  margin: 18px 0 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.plan-facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.plan-facts > div {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 7px 0;
+}
+.plan-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.plan-facts dd {
+  margin: 0;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.plan-current {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.plan-history-table td {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .plan-facts > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

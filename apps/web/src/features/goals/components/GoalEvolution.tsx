@@ -2,7 +2,7 @@
 
 import type { CareGoal } from "@/lib/types";
 import { frequencyTarget, goalWeeks } from "@/features/goals/model/goal-weekly-trends";
-import styles from "@/features/goals/components/goal-evolution.module.css";
+import styles from "./GoalEvolution.module.css";
 
 /** Quatro semanas de registros descritivos. Proporções são somente dias registrados/meta combinada. */
 export function GoalEvolution({ goal }: { goal: CareGoal }) {

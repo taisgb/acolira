@@ -36,7 +36,8 @@ test("patient professional brand stays in the sidebar across all patient pages",
     await expect(sidebar.locator(".patient-home-sidebar-logo .space-image")).toBeVisible();
     await expect(sidebar.locator(".patient-home-sidebar-title")).toHaveText("Marina Psicologia");
     await expect(sidebar.locator(".patient-home-sidebar-subtitle")).toHaveText("com Marina Silva");
-    await expect(sidebar.locator(".patient-sidebar-powered-by")).toContainText("acolira");
+    // The preserved user topbar now carries the technology credit.
+    await expect(page.getByLabel("Tecnologia Acolira")).toContainText("acolira");
     await expect(sidebar.locator(":scope > .brand")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
@@ -85,7 +86,8 @@ test("patient Home banner spans the workspace and the professional logo does not
     });
     expect(Math.abs(dimensions.bannerLeft - dimensions.workspaceLeft)).toBeLessThanOrEqual(2);
     expect(Math.abs(dimensions.bannerRight - dimensions.workspaceRight)).toBeLessThanOrEqual(2);
-    expect(dimensions.logoWidth).toBeGreaterThanOrEqual(74);
+    if (viewport.width <= 1100) expect(dimensions.logoWidth).toBe(44);
+    else expect(dimensions.logoWidth).toBeGreaterThanOrEqual(74);
     expect(Math.abs(dimensions.logoWidth - dimensions.logoHeight)).toBeLessThanOrEqual(1);
     expect(dimensions.brandBottom).toBeLessThanOrEqual(dimensions.navTop + 1);
     expect(dimensions.pageWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);

@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./EmotionForm.module.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Pencil } from "lucide-react";
 import { v7 as uuid } from "uuid";
@@ -99,28 +101,28 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
 
   return (
     <Resource {...emotions} loadingVariant="form">
-      <form onSubmit={submit} className="stack emotion-flow">
-        <div className="emotion-flow-progress" role="status" aria-live="polite">
+      <form onSubmit={submit} className={withStyles(viewStyles, "stack emotion-flow")}>
+        <div className={withStyles(viewStyles, "emotion-flow-progress")} role="status" aria-live="polite">
           <span>Etapa {step + 1} de {steps.length}</span>
           <strong>{current}</strong>
         </div>
-        <progress className="emotion-progress" aria-label="Progresso do registro" value={step + 1} max={steps.length} />
+        <progress className={withStyles(viewStyles, "emotion-progress")} aria-label="Progresso do registro" value={step + 1} max={steps.length} />
 
-        <fieldset disabled={busy || pending} className="emotion-flow-step">
-          <legend className="sr-only">{current}</legend>
+        <fieldset disabled={busy || pending} className={withStyles(viewStyles, "emotion-flow-step")}>
+          <legend className={withStyles(viewStyles, "sr-only")}>{current}</legend>
 
           {current === "Emoção" && (
             <>
-              <div className="patient-step-heading">
+              <div className={withStyles(viewStyles, "patient-step-heading")}>
                 <h2>Qual emoção está mais presente agora?</h2>
-                <p className="hint">Escolha a que mais se aproxima do que você percebe neste momento.</p>
+                <p className={withStyles(viewStyles, "hint")}>Escolha a que mais se aproxima do que você percebe neste momento.</p>
               </div>
-              <div className="emotion-grid">
+              <div className={withStyles(viewStyles, "emotion-grid")}>
                 {emotions.data?.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    className="emotion-choice"
+                    className={withStyles(viewStyles, "emotion-choice")}
                     aria-label={item.name}
                     style={selected === item.id ? { borderColor: "var(--primary)" } : undefined}
                     aria-pressed={selected === item.id}
@@ -129,7 +131,7 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
                       setVariant("");
                     }}
                   >
-                    <span className="emotion-choice-icon" style={{ backgroundColor: emotionColors(item.code).background, color: emotionColors(item.code).foreground }}><EmotionFace code={item.code} selected={selected === item.id} /></span>
+                    <span className={withStyles(viewStyles, "emotion-choice-icon")} style={{ backgroundColor: emotionColors(item.code).background, color: emotionColors(item.code).foreground }}><EmotionFace code={item.code} selected={selected === item.id} /></span>
                     <span>{item.name}</span>
                   </button>
                 ))}
@@ -139,21 +141,21 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
           )}
 
           {current === "Detalhar emoção" && emotion && (
-            <div className="emotion-variant-panel">
-              <div className="patient-step-heading">
-                <div className="emotion-review-row">
+            <div className={withStyles(viewStyles, "emotion-variant-panel")}>
+              <div className={withStyles(viewStyles, "patient-step-heading")}>
+                <div className={withStyles(viewStyles, "emotion-review-row")}>
                   <span>Emoção escolhida</span>
                   <strong style={{ color: emotionColors(emotion.code).foreground }}><EmotionGlyph code={emotion.code} /> {emotion.name}</strong>
                 </div>
                 <h2>Qual palavra descreve melhor essa emoção?</h2>
-                <p className="hint">Escolha uma subemoção para continuar.</p>
+                <p className={withStyles(viewStyles, "hint")}>Escolha uma subemoção para continuar.</p>
               </div>
-              <div className="emotion-variant-grid" role="group" aria-label={`Variações de ${emotion.name}`}>
+              <div className={withStyles(viewStyles, "emotion-variant-grid")} role="group" aria-label={`Variações de ${emotion.name}`}>
                 {emotion.variants.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    className="emotion-variant-choice"
+                    className={withStyles(viewStyles, "emotion-variant-choice")}
                     aria-pressed={variant === item.id}
                     onClick={() => { setVariant(item.id); setError(""); }}
                   >
@@ -167,11 +169,11 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
 
           {current === "Intensidade" && (
             <>
-              <div className="patient-step-heading">
+              <div className={withStyles(viewStyles, "patient-step-heading")}>
                 <h2>Com que intensidade você sente isso?</h2>
-                <p className="hint">Não existe resposta certa. Marque a intensidade percebida agora.</p>
+                <p className={withStyles(viewStyles, "hint")}>Não existe resposta certa. Marque a intensidade percebida agora.</p>
               </div>
-              <div className="intensity" aria-label="Escolha a intensidade">
+              <div className={withStyles(viewStyles, "intensity")} aria-label="Escolha a intensidade">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
@@ -184,23 +186,23 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
                   </button>
                 ))}
               </div>
-              <div className="intensity-selected" aria-live="polite">
+              <div className={withStyles(viewStyles, "intensity-selected")} aria-live="polite">
                 <strong>{intensityLabels[intensity]}</strong>
                 <span>{intensity}/5</span>
               </div>
-              <div className="intensity-labels"><span>Menos intensa</span><span>Mais intensa</span></div>
+              <div className={withStyles(viewStyles, "intensity-labels")}><span>Menos intensa</span><span>Mais intensa</span></div>
             </>
           )}
 
           {current === "Contexto" && (
-            <div className="patient-step-field patient-step-field--context">
-              <div className="patient-step-heading">
+            <div className={withStyles(viewStyles, "patient-step-field patient-step-field--context")}>
+              <div className={withStyles(viewStyles, "patient-step-heading")}>
                 <h2>Quer registrar o que estava acontecendo?</h2>
-                <p className="hint" id="patient-context-description">O texto é opcional. Se preenchido, será compartilhado com quem acompanha você.</p>
+                <p className={withStyles(viewStyles, "hint")} id="patient-context-description">O texto é opcional. Se preenchido, será compartilhado com quem acompanha você.</p>
               </div>
-              <div className="patient-context-input-wrap">
-                <Pencil size={17} className="patient-context-input-icon" aria-hidden="true" />
-                <label className="sr-only" htmlFor="patient-context-description-input">O que estava acontecendo? (opcional)</label>
+              <div className={withStyles(viewStyles, "patient-context-input-wrap")}>
+                <Pencil size={17} className={withStyles(viewStyles, "patient-context-input-icon")} aria-hidden="true" />
+                <label className={withStyles(viewStyles, "sr-only")} htmlFor="patient-context-description-input">O que estava acontecendo? (opcional)</label>
                 <textarea
                   id="patient-context-description-input"
                   aria-describedby="patient-context-description patient-context-counter"
@@ -211,32 +213,32 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
                   placeholder="O que estava acontecendo?"
                 />
               </div>
-              <p id="patient-context-counter" className="patient-context-character-counter">{context.length}/4000 caracteres</p>
+              <p id="patient-context-counter" className={withStyles(viewStyles, "patient-context-character-counter")}>{context.length}/4000 caracteres</p>
               <ContextCategories tags={contextTags} onTags={setContextTags} appearance="record" />
             </div>
           )}
 
           {current === "Confirmar" && (
-            <div className="emotion-review">
-              <div className="patient-step-heading">
+            <div className={withStyles(viewStyles, "emotion-review")}>
+              <div className={withStyles(viewStyles, "patient-step-heading")}>
                 <h2>Revise antes de salvar</h2>
-                <p className="hint">Se precisar, volte uma etapa e ajuste o registro.</p>
+                <p className={withStyles(viewStyles, "hint")}>Se precisar, volte uma etapa e ajuste o registro.</p>
               </div>
-              <div className="emotion-review-row">
+              <div className={withStyles(viewStyles, "emotion-review-row")}>
                 <span>Emoção</span>
                 <strong>{emotion?.name}{variantName ? ` · ${variantName}` : ""}</strong>
               </div>
-              <div className="emotion-review-row">
+              <div className={withStyles(viewStyles, "emotion-review-row")}>
                 <span>Intensidade</span>
                 <strong>{intensityLabels[intensity]} · {intensity}/5</strong>
               </div>
-              <div className="emotion-review-row">
+              <div className={withStyles(viewStyles, "emotion-review-row")}>
                 <span>Áreas</span>
                 <strong>{contextTags.map((tag) => contextLabels[tag] ?? tag).join(", ")}</strong>
               </div>
-              <p className="hint">O texto e as categorias deste registro estarão disponíveis para quem acompanha você, conforme o vínculo ativo.</p>
+              <p className={withStyles(viewStyles, "hint")}>O texto e as categorias deste registro estarão disponíveis para quem acompanha você, conforme o vínculo ativo.</p>
               {context && (
-                <div className="emotion-review-context">
+                <div className={withStyles(viewStyles, "emotion-review-context")}>
                   <span>Contexto</span>
                   <p>{context}</p>
                 </div>
@@ -245,7 +247,7 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
           )}
         </fieldset>
 
-        <div className="row spread emotion-flow-actions">
+        <div className={withStyles(viewStyles, "row spread emotion-flow-actions")}>
           <Button
             type="button"
             variant="outline"

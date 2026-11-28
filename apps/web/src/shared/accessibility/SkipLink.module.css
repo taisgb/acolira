@@ -1,0 +1,28 @@
+/* Owned by SkipLink.tsx. Legacy markers are retained by withStyles. */
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  background: var(--surface);
+  padding: 12px;
+}
+.skip-link:focus {
+  top: 12px;
+}
+.skip-link {
+  left: 16px;
+  top: -72px;
+  z-index: 200;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(38, 56, 47, .14);
+}
+.skip-link:focus-visible {
+  top: 12px;
+}

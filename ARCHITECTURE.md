@@ -635,7 +635,7 @@ O objetivo é fazer PRs/commits pequenos e reversíveis. A ordem poderá ser ref
 - **Paciente:** não contrata plano; registros emocionais, intensidade, contexto e histórico seguem contratos atuais.
 - **Psicóloga:** usa Web e Mobile; acessa apenas pacientes vinculados e dados autorizados pelo backend, respeitando consentimento e janelas temporais quando aplicáveis.
 - **Administrador:** não recebe acesso clínico por efeito de reutilização de componentes, DTOs ou consultas.
-- **Notas “Para falar na próxima sessão”:** compartilhadas com a psicóloga vinculada nos limites do consentimento e da autorização vigentes. A reorganização não altera endpoints, permissões, RLS ou textos funcionais desse fluxo.
+- **Notas “Para falar na próxima sessão”:** textos e áudios compartilhados por padrão com a psicóloga de vínculo ativo, nos limites de autorização e histórico. Não são exclusivamente privados. O encerramento do vínculo revoga novas leituras da psicóloga, sem apagar os itens do paciente. A regra completa consta em [decisão de produto](docs/decisions/2026-11-18-para-falar-na-proxima-sessao.md). A reorganização não altera endpoints, permissões ou RLS.
 - **Áudio e anexos:** nenhuma URL pública, credencial em logs ou exposição de buffers sensíveis. Fluxos de storage e transcodificação existentes ficam intocados até análise específica.
 - **Ferramentas e planos:** exibição premium é apresentação; a autorização real permanece no backend. Preservar indicações, versões históricas, salvamento, retomada e expiração.
 - **Experiência:** Quiet Clinical; não usar “Dra.” para psicólogas; utilizar o tema escolhido pela profissional, com foco e hover contrastantes e adequados.

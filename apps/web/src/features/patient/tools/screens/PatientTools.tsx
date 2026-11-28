@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./PatientTools.module.css";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -96,7 +98,7 @@ export function PatientTools() {
   ] as const;
 
   return (
-    <div className="patient-tools-page patient-tools-redesign">
+    <div className={withStyles(viewStyles, "patient-tools-page patient-tools-redesign")}>
       <Header
         eyebrow="FERRAMENTAS"
         title="Práticas e atividades"
@@ -104,7 +106,7 @@ export function PatientTools() {
       />
 
       <div
-        className="tabs patient-tool-tabs patient-tools-redesign-tabs"
+        className={withStyles(viewStyles, "tabs patient-tool-tabs patient-tools-redesign-tabs")}
         role="tablist"
         aria-label="Seções das práticas e atividades"
         tabIndex={0}
@@ -131,20 +133,20 @@ export function PatientTools() {
               aria-controls={`patient-tools-panel-${section.id}`}
               aria-selected={tab === section.id}
               tabIndex={tab === section.id ? 0 : -1}
-              className={tab === section.id ? "tab-active" : ""}
+              className={withStyles(viewStyles, tab === section.id ? "tab-active" : "")}
               onClick={() => setTab(section.id)}
             >
               <Icon size={19} aria-hidden="true" />
               <span>{section.label}</span>
-              {section.count !== null && <span className="patient-tools-tab-count" aria-label={`${section.count} itens carregados`}>{section.count >= 50 ? "50+" : section.count}</span>}
+              {section.count !== null && <span className={withStyles(viewStyles, "patient-tools-tab-count")} aria-label={`${section.count} itens carregados`}>{section.count >= 50 ? "50+" : section.count}</span>}
             </button>
           );
         })}
       </div>
 
       {(tab === "self" || tab === "assigned") && (
-        <div className="patient-tools-search-area">
-          <label htmlFor="patient-tool-search" className="patient-tools-search-label">Buscar atividades</label>
+        <div className={withStyles(viewStyles, "patient-tools-search-area")}>
+          <label htmlFor="patient-tool-search" className={withStyles(viewStyles, "patient-tools-search-label")}>Buscar atividades</label>
           <input id="patient-tool-search" type="search" value={toolSearch} maxLength={100}
             placeholder="Buscar ferramentas ou objetivos" onChange={(event) => setToolSearch(event.target.value)} />
         </div>
@@ -153,11 +155,11 @@ export function PatientTools() {
       {error && <Message error>{error}</Message>}
 
       {tab === "self" && (
-        <div id="patient-tools-panel-self" role="tabpanel" aria-labelledby="patient-tools-tab-self" className="patient-tools-tab-panel">
-          <section className="patient-tool-section" aria-labelledby="self-guided-tools-title">
-            <div className="patient-tool-section-heading">
+        <div id="patient-tools-panel-self" role="tabpanel" aria-labelledby="patient-tools-tab-self" className={withStyles(viewStyles, "patient-tools-tab-panel")}>
+          <section className={withStyles(viewStyles, "patient-tool-section")} aria-labelledby="self-guided-tools-title">
+            <div className={withStyles(viewStyles, "patient-tool-section-heading")}>
               <div>
-                <div className="eyebrow">PRÁTICAS AUTOGUIADAS</div>
+                <div className={withStyles(viewStyles, "eyebrow")}>PRÁTICAS AUTOGUIADAS</div>
                 <h2 id="self-guided-tools-title">Práticas para o seu momento</h2>
               </div>
               <p>Exercícios que você pode iniciar por conta própria, no seu ritmo.</p>
@@ -166,7 +168,7 @@ export function PatientTools() {
               {!matchingSelf.length ? (
                 <Empty title="Nenhuma prática disponível">As práticas disponíveis para sua conta aparecerão aqui.</Empty>
               ) : (
-                <div className="tool-catalog-grid patient-tools-catalog-grid">
+                <div className={withStyles(viewStyles, "tool-catalog-grid patient-tools-catalog-grid")}>
                   {matchingSelf.map((tool) => {
                     const Icon = libraryPresentation(tool.definition.code).icon;
                     const progressGroup = selfProgressGroups.find((group) => group.key === tool.definition.code);
@@ -174,43 +176,43 @@ export function PatientTools() {
                     const ended = abandonedSelfGroups.find((group) => group.key === tool.definition.code);
                     const completionCount = completedSelfCounts.get(tool.definition.code) ?? 0;
                     return (
-                      <article className="tool-catalog-item patient-tools-practice" key={tool.id}>
+                      <article className={withStyles(viewStyles, "tool-catalog-item patient-tools-practice")} key={tool.id}>
                         {toolIllustration(tool.definition.name) ? (
-                          <Image className="patient-tool-illustration" src={toolIllustration(tool.definition.name)!} alt="" width={120} height={120} />
-                        ) : <span className="tool-catalog-icon patient-tools-practice-icon" aria-hidden="true"><Icon size={28} /></span>}
-                        <div className="tool-catalog-copy">
+                          <Image className={withStyles(viewStyles, "patient-tool-illustration")} src={toolIllustration(tool.definition.name)!} alt="" width={120} height={120} />
+                        ) : <span className={withStyles(viewStyles, "tool-catalog-icon patient-tools-practice-icon")} aria-hidden="true"><Icon size={28} /></span>}
+                        <div className={withStyles(viewStyles, "tool-catalog-copy")}>
                           <h3>{tool.definition.name}</h3>
                           <p title={tool.definition.description}>{tool.definition.description}</p>
                           {completionCount > 0 && (
-                            <small className="patient-tools-practice-done" title="Contagem de conclusões no histórico carregado (até 50 execuções recentes)">
+                            <small className={withStyles(viewStyles, "patient-tools-practice-done")} title="Contagem de conclusões no histórico carregado (até 50 execuções recentes)">
                               <CheckCircle2 size={13} aria-hidden="true" />
                               Realizada {completionCount} {completionCount === 1 ? "vez" : "vezes"}
                             </small>
                           )}
                         </div>
-                        <div className="patient-tools-practice-footer">
-                          <span className="patient-tools-duration"><Clock size={14} aria-hidden="true" /> {tool.definition.estimatedDuration}</span>
-                          <div className="patient-tools-practice-actions">
+                        <div className={withStyles(viewStyles, "patient-tools-practice-footer")}>
+                          <span className={withStyles(viewStyles, "patient-tools-duration")}><Clock size={14} aria-hidden="true" /> {tool.definition.estimatedDuration}</span>
+                          <div className={withStyles(viewStyles, "patient-tools-practice-actions")}>
                             {progress ? (
                               <>
-                                <Button variant="outline" className="patient-tools-secondary-pill" disabled={busy === tool.toolVersionId} onClick={() => void start(tool.toolVersionId)}>
+                                <Button variant="outline" className={withStyles(viewStyles, "patient-tools-secondary-pill")} disabled={busy === tool.toolVersionId} onClick={() => void start(tool.toolVersionId)}>
                                   Nova prática
                                 </Button>
-                                <Link className="patient-tools-primary-pill" href={`/app/ferramentas/sessoes/${progress.id}`}>
+                                <Link className={withStyles(viewStyles, "patient-tools-primary-pill")} href={`/app/ferramentas/sessoes/${progress.id}`}>
                                   <Play size={16} aria-hidden="true" /> Retomar
                                 </Link>
                               </>
                             ) : (
-                              <Button className="patient-tools-primary-pill" disabled={busy === tool.toolVersionId} onClick={() => void start(tool.toolVersionId)}>
+                              <Button className={withStyles(viewStyles, "patient-tools-primary-pill")} disabled={busy === tool.toolVersionId} onClick={() => void start(tool.toolVersionId)}>
                                 <Play size={16} aria-hidden="true" /> Iniciar
                               </Button>
                             )}
                           </div>
                         </div>
                         {(progressGroup && progressGroup.items.length > 1 || ended) && (
-                          <details className="patient-tools-card-history">
+                          <details className={withStyles(viewStyles, "patient-tools-card-history")}>
                             <summary title="Outras execuções" aria-label={`Outras execuções de ${tool.definition.name}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
-                            <div className="patient-tools-card-history-panel">
+                            <div className={withStyles(viewStyles, "patient-tools-card-history-panel")}>
                               {progressGroup && progressGroup.items.length > 1 && (
                                 <SessionHistory sessions={progressGroup.items.slice(1)} label="Outras sessões iniciadas" />
                               )}
@@ -229,53 +231,53 @@ export function PatientTools() {
       )}
 
       {tab === "assigned" && (
-        <div id="patient-tools-panel-assigned" role="tabpanel" aria-labelledby="patient-tools-tab-assigned" className="patient-tools-tab-panel">
-          <section className="patient-tool-section" aria-labelledby="assigned-tools-title">
-            <div className="patient-tool-section-heading">
-              <div><div className="eyebrow">INDICADAS PARA VOCÊ</div><h2 id="assigned-tools-title">Atividades indicadas</h2></div>
+        <div id="patient-tools-panel-assigned" role="tabpanel" aria-labelledby="patient-tools-tab-assigned" className={withStyles(viewStyles, "patient-tools-tab-panel")}>
+          <section className={withStyles(viewStyles, "patient-tool-section")} aria-labelledby="assigned-tools-title">
+            <div className={withStyles(viewStyles, "patient-tool-section-heading")}>
+              <div><div className={withStyles(viewStyles, "eyebrow")}>INDICADAS PARA VOCÊ</div><h2 id="assigned-tools-title">Atividades indicadas</h2></div>
               <p>Indicações recebidas e sessões em andamento, sem misturar as práticas autoguiadas.</p>
             </div>
             <Resource {...assignments} loadingVariant="list">
               {!matchingAssignments.length ? (
                 <Empty title="Nenhuma indicação ativa">Novas indicações aparecerão aqui. As anteriores continuam disponíveis no histórico abaixo.</Empty>
               ) : (
-                <div className="assigned-tools-list patient-tools-assignments">
+                <div className={withStyles(viewStyles, "assigned-tools-list patient-tools-assignments")}>
                   {matchingAssignments.map((a) => {
                     const Icon = libraryPresentation(a.toolCode).icon;
                     const ongoing = indicatedByAssignment.get(a.id) ?? [];
                     const ended = abandonedIndicatedByAssignment.get(a.id) ?? [];
                     const latestOngoing = ongoing[0];
                     return (
-                      <article className="assigned-tool-item patient-tools-indicated-card" key={a.id}>
+                      <article className={withStyles(viewStyles, "assigned-tool-item patient-tools-indicated-card")} key={a.id}>
                         {toolIllustration(a.toolName) ? (
-                          <Image className="patient-tool-illustration" src={toolIllustration(a.toolName)!} alt="" width={120} height={120} />
-                        ) : <span className="tool-catalog-icon assigned-tool-icon" aria-hidden="true"><Icon size={28} /></span>}
-                        <div className="assigned-tool-copy">
-                          <div className="assigned-tool-heading"><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
-                          {a.customInstruction && <p className="assigned-tool-guidance">{a.customInstruction}</p>}
+                          <Image className={withStyles(viewStyles, "patient-tool-illustration")} src={toolIllustration(a.toolName)!} alt="" width={120} height={120} />
+                        ) : <span className={withStyles(viewStyles, "tool-catalog-icon assigned-tool-icon")} aria-hidden="true"><Icon size={28} /></span>}
+                        <div className={withStyles(viewStyles, "assigned-tool-copy")}>
+                          <div className={withStyles(viewStyles, "assigned-tool-heading")}><strong>{a.toolName || "Atividade indicada"}</strong><Status value={a.status} /></div>
+                          {a.customInstruction && <p className={withStyles(viewStyles, "assigned-tool-guidance")}>{a.customInstruction}</p>}
                           <small>Disponível desde {dateTime(a.availableFrom)}{a.availableUntil ? ` · até ${dateTime(a.availableUntil)}` : ""}</small>
                           {(completedAssignmentCounts.get(a.id) ?? 0) > 0 && (
-                            <small className="patient-tools-practice-done" title="Contagem de conclusões no histórico carregado (até 50 execuções recentes)">
+                            <small className={withStyles(viewStyles, "patient-tools-practice-done")} title="Contagem de conclusões no histórico carregado (até 50 execuções recentes)">
                               <CheckCircle2 size={13} aria-hidden="true" /> Realizada {completedAssignmentCounts.get(a.id)} {completedAssignmentCounts.get(a.id) === 1 ? "vez" : "vezes"}
                             </small>
                           )}
-                          {ongoing.length > 0 && <small className="patient-tools-practice-done">{ongoing.length} {ongoing.length === 1 ? "execução" : "execuções"} em andamento</small>}
+                          {ongoing.length > 0 && <small className={withStyles(viewStyles, "patient-tools-practice-done")}>{ongoing.length} {ongoing.length === 1 ? "execução" : "execuções"} em andamento</small>}
                         </div>
-                        <div className="patient-tools-assignment-actions">
+                        <div className={withStyles(viewStyles, "patient-tools-assignment-actions")}>
                           {latestOngoing ? (
-                            <Link className="patient-tools-primary-pill" href={`/app/ferramentas/sessoes/${latestOngoing.id}`}>
+                            <Link className={withStyles(viewStyles, "patient-tools-primary-pill")} href={`/app/ferramentas/sessoes/${latestOngoing.id}`}>
                               <Play size={16} aria-hidden="true" /> Retomar
                             </Link>
                           ) : (
-                            <Button disabled={busy === a.toolVersionId} onClick={() => void start(a.toolVersionId, a.id)} className="patient-tools-primary-pill tool-start-action">
+                            <Button disabled={busy === a.toolVersionId} onClick={() => void start(a.toolVersionId, a.id)} className={withStyles(viewStyles, "patient-tools-primary-pill tool-start-action")}>
                               <Play size={16} aria-hidden="true" /> Iniciar
                             </Button>
                           )}
                         </div>
                         {(ongoing.length > 1 || ended.length > 0) && (
-                          <details className="patient-tools-card-history">
+                          <details className={withStyles(viewStyles, "patient-tools-card-history")}>
                             <summary title="Outras execuções" aria-label={`Outras execuções de ${a.toolName || "atividade indicada"}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
-                            <div className="patient-tools-card-history-panel">
+                            <div className={withStyles(viewStyles, "patient-tools-card-history-panel")}>
                               {ongoing.length > 1 && <SessionHistory sessions={ongoing.slice(1)} label="Outras execuções em andamento" />}
                               {ended.length > 0 && <SessionHistory sessions={ended} label="Sessões encerradas sem conclusão" />}
                             </div>
@@ -288,15 +290,15 @@ export function PatientTools() {
               )}
             </Resource>
             {!assignments.loading && !assignments.error && previousAssignments.length > 0 && (
-              <details className="patient-tools-archived-section">
+              <details className={withStyles(viewStyles, "patient-tools-archived-section")}>
                 <summary>Indicações anteriores ({previousAssignments.length})</summary>
-                <div className="assigned-tools-list patient-tools-assignments">
+                <div className={withStyles(viewStyles, "assigned-tools-list patient-tools-assignments")}>
                   {previousAssignments.map((item) => (
-                    <article className="assigned-tool-item" key={item.id}>
-                      <div className="assigned-tool-main">
-                        <span className="tool-catalog-icon assigned-tool-icon" aria-hidden="true"><Archive size={19} /></span>
-                        <div className="assigned-tool-copy">
-                          <div className="assigned-tool-heading"><strong>{item.toolName || "Atividade"}</strong><Status value={item.status} /></div>
+                    <article className={withStyles(viewStyles, "assigned-tool-item")} key={item.id}>
+                      <div className={withStyles(viewStyles, "assigned-tool-main")}>
+                        <span className={withStyles(viewStyles, "tool-catalog-icon assigned-tool-icon")} aria-hidden="true"><Archive size={19} /></span>
+                        <div className={withStyles(viewStyles, "assigned-tool-copy")}>
+                          <div className={withStyles(viewStyles, "assigned-tool-heading")}><strong>{item.toolName || "Atividade"}</strong><Status value={item.status} /></div>
                           <small>Indicada em {dateTime(item.createdAt)}</small>
                           {(indicatedByAssignment.get(item.id)?.length ?? 0) > 0 && (
                             <small>{indicatedByAssignment.get(item.id)?.length} sessões iniciadas · consulte o histórico</small>
@@ -315,30 +317,30 @@ export function PatientTools() {
               </details>
             )}
             {!sessions.loading && !sessions.error && !assignments.loading && orphanedIndicatedProgress.length > 0 && (
-              <details className="patient-tools-archived-section">
+              <details className={withStyles(viewStyles, "patient-tools-archived-section")}>
                 <summary>Execuções de indicações anteriores ({orphanedIndicatedProgress.length})</summary>
                 <SessionHistory sessions={orphanedIndicatedProgress} label="Consultar execuções" />
               </details>
             )}
             {!sessions.loading && !sessions.error && limitedHistory && (
-              <p className="patient-tools-history-note">A consulta apresenta as 50 sessões mais recentes. Algumas execuções anteriores podem não estar incluídas.</p>
+              <p className={withStyles(viewStyles, "patient-tools-history-note")}>A consulta apresenta as 50 sessões mais recentes. Algumas execuções anteriores podem não estar incluídas.</p>
             )}
           </section>
         </div>
       )}
 
       {tab === "completed" && (
-        <div id="patient-tools-panel-completed" role="tabpanel" aria-labelledby="patient-tools-tab-completed" className="patient-tools-tab-panel">
-          <section className="patient-tool-section" aria-labelledby="patient-tool-completed-title">
-            <div className="patient-tool-section-heading">
-              <div><div className="eyebrow">SEU HISTÓRICO DE ATIVIDADES</div><h2 id="patient-tool-completed-title">Atividades concluídas</h2></div>
+        <div id="patient-tools-panel-completed" role="tabpanel" aria-labelledby="patient-tools-tab-completed" className={withStyles(viewStyles, "patient-tools-tab-panel")}>
+          <section className={withStyles(viewStyles, "patient-tool-section")} aria-labelledby="patient-tool-completed-title">
+            <div className={withStyles(viewStyles, "patient-tool-section-heading")}>
+              <div><div className={withStyles(viewStyles, "eyebrow")}>SEU HISTÓRICO DE ATIVIDADES</div><h2 id="patient-tool-completed-title">Atividades concluídas</h2></div>
               <p>Práticas breves ficam no histórico por data. Respostas e materiais gerados continuam disponíveis para consulta.</p>
             </div>
             <Resource {...sessions} loadingVariant="list">
               {!completed.length ? (
                 <Empty title="Nenhuma atividade concluída">As práticas concluídas aparecerão aqui.</Empty>
               ) : (
-                <div className="patient-tools-grouped-list">
+                <div className={withStyles(viewStyles, "patient-tools-grouped-list")}>
                   {completedGroups.map((group) => {
                     const latest = group.items[0];
                     // Só permite refazer quando existe uma versão atualmente disponível.
@@ -347,23 +349,23 @@ export function PatientTools() {
                     const retryVersionId = guided?.toolVersionId ?? reusable?.toolVersionId;
                     const recentContent = group.items.find((item) => item.hasSavedContent);
                     return (
-                      <article className="patient-tools-grouped-card" key={group.key}>
-                        <div className="patient-tools-grouped-main">
-                          <span className="tool-catalog-icon patient-tools-completed-icon" aria-hidden="true"><CheckCircle2 size={19} /></span>
-                          <div className="patient-tools-grouped-text">
+                      <article className={withStyles(viewStyles, "patient-tools-grouped-card")} key={group.key}>
+                        <div className={withStyles(viewStyles, "patient-tools-grouped-main")}>
+                          <span className={withStyles(viewStyles, "tool-catalog-icon patient-tools-completed-icon")} aria-hidden="true"><CheckCircle2 size={19} /></span>
+                          <div className={withStyles(viewStyles, "patient-tools-grouped-text")}>
                             <strong>{group.name}</strong>
                             <small>Última conclusão em {dateTime(latest.completedAt ?? latest.startedAt)}</small>
-                            <span className="patient-tools-grouped-count">{group.items.length} {group.items.length === 1 ? "realização" : "realizações"} nos registros carregados</span>
+                            <span className={withStyles(viewStyles, "patient-tools-grouped-count")}>{group.items.length} {group.items.length === 1 ? "realização" : "realizações"} nos registros carregados</span>
                             {group.items.some((item) => item.hasSavedContent) && (
-                              <span className="patient-tools-saved-content"><Save size={13} aria-hidden="true" /> Há respostas ou materiais salvos para consultar</span>
+                              <span className={withStyles(viewStyles, "patient-tools-saved-content")}><Save size={13} aria-hidden="true" /> Há respostas ou materiais salvos para consultar</span>
                             )}
                           </div>
-                          <div className="patient-tools-grouped-actions">
-                            <Link className="patient-tools-grouped-action" href={`/app/ferramentas/sessoes/${latest.id}`}>
+                          <div className={withStyles(viewStyles, "patient-tools-grouped-actions")}>
+                            <Link className={withStyles(viewStyles, "patient-tools-grouped-action")} href={`/app/ferramentas/sessoes/${latest.id}`}>
                               {latest.hasSavedContent ? "Ver respostas" : "Ver última"} <ArrowRight size={17} aria-hidden="true" />
                             </Link>
                             {recentContent && recentContent.id !== latest.id && (
-                              <Link className="patient-tools-grouped-action" href={`/app/ferramentas/sessoes/${recentContent.id}`}>
+                              <Link className={withStyles(viewStyles, "patient-tools-grouped-action")} href={`/app/ferramentas/sessoes/${recentContent.id}`}>
                                 Ver respostas salvas <ArrowRight size={15} aria-hidden="true" />
                               </Link>
                             )}
@@ -383,10 +385,10 @@ export function PatientTools() {
               )}
             </Resource>
             {!sessions.loading && !sessions.error && limitedHistory && (
-              <p className="patient-tools-history-note">Exibindo até 50 sessões recebidas nesta consulta. Outras execuções podem não estar incluídas.</p>
+              <p className={withStyles(viewStyles, "patient-tools-history-note")}>Exibindo até 50 sessões recebidas nesta consulta. Outras execuções podem não estar incluídas.</p>
             )}
           </section>
-          <section className="patient-tools-materials-section" aria-label="Materiais salvos">
+          <section className={withStyles(viewStyles, "patient-tools-materials-section")} aria-label="Materiais salvos">
             <ArtifactsList resource={artifacts} canArchive />
           </section>
         </div>

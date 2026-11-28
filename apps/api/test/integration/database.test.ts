@@ -9,6 +9,7 @@ import { withIdentity } from '../../src/infrastructure/database/transaction.js';
 import { assertRuntimeRole } from '../../src/infrastructure/database/pool.js';
 import { transactionOrm } from '../../src/infrastructure/database/orm.js';
 import { sql } from 'drizzle-orm';
+import { assertDisposableCluster } from './helpers/database.js';
 
 // Never skip silently and never operate on a development/production database.
 const url = process.env.TEST_DATABASE_ADMIN_URL;
@@ -26,6 +27,7 @@ beforeAll(async () => {
   expect(Number(version.rows[0].server_version_num)).toBeGreaterThanOrEqual(170000);
   expect(Number(version.rows[0].server_version_num)).toBeLessThan(180000);
   // Roles are local to this isolated test cluster. Passwords are ephemeral.
+  await assertDisposableCluster(admin);
   const password = randomUUID();
   for (const role of ['acolira_migrator', 'acolira_app']) {
     await admin.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${role}') THEN CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; END IF; END $$`);
@@ -43,6 +45,7 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (migrator) {
+      await assertDisposableCluster(admin);
       await migrator.query('DROP TABLE IF EXISTS app.rls_probe');
       while ((await migrator.query('SELECT name FROM migrations.applied')).rowCount) await migrate(migrator, directory, 'down');
     }

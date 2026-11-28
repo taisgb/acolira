@@ -424,7 +424,7 @@ describe.sequential('migration 0075: rollback e reaplicacao',()=>{
   expect((await probe(p)).a).toBe(true);await assertDatabaseSecurity(db.runtime);await assertDatabaseSecurityInvariants(db.runtime);
   const defs=async()=>(await db.admin.query("SELECT p.oid::regprocedure::text AS n,p.prosrc FROM pg_proc p JOIN pg_namespace s ON s.oid=p.pronamespace WHERE s.nspname||'.'||p.proname IN ('app.psychologist_has_access','billing_api.has_feature','billing_api.entitlements','billing_private.patient_limit','billing_api.public_professional_space','billing_api.public_professional_logo','app.tool_professional_access','billing_private.valid_subscription') ORDER BY 1")).rows as {n:string;prosrc:string}[];
   const current=await defs();expect(current.filter(d=>/effective_|grant_feature|active_grant/.test(d.prosrc)).length).toBe(7);
-  expect(await rollbackThroughMigration(db.migrator,'0075_admin_plan_grants.up.sql')).toEqual(['0075_admin_plan_grants.up.sql']);
+  expect(await rollbackThroughMigration(db.migrator,'0075_admin_plan_grants.up.sql')).toEqual(['0075_admin_plan_grants.up.sql','0076_care_goal_lookup_by_id.up.sql']);
   await assertDatabaseSecurityInvariants(db.runtime);await expect(assertDatabaseSecurity(db.runtime)).rejects.toThrow('Unsafe database security configuration');
   const old=await defs();expect(old.filter(d=>/effective_|grant_feature|active_grant/.test(d.prosrc))).toHaveLength(0);
   expect(old.find(d=>d.n==='billing_private.valid_subscription(uuid)')?.prosrc).toBe(current.find(d=>d.n==='billing_private.valid_subscription(uuid)')?.prosrc);

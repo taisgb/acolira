@@ -1,4 +1,5 @@
 "use client";
+import { PlanForm, PlanField, PlanFormActions } from "./PlanForm";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "@/lib/api";
@@ -53,18 +54,18 @@ export function PatientLimitForm({ psychologistId, effective, activeRelationship
     }
   }
   return (
-    <form className="plan-form" onSubmit={submit} noValidate aria-label="Definir limite personalizado de pacientes">
-      <div className="plan-field plan-field-narrow">
+    <PlanForm className="plan-form" onSubmit={submit} noValidate aria-label="Definir limite personalizado de pacientes">
+      <PlanField className="plan-field plan-field-narrow">
         <label htmlFor="limit-value">Novo limite personalizado</label>
         <input id="limit-value" inputMode="numeric" value={limit} disabled={busy} aria-invalid={Boolean(errors.limit)} aria-describedby={errors.limit ? "limit-value-error" : "limit-value-hint"} onChange={(e) => setLimit(e.target.value)} />
         <p id="limit-value-hint" className="hint">De {MIN_LIMIT} a {MAX_LIMIT} pacientes ativos. Prevalece sobre o limite do plano.</p>
         {errors.limit && <p id="limit-value-error" className="field-error">{errors.limit}</p>}
-      </div>
+      </PlanField>
       <ReasonFields idPrefix="limit" value={reason} errors={errors} disabled={busy} onChange={setReason} />
-      <div className="plan-form-actions">
+      <PlanFormActions className="plan-form-actions">
         <Button type="submit" disabled={busy}>{busy ? "Salvando…" : "Definir limite"}</Button>
-      </div>
+      </PlanFormActions>
       {confirmation.dialog}
-    </form>
+    </PlanForm>
   );
 }

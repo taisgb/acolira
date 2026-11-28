@@ -94,8 +94,29 @@ export function permittedPath(path: string): boolean {
     !/[\\%?#]/.test(path) &&
     !path.split("/").some(
       (p) => p === "." || p === "..",
-    )
+    ) &&
+    // H-01: fetch() (WHATWG URL) silently drops TAB/LF/CR, so ".\t." would pass
+    // the checks above and then become ".." upstream. Refuse control characters
+    // and whitespace, and require the path to survive URL parsing unchanged.
+    !hasControlOrSpace(path) &&
+    unchangedByUrlParsing(path)
   );
+}
+
+function hasControlOrSpace(path: string): boolean {
+  for (let i = 0; i < path.length; i++) {
+    const code = path.charCodeAt(i);
+    if (code <= 0x20 || (code >= 0x7f && code <= 0x9f)) return true;
+  }
+  return false;
+}
+
+function unchangedByUrlParsing(path: string): boolean {
+  try {
+    return new URL(path, "http://upstream.invalid").pathname === path;
+  } catch {
+    return false;
+  }
 }
 
 export function publicPath(path: string) {
@@ -116,6 +137,10 @@ export function publicPath(path: string) {
   );
 }
 
+export function isDeployedEnvironment() {
+  return ["staging", "production"].includes(process.env.APP_ENV ?? "");
+}
+
 export async function upstream(
   path: string,
   init: RequestInit = {},
@@ -129,6 +154,14 @@ export async function upstream(
 
   if (!base) {
     throw Error("API_NOT_CONFIGURED");
+  }
+
+  const secret = process.env.BFF_ORIGIN_SECRET;
+
+  // Ambientes implantados (staging/producao) falham fechado sem segredo forte:
+  // sem ele a API nao distingue clientes e o rate limit agrupa todos pelo IP do ingress.
+  if (isDeployedEnvironment() && (!secret || secret.length < 32)) {
+    throw Error("BFF_ORIGIN_SECRET_NOT_CONFIGURED");
   }
 
   const headers = new Headers(init.headers);
@@ -149,8 +182,6 @@ export async function upstream(
   const origin = header
     ? request?.headers.get(header)
     : null;
-
-  const secret = process.env.BFF_ORIGIN_SECRET;
 
   if (
     origin &&

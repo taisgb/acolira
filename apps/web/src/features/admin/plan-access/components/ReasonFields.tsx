@@ -1,4 +1,5 @@
 "use client";
+import { PlanField } from "./PlanForm";
 import { GRANT_REASONS, MAX_JUSTIFICATION, MIN_JUSTIFICATION } from "../model/plan-access";
 import type { ReasonErrors, ReasonInput } from "../model/plan-access";
 
@@ -13,7 +14,7 @@ export function ReasonFields({ idPrefix, value, errors, disabled, onChange }: {
   const length = value.justification.trim().length;
   return (
     <>
-      <div className="plan-field">
+      <PlanField className="plan-field">
         <label htmlFor={`${idPrefix}-reason`}>Motivo</label>
         <select
           id={`${idPrefix}-reason`}
@@ -27,8 +28,8 @@ export function ReasonFields({ idPrefix, value, errors, disabled, onChange }: {
           {GRANT_REASONS.map((reason) => <option key={reason.code} value={reason.code}>{reason.label}</option>)}
         </select>
         {errors.reasonCode && <p id={`${idPrefix}-reason-error`} className="field-error">{errors.reasonCode}</p>}
-      </div>
-      <div className="plan-field">
+      </PlanField>
+      <PlanField className="plan-field">
         <label htmlFor={`${idPrefix}-justification`}>Justificativa</label>
         <textarea
           id={`${idPrefix}-justification`}
@@ -43,7 +44,7 @@ export function ReasonFields({ idPrefix, value, errors, disabled, onChange }: {
           Obrigatória, de {MIN_JUSTIFICATION} a {MAX_JUSTIFICATION} caracteres ({length}/{MAX_JUSTIFICATION}). Não inclua e-mail, telefone, documento nem dado clínico.
         </p>
         {errors.justification && <p id={`${idPrefix}-justification-error`} className="field-error">{errors.justification}</p>}
-      </div>
+      </PlanField>
     </>
   );
 }

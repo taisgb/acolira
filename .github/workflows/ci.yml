@@ -21,8 +21,10 @@ jobs:
           POSTGRES_DB: acolira_test
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
-        ports: ["5432:5432"]
+        ports: ["127.0.0.1:5432:5432"]
         options: >-
+          --label acolira.disposable=true
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U postgres -d acolira_test"
           --health-interval 5s
           --health-timeout 5s
@@ -30,12 +32,64 @@ jobs:
 
     env:
       TEST_DATABASE_ADMIN_URL: postgresql://postgres@localhost:5432/acolira_test
+      # Service container is created per job and destroyed afterwards (OP-01/OP-02).
+      ACOLIRA_DISPOSABLE_POSTGRES: '1'
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+
+      - name: Verify Docker context with synthetic canaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/acolira-docker-canary.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          context="$work/context"
+          output="$work/exported"
+          mkdir -p "$context/public" "$output"
+          cp .dockerignore "$context/.dockerignore"
+          printf 'safe synthetic source\n' > "$context/public/safe.txt"
+          canaries=(
+            ".git/config"
+            ".env"
+            ".env.local"
+            "nested/.env.production"
+            "secrets/client.pem"
+            "secrets/client.key"
+            "secrets/client.p12"
+            "secrets/id_ed25519"
+            "secrets/service-account-dev.json"
+            "secrets/google-services.json"
+            "db/sample.dump"
+            "db/sample.backup"
+            "db/sample.bak"
+            "db/sample.bak-2026"
+            "db/sample.sql.gz"
+            "db/sample.sqlite3"
+            "db/sample.log"
+            "nested/backups/clinical.csv"
+            "nested/.local/private.txt"
+            "mobile-backup/private.txt"
+            "docs/clinical-note.txt"
+          )
+          for path in "${canaries[@]}"; do
+            mkdir -p "$context/$(dirname "$path")"
+            printf 'SYNTHETIC_CANARY_ONLY\n' > "$context/$path"
+          done
+          printf 'FROM scratch\nCOPY . /context/\n' |
+            docker buildx build --progress=plain --file - \
+              --output "type=local,dest=$output" "$context"
+          test -f "$output/context/public/safe.txt"
+          for path in "${canaries[@]}"; do
+            if [[ -e "$output/context/$path" ]]; then
+              echo "::error::Docker context unexpectedly includes synthetic canary: $path"
+              exit 1
+            fi
+          done
+          echo "Docker ignore policy excluded all ${#canaries[@]} synthetic sensitive fixtures."
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -70,6 +124,18 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Disposable PostgreSQL guard tests
+        run: node --test tools/disposable-postgres.test.mjs
+
+      - name: Disposable PostgreSQL cleanup and interruption
+        run: node --test tools/disposable-postgres-lifecycle.test.mjs
+
+      - name: API image hardening (static)
+        run: node --test tools/dockerfile-hardening.test.mjs
+
+      - name: Docker context sensitive canaries
+        run: node tools/docker-context-canary.mjs
+
       - name: Install PostgreSQL 17 backup tools
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -82,6 +148,8 @@ jobs:
           echo "PG_BIN=/usr/lib/postgresql/17/bin" >> "$GITHUB_ENV"
 
       - name: Integration tests
+        env:
+          ACOLIRA_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: pnpm test:integration
 
       - name: Build

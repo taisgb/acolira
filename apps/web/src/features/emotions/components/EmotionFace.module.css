@@ -1,0 +1,27 @@
+/* Owned by EmotionFace.tsx. Legacy markers are retained by withStyles. */
+.emotion-face .face-eyes{transform-origin:28px 25px}
+.emotion-face .face-mouth{transform-origin:28px 35px}
+.emotion-face .face-rest{opacity:1}
+.emotion-face .face-active{opacity:0}
+@media (prefers-reduced-motion:reduce){
+ .emotion-face .face-active{opacity:0!important}
+ .emotion-face .face-rest{opacity:1!important}}
+
+
+@keyframes face-blink{0%,28%,40%,100%{transform:scaleY(1)}34%{transform:scaleY(.12)}}
+@keyframes face-brow{0%,100%{transform:translateY(0)}50%{transform:translateY(-.8px)}}
+@keyframes face-mouth{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.12)}}
+@keyframes face-pose-rest{0%,100%{opacity:1}38%,62%{opacity:0}}
+@keyframes face-pose-active{0%,100%{opacity:0}38%,62%{opacity:1}}
+@keyframes face-brow{0%,100%{transform:translateY(0)}45%,60%{transform:translateY(-.75px)}}
+.emotion-face.is-selected .face-eyes{animation:face-blink 2s ease-in-out 1}
+.emotion-face.is-selected .face-brows{animation:face-brow 2s ease-in-out 1}
+.emotion-face.is-selected .face-mouth{animation:face-mouth 2s ease-in-out 1}
+@media (prefers-reduced-motion:reduce){.emotion-face *{animation:none!important;transition:none!important}}
+.emotion-face.is-selected .face-rest{animation:face-pose-rest 2s ease-in-out 1 both}
+.emotion-face.is-selected .face-active{animation:face-pose-active 2s ease-in-out 1 both}
+.emotion-face.is-selected .face-eyes{animation:face-blink 2s ease-in-out 1}
+.emotion-face.is-selected .face-brows{animation:face-brow 2s ease-in-out 1}
+.emotion-face.is-selected .face-mouth{animation:none}
+@media (prefers-reduced-motion:reduce){
+ .emotion-face.is-selected .face-rest, .emotion-face.is-selected .face-active, .emotion-face.is-selected .face-brows, .emotion-face.is-selected .face-eyes{animation:none!important}}

@@ -1,0 +1,5 @@
+/* Owned by ToolAssignmentForm.tsx. Legacy markers are retained by withStyles. */
+.assignment-create-form {
+  margin-top: var(--space-4);
+}
+.patient-tool-locked-recipient { margin:0 0 8px; padding:12px 14px; border-radius:10px; border:1px solid #d9e8dd; color:#315c48; background:#f0f6f1; font-size:13px; }

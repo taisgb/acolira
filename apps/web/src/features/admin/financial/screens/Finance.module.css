@@ -1,0 +1,86 @@
+/* Owned by Finance.tsx. Legacy markers are retained by withStyles. */
+.admin-finance-explainer h2 {
+  font-size: 18px;
+  letter-spacing: -.25px;
+}
+
+.admin-finance-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, .72fr) minmax(0, 1.28fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.admin-finance-primary {
+  display: flex;
+  min-height: 218px;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: none;
+}
+.admin-finance-primary :global(.eyebrow) {
+  margin-bottom: 12px;
+}
+.admin-finance-primary strong {
+  margin: 8px 0;
+  font-size: clamp(32px, 3.5vw, 44px);
+  font-weight: 540;
+  letter-spacing: -1.2px;
+}
+.admin-finance-primary p {
+  max-width: 330px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.admin-finance-access-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.admin-finance-explainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  margin-top: 18px;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--border);
+}
+.admin-finance-explainer > div:first-child {
+  max-width: 760px;
+}
+.admin-finance-explainer p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.admin-card-actions {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+@media (max-width: 1180px) {
+  .admin-finance-layout {
+    grid-template-columns: 1fr;
+  }
+  .admin-finance-primary {
+    min-height: 0;
+  }
+}
+@media (max-width: 920px) {
+  .admin-finance-explainer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 520px) {
+  .admin-finance-access-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-card-actions {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .admin-card-actions > * {
+    width: 100%;
+  }
+}

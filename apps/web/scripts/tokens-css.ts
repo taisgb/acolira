@@ -1,3 +1,4 @@
+import { appearanceCss } from "@acolira/design-tokens";
 import { generateRootCss } from "@acolira/design-tokens/adapters/css";
 import { ACCENT_PALETTES } from "@acolira/design-tokens/themes";
 
@@ -8,5 +9,5 @@ export const TOKENS_CSS_HEADER =
 
 /** Conteúdo exato de src/styles/tokens.generated.css. */
 export function buildTokensCss(): string {
-  return TOKENS_CSS_HEADER + generateRootCss({ includeLegacy: true, accent: ACCENT_PALETTES.SAGE });
+  return TOKENS_CSS_HEADER + generateRootCss({ includeLegacy: true, accent: ACCENT_PALETTES.SAGE }) + appearanceCss();
 }

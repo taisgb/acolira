@@ -1,0 +1,1 @@
+export function assertDisposableContainer(admin: { query(sql: string): Promise<{ rows: { system_identifier?: string; data_directory?: string }[] }> }, env?: NodeJS.ProcessEnv, run?: typeof import('node:child_process').execFileSync): Promise<void>;

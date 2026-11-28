@@ -1,0 +1,97 @@
+/* Shared light/dark appearance for patient and professional Shell only.
+   Brand/accent and emotion semantics are independent of appearance. */
+.appearanceRoot[data-appearance="dark"] {
+  background: var(--cream);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+.appearanceRoot[data-appearance="dark"] :global(.workspace),
+.appearanceRoot[data-appearance="dark"] :global(.content) {
+  background-color: var(--cream);
+  color: var(--ink);
+}
+
+.appearanceRoot[data-appearance="dark"] :global(.topbar),
+.appearanceRoot[data-appearance="dark"] :global(.app-footer) {
+  background: var(--cream);
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.appearanceRoot[data-appearance="dark"] :global(h1),
+.appearanceRoot[data-appearance="dark"] :global(h2),
+.appearanceRoot[data-appearance="dark"] :global(h3),
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-hero h1),
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-stat-number),
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-card-head h2) {
+  color: var(--ink);
+}
+
+.appearanceRoot[data-appearance="dark"] :global(.card),
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-card) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-patient),
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-recent-row),
+.appearanceRoot[data-appearance="dark"] :global(.patient-row) {
+  border-color: var(--border);
+}
+
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-chart-grid) { stroke: var(--border); }
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-chart-label) { fill: var(--muted); }
+
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-plan-link) {
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+.appearanceRoot[data-appearance="dark"] :global(.professional-home-plan-link:hover) {
+  background: var(--border);
+}
+
+.appearanceRoot[data-appearance="dark"] :global(input:not([type="range"]):not([type="checkbox"])),
+.appearanceRoot[data-appearance="dark"] :global(textarea),
+.appearanceRoot[data-appearance="dark"] :global(select) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+.appearanceRoot[data-appearance="dark"] :global(input::placeholder),
+.appearanceRoot[data-appearance="dark"] :global(textarea::placeholder) {
+  color: var(--muted);
+}
+
+/* Personalised sidebars retain the exact --ds-brand (including very pale HEX).
+   Unbranded sidebars use neutral graphite in dark mode. */
+.appearanceRoot[data-appearance="dark"]:not([data-accent="personalized"]) :global(.sidebar:not(.patient-home-sidebar)) {
+  background: var(--surface-quiet);
+  color: var(--ink);
+}
+
+@media (min-width: 821px) {
+  .appearanceRoot[data-appearance="dark"] :global(.sidebar nav a[aria-current="page"]),
+  .appearanceRoot[data-appearance="dark"] :global(.sidebar .account-link[aria-current="page"]) {
+    color: var(--ink);
+  }
+  /* The curved active item keeps --cream as its background in both modes. */
+}
+
+.topbarActions { display: inline-flex; align-items: center; gap: 14px; }
+.topbarSecurity { display: inline-flex; align-items: center; gap: 7px; }
+.mobileToggle { display: none; }
+.desktopToggle { display: inline-flex; }
+
+@media (max-width: 820px) {
+  .mobileToggle { display: inline-flex; margin-left: auto; }
+  .desktopToggle { display: none; }
+  .appearanceRoot[data-appearance="dark"] :global(.mobile-bar) {
+    background: var(--surface-quiet);
+    color: var(--ink);
+    border-color: var(--border);
+  }
+}
+
+/* Do not apply dark appearance to the separate Admin product. */

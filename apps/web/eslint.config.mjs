@@ -5,6 +5,12 @@ import next from "@next/eslint-plugin-next";
 import hooks from "eslint-plugin-react-hooks";
 import a11y from "eslint-plugin-jsx-a11y";
 import globals from "globals";
+
+const legacyImports = {
+  group: ["@/components", "@/components/**"],
+  message: "Import the canonical feature or shared module, not a compatibility export.",
+};
+
 export default defineConfig([
   js.configs.recommended,
   ...ts.configs.recommended,
@@ -18,7 +24,19 @@ export default defineConfig([
   },
   {
     files: ["src/features/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}", "src/shared/**/*.{ts,tsx}"],
-    rules: { "no-restricted-imports": ["error", { patterns: [{ group: ["@/components", "@/components/**"], message: "Import the canonical feature or shared module, not a compatibility export." }] }] },
+    rules: { "no-restricted-imports": ["error", { patterns: [legacyImports] }] },
+  },
+  {
+    files: ["src/shared/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [
+        legacyImports,
+        {
+          group: ["@/features", "@/features/**", "@/app", "@/app/**", "**/features", "**/features/**", "**/app", "**/app/**"],
+          message: "Shared modules must not depend on features or app composition.",
+        },
+      ] }],
+    },
   },
   globalIgnores([
     ".next/**",

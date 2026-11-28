@@ -1,4 +1,6 @@
 "use client";
+import screenStyles from "./PsychologistAccessPlan.module.css";
+import { PlanFormActions } from "../components/PlanForm";
 import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -24,8 +26,8 @@ const PROGRAM = { BETA: "Programa Beta", GUEST: "Plano Convidado", NONE: "Nenhum
 
 function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="plan-section" aria-labelledby={`${id}-title`}>
-      <div className="plan-section-heading">
+    <section className={"plan-section" + " " + screenStyles["plan-section"]} aria-labelledby={`${id}-title`}>
+      <div className={"plan-section-heading" + " " + screenStyles["plan-section-heading"]}>
         <h2 id={`${id}-title`}>{title}</h2>
         {hint && <p className="hint">{hint}</p>}
       </div>
@@ -35,7 +37,7 @@ function Section({ id, title, hint, children }: { id: string; title: string; hin
 }
 function Facts({ items }: { items: [string, ReactNode][] }) {
   return (
-    <dl className="plan-facts">
+    <dl className={"plan-facts" + " " + screenStyles["plan-facts"]}>
       {items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
   );
@@ -84,8 +86,8 @@ export function PsychologistAccessPlan({ id }: { id: string }) {
       />
       <Resource loading={view.loading} error={view.error} errorCode={"errorCode" in view ? view.errorCode : undefined} reload={view.reload} errorTitle="Não foi possível abrir Acesso e plano">
         {data && (
-          <div className="plan-access">
-            <div aria-live="polite" className="plan-feedback">
+          <div className={"plan-access" + " " + screenStyles["plan-access"]}>
+            <div aria-live="polite" className={"plan-feedback" + " " + screenStyles["plan-feedback"]}>
               {feedback && <Message error={feedback.kind === "error"}>{feedback.message}</Message>}
             </div>
             {permissions.loading ? (
@@ -135,21 +137,21 @@ export function PsychologistAccessPlan({ id }: { id: string }) {
 
             <Section id="plan-grant" title="Concessão de plano" hint="Acesso com início e fim, de até 90 dias por operação. Renovar é criar uma nova concessão começando no fim da anterior.">
               {data.currentGrant ? (
-                <div className="plan-current">
+                <div className={"plan-current" + " " + screenStyles["plan-current"]}>
                   <GrantSummary grant={data.currentGrant} />
                   <Button variant="outline" size="sm" disabled={!canManage} aria-describedby={canManage ? undefined : readOnlyHint} onClick={() => setRevoking(data.currentGrant)}>Revogar concessão</Button>
                 </div>
               ) : <p className="hint">Nenhuma concessão vigente.</p>}
               {data.scheduledGrant && (
-                <div className="plan-current">
-                  <p className="plan-subtitle">Agendada</p>
+                <div className={"plan-current" + " " + screenStyles["plan-current"]}>
+                  <p className={"plan-subtitle" + " " + screenStyles["plan-subtitle"]}>Agendada</p>
                   <GrantSummary grant={data.scheduledGrant} />
                   <Button variant="outline" size="sm" disabled={!canManage} aria-describedby={canManage ? undefined : readOnlyHint} onClick={() => setRevoking(data.scheduledGrant)}>Revogar concessão agendada</Button>
                 </div>
               )}
               {canManage ? (
                 <>
-                  <h3 className="plan-subtitle">Nova concessão</h3>
+                  <h3 className={"plan-subtitle" + " " + screenStyles["plan-subtitle"]}>Nova concessão</h3>
                   {plans.loading ? <p className="hint" role="status">Carregando planos…</p>
                     : plans.error ? <p className="notice error" role="alert">{plans.error}</p>
                     : !grantPlans.length ? <p className="hint">Nenhum plano pago ativo disponível para conceder.</p>
@@ -169,21 +171,21 @@ export function PsychologistAccessPlan({ id }: { id: string }) {
                 <>
                   <PatientLimitForm psychologistId={id} effective={data.patientLimit.effective} activeRelationships={data.patientLimit.activeRelationships} onDone={refresh} onFeedback={notify} />
                   {data.patientLimit.individual !== null && (
-                    <div className="plan-form-actions"><Button variant="outline" onClick={() => setRemovingLimit(true)}>Remover limite personalizado</Button></div>
+                    <PlanFormActions className="plan-form-actions"><Button variant="outline" onClick={() => setRemovingLimit(true)}>Remover limite personalizado</Button></PlanFormActions>
                   )}
                 </>
               ) : (
-                <div className="plan-form-actions">
+                <PlanFormActions className="plan-form-actions">
                   <Button disabled aria-describedby={readOnlyHint}>Definir limite</Button>
                   {data.patientLimit.individual !== null && <Button variant="outline" disabled aria-describedby={readOnlyHint}>Remover limite personalizado</Button>}
-                </div>
+                </PlanFormActions>
               )}
             </Section>
 
             <Section id="plan-history" title="Histórico">
-              <h3 className="plan-subtitle">Concessões</h3>
+              <h3 className={"plan-subtitle" + " " + screenStyles["plan-subtitle"]}>Concessões</h3>
               {data.history.grants.length ? (
-                <div className="table-scroll"><table className="admin-table plan-history-table">
+                <div className="table-scroll admin-table-scroll"><table className={"admin-table plan-history-table" + " " + screenStyles["plan-history-table"]}>
                   <caption className="sr-only">Histórico de concessões de plano</caption>
                   <thead><tr><th scope="col">Plano</th><th scope="col">Período</th><th scope="col">Situação</th><th scope="col">Motivo</th></tr></thead>
                   <tbody>{data.history.grants.map((g) => (
@@ -195,9 +197,9 @@ export function PsychologistAccessPlan({ id }: { id: string }) {
                     </tr>))}</tbody>
                 </table></div>
               ) : <p className="hint">Nenhuma concessão registrada.</p>}
-              <h3 className="plan-subtitle">Limites personalizados</h3>
+              <h3 className={"plan-subtitle" + " " + screenStyles["plan-subtitle"]}>Limites personalizados</h3>
               {data.history.patientLimits.length ? (
-                <div className="table-scroll"><table className="admin-table plan-history-table">
+                <div className="table-scroll admin-table-scroll"><table className={"admin-table plan-history-table" + " " + screenStyles["plan-history-table"]}>
                   <caption className="sr-only">Histórico de limites personalizados</caption>
                   <thead><tr><th scope="col">Limite</th><th scope="col">Definido em</th><th scope="col">Situação</th><th scope="col">Motivo</th></tr></thead>
                   <tbody>{data.history.patientLimits.map((l) => (

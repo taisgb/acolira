@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./EmotionExplanation.module.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { BookOpen, ChevronRight, Lightbulb, X } from "lucide-react";
 import { EmotionFace } from "@/features/emotions/components/EmotionFace";
@@ -95,11 +97,11 @@ export function EmotionExplanation({
   return (
     <>
       <section
-        className="emotion-preview"
+        className={withStyles(viewStyles, "emotion-preview")}
         aria-label={`Sobre ${definition.name}`}
       >
         <span
-          className="emotion-preview-face"
+          className={withStyles(viewStyles, "emotion-preview-face")}
           style={{
             backgroundColor: palette.background,
             color: palette.foreground,
@@ -111,14 +113,14 @@ export function EmotionExplanation({
           />
         </span>
 
-        <div className="emotion-preview-copy">
-          <div className="emotion-preview-top">
+        <div className={withStyles(viewStyles, "emotion-preview-copy")}>
+          <div className={withStyles(viewStyles, "emotion-preview-top")}>
             <strong>{definition.name}</strong>
 
             <button
               ref={triggerRef}
               type="button"
-              className="emotion-preview-link"
+              className={withStyles(viewStyles, "emotion-preview-link")}
               onClick={() => setOpen(true)}
             >
               Entender melhor
@@ -131,10 +133,10 @@ export function EmotionExplanation({
       </section>
 
       {open && (
-        <div className="emotion-detail-overlay">
+        <div className={withStyles(viewStyles, "emotion-detail-overlay")}>
           <button
             type="button"
-            className="emotion-detail-backdrop"
+            className={withStyles(viewStyles, "emotion-detail-backdrop")}
             tabIndex={-1}
             aria-hidden="true"
             onClick={() => setOpen(false)}
@@ -142,30 +144,30 @@ export function EmotionExplanation({
 
           <div
             ref={dialogRef}
-            className="emotion-detail-dialog"
+            className={withStyles(viewStyles, "emotion-detail-dialog")}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
           >
             <div
-              className="emotion-detail-handle"
+              className={withStyles(viewStyles, "emotion-detail-handle")}
               aria-hidden="true"
             />
 
             <button
               type="button"
-              className="emotion-detail-close"
+              className={withStyles(viewStyles, "emotion-detail-close")}
               aria-label="Fechar explicação"
               onClick={() => setOpen(false)}
             >
               <X size={21} />
             </button>
 
-            <div className="emotion-detail-content">
-              <header className="emotion-detail-heading">
+            <div className={withStyles(viewStyles, "emotion-detail-content")}>
+              <header className={withStyles(viewStyles, "emotion-detail-heading")}>
                 <span
-                  className="emotion-detail-face"
+                  className={withStyles(viewStyles, "emotion-detail-face")}
                   style={{
                     backgroundColor: palette.background,
                     color: palette.foreground,
@@ -179,18 +181,18 @@ export function EmotionExplanation({
 
                 <div>
                   <h2 id={titleId}>{definition.name}</h2>
-                  <span className="emotion-detail-kicker">
+                  <span className={withStyles(viewStyles, "emotion-detail-kicker")}>
                     Entenda o que você pode estar sentindo
                   </span>
                 </div>
               </header>
 
-              <p className="emotion-detail-description">
+              <p className={withStyles(viewStyles, "emotion-detail-description")}>
                 {definition.expandedDescription ||
                   definition.shortDescription}
               </p>
 
-              <section className="emotion-detail-section">
+              <section className={withStyles(viewStyles, "emotion-detail-section")}>
                 <h3>
                   <BookOpen size={20} aria-hidden="true" />
                   Por exemplo
@@ -199,7 +201,7 @@ export function EmotionExplanation({
                 <p>{definition.everydayExample}</p>
               </section>
 
-              <section className="emotion-detail-section">
+              <section className={withStyles(viewStyles, "emotion-detail-section")}>
                 <h3>
                   <Lightbulb size={20} aria-hidden="true" />
                   Para refletir
@@ -209,21 +211,21 @@ export function EmotionExplanation({
               </section>
 
               {definition.differentiation && (
-                <p className="emotion-detail-distinction">
+                <p className={withStyles(viewStyles, "emotion-detail-distinction")}>
                   {definition.differentiation}
                 </p>
               )}
 
-              <p className="emotion-detail-notice">
+              <p className={withStyles(viewStyles, "emotion-detail-notice")}>
                 Essas explicações são gerais e não representam
                 um diagnóstico.
               </p>
             </div>
 
-            <div className="emotion-detail-actions">
+            <div className={withStyles(viewStyles, "emotion-detail-actions")}>
               <button
                 type="button"
-                className="emotion-detail-confirm"
+                className={withStyles(viewStyles, "emotion-detail-confirm")}
                 onClick={() => setOpen(false)}
               >
                 Usar esta emoção
@@ -231,7 +233,7 @@ export function EmotionExplanation({
 
               <button
                 type="button"
-                className="emotion-detail-dismiss"
+                className={withStyles(viewStyles, "emotion-detail-dismiss")}
                 onClick={() => setOpen(false)}
               >
                 Fechar

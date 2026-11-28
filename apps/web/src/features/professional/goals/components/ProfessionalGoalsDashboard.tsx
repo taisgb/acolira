@@ -19,7 +19,7 @@ import {
 import type { CareGoal, CareGoalObservation } from "@/lib/types";
 import { GoalEvolution } from "@/features/goals/components/GoalEvolution";
 import { frequencyTarget } from "@/features/goals/model/goal-weekly-trends";
-import styles from "@/features/professional/goals/components/professional-goals-dashboard.module.css";
+import styles from "./ProfessionalGoalsDashboard.module.css";
 import { GoalVisualIcon } from "@/features/goals/model/goal-visuals";
 
 type GoalStatus = CareGoal["status"];

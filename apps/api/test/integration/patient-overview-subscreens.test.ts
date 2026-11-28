@@ -48,18 +48,18 @@ const get = (actor: Person, url: string) => app.inject({ url, headers: { authori
 it('returns full name and the count of shared notes only to the linked psychologist', async () => {
   const psych = await person('PSYCHOLOGIST'), other = await person('PSYCHOLOGIST'), patient = await person('PATIENT', 'Bia');
   await link(psych, patient);
-  await sessionItems.text(patient.identity, 'NOTA-PRIVADA-1');
-  await sessionItems.text(patient.identity, 'NOTA-PRIVADA-2');
+  await sessionItems.text(patient.identity, 'ITEM-COMPARTILHADO-1');
+  await sessionItems.text(patient.identity, 'ITEM-COMPARTILHADO-2');
 
   const own = await get(psych, `/api/v1/psychologist/patients/${patient.id}/overview`);
   expect(own.statusCode, own.body).toBe(200);
   expect(own.json()).toMatchObject({ id: patient.id, displayName: 'Bia', fullName: null, sharedNotesCount: 2 });
   // A visão geral nunca carrega o conteúdo das notas.
-  expect(own.body).not.toContain('NOTA-PRIVADA');
+  expect(own.body).not.toContain('ITEM-COMPARTILHADO');
 
   const foreign = await get(other, `/api/v1/psychologist/patients/${patient.id}/overview`);
   expect(foreign.statusCode).toBe(404);
-  expect(foreign.body).not.toMatch(/sharedNotesCount|NOTA-PRIVADA/);
+  expect(foreign.body).not.toMatch(/sharedNotesCount|ITEM-COMPARTILHADO/);
   expect((await get(other, `/api/v1/psychologist/patients/${patient.id}/session-items`)).statusCode).toBe(404);
 });
 

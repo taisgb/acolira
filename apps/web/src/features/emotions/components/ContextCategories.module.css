@@ -1,0 +1,77 @@
+/* Owned by ContextCategories.tsx. Legacy markers are retained by withStyles. */
+.context-categories { display:grid; gap:14px; margin-top:24px; min-width:0; }
+.context-categories legend { font-weight:600; margin-bottom:6px; }
+.context-categories > :global(.hint) { margin:0; }
+.context-category-options { display:flex; flex-wrap:wrap; gap:8px; }
+.context-categories .context-category-chip { display:inline-flex; flex-direction:row; align-items:center; gap:8px; padding:10px 14px; border:1px solid var(--border); border-radius:999px; font-weight:400; cursor:pointer; margin:0; }
+.context-category-chip:global(.is-selected) { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 8%,white); }
+.context-categories input[type="checkbox"] { width:16px; height:16px; min-height:0; flex:0 0 16px; margin:0; accent-color:var(--primary); }
+.context-category-chip:has(input:focus-visible) { outline:2px solid var(--primary); outline-offset:3px; }
+.context-category-chip:has(input:disabled) { opacity:.5; cursor:default; }
+.context-categories :global(.context-consent) { display:flex; flex-direction:row; align-items:flex-start; gap:12px; padding:16px; margin:4px 0 0; border:1px solid var(--border); border-radius:12px; font-weight:500; line-height:1.5; }
+.context-categories--record { gap: 10px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
+.context-categories--record legend { margin-bottom: 4px; font-size: 15px; font-weight: 700; }
+.context-categories-heading-icon {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  margin-right: 9px;
+  place-items: center;
+  vertical-align: middle;
+  border-radius: 50%;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 9%, white);
+}
+.context-categories--record :global(.hint) { margin: 0 0 8px; line-height: 1.55; }
+.context-categories--record .context-category-options { gap: 9px; }
+.context-categories--record .context-category-chip {
+  min-height: 52px;
+  padding: 9px 13px;
+  gap: 9px;
+  border-radius: 17px;
+  background: white;
+  font-size: 12px;
+  line-height: 1.2;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.context-categories--record .context-category-chip:hover:not(:has(input:disabled)) {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+}
+.context-categories--record .context-category-chip:global(.is-selected) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, white);
+}
+.context-categories--record .context-category-icon {
+  --context-icon: #765c76;
+  --context-bg: #f4eaf3;
+  display: inline-grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--context-icon);
+  background: var(--context-bg);
+}
+.context-categories--record :global(.context-category-icon--work) { --context-icon: #9b405d; --context-bg: #fae8ee; }
+.context-categories--record :global(.context-category-icon--relationships) { --context-icon: #a54358; --context-bg: #fde9ed; }
+.context-categories--record :global(.context-category-icon--family) { --context-icon: #287857; --context-bg: #e5f5ed; }
+.context-categories--record :global(.context-category-icon--health) { --context-icon: #3576ac; --context-bg: #e5f0fc; }
+.context-categories--record :global(.context-category-icon--sleep) { --context-icon: #7850a1; --context-bg: #f1eafb; }
+.context-categories--record :global(.context-category-icon--study) { --context-icon: #375eb6; --context-bg: #eaf0ff; }
+.context-categories--record :global(.context-category-icon--leisure) { --context-icon: #a66411; --context-bg: #fff0dc; }
+.context-categories--record :global(.context-category-icon--other) { --context-icon: #65549b; --context-bg: #eeebfb; }
+.context-categories--record .context-category-selection-note {
+  margin: 7px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 4%, white);
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .context-categories--record .context-category-options { display: flex; flex-wrap: wrap; gap: 7px; }
+  .context-categories--record .context-category-chip { min-width: 0; min-height: 46px; padding: 8px 9px; gap: 6px; }
+  .context-categories--record .context-category-icon { width: 27px; height: 27px; flex-basis: 27px; } }
+@media (max-width:600px) {
+  .context-categories .context-category-chip { padding:9px 11px; } }

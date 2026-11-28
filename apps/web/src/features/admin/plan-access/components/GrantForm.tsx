@@ -1,4 +1,5 @@
 "use client";
+import { PlanForm, PlanField, PlanFormDates, PlanFormActions } from "./PlanForm";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "@/lib/api";
@@ -47,33 +48,33 @@ export function GrantForm({ psychologistId, plans, onDone, onFeedback }: {
     }
   }
   return (
-    <form className="plan-form" onSubmit={submit} noValidate aria-label="Nova concessão de plano">
-      <div className="plan-field">
+    <PlanForm className="plan-form" onSubmit={submit} noValidate aria-label="Nova concessão de plano">
+      <PlanField className="plan-field">
         <label htmlFor="grant-plan">Plano</label>
         <select id="grant-plan" value={planId} disabled={busy} aria-invalid={Boolean(errors.planId)} aria-describedby={errors.planId ? "grant-plan-error" : undefined} onChange={(e) => setPlanId(e.target.value)}>
           <option value="">Selecione o plano</option>
           {plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name} — até {plan.patient_limit} pacientes</option>)}
         </select>
         {errors.planId && <p id="grant-plan-error" className="field-error">{errors.planId}</p>}
-      </div>
-      <div className="plan-form-dates">
-        <div className="plan-field">
+      </PlanField>
+      <PlanFormDates className="plan-form-dates">
+        <PlanField className="plan-field">
           <label htmlFor="grant-start">Início</label>
           <input id="grant-start" type="datetime-local" value={start} disabled={busy} aria-invalid={Boolean(errors.startsAt)} aria-describedby={errors.startsAt ? "grant-start-error" : "grant-start-hint"} onChange={(e) => setStart(e.target.value)} />
           <p id="grant-start-hint" className="hint">Padrão: agora. Pode ser agendado em até 30 dias.</p>
           {errors.startsAt && <p id="grant-start-error" className="field-error">{errors.startsAt}</p>}
-        </div>
-        <div className="plan-field">
+        </PlanField>
+        <PlanField className="plan-field">
           <label htmlFor="grant-end">Fim</label>
           <input id="grant-end" type="datetime-local" value={end} disabled={busy} aria-invalid={Boolean(errors.endsAt)} aria-describedby={errors.endsAt ? "grant-end-error" : "grant-end-hint"} onChange={(e) => setEnd(e.target.value)} />
           <p id="grant-end-hint" className="hint">Padrão: {DEFAULT_GRANT_DAYS} dias. Máximo de {MAX_GRANT_DAYS} dias por operação.</p>
           {errors.endsAt && <p id="grant-end-error" className="field-error">{errors.endsAt}</p>}
-        </div>
-      </div>
+        </PlanField>
+      </PlanFormDates>
       <ReasonFields idPrefix="grant" value={reason} errors={errors} disabled={busy} onChange={setReason} />
-      <div className="plan-form-actions">
+      <PlanFormActions className="plan-form-actions">
         <Button type="submit" disabled={busy}>{busy ? "Criando…" : "Criar concessão"}</Button>
-      </div>
-    </form>
+      </PlanFormActions>
+    </PlanForm>
   );
 }

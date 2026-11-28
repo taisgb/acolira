@@ -1,7 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent, ReactNode } from "react";
-import { AlertTriangle } from "lucide-react";
+import { Dialog } from "@/shared/ui/Dialog/Dialog";
+import { withStyles } from "@/shared/lib/css-modules";
+import { ConfirmDialogHeading, ConfirmDialogActions, ConfirmDialogButton } from "@/shared/hooks/useConfirmDialog";
+import dialogStyles from "./PlanActionDialog.module.css";
+import { useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Button } from "@/shared/ui/Button/Button";
 import { ReasonFields } from "./ReasonFields";
 import { buildReason, reasonErrors, planAccessErrorMessage } from "../model/plan-access";
@@ -19,15 +22,6 @@ export function PlanActionDialog({ title, children, confirmLabel, onSubmit, onCl
   const [errors, setErrors] = useState<ReasonErrors>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    ref.current?.querySelector<HTMLElement>("select")?.focus();
-    return () => { document.body.style.overflow = overflow; previous?.focus(); };
-  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -40,34 +34,28 @@ export function PlanActionDialog({ title, children, confirmLabel, onSubmit, onCl
     setError("");
     try { await onSubmit(body); } catch (e) { setError(planAccessErrorMessage(e)); setBusy(false); }
   }
-  function keys(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape" && !busy) { event.preventDefault(); onClose(); return; }
-    if (event.key !== "Tab" || !ref.current) return;
-    const items = Array.from(ref.current.querySelectorAll<HTMLElement>("button, select, textarea, input")).filter((el) => !el.hasAttribute("disabled"));
-    if (!items.length) return;
-    const first = items[0]!, last = items[items.length - 1]!;
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  }
   return (
-    <div className="dialog-backdrop" role="presentation" onKeyDown={keys}>
-      <div ref={ref} className="confirm-dialog input-dialog plan-action-dialog" role="alertdialog" aria-modal="true" aria-labelledby="plan-action-title" aria-describedby="plan-action-description">
-        <div className="confirm-dialog-heading is-destructive">
-          <span className="confirm-dialog-icon" aria-hidden="true"><AlertTriangle size={20} /></span>
-          <div>
-            <h2 id="plan-action-title">{title}</h2>
-            <div id="plan-action-description" className="plan-dialog-copy">{children}</div>
-          </div>
-        </div>
+    <Dialog
+      alert
+      titleId="plan-action-title"
+      descriptionId="plan-action-description"
+      className={withStyles(dialogStyles, "input-dialog plan-action-dialog")}
+      initialFocus="select"
+      dismissOnBackdrop={false}
+      onDismiss={() => { if (!busy) onClose(); }}
+    >
+        <ConfirmDialogHeading destructive>
+          <h2 id="plan-action-title">{title}</h2>
+          <div id="plan-action-description" className={withStyles(dialogStyles, "plan-dialog-copy")}>{children}</div>
+        </ConfirmDialogHeading>
         <form onSubmit={submit} noValidate>
           <ReasonFields idPrefix="plan-action" value={reason} errors={errors} disabled={busy} onChange={setReason} />
           <div role="alert" aria-live="assertive">{error && <p className="notice error">{error}</p>}</div>
-          <div className="confirm-dialog-actions">
+          <ConfirmDialogActions>
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
-            <Button type="submit" className="button-destructive" disabled={busy}>{busy ? "Aguarde…" : confirmLabel}</Button>
-          </div>
+            <ConfirmDialogButton type="submit" destructive disabled={busy}>{busy ? "Aguarde…" : confirmLabel}</ConfirmDialogButton>
+          </ConfirmDialogActions>
         </form>
-      </div>
-    </div>
+    </Dialog>
   );
 }

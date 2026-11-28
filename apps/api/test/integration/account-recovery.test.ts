@@ -312,7 +312,7 @@ describe.sequential('migration 0073: rollback e reaplicacao',()=>{
  it('reverte ao estado anterior preservando encerramentos vigentes e reaplica com seguranca',async()=>{
   const open=await closedUser(),restored=await closedUser();await confirmHttp({token:(await linkFor(restored.email))!,currentPassword:restored.password});
   await assertDatabaseSecurity(db.runtime);await assertDatabaseSecurityInvariants(db.runtime);
-  const removed=await rollbackThroughMigration(db.migrator,'0073_account_recovery.up.sql');expect(removed).toEqual(['0073_account_recovery.up.sql','0074_account_reactivation_holds.up.sql','0075_admin_plan_grants.up.sql']);
+  const removed=await rollbackThroughMigration(db.migrator,'0073_account_recovery.up.sql');expect(removed).toEqual(['0073_account_recovery.up.sql','0074_account_reactivation_holds.up.sql','0075_admin_plan_grants.up.sql','0076_care_goal_lookup_by_id.up.sql']);
   await assertDatabaseSecurityInvariants(db.runtime);await expect(assertDatabaseSecurity(db.runtime)).rejects.toThrow('Unsafe database security configuration');
   expect((await db.admin.query("SELECT to_regclass('auth_private.account_recovery_requests') AS a,to_regclass('auth_private.account_closure_events') AS b,to_regclass('auth_private.account_recovery_buckets') AS c")).rows[0]).toEqual({a:null,b:null,c:null});
   expect((await db.admin.query("SELECT column_name FROM information_schema.columns WHERE table_schema='auth_private' AND table_name='account_closures' ORDER BY ordinal_position")).rows.map(r=>r.column_name)).toEqual(['user_id','requested_at','status']);

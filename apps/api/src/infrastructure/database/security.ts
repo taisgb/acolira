@@ -281,6 +281,9 @@ export async function assertDatabaseSecurity(pool: pg.Pool): Promise<void> {
       WHERE (n.nspname,p.proname) IN (('app','psychologist_has_access'),('billing_api','has_feature'),('billing_api','entitlements'),('billing_private','patient_limit'),('billing_api','public_professional_space'),('billing_api','public_professional_logo'),('app','tool_professional_access'))
         AND (strpos(p.prosrc,'effective_')>0 OR strpos(p.prosrc,'grant_feature')>0 OR strpos(p.prosrc,'active_grant')>0)`);
     if(planGrantsConsumers.rows[0]?.ready!==true)throw unavailable();
+    // Busca de meta por identificador (0076, DB-006): sem ela, metas antigas ficam fora da janela de list_care_goals.
+    const goalLookup=await client.query<{ready:boolean}>(`SELECT COALESCE(has_function_privilege(to_regprocedure('care_api.get_care_goal(uuid,uuid)'),'EXECUTE'),false) AS ready`);
+    if(goalLookup.rows[0]?.ready!==true)throw unavailable();
     const pushTrigger=await client.query<{ready:boolean}>(`SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='app.sessions'::regclass AND tgname='revoke_push_after_session_revoke' AND tgenabled='O' AND tgfoid=(SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth_private' AND p.proname='revoke_push_on_session_change' AND p.pronargs=0)) AS ready`);
     if(pushTrigger.rows[0]?.ready!==true)throw unavailable();
   });

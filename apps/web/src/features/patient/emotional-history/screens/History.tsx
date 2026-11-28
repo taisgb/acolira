@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./History.module.css";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/ui/Button/Button";
@@ -8,7 +10,7 @@ import { Records } from "@/features/patient/emotional-history/components/Records
 
 export function History() {
   return (
-    <div className="patient-history-page">
+    <div className={withStyles(viewStyles, "patient-history-page")}>
       <Header
         eyebrow="MINHA JORNADA"
         title="Meu histórico"
@@ -22,7 +24,7 @@ export function History() {
           </Button>
         }
       />
-      <section className="patient-history-list" aria-label="Registros emocionais">
+      <section className={withStyles(viewStyles, "patient-history-list")} aria-label="Registros emocionais">
         <Records history />
       </section>
     </div>

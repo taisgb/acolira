@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Empty.module.css";
 import type { ReactNode } from "react";
 import { Leaf } from "lucide-react";
 
@@ -14,15 +16,15 @@ export function Empty({
   compact?: boolean;
 }) {
   return (
-    <div className={`empty ${compact ? "is-compact" : ""}`}>
-      <span className="empty-icon" aria-hidden="true">
+    <div className={withStyles(viewStyles, `empty ${compact ? "is-compact" : ""}`)}>
+      <span className={withStyles(viewStyles, "empty-icon")} aria-hidden="true">
         <Leaf size={compact ? 21 : 25} />
       </span>
-      <div className="empty-copy">
+      <div className={withStyles(viewStyles, "empty-copy")}>
         <h3>{title}</h3>
         <p>{children}</p>
       </div>
-      {action && <div className="empty-action">{action}</div>}
+      {action && <div className={withStyles(viewStyles, "empty-action")}>{action}</div>}
     </div>
   );
 }

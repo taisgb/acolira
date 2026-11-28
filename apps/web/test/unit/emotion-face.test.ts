@@ -1,10 +1,10 @@
-import { EmotionGlyph } from '../../src/components/emotion-glyph';
+import { EmotionGlyph } from '../../src/features/emotions/components/EmotionGlyph';
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import faces from '../../../../packages/emotion-faces/faces.json';
-import { EmotionFace } from '../../src/components/emotion-face';
-import { EmotionExplanation } from '../../src/components/emotion-explanation';
+import { EmotionFace } from '../../src/features/emotions/components/EmotionFace';
+import { EmotionExplanation } from '../../src/features/emotions/components/EmotionExplanation';
 
 describe('shared emotional facial microanimations', () => {
   it('preserves the twelve historical faces and adds a distinct affection face', () => {

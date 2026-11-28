@@ -2,7 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {describe,expect,it} from 'vitest';
 import {wav} from '../helpers/audio.js';
 import {inspectWav} from '../../src/infrastructure/storage/audio.js';
-import {hasM4aSignature,loadAudioEncodingConfig,transcodeWavToM4a,assertAudioEncoderReady} from '../../src/infrastructure/storage/transcode.js';
+import {ENCODER_TIMEOUT_MS,hasM4aSignature,loadAudioEncodingConfig,transcodeWavToM4a,assertAudioEncoderReady} from '../../src/infrastructure/storage/transcode.js';
 
 const hasFfmpeg=spawnSync('ffmpeg',['-hide_banner','-version'],{timeout:5000,stdio:'ignore'}).status===0;
 describe('AAC-LC audio encoding',()=>{
@@ -22,5 +22,15 @@ describe('AAC-LC audio encoding',()=>{
   expect(hasM4aSignature(encoded)).toBe(true);
   expect(encoded.length).toBeLessThan(original.length/3);
   expect(encoded.length).toBeGreaterThan(44);
+ });
+});
+
+describe('DB-004: teto do encoder dentro da transacao',()=>{
+ it('fica abaixo do idle_in_transaction_session_timeout do pool',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const pool=readFileSync(new URL('../../src/infrastructure/database/pool.ts',import.meta.url),'utf8');
+  const idle=Number(/idle_in_transaction_session_timeout:\s*(\d+)/.exec(pool)?.[1]);
+  expect(idle).toBeGreaterThan(0);
+  expect(ENCODER_TIMEOUT_MS).toBeLessThan(idle);
  });
 });

@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./BetaInvitationForm.module.css";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { ErrorText } from "@/shared/lib/error-text";
@@ -9,14 +11,14 @@ export function BetaInvitationForm({ onCreated }: { onCreated: () => void }) {
     [message, setMessage] = useState("");
   const [error, setError] = useState("");
   return (
-    <section className="admin-beta-invite" aria-labelledby="admin-beta-invite-title">
-      <div className="admin-beta-invite-copy">
-        <div className="eyebrow">PROGRAMA BETA</div>
+    <section className={withStyles(viewStyles, "admin-beta-invite")} aria-labelledby="admin-beta-invite-title">
+      <div className={withStyles(viewStyles, "admin-beta-invite-copy")}>
+        <div className={withStyles(viewStyles, "eyebrow")}>PROGRAMA BETA</div>
         <h2 id="admin-beta-invite-title">Convidar profissional</h2>
         <p>Acesso interno e gratuito, limitado a 4 pacientes durante o Beta.</p>
       </div>
       <form
-        className="admin-beta-invite-form"
+        className={withStyles(viewStyles, "admin-beta-invite-form")}
         onSubmit={async (event) => {
           event.preventDefault();
           const form = event.currentTarget;

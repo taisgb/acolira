@@ -1,7 +1,9 @@
 // Reproducible technical translation of the reviewed v0.3 source. Clinical copy is copied verbatim.
-import {readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {URL} from 'node:url';
+// Migrations may already be applied: refuse any divergent rewrite (checksums are enforced at deploy).
+const writeMigration=(url,sql)=>{const lf=text=>text.replace(/\r\n/g,'\n');if(existsSync(url)&&lf(readFileSync(url,'utf8'))!==lf(sql))throw new Error(`Refusing to overwrite applied migration ${url.pathname.split('/').pop()}; publish a new forward migration instead.`);writeFileSync(url,sql);};
 import {log} from 'node:console';
 const root=new URL('../',import.meta.url),source=JSON.parse(readFileSync(new URL('catalog/library-v03.source.json',root),'utf8'));
 const uuid=key=>{const h=createHash('sha256').update('acolira-library-v03:'+key).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-7${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;};
@@ -108,8 +110,8 @@ for(const d of definitions){
  for(const [kind,items] of [['approach',d.approaches],['goal',d.goals],['topic',d.topics]])for(const name of items){const table=kind==='approach'?'approaches':kind+'s',code=kind==='approach'?({'TCC':'TCC','ACT':'ACT','DBT':'DBT','Gestalt-terapia':'GESTALT','Terapia do Esquema':'SCHEMA_THERAPY'}[name]):slug(name);sql+=`INSERT INTO app.therapeutic_${table}(id,code,name) VALUES('${uuid(kind+':'+name)}',${literal(code)},${literal(name)}) ON CONFLICT DO NOTHING;\nINSERT INTO app.tool_${table}(tool_id,${kind}_id) VALUES(tid,'${uuid(kind+':'+name)}') ON CONFLICT DO NOTHING;\n`;}
 }
 sql+=`END $seed$;\nREVOKE ALL ON FUNCTION care_private.seed_tools() FROM PUBLIC,acolira_app;\nSELECT care_private.seed_tools();\n`;
-writeFileSync(new URL('migrations/0015_official_library.up.sql',root),sql);
-writeFileSync(new URL('migrations/0015_official_library.down.sql',root),`-- Published versions and patient history remain intact; rollback removes only the seeder.\nDROP FUNCTION care_private.seed_tools();\n`);
+writeMigration(new URL('migrations/0015_official_library.up.sql',root),sql);
+writeMigration(new URL('migrations/0015_official_library.down.sql',root),`-- Published versions and patient history remain intact; rollback removes only the seeder.\nDROP FUNCTION care_private.seed_tools();\n`);
 log(`Generated ${definitions.length} tools / ${definitions.reduce((n,d)=>n+d.steps.length,0)} steps`);
 
 

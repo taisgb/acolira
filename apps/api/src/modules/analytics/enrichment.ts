@@ -53,7 +53,7 @@ export function enrich(groups:AggregateGroup[], daily:Daily[], historyFrom:strin
    ...(comparable?['Como você compreende as diferenças entre os dois períodos?']:[]),
    ...(contexts?.some(c=>c.status==='AVAILABLE')?['Como você percebe as emoções nos contextos que escolheu compartilhar?']:[]),
   ]:[],limitations:[
-   'Síntese de registros autorizados; não inclui notas privadas, comentários livres ou áudios.',
+   'Síntese de registros emocionais autorizados; não inclui itens de “Para falar na próxima sessão”, comentários livres ou áudios.',
    'Ausência de registros não significa ausência de emoções ou melhora.',
    ...(Date.parse(historyFrom)>from?['O histórico compartilhado cobre apenas parte do período.']:[]),
    ...(daily.some(d=>d.coverage==='IN_PROGRESS')?['O período está em andamento.']:[]),

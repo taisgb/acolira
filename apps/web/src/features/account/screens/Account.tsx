@@ -1,5 +1,7 @@
 "use client";
 
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./Account.module.css";
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -41,11 +43,11 @@ type SettingsRowProps = {
 
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="account-settings-section" aria-labelledby={`account-section-${title.replace(/\s+/g, "-").toLowerCase()}`}>
-      <h2 id={`account-section-${title.replace(/\s+/g, "-").toLowerCase()}`} className="account-settings-title">
+    <section className={withStyles(viewStyles, "account-settings-section")} aria-labelledby={`account-section-${title.replace(/\s+/g, "-").toLowerCase()}`}>
+      <h2 id={`account-section-${title.replace(/\s+/g, "-").toLowerCase()}`} className={withStyles(viewStyles, "account-settings-title")}>
         {title}
       </h2>
-      <div className="account-settings-list">{children}</div>
+      <div className={withStyles(viewStyles, "account-settings-list")}>{children}</div>
     </section>
   );
 }
@@ -53,25 +55,25 @@ function SettingsSection({ title, children }: { title: string; children: ReactNo
 function SettingsRow({ icon, title, description, href, onClick }: SettingsRowProps) {
   const content = (
     <>
-      <span className="account-settings-icon" aria-hidden="true">{icon}</span>
-      <span className="account-settings-copy">
+      <span className={withStyles(viewStyles, "account-settings-icon")} aria-hidden="true">{icon}</span>
+      <span className={withStyles(viewStyles, "account-settings-copy")}>
         <strong>{title}</strong>
         <small>{description}</small>
       </span>
-      <ChevronRight className="account-settings-chevron" size={18} aria-hidden="true" />
+      <ChevronRight className={withStyles(viewStyles, "account-settings-chevron")} size={18} aria-hidden="true" />
     </>
   );
 
   if (href) {
     return (
-      <Link className="account-settings-row" href={href}>
+      <Link className={withStyles(viewStyles, "account-settings-row")} href={href}>
         {content}
       </Link>
     );
   }
 
   return (
-    <button type="button" className="account-settings-row" onClick={onClick}>
+    <button type="button" className={withStyles(viewStyles, "account-settings-row")} onClick={onClick}>
       {content}
     </button>
   );
@@ -91,22 +93,22 @@ type AccountDisclosureProps = {
 
 function AccountDisclosure({ icon, title, description, open, onToggle, children, status, destructive = false }: AccountDisclosureProps) {
   return (
-    <Card className={`account-detail-card ${open ? "is-open" : ""} ${destructive ? "is-danger" : ""}`}>
+    <Card className={withStyles(viewStyles, `account-detail-card ${open ? "is-open" : ""} ${destructive ? "is-danger" : ""}`)}>
       <button
         type="button"
-        className="account-detail-trigger"
+        className={withStyles(viewStyles, "account-detail-trigger")}
         aria-expanded={open}
         onClick={onToggle}
       >
-        <span className="account-settings-icon" aria-hidden="true">{icon}</span>
-        <span className="account-detail-summary">
+        <span className={withStyles(viewStyles, "account-settings-icon")} aria-hidden="true">{icon}</span>
+        <span className={withStyles(viewStyles, "account-detail-summary")}>
           <strong>{title}</strong>
           <small>{description}</small>
         </span>
-        {status && <span className="account-detail-status">{status}</span>}
-        <ChevronRight className="account-settings-chevron" size={18} aria-hidden="true" />
+        {status && <span className={withStyles(viewStyles, "account-detail-status")}>{status}</span>}
+        <ChevronRight className={withStyles(viewStyles, "account-settings-chevron")} size={18} aria-hidden="true" />
       </button>
-      {open && <div className="account-detail-body">{children}</div>}
+      {open && <div className={withStyles(viewStyles, "account-detail-body")}>{children}</div>}
     </Card>
   );
 }
@@ -168,22 +170,22 @@ export function Account({
       {error && <Message error>{error}</Message>}
       {message && <Message>{message}</Message>}
 
-      <Card className="account-identity-card">
-        <span className="account-identity-avatar" aria-hidden="true">
+      <Card className={withStyles(viewStyles, "account-identity-card")}>
+        <span className={withStyles(viewStyles, "account-identity-avatar")} aria-hidden="true">
           {user.displayName.slice(0, 2).toUpperCase()}
         </span>
-        <div className="account-identity-copy">
+        <div className={withStyles(viewStyles, "account-identity-copy")}>
           <strong>{user.displayName}</strong>
           <span>{admin ? "Administração" : psych ? "Profissional de psicologia" : "Paciente"}</span>
           <small>{user.email}</small>
         </div>
-        <span className={`account-verification-pill ${user.emailVerified ? "is-verified" : ""}`}>
+        <span className={withStyles(viewStyles, `account-verification-pill ${user.emailVerified ? "is-verified" : ""}`)}>
           {user.emailVerified ? "E-mail verificado" : "E-mail não verificado"}
         </span>
       </Card>
 
       {!admin && (
-        <div className="account-settings-grid">
+        <div className={withStyles(viewStyles, "account-settings-grid")}>
           {patient && (
             <AccountDisclosure
               icon={<HeartHandshake size={19} />}
@@ -224,14 +226,14 @@ export function Account({
         </div>
       )}
 
-      <section className="account-details-section" aria-labelledby="account-details-title">
-        <div className="account-section-heading">
-          <span className="eyebrow">DADOS DA CONTA</span>
+      <section className={withStyles(viewStyles, "account-details-section")} aria-labelledby="account-details-title">
+        <div className={withStyles(viewStyles, "account-section-heading")}>
+          <span className={withStyles(viewStyles, "eyebrow")}>DADOS DA CONTA</span>
           <h2 id="account-details-title">Informações pessoais</h2>
           <p>Revise e atualize seus dados de acesso sem deixar informações sensíveis expostas o tempo todo.</p>
         </div>
 
-        <div className="account-detail-list">
+        <div className={withStyles(viewStyles, "account-detail-list")}>
           <AccountDisclosure
             icon={<UserRound size={19} />}
             title="Perfil"
@@ -241,7 +243,7 @@ export function Account({
             onToggle={() => setOpenPanel((value) => value === "profile" ? "" : "profile")}
           >
             <form
-              className="stack account-form"
+              className={withStyles(viewStyles, "stack account-form")}
               onSubmit={(e) => {
                 const data = form(e);
                 void run(async () => {
@@ -263,7 +265,7 @@ export function Account({
                 E-mail
                 <input value={user.email} readOnly />
               </label>
-              <span className="hint">
+              <span className={withStyles(viewStyles, "hint")}>
                 {user.emailVerified
                   ? "E-mail confirmado"
                   : "Seu e-mail ainda não foi confirmado."}
@@ -297,7 +299,7 @@ export function Account({
               onToggle={() => setOpenPanel((value) => value === "email" ? "" : "email")}
             >
               <SensitiveForm
-                className="stack account-form"
+                className={withStyles(viewStyles, "stack account-form")}
                 onSubmit={(e) => {
                   const data = form(e);
                   return run(
@@ -351,7 +353,7 @@ export function Account({
             onToggle={() => setOpenPanel((value) => value === "security" ? "" : "security")}
           >
             <SensitiveForm
-              className="stack account-form"
+              className={withStyles(viewStyles, "stack account-form")}
               onSubmit={(e) => {
                 const data = form(e);
                 return run(async () => {
@@ -360,7 +362,7 @@ export function Account({
                 }, "Senha alterada. Entre novamente.");
               }}
             >
-              <p className="hint">Ao alterar a senha, todas as sessões serão encerradas.</p>
+              <p className={withStyles(viewStyles, "hint")}>Ao alterar a senha, todas as sessões serão encerradas.</p>
               <label>
                 Senha atual
                 <input
@@ -406,13 +408,13 @@ export function Account({
               open={openPanel === "privacy"}
               onToggle={() => setOpenPanel((value) => value === "privacy" ? "" : "privacy")}
             >
-              <p className="hint account-section-copy">
+              <p className={withStyles(viewStyles, "hint account-section-copy")}>
                 {psych
                   ? "Exporte os dados da sua conta profissional em JSON. O arquivo contém apenas os dados da sua própria conta e não inclui dados de pacientes. Fotos e logo são referenciados por metadados, sem os arquivos de mídia. Guarde-o em local seguro."
                   : "Exporte seus dados em JSON. O arquivo contém informações pessoais; guarde-o em local seguro. Fotos e áudios são referenciados por metadados, sem os arquivos de mídia."}
               </p>
               <SensitiveForm
-                className="stack"
+                className={withStyles(viewStyles, "stack")}
                 onSubmit={(e) => {
                   const data = form(e);
                   return run(
@@ -447,14 +449,14 @@ export function Account({
               onToggle={() => setOpenPanel((value) => value === "deactivation" ? "" : "deactivation")}
               destructive
             >
-              <p className="hint account-section-copy">
+              <p className={withStyles(viewStyles, "hint account-section-copy")}>
                 Seu acesso e seus vínculos serão encerrados. Os dados serão preservados até a definição da política de retenção. Esta ação não é uma exclusão definitiva.
               </p>
-              <p className="hint account-section-copy">
+              <p className={withStyles(viewStyles, "hint account-section-copy")}>
                 Você poderá recuperar a conta em até 30 dias, pela tela de entrada. Vínculos, consentimentos e convites não são restaurados. Recomendamos exportar seus dados antes de desativar.
               </p>
               <SensitiveForm
-                className="stack"
+                className={withStyles(viewStyles, "stack")}
                 onSubmit={async (e) => {
                   const data = form(e);
                   if (!(await confirmation.confirm({
@@ -482,7 +484,7 @@ export function Account({
                     required
                   />
                 </label>
-                <label className="checkbox-label">
+                <label className={withStyles(viewStyles, "checkbox-label")}>
                   <input type="checkbox" required />
                   Entendo que o acesso será encerrado e os dados serão preservados.
                 </label>
@@ -542,11 +544,11 @@ function Sessions({ onLogout, embedded = false }: { onLogout: () => void; embedd
   }
 
   return (
-    <div className={embedded ? "account-sessions-embedded" : ""}>
-      <div className="row spread account-session-heading">
+    <div className={withStyles(viewStyles, embedded ? "account-sessions-embedded" : "")}>
+      <div className={withStyles(viewStyles, "row spread account-session-heading")}>
         <div>
           <h2>Sessões ativas</h2>
-          <p className="hint">Revise onde sua conta está conectada.</p>
+          <p className={withStyles(viewStyles, "hint")}>Revise onde sua conta está conectada.</p>
         </div>
         <Button size="sm" variant="outline" onClick={revokeAll}>
           Sair de todos
@@ -555,8 +557,8 @@ function Sessions({ onLogout, embedded = false }: { onLogout: () => void; embedd
       {error && <Message error>{error}</Message>}
       <Resource {...data} loadingVariant="form">
         {data.data?.map((s) => (
-          <div className="entry" key={s.id}>
-            <div className="row spread">
+          <div className={withStyles(viewStyles, "entry")} key={s.id}>
+            <div className={withStyles(viewStyles, "row spread")}>
               <span>{s.current ? "Este acesso" : "Outro acesso"}</span>
               {!s.current && (
                 <Button size="sm" variant="outline" onClick={() => revoke(s.id)}>

@@ -1,0 +1,1128 @@
+/* Owned by PatientTools.tsx. Legacy markers are retained by withStyles. */
+.patient-tool-tabs [role="tab"] {
+  color: var(--muted);
+}
+.patient-tool-tabs [role="tab"]:global(.tab-active) {
+  background: var(--surface-subtle);
+  color: var(--action-text, var(--primary));
+  font-weight: 650;
+}
+.tool-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.tool-catalog-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-quiet);
+}
+.tool-catalog-item > svg {
+  color: var(--action-text, var(--primary));
+}
+.tool-catalog-item p {
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.tool-catalog-item small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.tool-catalog-item [data-slot="button"] {
+  margin-top: 4px;
+}
+@media (max-width: 820px) {
+  .patient-tool-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .patient-tool-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .patient-tool-tabs [role="tab"] {
+    flex: 0 0 auto;
+  }
+  .tool-catalog-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.tool-start-action {
+  margin-top: var(--space-3);
+}
+.patient-tools-page {
+  min-width: 0;
+}
+.tool-catalog-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--action-text, var(--primary));
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+}
+.patient-tool-section {
+  min-width: 0;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--border);
+}
+.patient-tool-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.patient-tool-section-heading :global(.eyebrow) {
+  margin-bottom: 4px;
+}
+.patient-tools-page {
+  max-width: 980px;
+}
+.patient-tool-tabs {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+.patient-tool-tabs::-webkit-scrollbar {
+  display: none;
+}
+.assigned-tools-list .assigned-tool-item {
+  padding: 17px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.assigned-tools-list .assigned-tool-item:last-child {
+  border-bottom: 0;
+}
+.patient-tool-tabs {
+  margin-bottom: 26px;
+  padding-bottom: 8px;
+}
+.patient-tool-tabs [role="tab"] {
+  min-height: 38px;
+  padding-inline: 12px;
+}
+.patient-tool-section {
+  padding-top: 22px;
+}
+.patient-tool-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.patient-tool-section-heading {
+  align-items: flex-end;
+  margin-bottom: 18px;
+}
+.patient-tool-section-heading > div {
+  min-width: 0;
+}
+.patient-tool-section-heading > p {
+  max-width: 410px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.tool-catalog-grid {
+  gap: 12px;
+  margin-top: 0;
+}
+.tool-catalog-item {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+}
+.tool-catalog-icon {
+  width: 36px;
+  height: 36px;
+  grid-row: 1 / span 2;
+  border-radius: 10px;
+}
+.tool-catalog-item > svg {
+  display: none;
+}
+.tool-catalog-copy {
+  min-width: 0;
+}
+.tool-catalog-copy h3 {
+  margin-bottom: 4px;
+}
+.tool-catalog-item p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.tool-catalog-item > small, .tool-catalog-item > [data-slot="button"] {
+  grid-column: 2;
+}
+.tool-catalog-item > [data-slot="button"] {
+  width: fit-content;
+  margin-top: 2px;
+}
+.assigned-tools-list {
+  border-top: 1px solid var(--border);
+}
+.assigned-tool-item {
+  padding-inline: 2px;
+}
+@media (max-width: 820px) {
+  .patient-tool-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .patient-tool-section-heading > p {
+    max-width: 620px;
+    text-align: left;
+  }
+  .tool-catalog-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 430px) {
+  .patient-tool-tabs {
+    gap: 2px;
+    margin: -2px -4px 22px;
+    padding: 0 4px 8px;
+  }
+  .patient-tool-tabs [role="tab"] {
+    min-height: 40px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .patient-tool-section {
+    padding-top: 18px;
+  }
+  .tool-catalog-item {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 14px;
+  }
+  .tool-catalog-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .tool-catalog-item > [data-slot="button"] {
+    width: 100%;
+  }
+}
+.patient-tools-page {
+  max-width: 1020px;
+}
+.patient-tool-section-heading {
+  align-items: flex-start;
+}
+.patient-tool-section-heading > p {
+  max-width: 430px;
+}
+.assigned-tools-list {
+  border-top: 1px solid var(--border);
+}
+.assigned-tools-list .assigned-tool-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 17px 2px;
+}
+.assigned-tool-main {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 12px;
+}
+.assigned-tool-icon {
+  margin-top: 1px;
+}
+.assigned-tool-copy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+.assigned-tool-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.assigned-tool-guidance {
+  max-width: 650px;
+  margin: 1px 0 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.assigned-tool-copy small {
+  color: var(--muted);
+}
+.assigned-tool-item .tool-start-action {
+  min-width: 126px;
+}
+@media (max-width: 820px) {
+  .patient-tools-page {
+    max-width: none;
+  }
+  .assigned-tools-list .assigned-tool-item {
+    grid-template-columns: 1fr;
+  }
+  .assigned-tool-item .tool-start-action {
+    width: fit-content;
+    margin-left: 50px;
+  }
+}
+@media (max-width: 520px) {
+  .assigned-tool-item .tool-start-action {
+    width: calc(100% - 50px);
+    margin-left: 50px;
+  }
+  .patient-tool-section-heading > p {
+    text-align: left;
+  }
+  :global(.patient-tool-session-row) .tool-catalog-icon {
+    width: 34px;
+    height: 34px;
+  }
+}
+.patient-tool-tabs [role="tab"] {
+  min-height: 44px;
+}
+@media (max-width: 820px) {
+
+  .patient-tool-tabs {
+    scroll-padding-inline: 12px;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+@media (forced-colors: active) {
+  .patient-tool-tabs [role="tab"]:global(.tab-active) {
+    border: 1px solid CanvasText;
+  }
+}
+.patient-tools-redesign {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
+  --tools-soft: color-mix(in srgb, var(--primary) 4%, var(--surface));
+  --tools-divider: var(--border);
+}
+.patient-tools-redesign .patient-tool-section {
+  padding-top: 0;
+  border-top: 0;
+}
+.patient-tools-redesign .patient-tools-redesign-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  overflow: visible;
+  gap: 4px;
+  margin: 22px 0 26px;
+  padding: 0 0 1px;
+  border-bottom: 1px solid var(--border);
+}
+.patient-tools-redesign .patient-tools-redesign-tabs > button[role="tab"] {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 11px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.patient-tools-redesign .patient-tools-redesign-tabs > button[role="tab"]:hover {
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+  color: var(--ink);
+}
+.patient-tools-redesign .patient-tools-redesign-tabs > button[role="tab"]:global(.tab-active) {
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  border-bottom-color: var(--primary);
+  color: var(--action-text, var(--primary));
+  font-weight: 700;
+}
+.patient-tools-redesign .patient-tools-redesign-tabs > button[role="tab"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -3px;
+}
+.patient-tools-redesign .patient-tools-tab-count {
+  display: inline-flex;
+  min-width: 24px;
+  min-height: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.patient-tools-redesign .patient-tools-tab-panel {
+  min-width: 0;
+}
+.patient-tools-redesign .patient-tool-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-bottom: 18px;
+}
+.patient-tools-redesign .patient-tool-section-heading h2 {
+  margin-top: 5px;
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.35;
+}
+.patient-tools-redesign .patient-tool-section-heading > p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: right;
+}
+.patient-tools-redesign .patient-tools-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 0;
+}
+.patient-tools-redesign .patient-tools-practice {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 0 14px;
+  min-width: 0;
+  min-height: 158px;
+  padding: 18px;
+  border: 1px solid var(--tools-divider);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.patient-tools-redesign .patient-tools-practice:hover {
+  border-color: color-mix(in srgb, var(--primary) 21%, var(--tools-divider));
+}
+.patient-tools-redesign .patient-tools-practice-icon {
+  display: inline-grid;
+  grid-row: 1;
+  grid-column: 1;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  color: var(--action-text, var(--primary));
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.patient-tools-redesign .patient-tools-practice-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--tools-divider);
+}
+.patient-tools-redesign .patient-tools-practice-footer small {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.patient-tools-redesign .patient-tools-practice-footer [data-slot="button"] {
+  min-height: 40px;
+  margin: 0;
+}
+.patient-tools-redesign :global(.patient-tools-progress-section), .patient-tools-redesign .patient-tools-materials-section {
+  margin-top: 36px;
+}
+.patient-tools-redesign :global(.patient-tools-muted) {
+  margin: 0;
+  padding: 14px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.patient-tools-redesign .patient-tools-assignments {
+  display: grid;
+  gap: 12px;
+  border-top: 0;
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--tools-divider);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-main {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 14px;
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-icon {
+  display: inline-grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  color: var(--action-text, var(--primary));
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-copy small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-heading strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-guidance {
+  margin-top: 3px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.patient-tools-redesign .patient-tools-assignments .tool-start-action {
+  min-height: 42px;
+  margin: 0;
+}
+.patient-tools-redesign :global(.patient-tools-sessions-list) {
+  border-top: 0;
+  display: grid;
+  gap: 10px;
+}
+.patient-tools-redesign :global(.patient-tools-sessions-list) :global(.patient-tool-session-row) {
+  min-height: 82px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+.patient-tools-redesign :global(.patient-tools-sessions-list) :global(.patient-tool-session-row):hover {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+}
+.patient-tools-redesign .patient-tools-completed-icon {
+  background: color-mix(in srgb, #2c7863 11%, var(--surface));
+  color: #2c7863;
+}
+.patient-tools-redesign :global(.patient-tools-row-action) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--action-text, var(--primary));
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.patient-tools-redesign .patient-tools-archived-section {
+  margin-top: 22px;
+  color: var(--muted);
+}
+.patient-tools-redesign .patient-tools-archived-section > summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+.patient-tools-redesign :global(.patient-tools-goals) > :global(.card) {
+  max-width: 100%;
+  box-shadow: none;
+}
+
+
+
+.patient-tools-redesign :global(.patient-tools-completed-row) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.patient-tools-redesign :global(.patient-tools-completed-row) > :global(.patient-tool-session-row) {
+  flex: 1;
+  min-width: 0;
+}
+.patient-tools-redesign :global(.patient-tools-completed-row) > [data-slot="button"] {
+  flex: 0 0 auto;
+  min-height: 41px;
+}
+@media (max-width: 520px) {
+  .patient-tools-redesign :global(.patient-tools-completed-row) {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .patient-tools-redesign :global(.patient-tools-completed-row) > [data-slot="button"] {
+    align-self: flex-end;
+  }
+}
+.patient-tools-redesign .patient-tools-grouped-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 0;
+}
+.patient-tools-redesign .patient-tools-grouped-card {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--tools-divider);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.patient-tools-redesign .patient-tools-grouped-main {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+.patient-tools-redesign .patient-tools-grouped-main > .tool-catalog-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+}
+.patient-tools-redesign .patient-tools-grouped-text {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.patient-tools-redesign .patient-tools-grouped-text strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.patient-tools-redesign .patient-tools-grouped-text small, .patient-tools-redesign .patient-tools-grouped-count {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.patient-tools-redesign .patient-tools-grouped-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 1 auto;
+  max-width: 390px;
+}
+.patient-tools-redesign .patient-tools-grouped-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--action-text, var(--primary));
+}
+.patient-tools-redesign .patient-tools-grouped-action:hover {
+  background: var(--tools-soft);
+}
+.patient-tools-redesign .patient-tools-grouped-action:focus-visible, .patient-tools-redesign :global(.patient-tools-session-history) a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+.patient-tools-redesign :global(.patient-tools-session-history) {
+  margin: 12px 0 0 60px;
+  border-top: 1px solid var(--tools-divider);
+  padding-top: 8px;
+}
+.patient-tools-redesign :global(.patient-tools-session-history) > summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 0;
+  cursor: pointer;
+  color: var(--action-text, var(--primary));
+  font-size: 12px;
+  font-weight: 600;
+  list-style-position: inside;
+}
+.patient-tools-redesign :global(.patient-tools-session-history-list) {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 0;
+  display: grid;
+  gap: 2px;
+}
+.patient-tools-redesign :global(.patient-tools-session-history-list) li + li {
+  border-top: 1px solid var(--border);
+}
+.patient-tools-redesign :global(.patient-tools-session-history-list) a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 2px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 12px;
+}
+.patient-tools-redesign :global(.patient-tools-session-history-list) a > span:last-child {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--action-text, var(--primary));
+  font-weight: 600;
+}
+.patient-tools-redesign .patient-tools-history-note {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.patient-tools-redesign .patient-tools-practice-actions, .patient-tools-redesign .patient-tools-assignment-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.patient-tools-redesign .patient-tools-practice-done, .patient-tools-redesign .patient-tools-saved-content {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.patient-tools-redesign .patient-tools-practice > :global(.patient-tools-session-history) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-item > :global(.patient-tools-session-history) {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+}
+.patient-tools-redesign .patient-tools-assignments .assigned-tool-copy {
+  min-width: 0;
+}
+.patient-tools-redesign .patient-tools-grouped-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 720px) {
+  .patient-tools-redesign .patient-tools-assignment-actions {
+    width: 100%;
+  }
+  .patient-tools-redesign .patient-tools-assignment-actions > * {
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patient-tools-redesign .patient-tools-practice, .patient-tools-redesign .patient-tools-redesign-tabs > button[role="tab"] {
+    transition: none;
+  }
+}
+@media (max-width: 1000px) {
+  .patient-tools-redesign .patient-tools-redesign-tabs {
+    display: flex;
+    gap: 3px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .patient-tools-redesign .patient-tools-redesign-tabs > button[role="tab"] {
+    flex: 0 0 auto;
+    min-width: fit-content;
+    padding-inline: 15px;
+  }
+  .patient-tools-redesign .patient-tool-section-heading > p {
+    text-align: left;
+  }
+  .patient-tools-redesign .patient-tools-grouped-main {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .patient-tools-redesign .patient-tools-grouped-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+    max-width: none;
+  }
+}
+@media (max-width: 720px) {
+  .patient-tools-redesign .patient-tools-catalog-grid {
+    grid-template-columns: 1fr;
+  }
+  .patient-tools-redesign .patient-tools-assignments .assigned-tool-item {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .patient-tools-redesign .patient-tools-practice {
+    min-height: 0;
+  }
+  .patient-tools-redesign .patient-tools-practice-footer {
+    align-items: stretch;
+  }
+  .patient-tools-redesign .patient-tools-practice-actions {
+    justify-content: flex-end;
+  }
+  .patient-tools-redesign .patient-tools-assignments .tool-start-action {
+    width: 100%;
+    margin-left: 0;
+  }
+  .patient-tools-redesign .patient-tools-redesign-tabs > button[role="tab"] {
+    justify-content: center;
+    min-height: 49px;
+    gap: 7px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .patient-tools-redesign .patient-tools-redesign-tabs > button[role="tab"] svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 680px) {
+  .patient-tools-redesign .patient-tools-grouped-main {
+    gap: 10px 12px;
+  }
+  .patient-tools-redesign .patient-tools-grouped-text {
+    min-width: 0;
+  }
+  .patient-tools-redesign .patient-tools-grouped-actions {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .patient-tools-redesign :global(.patient-tools-session-history) {
+    margin-left: 0;
+  }
+}
+@media (max-width: 430px) {
+  .patient-tools-redesign .patient-tools-practice {
+    grid-template-columns: 43px minmax(0, 1fr);
+    gap: 11px;
+    padding: 16px;
+  }
+  .patient-tools-redesign .patient-tools-practice-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .patient-tools-redesign .patient-tools-practice-footer [data-slot="button"] {
+    min-width: 112px;
+  }
+  .patient-tools-redesign .patient-tools-practice-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .patient-tools-redesign .patient-tools-practice-actions {
+    justify-content: stretch;
+  }
+  .patient-tools-redesign .patient-tools-practice-actions [data-slot="button"] {
+    flex: 1;
+  }
+  .patient-tools-redesign .patient-tools-grouped-card {
+    padding: 15px;
+  }
+  .patient-tools-redesign :global(.patient-tools-sessions-list) :global(.patient-tool-session-row) {
+    grid-template-columns: 35px minmax(0, 1fr);
+  }
+  .patient-tools-redesign :global(.patient-tools-row-action) {
+    grid-column: 2;
+  }
+}
+.patient-tools-redesign .patient-tools-search-area { margin: 18px 0 24px; max-width: 680px; }
+.patient-tools-redesign .patient-tools-search-label { display: block; font-size: 13px; font-weight: 650; margin-bottom: 8px; color: var(--ink); }
+.patient-tools-redesign .patient-tools-search-area input { width: 100%; min-height: 52px; border: 1px solid var(--tools-divider); border-radius: 17px; background: var(--surface); padding: 12px 17px; font: inherit; color: var(--ink); }
+.patient-tools-redesign .patient-tools-search-area input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.patient-tools-redesign .patient-tools-catalog-grid, .patient-tools-redesign .patient-tools-assignments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+.patient-tools-redesign .patient-tools-practice, .patient-tools-redesign .patient-tools-assignments .assigned-tool-item.patient-tools-indicated-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 0 16px;
+  align-items: start;
+  min-width: 0;
+  min-height: 188px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--primary) 19%, var(--border));
+  border-radius: 23px;
+  background: var(--surface);
+  box-shadow: 0 5px 15px rgba(53, 33, 53, .035);
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+.patient-tools-redesign .patient-tools-practice:hover, .patient-tools-redesign .patient-tools-indicated-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  box-shadow: 0 9px 24px rgba(53, 33, 53, .075);
+}
+.patient-tools-redesign .patient-tool-illustration, .patient-tools-redesign .patient-tools-practice-icon, .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-icon {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  display: block;
+  width: 118px;
+  height: 118px;
+  max-width: 100%;
+  border: 0;
+  border-radius: 19px;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  color: var(--action-text, var(--primary));
+  flex: 0 0 auto;
+}
+.patient-tools-redesign .patient-tools-practice-icon, .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-icon {
+  display: grid;
+  place-items: center;
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy, .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-copy {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding-right: 10px;
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy h3, .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-heading strong {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.patient-tools-redesign .patient-tools-practice .tool-catalog-copy p, .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-guidance {
+  display: -webkit-box;
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.48;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.patient-tools-redesign .patient-tools-practice .patient-tools-practice-done, .patient-tools-redesign .patient-tools-indicated-card .patient-tools-practice-done {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.45;
+}
+.patient-tools-redesign .patient-tools-practice-done svg { width: 13px; height: 13px; flex-shrink: 0; }
+.patient-tools-redesign .patient-tools-practice-footer, .patient-tools-redesign .patient-tools-indicated-card .patient-tools-assignment-actions {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+.patient-tools-redesign .patient-tools-practice-footer .patient-tools-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.patient-tools-redesign .patient-tools-practice-actions { gap: 7px; margin-left: auto; }
+.patient-tools-redesign .patient-tools-primary-pill, .patient-tools-redesign .patient-tools-practice-actions [data-slot="button"].patient-tools-primary-pill, .patient-tools-redesign .patient-tools-assignment-actions [data-slot="button"].patient-tools-primary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 104px;
+  min-height: 42px;
+  padding: 9px 19px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--ds-text-on-action);
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 160ms ease;
+}
+.patient-tools-redesign .patient-tools-primary-pill:hover { filter: brightness(.94); }
+.patient-tools-redesign .patient-tools-secondary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 13px;
+  border: 1px solid color-mix(in srgb, var(--primary) 15%, var(--border));
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+  color: var(--action-text, var(--primary));
+  font-size: 12px;
+  font-weight: 600;
+}
+.patient-tools-redesign .patient-tools-primary-pill:focus-visible, .patient-tools-redesign .patient-tools-secondary-pill:focus-visible, .patient-tools-redesign .patient-tools-card-history > summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.patient-tools-redesign .patient-tools-indicated-card .assigned-tool-copy > small {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.patient-tools-redesign .patient-tools-indicated-card .patient-tools-assignment-actions {
+  justify-content: flex-end;
+}
+.patient-tools-redesign .patient-tools-card-history {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+}
+.patient-tools-redesign .patient-tools-card-history > summary {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.patient-tools-redesign .patient-tools-card-history > summary::-webkit-details-marker { display: none; }
+.patient-tools-redesign .patient-tools-card-history > summary:hover { background: var(--tools-soft); color: var(--action-text, var(--primary)); }
+.patient-tools-redesign .patient-tools-card-history[open] { z-index: 5; }
+.patient-tools-redesign .patient-tools-card-history-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  width: min(345px, calc(100vw - 64px));
+  max-height: 310px;
+  overflow: auto;
+  padding: 8px 13px;
+  border: 1px solid var(--tools-divider);
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgba(37, 27, 37, .14);
+}
+.patient-tools-redesign .patient-tools-card-history :global(.patient-tools-session-history) {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+}
+.patient-tools-redesign .patient-tools-card-history :global(.patient-tools-session-history) + :global(.patient-tools-session-history) {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--tools-divider);
+}
+@media (max-width: 1050px) {
+  .patient-tools-redesign .patient-tools-catalog-grid, .patient-tools-redesign .patient-tools-assignments { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .patient-tools-redesign .patient-tools-practice, .patient-tools-redesign .patient-tools-assignments .assigned-tool-item.patient-tools-indicated-card {
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 0 12px;
+    min-height: 148px;
+    padding: 12px;
+    border-radius: 19px;
+  }
+  .patient-tools-redesign .patient-tool-illustration, .patient-tools-redesign .patient-tools-practice-icon, .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-icon {
+    width: 86px;
+    height: 86px;
+    border-radius: 15px;
+  }
+  .patient-tools-redesign .patient-tools-practice .tool-catalog-copy h3, .patient-tools-redesign .patient-tools-indicated-card .assigned-tool-heading strong { font-size: 14px; }
+  .patient-tools-redesign .patient-tools-practice .tool-catalog-copy p { -webkit-line-clamp: 2; line-clamp: 2; }
+  .patient-tools-redesign .patient-tools-practice-footer { align-items: flex-end; }
+  .patient-tools-redesign .patient-tools-primary-pill { min-height: 40px; min-width: 100px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patient-tools-redesign .patient-tools-practice, .patient-tools-redesign .patient-tools-indicated-card, .patient-tools-redesign .patient-tools-primary-pill { transition: none; }
+}

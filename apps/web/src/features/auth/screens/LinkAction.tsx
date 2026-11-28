@@ -1,4 +1,6 @@
 "use client";
+import { withStyles } from "@/shared/lib/css-modules";
+import viewStyles from "./LinkAction.module.css";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, KeyRound, MailCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -106,20 +108,20 @@ export function LinkAction({
     />
   );
   return (
-    <main id="conteudo" tabIndex={-1} className="content narrow link-action-page">
-      <section className="link-action-shell" aria-labelledby="link-action-title">
-        <div className="link-action-heading">
-          <span className="link-action-icon" aria-hidden="true"><ActionIcon size={22} /></span>
+    <main id="conteudo" tabIndex={-1} className={withStyles(viewStyles, "content narrow link-action-page")}>
+      <section className={withStyles(viewStyles, "link-action-shell")} aria-labelledby="link-action-title">
+        <div className={withStyles(viewStyles, "link-action-heading")}>
+          <span className={withStyles(viewStyles, "link-action-icon")} aria-hidden="true"><ActionIcon size={22} /></span>
           <div>
-            <div className="eyebrow">ACOLIRA</div>
+            <div className={withStyles(viewStyles, "eyebrow")}>ACOLIRA</div>
             <h1 id="link-action-title">{titles[kind]}</h1>
             <p>{descriptions[kind] || "Confirme a ação para continuar."}</p>
           </div>
         </div>
 
-        <Card className="link-action-card">
+        <Card className={withStyles(viewStyles, "link-action-card")}>
           {!authenticated && !reset ? (
-            <div className="stack link-action-auth-required">
+            <div className={withStyles(viewStyles, "stack link-action-auth-required")}>
               <Message>
                 Entre na conta associada a esta solicitação para continuar com segurança.
               </Message>
@@ -128,7 +130,7 @@ export function LinkAction({
               </Button>
             </div>
           ) : (
-            <form className="stack link-action-form" onSubmit={submit}>
+            <form className={withStyles(viewStyles, "stack link-action-form")} onSubmit={submit}>
               {kind === "accept-invitation" && (
                 <p>
                   Ao aceitar, o profissional terá acesso aos registros a partir do início do vínculo. O compartilhamento do histórico anterior depende do seu consentimento.
@@ -147,12 +149,12 @@ export function LinkAction({
                     placeholder="Pelo menos 12 caracteres"
                     aria-describedby="reset-password-help"
                   />
-                  <span id="reset-password-help" className="field-help">Use pelo menos 12 caracteres.</span>
+                  <span id="reset-password-help" className={withStyles(viewStyles, "field-help")}>Use pelo menos 12 caracteres.</span>
                 </label>
               )}
               {error && <Message error>{error}</Message>}
               {message ? (
-                <div className="link-action-success" role="status">
+                <div className={withStyles(viewStyles, "link-action-success")} role="status">
                   <span aria-hidden="true"><CheckCircle2 size={22} /></span>
                   <div>
                     <strong>Concluído</strong>
@@ -173,8 +175,8 @@ export function LinkAction({
               )}
               {resendNotice && <Message>{resendNotice}</Message>}
               {kind === "verify-email" && !message && (verificationRejected || !token) && <Button type="button" disabled={busy || !!resendNotice} onClick={() => void resendVerification()}>Solicitar novo link</Button>}
-              {kind === "verify-email" && !message && <Link className="text-link" href="/app/conta">Conferir minha conta e e-mail</Link>}
-              <Link className="text-link" href={message ? "/entrar" : "/app"}>
+              {kind === "verify-email" && !message && <Link className={withStyles(viewStyles, "text-link")} href="/app/conta">Conferir minha conta e e-mail</Link>}
+              <Link className={withStyles(viewStyles, "text-link")} href={message ? "/entrar" : "/app"}>
                 {message ? "Ir para o login" : "Voltar ao meu espaço"}
               </Link>
             </form>
