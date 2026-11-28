@@ -196,7 +196,8 @@ describe('expanded analytics and consensual goals',()=>{
   const goals=new GoalService(db.runtime,crypto);
   const {id}=await goals.create(f.psych.identity,f.patient.id,{title:'Meta antiga',measurement:'Minutos',unit:'minutos',baseline:0,target:15});
   await goals.status(f.patient.identity,id,{status:'ACTIVE',expectedVersion:1});
-  await db.admin.query("INSERT INTO app.care_goals SELECT (jsonb_populate_record(NULL::app.care_goals,to_jsonb(g)||jsonb_build_object('id',gen_random_uuid(),'status','WITHDRAWN','created_at',now()+make_interval(secs=>n)))).* FROM app.care_goals g,generate_series(1,100) n WHERE g.id=$1",[id]);
+  const ids=Array.from({length:100},()=>v7());
+  await db.admin.query("INSERT INTO app.care_goals SELECT (jsonb_populate_record(NULL::app.care_goals,to_jsonb(g)||jsonb_build_object('id',x.id,'status','WITHDRAWN','created_at',now()+make_interval(secs=>x.n)))).* FROM app.care_goals g,unnest($2::uuid[]) WITH ORDINALITY x(id,n) WHERE g.id=$1",[id,ids]);
   expect((await goals.list(f.patient.identity)).some(g=>g.id===id)).toBe(false);
   expect((await goals.getById(f.patient.identity,null,id))?.id).toBe(id);
   await expect(goals.observe(f.patient.identity,id,{value:7})).resolves.toHaveProperty('id');
