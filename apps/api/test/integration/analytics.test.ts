@@ -196,8 +196,9 @@ describe('expanded analytics and consensual goals',()=>{
   const goals=new GoalService(db.runtime,crypto);
   const {id}=await goals.create(f.psych.identity,f.patient.id,{title:'Meta antiga',measurement:'Minutos',unit:'minutos',baseline:0,target:15});
   await goals.status(f.patient.identity,id,{status:'ACTIVE',expectedVersion:1});
-  const ids=Array.from({length:100},()=>v7());
-  await db.admin.query("INSERT INTO app.care_goals SELECT (jsonb_populate_record(NULL::app.care_goals,to_jsonb(g)||jsonb_build_object('id',x.id,'status','WITHDRAWN','created_at',now()+make_interval(secs=>x.n)))).* FROM app.care_goals g,unnest($2::uuid[]) WITH ORDINALITY x(id,n) WHERE g.id=$1",[id,ids]);
+  // A criptografia amarra o id da meta (AAD): cada clone precisa de definicao cifrada com o proprio id.
+  const clones=await Promise.all(Array.from({length:100},async(_,n)=>{const cid=v7();return {id:cid,n:n+1,def:await crypto.encrypt(JSON.stringify({title:'Meta recente',measurement:'Minutos',unit:'minutos',baseline:0,target:15}),{resource:'care-goal',patientId:f.patient.id,id:cid})};}));
+  await db.admin.query("INSERT INTO app.care_goals SELECT (jsonb_populate_record(NULL::app.care_goals,to_jsonb(g)||jsonb_build_object('id',x.id,'status','WITHDRAWN','created_at',now()+make_interval(secs=>x.n),'definition_encrypted',x.def))).* FROM app.care_goals g,jsonb_to_recordset($2::jsonb) AS x(id uuid,n int,def jsonb) WHERE g.id=$1",[id,JSON.stringify(clones)]);
   expect((await goals.list(f.patient.identity)).some(g=>g.id===id)).toBe(false);
   expect((await goals.getById(f.patient.identity,null,id))?.id).toBe(id);
   await expect(goals.observe(f.patient.identity,id,{value:7})).resolves.toHaveProperty('id');
