@@ -26,7 +26,6 @@
     "mobile:tools": "node apps/mobile/scripts/validate-tool-renderer.mjs",
     "mobile:test": "pnpm --filter @acolira/mobile test",
     "mobile:typecheck": "pnpm --filter @acolira/mobile typecheck",
-    "clean:generated": "node tools/clean-generated.mjs",
     "verify:beta:local": "node tools/beta-readiness-local.mjs"
   },
   "packageManager": "pnpm@10.34.5"
