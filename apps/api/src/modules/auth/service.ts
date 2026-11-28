@@ -11,8 +11,15 @@ import { hashRefreshToken, newRefreshToken, TokenService } from './tokens.js';
 import type { CareMailService } from '../care/mail.js';
 
 const invalid = () => new AppError('INVALID_CREDENTIALS',401);
+const SESSION_EXPIRY_SKEW_MS = 60_000;
 export class AuthService {
   private readonly repository: AuthRepository;
+  /**
+   * auth_api.create_session recusa vencimento acima de now()+30 dias medido no relogio do BANCO. Com TTL de 30 dias,
+   * qualquer atraso do relogio do banco em relacao ao da API (ou a propria latencia) derrubaria o login de forma
+   * intermitente. A margem torna o vencimento sempre valido, sem alterar o TTL efetivo de forma perceptivel.
+   */
+  private sessionExpiry(): Date { return new Date(Date.now()+this.config.REFRESH_TOKEN_TTL_DAYS*86400000-SESSION_EXPIRY_SKEW_MS); }
   private readonly tokens: TokenService;
   private constructor(private readonly pool: pg.Pool, private readonly config: AuthConfig, private readonly passwords: PasswordService) {
     this.repository = new AuthRepository(pool); this.tokens = new TokenService(config);
@@ -56,7 +63,7 @@ export class AuthService {
       const result=(await this.pool.query<{result:{code?:string;user_id:string;role:Identity['role'];session_id:string;expires_at:string}}>(
         'SELECT auth_api.register_invitation($1,$2,$3,$4,$5,$6,$7,$8) AS result',
         [hashRefreshToken(input.token),v7(),input.displayName,await this.passwords.hash(input.password),
-         v7(),v7(),hashRefreshToken(refresh),new Date(Date.now()+this.config.REFRESH_TOKEN_TTL_DAYS*86400000)]
+         v7(),v7(),hashRefreshToken(refresh),this.sessionExpiry()]
       )).rows[0]!.result;
       if(result.code)throw new AppError(result.code,409);
       return this.tokenPair({...result,expires_at:new Date(result.expires_at)},refresh);
@@ -76,7 +83,7 @@ export class AuthService {
     const params:[string,string,string,string,string,string,string,Date]=[
       invitationHash,userId,input.displayName,await this.passwords.hash(input.password),
       v7(),v7(),hashRefreshToken(refresh),
-      new Date(Date.now()+this.config.REFRESH_TOKEN_TTL_DAYS*86400000),
+      this.sessionExpiry(),
     ];
     const result=await this.repository.registerInvitationWithWelcome(identity,params,{
       job,hash:hashRefreshToken(marker),payload,email:preview.email,
@@ -95,7 +102,7 @@ export class AuthService {
       await this.repository.loginFailure(email); throw invalid();
     }
     const refreshToken = newRefreshToken();
-    const session = await this.repository.createSession(credential.user_id,credential.password_hash,v7(),hashRefreshToken(refreshToken),new Date(Date.now()+this.config.REFRESH_TOKEN_TTL_DAYS*86400000));
+    const session = await this.repository.createSession(credential.user_id,credential.password_hash,v7(),hashRefreshToken(refreshToken),this.sessionExpiry());
     if (!session) throw invalid();
     return this.tokenPair(session,refreshToken);
   }
