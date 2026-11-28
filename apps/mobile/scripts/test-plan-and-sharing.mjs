@@ -32,8 +32,8 @@ test('plano: personalização e textos/rota', () => {
 });
 
 test('aviso de compartilhamento por situação de vínculo', () => {
-  assert.equal(share.sharingNotice('active', ' Marina Alves '), 'O que você registrar aqui (texto e áudio) fica disponível para Marina Alves. Não são anotações privadas.');
-  assert.match(share.sharingNotice('active', ''), /para quem acompanha você em terapia\. Não são anotações privadas\./);
+  assert.equal(share.sharingNotice('active', ' Marina Alves '), 'O que você registrar aqui (texto e áudio) fica disponível para Marina Alves enquanto o vínculo estiver ativo e o histórico autorizado. Não são anotações privadas.');
+  assert.match(share.sharingNotice('active', ''), /para quem acompanha você em terapia enquanto o vínculo estiver ativo e o histórico autorizado\. Não são anotações privadas\./);
   assert.match(share.sharingNotice('none', 'Marina'), /^Quando você tiver vínculo com uma psicóloga/);
   assert.match(share.sharingNotice('none'), /Não são anotações privadas\.$/);
   for (const s of ['error', 'loading']) {
@@ -43,8 +43,8 @@ test('aviso de compartilhamento por situação de vínculo', () => {
 });
 
 test('lembrete no composer: texto e áudio, sem afirmar privacidade', () => {
-  assert.match(share.composerReminder('TEXT', 'active', 'Marina'), /^Este texto ficará disponível para Marina\./);
-  assert.match(share.composerReminder('AUDIO', 'active', 'Marina'), /^Este áudio ficará disponível para Marina\./);
+  assert.match(share.composerReminder('TEXT', 'active', 'Marina'), /^Este texto ficará disponível para Marina enquanto o vínculo estiver ativo e o histórico autorizado\./);
+  assert.match(share.composerReminder('AUDIO', 'active', 'Marina'), /^Este áudio ficará disponível para Marina enquanto o vínculo estiver ativo e o histórico autorizado\./);
   for (const k of ['TEXT', 'AUDIO']) for (const s of ['active', 'none', 'error', 'loading']) {
     assert.match(share.composerReminder(k, s, 'Marina'), /Não é uma anotação privada\.$/);
     assert.doesNotMatch(share.composerReminder(k, s), /permissões da sua conta/);

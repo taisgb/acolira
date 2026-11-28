@@ -12,7 +12,7 @@
 
 - Pacientes nunca são cobrados; assinaturas são exclusivamente para profissionais.
 - Psicóloga vê apenas dados dos pacientes com vínculo e autorização válidos. O backend permanece a autoridade para escopo de leitura, consentimento e RLS.
-- Os itens de **próxima sessão**, inclusive áudio, são compartilhados **com a psicóloga vinculada** conforme autorizações e consentimento de histórico. Não torná-los exclusivamente privados.
+- Os itens de **“Para falar na próxima sessão”**, inclusive áudio, são compartilhados por padrão **com a psicóloga de vínculo ativo**, respeitando consentimento de histórico e autorização. **Encerrar o vínculo revoga novas leituras profissionais sem excluir os itens do paciente.** Não torná-los exclusivamente privados. Referência: [decisão de produto](../../docs/decisions/2026-11-18-para-falar-na-proxima-sessao.md).
 - A distinção `.native.tsx` / `.web.tsx` em áudio foi preservada. Não unificar implementações específicas de plataforma inadvertidamente.
 - Nada foi alterado em `apps/api`, migrations, banco, pagamentos ou regras de sessão.
 
