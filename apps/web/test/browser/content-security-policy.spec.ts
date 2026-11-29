@@ -76,3 +76,12 @@ test("client-side navigation and the not-found document stay inside the policy",
   expect([200, 404]).toContain(missing.status());
   expect(missing.headers()["content-security-policy"]).toMatch(/'nonce-[^']+' 'strict-dynamic'/);
 });
+
+test("prefetch headers cannot strip the policy from an HTML document", async ({ request }) => {
+  const variants: Record<string, string>[] = [{ purpose: "prefetch" }, { "next-router-prefetch": "1" }, { "sec-purpose": "prefetch" }];
+  for (const headers of variants) {
+    const response = await request.get("/entrar", { headers });
+    expect(response.headers()["content-type"], JSON.stringify(headers)).toContain("text/html");
+    expect(response.headers()["content-security-policy"], JSON.stringify(headers)).toMatch(/'nonce-[^']+' 'strict-dynamic'/);
+  }
+});

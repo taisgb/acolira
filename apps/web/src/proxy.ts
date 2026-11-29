@@ -33,15 +33,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // Sem exclusão por cabeçalho de prefetch: purpose/next-router-prefetch
+  // são enviados pelo cliente e permitiam receber o documento HTML sem CSP.
   matcher: [
-    {
-      // Âncoras evitam que /apifoo ou /favicon.ico.html (servidos pela rota
-      // catch-all como documento HTML) escapem da CSP.
-      source: "/((?!api(?:/|$)|_next/static/|_next/image(?:/|$)|favicon\\.ico$).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
+    // Âncoras evitam que /apifoo ou /favicon.ico.html (servidos pela rota
+    // catch-all como documento HTML) escapem da CSP.
+    "/((?!api(?:/|$)|_next/static/|_next/image(?:/|$)|favicon\\.ico$).*)",
   ],
 };
