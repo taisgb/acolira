@@ -280,7 +280,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
                               const markerId = typeof marker === "string" ? marker : marker && typeof marker === "object" ? String((marker as Record<string, unknown>).id || index) : String(index);
                               const caption = typeof marker === "string" ? marker : marker && typeof marker === "object" ? markerLabel(marker, index) : `Item ${index + 1}`;
                               const mapped = values[step.key] && typeof values[step.key] === "object" && !Array.isArray(values[step.key]) ? values[step.key] as Record<string, unknown> : {};
-                              return <fieldset key={markerId}><legend>{caption}</legend><FieldEditor field={step.config.answer!} value={mapped[markerId]} emotions={emotions.data || undefined} context={values} disabled={readOnly || finalizing || session.data?.status !== "IN_PROGRESS"} onChange={(value) => { const next = { ...mapped, [markerId]: value }; if (value === undefined || (!step.required && value === "")) delete next[markerId]; setDraft(old => ({ ...old, [step.key]: next })); }} /></fieldset>;
+                              return <fieldset key={markerId}><legend>{caption}</legend><FieldEditor ariaLabel={caption} field={step.config.answer!} value={mapped[markerId]} emotions={emotions.data || undefined} context={values} disabled={readOnly || finalizing || session.data?.status !== "IN_PROGRESS"} onChange={(value) => { const next = { ...mapped, [markerId]: value }; if (value === undefined || (!step.required && value === "")) delete next[markerId]; setDraft(old => ({ ...old, [step.key]: next })); }} /></fieldset>;
                             })}
                           </div>
                         ) : (

@@ -54,6 +54,7 @@ export function FieldEditor({
   emotions,
   context = {},
   disabled = false,
+  ariaLabel,
 }: {
   field: ToolField;
   value: unknown;
@@ -61,12 +62,14 @@ export function FieldEditor({
   emotions?: Emotion[];
   context?: Record<string, unknown>;
   disabled?: boolean;
+  /** Nome acessível do controle; a legenda do fieldset nomeia apenas o grupo. */
+  ariaLabel?: string;
 }) {
   if (field.kind === "text")
     return field.max > 220 ? (
-      <textarea disabled={disabled} value={typeof value === "string" ? value : ""} maxLength={field.max} onChange={(e) => onChange(e.target.value)} />
+      <textarea aria-label={ariaLabel} disabled={disabled} value={typeof value === "string" ? value : ""} maxLength={field.max} onChange={(e) => onChange(e.target.value)} />
     ) : (
-      <input disabled={disabled} value={typeof value === "string" ? value : ""} maxLength={field.max} onChange={(e) => onChange(e.target.value)} />
+      <input aria-label={ariaLabel} disabled={disabled} value={typeof value === "string" ? value : ""} maxLength={field.max} onChange={(e) => onChange(e.target.value)} />
     );
   if (field.kind === "number") {
     // Escalas curtas e discretas são escolhas, não um campo de digitação.
@@ -75,7 +78,7 @@ export function FieldEditor({
       const options = Array.from({ length: field.max - field.min + 1 }, (_, index) => ({ id: field.min + index, label: String(field.min + index) }));
       return <ToolPillOptions options={options} selected={typeof value === "number" ? [value] : []} disabled={disabled} onSelect={(id) => onChange(value === id ? undefined : Number(id))} />;
     }
-    return <input disabled={disabled} type="number" min={field.min} max={field.max} step={field.integer ? 1 : "any"} value={typeof value === "number" ? value : ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />;
+    return <input aria-label={ariaLabel} disabled={disabled} type="number" min={field.min} max={field.max} step={field.integer ? 1 : "any"} value={typeof value === "number" ? value : ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />;
   }
   if (field.kind === "boolean")
     return <ToolPillOptions
@@ -100,7 +103,7 @@ export function FieldEditor({
     />;
   if (field.kind === "date_time") {
     const v = typeof value === "string" ? localDateTime(value) : "";
-    return <input disabled={disabled} type="datetime-local" value={v} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : undefined)} />;
+    return <input aria-label={ariaLabel} disabled={disabled} type="datetime-local" value={v} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : undefined)} />;
   }
   if (field.kind === "reference") {
     const options = referenceOptions(context[field.key]);
@@ -172,6 +175,7 @@ export function FieldEditor({
               emotions={f.key === "secondary" ? emotions?.filter(e => e.id !== current.primary) : emotions}
               context={context}
               disabled={disabled}
+              ariaLabel={(f.key === "partA" || f.key === "partB") ? String(context[f.key] || fieldLabel(f.key)) : fieldLabel(f.key)}
               onChange={(next) => { const result = { ...current, [f.key]: next }; if (f.key === "primary" && Array.isArray(result.secondary)) result.secondary = result.secondary.filter(v => v !== next); if (next === undefined || (!f.required && next === "")) delete result[f.key]; onChange(result); }}
             />
           </fieldset>
