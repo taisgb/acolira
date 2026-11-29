@@ -28,8 +28,14 @@ const config: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), geolocation=(), microphone=(self)",
           },
-          { key: "Cache-Control", value: "private, no-store" },
         ],
+      },
+      {
+        // Documentos, RSC e rotas da BFF podem carregar dados de sessão ou
+        // clínicos: nunca em cache. Só os arquivos com hash do build ficam de
+        // fora; o Next.js os serve como public, immutable.
+        source: "/((?!_next/static/).*)",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },
       {
         // Páginas recebem a CSP com nonce em src/proxy.ts; as rotas de API

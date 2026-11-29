@@ -31,3 +31,48 @@ test("each response carries a fresh nonce", async ({ page }) => {
   expect(nonce(first)).toBeTruthy();
   expect(nonce(first)).not.toBe(nonce(second));
 });
+
+test("documents outside /api never escape the policy, including look-alike paths", async ({ request }) => {
+  for (const path of ["/apifoo", "/api-docs", "/favicon.ico.html", "/_next/imagem", "/rota-inexistente/x"]) {
+    const response = await request.get(path);
+    if ((response.headers()["content-type"] ?? "").includes("text/html")) {
+      expect(response.headers()["content-security-policy"], path).toMatch(/'nonce-[^']+' 'strict-dynamic'/);
+    }
+  }
+});
+
+test("hashed build assets are cacheable while documents and BFF responses are not", async ({ page, request }) => {
+  const document = await request.get("/entrar");
+  expect(document.headers()["cache-control"]).toContain("no-store");
+  expect((await request.get("/api/session")).headers()["cache-control"]).toContain("no-store");
+  const scripts: string[] = [];
+  page.on("response", response => { if (response.url().includes("/_next/static/") && response.url().endsWith(".js")) scripts.push(response.url()); });
+  await fixture(page, "PATIENT");
+  await page.goto("/entrar");
+  await expect.poll(() => scripts.length).toBeGreaterThan(0);
+  const asset = await request.get(scripts[0]);
+  // next dev (modo do CI) serve tudo com no-store, must-revalidate; no build de
+  // produção os arquivos com hash precisam sair como immutable.
+  const assetCache = asset.headers()["cache-control"];
+  expect(assetCache).not.toBe("private, no-store");
+  if (!assetCache.includes("must-revalidate")) expect(assetCache).toContain("immutable");
+});
+
+test("client-side navigation and the not-found document stay inside the policy", async ({ page, request }) => {
+  const violations: string[] = [];
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", event => console.log(`CSP-VIOLATION ${event.effectiveDirective}`)));
+  page.on("console", message => { if (message.text().startsWith("CSP-VIOLATION")) violations.push(message.text()); });
+  await fixture(page, "PSYCHOLOGIST");
+  await page.goto("/app");
+  const link = page.locator('a[href^="/app/"]').filter({ visible: true }).first();
+  await expect(link).toBeVisible();
+  const target = await link.getAttribute("href");
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`${target}$`));
+  await page.waitForLoadState("networkidle");
+  expect(violations).toEqual([]);
+  const missing = await request.get("/_not-found");
+  // 404 no build de produção; em next dev a rota catch-all responde 200.
+  expect([200, 404]).toContain(missing.status());
+  expect(missing.headers()["content-security-policy"]).toMatch(/'nonce-[^']+' 'strict-dynamic'/);
+});
