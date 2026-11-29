@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import "@/app/globals.css";
 import { SkipLink } from "@/shared/accessibility/SkipLink";
 export const viewport: Viewport = {
@@ -13,11 +14,13 @@ export const metadata: Metadata = {
     "Registre emoções e acompanhe sua jornada com cuidado e privacidade.",
   robots: { index: false, follow: false },
 };
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Renderização dinâmica: o nonce da CSP (src/proxy.ts) é por requisição.
+  await connection();
   return (
     <html lang="pt-BR">
       <body>

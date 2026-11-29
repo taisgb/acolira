@@ -21,11 +21,6 @@ const config: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value:
-              "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:",
-          },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
@@ -35,6 +30,12 @@ const config: NextConfig = {
           },
           { key: "Cache-Control", value: "private, no-store" },
         ],
+      },
+      {
+        // Páginas recebem a CSP com nonce em src/proxy.ts; as rotas de API
+        // (excluídas do proxy) só devolvem JSON e nunca executam conteúdo.
+        source: "/api/:path*",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" }],
       },
     ];
   },

@@ -98,4 +98,4 @@ test("self-guided feedback has no text field and sends null", async ({ page }) =
   // Preservar a regra de ausência de comentário.
   expect(f.calls[0].comment).toBeNull();
 });
-test("CSP is restrictive report-only hardening",async({request})=>{const response=await request.get("/entrar");const csp=response.headers()["content-security-policy-report-only"];expect(csp).toContain("object-src 'none'");expect(csp).not.toContain("script-src *");});
+test("CSP is enforced and restrictive",async({request})=>{const response=await request.get("/entrar");expect(response.headers()["content-security-policy-report-only"]).toBeUndefined();const csp=response.headers()["content-security-policy"];expect(csp).toContain("object-src 'none'");expect(csp).toContain("frame-ancestors 'none'");expect(csp).not.toContain("script-src *");expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);});
