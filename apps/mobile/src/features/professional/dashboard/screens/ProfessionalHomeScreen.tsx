@@ -167,7 +167,7 @@ export default function ProfessionalHomeScreen() {
               <View style={styles.metrics}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${dashboard.patientCount} pacientes ativos. Consultar pacientes.`}
+                  accessibilityLabel={`${dashboard.patientCount} ${dashboard.patientCount === 1 ? "paciente ativo" : "pacientes ativos"}. Consultar pacientes.`}
                   onPress={() => navigate("/(psychologist)/(tabs)/patients")}
                   style={({ pressed }) => [styles.metric, pressed && styles.pressed]}
                 >
@@ -186,7 +186,7 @@ export default function ProfessionalHomeScreen() {
                 </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${dashboard.pendingInvitationCount} convites pendentes. Consultar convites.`}
+                  accessibilityLabel={`${dashboard.pendingInvitationCount} ${dashboard.pendingInvitationCount === 1 ? "convite pendente" : "convites pendentes"}. Consultar convites.`}
                   onPress={() => navigate("/(psychologist)/(tabs)/invitations")}
                   style={({ pressed }) => [styles.metric, styles.metricSeparator, pressed && styles.pressed]}
                 >
