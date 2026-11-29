@@ -1,6 +1,8 @@
 // Prepara o destino efêmero (papéis referenciados pelo dump + banco vazio) e executa
 // o backup verificado existente (apps/api/scripts/verified-backup.ts).
 import pg from 'pg';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { verifiedBackup, backupPool } from '../dist/scripts/verified-backup.js';
 
 const [folder] = process.argv.slice(2);
@@ -22,4 +24,6 @@ await admin.query(`CREATE DATABASE ${ident(restore.pathname.slice(1))}`);
 await admin.end();
 
 const result = await verifiedBackup(source, restore.toString(), folder);
+// Nomes dos papéis referenciados pelo dump (sem senhas), usados pelo ensaio de restauração.
+writeFileSync(join(folder, 'roles.json'), JSON.stringify([...new Set([...roles, owner])].sort()) + '\n', { mode: 0o600 });
 console.log(JSON.stringify({ code: 'RESTORE_VERIFIED', tables: result.tableCount }));

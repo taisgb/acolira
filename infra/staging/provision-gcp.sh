@@ -6,7 +6,7 @@
 # gera alertas, e max-instances limita o gasto de computação.
 set -euo pipefail
 : "${PROJECT_ID:?defina PROJECT_ID}" "${BILLING_ACCOUNT:?defina BILLING_ACCOUNT}" "${GITHUB_REPO:=taisgb/acolira}"
-REGION="${REGION:-us-east4}"           # perto do Neon aws-us-east-1; aceita domain mapping do Cloud Run
+REGION="${REGION:-us-east5}"           # Columbus (Ohio), mesma área do Neon aws-us-east-2 (acolira-staging)
 REPO=acolira
 BUDGET_AMOUNT="${BUDGET_AMOUNT:-100}"   # na moeda da conta de faturamento
 gc() { gcloud --project "$PROJECT_ID" --quiet "$@"; }

@@ -16,7 +16,7 @@ RUN mkdir -p /etc/postgresql-common/createcluster.d \
     && apt-get purge -y curl gnupg && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 COPY --chown=root:root infra/staging/backup/ ./backup-job/
-RUN chmod 0555 ./backup-job/run-backup.sh
+RUN chmod 0555 ./backup-job/run-backup.sh ./backup-job/restore-drill.sh
 ENV PG_BIN=/usr/lib/postgresql/17/bin
 USER node
 CMD ["./backup-job/run-backup.sh"]
