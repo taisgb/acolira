@@ -3,7 +3,7 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
-import { api, apiBinary } from "@/lib/api";
+import { api, apiAudioBytes, apiBinary } from "@/lib/api";
 import type { Relationship, SessionItem } from "@/lib/types";
 import { PatientSpaceIdentityHeader } from "@/features/professional-space/components/PatientSpaceIdentityHeader";
 import { RemoteAudio } from "@/shared/media/RemoteAudio";
@@ -101,21 +101,10 @@ export default function SessionItemsScreen() {
       ));
   }, [items, conversationTab, query, sortDirection]);
   const selectedItem = items.find((item) => item.id === detailId) ?? null;
-  // O player atual recebe bytes e nunca a URL diretamente.
-  // A URL assinada temporária é obtida pela API autenticada e consumida em memória.
-  const loadAudioBytes = (id: string) => async (): Promise<ArrayBuffer> => {
-    const { url } = await api<{ url: string }>(`/session-items/${id}/audio-url`, { method: "POST" });
-    if (!url.startsWith("https://") && !(__DEV__ && url.startsWith("http://"))) {
-      throw new Error("INVALID_AUDIO_URL");
-    }
-    const response = await fetch(url, { method: "GET" });
-    if (!response.ok) throw new Error("AUDIO_UNAVAILABLE");
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength === 0 || bytes.byteLength > 12 * 1024 * 1024) {
-      throw new Error("INVALID_AUDIO_SIZE");
-    }
-    return bytes;
-  };
+  // O player recebe bytes pelo streaming autenticado da API. URLs assinadas ficam
+  // desativadas com o áudio cifrado em repouso (410 AUDIO_SIGNED_URL_DISABLED).
+  const loadAudioBytes = (id: string) => (): Promise<ArrayBuffer> =>
+    apiAudioBytes(`/session-items/${id}/audio`);
 
   const load = useCallback(async () => {
     const serial = ++requestSerial.current;
