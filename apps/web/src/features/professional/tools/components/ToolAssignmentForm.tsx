@@ -54,7 +54,7 @@ export function ToolAssignmentForm({ tool, onDone, fixedPatientId }: { tool: Too
         <form className={withStyles(viewStyles, "stack assignment-create-form")} onSubmit={submit}>
           {fixedPatientId ? <p className={withStyles(viewStyles, "patient-tool-locked-recipient")} role="status">Esta indicação será vinculada automaticamente ao paciente desta ficha.</p> : <label>Paciente<select value={patientId} onChange={(e) => setPatientId(e.target.value)} required><option value="">Selecione</option>{patients.data?.map((p) => <option value={p.id} key={p.id}>{p.displayName}</option>)}</select></label>}
           {tool.definition.assignmentFields.map((f) => (
-            <fieldset key={f.key}><legend>{fieldLabel(f.key)}{f.required ? " *" : ""}</legend><FieldEditor field={f.field} value={configuration[f.key]} context={configuration} onChange={(value) => setConfiguration((old) => ({ ...old, [f.key]: value }))} /></fieldset>
+            <fieldset key={f.key}><legend>{fieldLabel(f.key)}{f.required ? " *" : ""}</legend><FieldEditor field={f.field} value={configuration[f.key]} context={configuration} ariaLabel={fieldLabel(f.key)} onChange={(value) => setConfiguration((old) => ({ ...old, [f.key]: value }))} /></fieldset>
           ))}
           <label>{tool.definition.rules.firstAssignmentInstruction ? "Orientação (obrigatória na primeira indicação)" : "Orientação opcional"}<textarea name="customInstruction" maxLength={500} placeholder="Uma orientação breve para o paciente." /></label>
           <div className={withStyles(viewStyles, "grid-two")}>

@@ -22,6 +22,8 @@ export class SessionItemService {
  private binding(patientId:string,id:string) {return {resource:'session-item' as const,patientId,id};}
  async capabilities(actor:Identity) {
   authorize('session-items.write',actor);
+  // Sem armazenamento privado o envio falharia com STORAGE_UNAVAILABLE: não anunciar áudio.
+  if(!this.storage)return {canCreateAudio:false,canManageDiscussion:true};
   return withIdentity(this.pool,actor,async c=>{
    const row=(await c.query<{can_create_audio:boolean}>("SELECT EXISTS(SELECT 1 FROM app.psychologist_patient_relationships WHERE patient_id=$1 AND status='ACTIVE' AND billing_api.has_feature(psychologist_id,'AUDIO_SESSION_ITEMS')) AS can_create_audio",[actor.userId])).rows[0];
    return {canCreateAudio:row?.can_create_audio===true,canManageDiscussion:true};
