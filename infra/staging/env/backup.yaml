@@ -1,0 +1,5 @@
+DATABASE_SSL: "true"
+DATABASE_CA_FILE: /etc/ssl/certs/ca-certificates.crt
+BACKUP_BUCKET: PREENCHER          # bucket R2 só de backups, privado, com regra de ciclo de vida (retenção)
+BACKUP_R2_ACCOUNT_ID: PREENCHER
+BACKUP_AGE_RECIPIENT: PREENCHER   # chave PÚBLICA age; a privada fica fora da nuvem, com a responsável

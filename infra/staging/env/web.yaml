@@ -1,0 +1,7 @@
+# Fonte: apps/web/src/lib/gateway.ts. API_INTERNAL_URL é definida no deploy.
+NODE_ENV: production
+APP_ENV: staging
+WEB_ORIGIN: PREENCHER            # https://app.staging.<dominio>
+ADMIN_WEB_ORIGIN: PREENCHER      # https://admin.staging.<dominio>
+# BFF_TRUSTED_CLIENT_IP_HEADER fica ausente: o endereço *.run.app continua acessível sem passar
+# pelo Cloudflare, então o cabeçalho de IP do cliente não é confiável (BETA-READINESS.md).

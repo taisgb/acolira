@@ -1,0 +1,22 @@
+# Job de backup verificado (Cloud Run Job). Parte da imagem da API já construída
+# e acrescenta somente o PostgreSQL 17 (pg_dump/pg_restore e um servidor efêmero
+# para a restauração de conferência) e o age (cifra do dump antes do upload).
+ARG API_IMAGE
+FROM ${API_IMAGE}
+USER root
+RUN mkdir -p /etc/postgresql-common/createcluster.d \
+    && echo 'create_main_cluster = false' > /etc/postgresql-common/createcluster.d/00-no-main.conf \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl gnupg age \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-17 \
+    && apt-get purge -y curl gnupg && apt-get autoremove -y \
+    && rm -rf /var/lib/apt/lists/*
+COPY --chown=root:root infra/staging/backup/ ./backup-job/
+RUN chmod 0555 ./backup-job/run-backup.sh
+ENV PG_BIN=/usr/lib/postgresql/17/bin
+USER node
+CMD ["./backup-job/run-backup.sh"]
