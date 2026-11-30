@@ -1,4 +1,4 @@
-# Fonte: apps/web/src/lib/gateway.ts. API_INTERNAL_URL é definida no deploy.
+# Fonte: apps/web/src/lib/gateway.ts. API_INTERNAL_URL é acrescentada a uma cópia deste arquivo no deploy.
 NODE_ENV: production
 APP_ENV: staging
 WEB_ORIGIN: PREENCHER            # https://app.staging.<dominio>

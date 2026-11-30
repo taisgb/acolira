@@ -7,7 +7,7 @@ Somente dados sintéticos. Cada serviço tem conta/projeto, credenciais e bucket
 | Arquivo | Função |
 |---|---|
 | `provision-gcp.sh` | APIs, Artifact Registry com limpeza, uma conta de serviço por função, segredos vazios com acesso individual, Workload Identity Federation para o GitHub, alertas de orçamento |
-| `../../.github/workflows/deploy-staging.yml` | Deploy manual no ambiente `staging` do GitHub: imagens, migrations como Cloud Run Job, API, Web/BFF, job de backup, verificação externa |
+| `../../.github/workflows/deploy-staging.yml` | Deploy manual (`workflow_dispatch` em `main`, com confirmação): imagens, migrations como Cloud Run Job, API, Web/BFF, job de backup, verificação externa |
 | `env/*.yaml` | Configuração não secreta. `PREENCHER` faz a API recusar a inicialização |
 | `../bootstrap.sql`, `neon-roles.sql`, `backup-grants.sql` | Papéis `acolira_migrator`, `acolira_app` e `acolira_backup` |
 | `../../Dockerfile.backup`, `backup/` | Backup verificado: dump com papel dedicado, restauração num PostgreSQL 17 efêmero dentro do job, comparação de todas as tabelas, dump cifrado com `age` no R2 de backups |
@@ -24,9 +24,16 @@ Somente dados sintéticos. Cada serviço tem conta/projeto, credenciais e bucket
    - par de chaves `age` (a privada fica fora da nuvem).
 2. `PROJECT_ID=… BILLING_ACCOUNT=… bash infra/staging/provision-gcp.sh`.
 3. Valores dos segredos, um por vez, pelo stdin (nunca na linha de comando): `gcloud secrets versions add <nome> --data-file=-`.
-4. **Neon:** como proprietário, rodar `infra/bootstrap.sql` e depois `neon-roles.sql`, e definir as senhas com `\password`. As URLs usam o endpoint direto (sem `-pooler`) e `sslmode=verify-full`.
-5. **GitHub:** criar o ambiente `staging` com revisora obrigatória e as variáveis `GCP_PROJECT_ID`, `GCP_REGION` (`us-east5`), `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOYER_SA`, `STAGING_WEB_URL`, `STAGING_API_URL` e `STAGING_SPACE_DOMAIN`. Preencher `env/*.yaml`.
-6. Executar `deploy-staging` e, como migrator, rodar `backup-grants.sql`. Testar o backup com `gcloud run jobs execute acolira-backup --wait`. Depois agendá-lo diariamente com Cloud Scheduler (conta `acolira-scheduler`).
+4. **Neon:** como proprietário, rodar `infra/bootstrap.sql` e depois `neon-roles.sql`, e definir as senhas com `\password`. As URLs usam o endpoint direto (sem `-pooler`) e **nenhum parâmetro de conexão**: `postgresql://<papel>:<senha>@<endpoint>/acolira`. O validador da API (`apps/api/src/config/env.ts`) recusa URLs com query string (`?sslmode=…`, `?options=…`). O TLS com verificação de certificado e hostname vem de `DATABASE_SSL=true` + `DATABASE_CA_FILE` (`env/*.yaml`); o backup usa os mesmos dois valores para `PGSSLMODE=verify-full`.
+5. **GitHub:** o repositório é privado, e o deploy não depende de revisora obrigatória do GitHub Environment. Criar como **variáveis do repositório** `GCP_PROJECT_ID`, `GCP_REGION` (`us-east5`), `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOYER_SA`, `STAGING_WEB_URL`, `STAGING_API_URL` e `STAGING_SPACE_DOMAIN`. Preencher `env/*.yaml`. O controle do deploy é:
+   - disparo manual (`workflow_dispatch`) com a confirmação `staging` digitada;
+   - o job só roda a partir de `main`;
+   - a federação no GCP só troca o token se `repository`, `ref=refs/heads/main`, `event_name=workflow_dispatch` e `workflow_ref=…/deploy-staging.yml@refs/heads/main` baterem (`provision-gcp.sh`). Uma branch ou outro workflow não obtêm credencial.
+6. Executar `deploy-staging` e, como migrator, rodar `backup-grants.sql`. O deployer não altera IAM; uma única vez, como responsável:
+   - `gcloud run services add-iam-policy-binding acolira-api --region us-east5 --member allUsers --role roles/run.invoker` (o mesmo para `acolira-web`);
+   - `gcloud run jobs add-iam-policy-binding acolira-backup --region us-east5 --member serviceAccount:acolira-scheduler@<projeto>.iam.gserviceaccount.com --role roles/run.invoker`.
+
+   Testar o backup com `gcloud run jobs execute acolira-backup --wait`. Depois agendá-lo diariamente com Cloud Scheduler (conta `acolira-scheduler`).
 7. **Cloudflare:**
    - SSL/TLS em "Full (strict)";
    - HSTS progressivo (`max-age=300`, depois `86400`), sem preload;
@@ -38,7 +45,8 @@ Somente dados sintéticos. Cada serviço tem conta/projeto, credenciais e bucket
 
 ## Decisões de compatibilidade
 
-- **Workers dentro da API** (e-mails de verificação/recuperação/convite, cleanup): o Cloud Run com cobrança por requisição suspende a CPU entre requisições. A API sobe com `--no-cpu-throttling` (CPU sempre alocada enquanto a instância existe) e `min-instances 0`. Todo e-mail é enfileirado por uma requisição, que mantém a instância viva enquanto a fila é processada. O custo real precisa ser medido com os alertas de orçamento.
+- **Workers dentro da API** (e-mails de verificação/recuperação/convite, cleanup): o Cloud Run com cobrança por requisição suspende a CPU entre requisições. A API sobe com `--no-cpu-throttling` (CPU sempre alocada enquanto a instância existe) e `min-instances 0`. Isso **não garante** que a fila seja processada: com `min-instances 0` a instância pode ser encerrada logo depois da requisição que enfileirou o e-mail, e itens pendentes só voltam a andar quando outra requisição acordar a API. Ver pendência obrigatória 4.
+- **Custo:** `max-instances 2` limita a escala, **não a cobrança**. Não é teto financeiro: CPU sempre alocada, requisições, saída de rede, Artifact Registry, Secret Manager e jobs são cobrados à parte, e os alertas de orçamento só avisam. O custo real precisa ser medido.
 - **Backup:** `verified-backup.ts` restaura somente em `127.0.0.1/acolira_restore_*`. Por isso a restauração acontece num PostgreSQL efêmero dentro do próprio job, sem relaxar essa regra.
 - **TLS do banco:** o Neon usa certificado de CA pública; `DATABASE_CA_FILE` aponta para o bundle do sistema da imagem.
 
@@ -58,5 +66,6 @@ Ensaio periódico: baixar `database.dump.age`, `verification.json` e `roles.json
 ## Bloqueios a confirmar nas contas reais (não contornar)
 
 1. **Readiness na infraestrutura externa:** medir a latência e a duração do `/health/ready` a partir do Cloud Run em `us-east5`. A proximidade regional pode resolver, mas ainda não foi comprovada.
-2. **Domínio próprio sem load balancer pago:** confirmar se o domain mapping do Cloud Run está disponível em `us-east5`. o domain mapping do Cloud Run não aceita curingas. Os espaços profissionais usam subdomínios (`<slug>.<domínio>`, via `NEXT_PUBLIC_SPACE_DOMAIN`). Sem load balancer, o endereço `*.run.app` também continua acessível sem passar pelo WAF do Cloudflare.
+2. **Domínio próprio:** `us-east5` **não suporta domain mapping nativo do Cloud Run**. Load balancer não será contratado. Portanto, nesta configuração, API e Web só ficam acessíveis pelos endereços `*.run.app`, sem domínio próprio e sem passar pelo WAF do Cloudflare. Os espaços profissionais usam subdomínios (`<slug>.<domínio>`, via `NEXT_PUBLIC_SPACE_DOMAIN`), que também dependem de domínio próprio. Bloqueio em aberto; nenhuma substituição adotada.
 3. **Residência de dados:** com Neon em `aws-us-east-2` e Cloud Run em `us-east5`, os dados ficam fora do Brasil. Mesmo com dados sintéticos no staging, a escolha vale para o Beta real e é uma decisão de LGPD.
+4. **Workers após scale-to-zero (homologação obrigatória):** comprovar no Cloud Run que e-mails de verificação, recuperação e convite e o processamento das filas são concluídos quando a instância escala para zero logo depois da requisição. Cenários mínimos: enfileirar e não fazer mais requisições; enfileirar com falha temporária do SMTP; reinício da instância durante o envio. Sem esse aceite, o staging não está homologado.

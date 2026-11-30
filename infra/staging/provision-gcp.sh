@@ -2,8 +2,8 @@
 # Provisiona o projeto GCP de STAGING do Acolira (Cloud Run + Jobs + Scheduler).
 # Executar pela responsável, autenticada no gcloud, num projeto dedicado só ao staging.
 # Não cria segredos com valor: os valores entram depois por stdin (ver README.md).
-# Não habilita nenhum serviço pago além do consumo dentro/além da franquia; o orçamento
-# gera alertas, e max-instances limita o gasto de computação.
+# Não contrata planos. O orçamento só gera alertas, e max-instances só limita a escala:
+# nenhum dos dois é teto de cobrança.
 set -euo pipefail
 : "${PROJECT_ID:?defina PROJECT_ID}" "${BILLING_ACCOUNT:?defina BILLING_ACCOUNT}" "${GITHUB_REPO:=taisgb/acolira}"
 REGION="${REGION:-us-east5}"           # Columbus (Ohio), mesma área do Neon aws-us-east-2 (acolira-staging)
@@ -46,27 +46,35 @@ for name in "${!SECRETS[@]}"; do
   done
 done
 
-# Deploy pelo GitHub Actions via Workload Identity Federation (sem chave JSON),
-# restrito ao repositório e ao ambiente "staging" do GitHub.
+# Deploy pelo GitHub Actions via Workload Identity Federation (sem chave JSON). O repositório
+# é privado e não usa revisora obrigatória do GitHub Environment; a federação só aceita o
+# workflow deploy-staging.yml de main, disparado manualmente (workflow_dispatch).
 PN=$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')
+WIF_MAPPING='google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref,attribute.workflow_ref=assertion.workflow_ref,attribute.event_name=assertion.event_name'
+WIF_CONDITION="assertion.repository=='$GITHUB_REPO' && assertion.ref=='refs/heads/main' && assertion.event_name=='workflow_dispatch' && assertion.workflow_ref=='$GITHUB_REPO/.github/workflows/deploy-staging.yml@refs/heads/main'"
 gc iam workload-identity-pools describe github --location global >/dev/null 2>&1 ||
   gc iam workload-identity-pools create github --location global
-gc iam workload-identity-pools providers describe github --location global --workload-identity-pool github >/dev/null 2>&1 ||
+if gc iam workload-identity-pools providers describe github --location global --workload-identity-pool github >/dev/null 2>&1; then
+  gc iam workload-identity-pools providers update-oidc github --location global --workload-identity-pool github \
+    --attribute-mapping "$WIF_MAPPING" --attribute-condition "$WIF_CONDITION"
+else
   gc iam workload-identity-pools providers create-oidc github --location global --workload-identity-pool github \
     --issuer-uri https://token.actions.githubusercontent.com \
-    --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.environment=assertion.environment' \
-    --attribute-condition "assertion.repository=='$GITHUB_REPO' && assertion.environment=='staging'"
+    --attribute-mapping "$WIF_MAPPING" --attribute-condition "$WIF_CONDITION"
+fi
 gc iam service-accounts add-iam-policy-binding "$(SA deployer)" --role roles/iam.workloadIdentityUser \
   --member "principalSet://iam.googleapis.com/projects/$PN/locations/global/workloadIdentityPools/github/attribute.repository/$GITHUB_REPO" >/dev/null
+# Menor privilégio do deployer: criar revisões de serviços e jobs (run.developer, sem alterar
+# IAM), enviar imagens só a este repositório e agir somente como as quatro contas de runtime.
+# O deploy não usa --allow-unauthenticated; o acesso público é concedido uma vez pela responsável.
 gc projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$(SA deployer)" --role roles/run.developer >/dev/null
 gc artifacts repositories add-iam-policy-binding "$REPO" --location "$REGION" --member "serviceAccount:$(SA deployer)" --role roles/artifactregistry.writer >/dev/null
 for who in api web migrate backup; do
   gc iam service-accounts add-iam-policy-binding "$(SA "$who")" --member "serviceAccount:$(SA deployer)" --role roles/iam.serviceAccountUser >/dev/null
 done
-# O agendador só pode disparar os jobs.
-gc projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$(SA scheduler)" --role roles/run.invoker >/dev/null
+# O agendador recebe run.invoker somente no job acolira-backup, depois do primeiro deploy (README, passo 6).
 
-# Alertas de orçamento (50/90/100%). Alerta não bloqueia gasto: o teto real vem de max-instances.
+# Alertas de orçamento (50/90/100%). Alerta não bloqueia gasto, e max-instances não garante valor máximo.
 gcloud billing budgets list --billing-account "$BILLING_ACCOUNT" --format 'value(displayName)' | grep -qx acolira-staging ||
   gcloud billing budgets create --billing-account "$BILLING_ACCOUNT" --display-name acolira-staging \
     --filter-projects "projects/$PROJECT_ID" --budget-amount "$BUDGET_AMOUNT" \

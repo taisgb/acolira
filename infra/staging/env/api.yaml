@@ -3,6 +3,7 @@
 # Itens "PREENCHER" fazem a API recusar a inicialização até serem definidos (falha fechada).
 NODE_ENV: production
 APP_ENV: staging
+HOST: 0.0.0.0                              # padrão da API é 127.0.0.1; o Cloud Run exige escuta em todas as interfaces
 LOG_LEVEL: info
 ACTIVITY_TIME_ZONE: America/Sao_Paulo
 READINESS_CACHE_MS: "5000"
