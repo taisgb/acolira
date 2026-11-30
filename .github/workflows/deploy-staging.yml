@@ -1,0 +1,100 @@
+name: deploy-staging
+
+# Somente manual (workflow_dispatch), somente a partir de main. O repositório é privado e o
+# controle não depende de revisora obrigatória do GitHub Environment: vem do disparo manual,
+# da confirmação digitada abaixo e da Workload Identity Federation, que só aceita este arquivo
+# de workflow, em main, disparado por workflow_dispatch (provision-gcp.sh).
+# Autenticação no GCP sem chave de conta de serviço. Variáveis do repositório (vars.*).
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Digite "staging" para confirmar o deploy
+        type: string
+        required: true
+      run_migrations:
+        description: Executar migrations antes do deploy
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'staging'
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/acolira
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build e push das imagens
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -f Dockerfile.api -t "$REGISTRY/api:$TAG" .
+          docker build -f Dockerfile.web --build-arg NEXT_PUBLIC_SPACE_DOMAIN="${{ vars.STAGING_SPACE_DOMAIN }}" -t "$REGISTRY/web:$TAG" .
+          docker build -f Dockerfile.backup --build-arg API_IMAGE="$REGISTRY/api:$TAG" -t "$REGISTRY/backup:$TAG" .
+          for image in api web backup; do docker push "$REGISTRY/$image:$TAG"; done
+
+      - name: Migrations (papel acolira_migrator)
+        if: inputs.run_migrations
+        run: |
+          gcloud run jobs deploy acolira-migrate --quiet --region "$REGION" --image "$REGISTRY/api:$TAG" \
+            --service-account "acolira-migrate@$PROJECT_ID.iam.gserviceaccount.com" \
+            --command node --args dist/scripts/migrate.js,up \
+            --env-vars-file infra/staging/env/migrate.yaml \
+            --set-secrets MIGRATION_DATABASE_URL=migration-database-url:latest,BFF_ORIGIN_SECRET=bff-origin-secret:latest \
+            --max-retries 0 --task-timeout 10m
+          gcloud run jobs execute acolira-migrate --region "$REGION" --wait --quiet
+
+      # max-instances limita a escala, não a cobrança: não é teto financeiro (README).
+      # Sem --allow-unauthenticated: o acesso público é concedido uma vez pela responsável
+      # (README, passo 6); o deployer não pode alterar IAM.
+      - name: API
+        run: |
+          gcloud run deploy acolira-api --quiet --region "$REGION" --image "$REGISTRY/api:$TAG" \
+            --service-account "acolira-api@$PROJECT_ID.iam.gserviceaccount.com" \
+            --port 3000 --cpu 1 --memory 512Mi --concurrency 40 \
+            --min-instances 0 --max-instances 2 --no-cpu-throttling --cpu-boost \
+            --env-vars-file infra/staging/env/api.yaml \
+            --set-secrets DATABASE_URL=database-url:latest,JWT_SECRET_BASE64=jwt-secret-base64:latest,BFF_ORIGIN_SECRET=bff-origin-secret:latest,SMTP_PASSWORD=smtp-password:latest,R2_ACCESS_KEY_ID=r2-access-key-id:latest,R2_SECRET_ACCESS_KEY=r2-secret-access-key:latest,AWS_ACCESS_KEY_ID=aws-access-key-id:latest,AWS_SECRET_ACCESS_KEY=aws-secret-access-key:latest
+
+      - name: Web/BFF
+        run: |
+          API_URL=$(gcloud run services describe acolira-api --region "$REGION" --format 'value(status.url)')
+          # --env-vars-file não combina com --update-env-vars: a URL interna entra numa cópia do arquivo.
+          WEB_ENV="$RUNNER_TEMP/web.env.yaml"
+          cp infra/staging/env/web.yaml "$WEB_ENV"
+          printf 'API_INTERNAL_URL: "%s"\n' "$API_URL" >> "$WEB_ENV"
+          gcloud run deploy acolira-web --quiet --region "$REGION" --image "$REGISTRY/web:$TAG" \
+            --service-account "acolira-web@$PROJECT_ID.iam.gserviceaccount.com" \
+            --port 5173 --cpu 1 --memory 512Mi --min-instances 0 --max-instances 2 \
+            --env-vars-file "$WEB_ENV" \
+            --set-secrets BFF_ORIGIN_SECRET=bff-origin-secret:latest
+
+      - name: Job de backup verificado
+        run: |
+          gcloud run jobs deploy acolira-backup --quiet --region "$REGION" --image "$REGISTRY/backup:$TAG" \
+            --service-account "acolira-backup@$PROJECT_ID.iam.gserviceaccount.com" \
+            --cpu 1 --memory 1Gi --max-retries 0 --task-timeout 30m \
+            --env-vars-file infra/staging/env/backup.yaml \
+            --set-secrets BACKUP_SOURCE_URL=backup-source-url:latest,BACKUP_R2_ACCESS_KEY_ID=backup-r2-access-key-id:latest,BACKUP_R2_SECRET_ACCESS_KEY=backup-r2-secret-access-key:latest
+
+      - name: Verificação externa
+        env:
+          STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        run: node tools/staging-check.mjs

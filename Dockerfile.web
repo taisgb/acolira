@@ -11,6 +11,9 @@ RUN npm install --global pnpm@10.34.5
 # The existing .dockerignore must exclude .env files, dumps and secrets.
 COPY . .
 RUN pnpm install --frozen-lockfile
+# NEXT_PUBLIC_* é embutido no build; vazio mantém o domínio padrão de produção.
+ARG NEXT_PUBLIC_SPACE_DOMAIN=
+ENV NEXT_PUBLIC_SPACE_DOMAIN=${NEXT_PUBLIC_SPACE_DOMAIN}
 RUN pnpm --filter @acolira/web build
 
 ENV NODE_ENV=production
