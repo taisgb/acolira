@@ -22,6 +22,23 @@ describe('identity contracts and tokens', () => {
     expect(registerSchema.safeParse({...input,role:'ADMIN'}).success).toBe(false);
     expect(registerSchema.safeParse({...input,emailVerified:true}).success).toBe(false);
   });
+  it('registers with first name, last name and pronouns, deriving the display name', () => {
+    const base = {email:'pessoa@example.com',password:'secure-test-password',role:'PSYCHOLOGIST'};
+    const parsed = registerSchema.parse({...base,firstName:'  Marina ',lastName:'Souza',pronouns:'SHE_HER'});
+    expect(parsed.displayName).toBe('Marina Souza');
+    expect(parsed.pronounsCustom).toBeUndefined();
+    expect(registerSchema.parse({...base,firstName:'Alex',lastName:'Lima',pronouns:'OTHER',pronounsCustom:'ile/dele'}).pronounsCustom).toBe('ile/dele');
+  });
+  it('requires the whole identity and a custom pronoun only for OTHER', () => {
+    const base = {email:'pessoa@example.com',password:'secure-test-password',role:'PATIENT'};
+    expect(registerSchema.safeParse(base).success).toBe(false);
+    expect(registerSchema.safeParse({...base,firstName:'Ana'}).success).toBe(false);
+    expect(registerSchema.safeParse({...base,firstName:'Ana',lastName:'Reis'}).success).toBe(false);
+    expect(registerSchema.safeParse({...base,firstName:'Ana',lastName:'Reis',pronouns:'OTHER'}).success).toBe(false);
+    expect(registerSchema.safeParse({...base,firstName:'Ana',lastName:'Reis',pronouns:'SHE_HER',pronounsCustom:'ela'}).success).toBe(false);
+    expect(registerSchema.safeParse({...base,firstName:'Ana',lastName:'Reis',pronouns:'MALE'}).success).toBe(false);
+    expect(registerSchema.safeParse({...base,displayName:'Ana Reis'}).success).toBe(true);
+  });
   it('issues minimal JWT claims and verifies signed identity', async () => {
     const sessionId = v7();
     const token = await tokens.issue(identity,sessionId);

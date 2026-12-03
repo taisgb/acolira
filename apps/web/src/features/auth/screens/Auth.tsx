@@ -5,7 +5,11 @@ import viewStyles from "./Auth.module.css";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Leaf, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Logo } from "@/shared/ui/Logo";
+import { LoginHelp } from "./LoginHelp";
+import { LoginStory } from "./LoginStory";
+import { RegisterWizard } from "./RegisterWizard";
 import { api, session } from "@/lib/api";
 import type { PublicProfessionalSpace } from "@/lib/types";
 import { accentStyleVars, professionalSlugFromHostname } from "@/features/professional-space/model/professional-space";
@@ -26,7 +30,6 @@ export function Auth({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [confirmVisible, setConfirmVisible] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
@@ -99,22 +102,12 @@ export function Auth({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(event.currentTarget));
-    if (register && data.password !== data.confirmPassword) {
-      setError("As senhas não coincidem. Confira e tente novamente.");
-      return;
-    }
-    if (register) delete data.confirmPassword;
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      if (register) {
-        await api("/auth/register", "POST", data);
-        form.reset();
-        router.replace("/entrar?cadastro=recebido");
-      } else if (recovery) {
+      if (recovery) {
         await api(admin ? "/admin/auth/password-recovery/request" : "/auth/password-recovery/request", "POST", {
           email: data.email,
         });
@@ -140,6 +133,8 @@ export function Auth({
       </div>
     );
   }
+
+  if (register) return <RegisterWizard />;
 
   const professionalAccess =
     Boolean(professionalSpace && spaceSlug) && !register && !recovery && !admin;
@@ -247,33 +242,39 @@ export function Auth({
   }
 
   return (
-    <EntryLayout className={withStyles(viewStyles, `auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`)} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
+    <EntryLayout className={withStyles(viewStyles, `auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}${generalLogin ? " auth-layout--login" : ""}`)} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
       <aside className={withStyles(viewStyles, "auth-story")}>
         <Link href="/" className={withStyles(viewStyles, "brand")}>
-          <Leaf />
-          acolira<span>•</span>
+          {generalLogin ? (
+            <>
+              <Logo variant="horizontal" tone="paper" height={30} className="auth-logo-paper" />
+              <Logo variant="horizontal" height={28} className="auth-logo-green" />
+            </>
+          ) : (
+            <Logo variant="horizontal" height={30} />
+          )}
         </Link>
-        <div className={withStyles(viewStyles, "story-body")}>
-          <div className={withStyles(viewStyles, "eyebrow")}>UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
-          <h1>
-            Pequenos registros.
-            <br />
-            Novas perspectivas.
-          </h1>
-          <p>
-            Entre uma sessão e outra, há uma vida acontecendo. Acolha suas
-            emoções e leve o que importa para a conversa.
-          </p>
-          <div className={withStyles(viewStyles, "botanical")} aria-hidden="true">
-            <div />
-            <div />
-            <div />
-            <span />
+        {generalLogin ? (
+          <LoginStory />
+        ) : (
+          <div className={withStyles(viewStyles, "story-body")}>
+            <div className={withStyles(viewStyles, "eyebrow")}>UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
+            <h1>
+              Pequenos registros.
+              <br />
+              Novas perspectivas.
+            </h1>
+            <p>
+              Entre uma sessão e outra, há uma vida acontecendo. Acolha suas
+              emoções e leve o que importa para a conversa.
+            </p>
           </div>
-        </div>
-        <div className={withStyles(viewStyles, "story-footer")}>
-          <ShieldCheck size={18} /> Cuidado começa com privacidade.
-        </div>
+        )}
+        {!generalLogin && (
+          <div className={withStyles(viewStyles, "story-footer")}>
+            <ShieldCheck size={18} /> Cuidado começa com privacidade.
+          </div>
+        )}
       </aside>
       <main className={withStyles(viewStyles, "auth-main")} id="conteudo" tabIndex={-1}>
         <div className={withStyles(viewStyles, "auth-form")}>
@@ -283,7 +284,7 @@ export function Auth({
             </Message>
           )}
           <div className={withStyles(viewStyles, "auth-heading")}>
-            <span className={withStyles(viewStyles, "badge")}>{authCopy.eyebrow}</span>
+            {!generalLogin && <span className={withStyles(viewStyles, "badge")}>{authCopy.eyebrow}</span>}
             <h2>{authCopy.title}</h2>
             <p>{authCopy.description}</p>
           </div>
@@ -297,34 +298,6 @@ export function Auth({
               </Message>
             )}
           <form id="acesso" onSubmit={submit} className={withStyles(viewStyles, "stack auth-fields")}>
-            {register && (
-              <>
-                <label>
-                  Como podemos chamar você?
-                  <input
-                    name="displayName"
-                    autoComplete="name"
-                    maxLength={100}
-                    required
-                    placeholder="Seu nome"
-                  />
-                </label>
-                <fieldset className={withStyles(viewStyles, "auth-register-role")}>
-                  <legend>Quero usar o Acolira como</legend>
-                  <div className={withStyles(viewStyles, "auth-register-role-options")}>
-                    <label className={withStyles(viewStyles, "auth-register-role-option")} htmlFor="auth-register-role-patient" aria-label="Paciente">
-                      <input id="auth-register-role-patient" type="radio" name="role" value="PATIENT" defaultChecked required />
-                      <span><strong>Paciente</strong><small>Acesso gratuito, sem assinatura</small></span>
-                    </label>
-                    <label className={withStyles(viewStyles, "auth-register-role-option")} htmlFor="auth-register-role-psychologist" aria-label="Psicóloga">
-                      <input id="auth-register-role-psychologist" type="radio" name="role" value="PSYCHOLOGIST" required />
-                      <span><strong>Psicóloga(o)</strong><small>Para acompanhar pacientes</small></span>
-                    </label>
-                  </div>
-                  <span className={withStyles(viewStyles, "field-help")}>Apenas contas profissionais possuem planos e assinatura.</span>
-                </fieldset>
-              </>
-            )}
             <label>
               E-mail
               <input
@@ -359,59 +332,6 @@ export function Auth({
                     >
                       {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                     </button>
-                  </div>
-                </div>
-              ) : register ? (
-                <div className={withStyles(viewStyles, "auth-register-password-fields")}>
-                  <div className={withStyles(viewStyles, "auth-password-field")}>
-                    <label htmlFor="auth-register-password">Criar senha</label>
-                    <div className={withStyles(viewStyles, "auth-password-control")}>
-                      <input
-                        id="auth-register-password"
-                        name="password"
-                        type={passwordVisible ? "text" : "password"}
-                        required
-                        minLength={12}
-                        maxLength={128}
-                        autoComplete="new-password"
-                        placeholder="Pelo menos 12 caracteres"
-                        aria-describedby="auth-password-help"
-                      />
-                      <button
-                        type="button"
-                        className={withStyles(viewStyles, "auth-password-toggle")}
-                        aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
-                        aria-pressed={passwordVisible}
-                        onClick={() => setPasswordVisible((visible) => !visible)}
-                      >
-                        {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                      </button>
-                    </div>
-                    <span id="auth-password-help" className={withStyles(viewStyles, "field-help")}>Use de 12 a 128 caracteres.</span>
-                  </div>
-                  <div className={withStyles(viewStyles, "auth-password-field")}>
-                    <label htmlFor="auth-register-confirm-password">Confirmar senha</label>
-                    <div className={withStyles(viewStyles, "auth-password-control")}>
-                      <input
-                        id="auth-register-confirm-password"
-                        name="confirmPassword"
-                        type={confirmVisible ? "text" : "password"}
-                        required
-                        minLength={12}
-                        maxLength={128}
-                        autoComplete="new-password"
-                        placeholder="Repita a senha escolhida"
-                      />
-                      <button
-                        type="button"
-                        className={withStyles(viewStyles, "auth-password-toggle")}
-                        aria-label={confirmVisible ? "Ocultar confirmação da senha" : "Mostrar confirmação da senha"}
-                        aria-pressed={confirmVisible}
-                        onClick={() => setConfirmVisible((visible) => !visible)}
-                      >
-                        {confirmVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                      </button>
-                    </div>
                   </div>
                 </div>
               ) : (
@@ -474,23 +394,18 @@ export function Auth({
                 <Link href="/cadastro">Criar conta</Link>
               </>
             )}
-            {generalLogin && (
-              <div>
-                <Link href="/recuperar-conta">Encerrou sua conta? Recupere em até 30 dias</Link>
-              </div>
-            )}
           </div>
-          <div className={withStyles(viewStyles, "auth-note")}>
-            {admin
-              ? "Acesso restrito à administração da plataforma."
-              : recovery
-                ? "O link enviado por e-mail é temporário e deve ser usado apenas por você."
-                : register
-                  ? "Ao criar sua conta, você terá acesso apenas aos recursos permitidos para o perfil selecionado."
-                  : "Seus dados de acesso são protegidos e não devem ser compartilhados."}
-          </div>
+          {!generalLogin && (
+            <div className={withStyles(viewStyles, "auth-note")}>
+              {admin
+                ? "Acesso restrito à administração da plataforma."
+                : recovery
+                  ? "O link enviado por e-mail é temporário e deve ser usado apenas por você."
+                  : "Ao criar sua conta, você terá acesso apenas aos recursos permitidos para o perfil selecionado."}
+            </div>
+          )}
         </div>
-        <footer>Acolira · Um cuidado que continua.</footer>
+        {generalLogin ? <LoginHelp /> : <footer>Acolira · Um cuidado que continua.</footer>}
       </main>
     </EntryLayout>
   );

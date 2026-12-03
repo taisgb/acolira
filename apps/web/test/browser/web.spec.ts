@@ -117,6 +117,20 @@ async function mock(page: Page, role = "PATIENT", authenticated = true) {
     await route.fulfill({ status: 200, json: value });
   });
 }
+/** Percorre as três etapas do cadastro: perfil, nome com pronomes e acesso. */
+async function completeRegistration(page: Page, profile: string, email: string) {
+  // O nome acessível do cartão inclui a descrição; casa só o começo para não confundir os perfis.
+  await page.getByRole("radio", { name: new RegExp(`^${profile.replace(/[()]/g, "\\$&")}`) }).check();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Nome", { exact: true }).fill("Marina");
+  await page.getByLabel("Sobrenome", { exact: true }).fill("Souza");
+  await page.getByRole("radio", { name: "Ela/dela" }).check();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  await page.getByLabel("Criar senha", { exact: true }).fill("password-example");
+  await page.getByLabel("Confirmar senha", { exact: true }).fill("password-example");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+}
 test("public registration remains accessible and login opens the patient workspace", async ({
   page,
 }) => {
@@ -131,13 +145,9 @@ test("public registration remains accessible and login opens the patient workspa
   });
   await page.getByRole("link", { name: "Criar conta" }).click();
   await expect(
-    page.getByRole("heading", { name: "Crie seu acesso ao Acolira" }),
+    page.getByRole("heading", { name: "Como você vai usar o Acolira?" }),
   ).toBeVisible();
-  await page.getByLabel("Como podemos chamar você?").fill("Pessoa Teste");
-  await page.getByLabel("E-mail", { exact: true }).fill("fixture@example.test");
-  await page.locator('input[name="password"]').fill("password-example");
-  await page.locator('input[name="confirmPassword"]').fill("password-example");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await completeRegistration(page, "Paciente", "fixture@example.test");
   await expect(page).toHaveURL(/\/entrar\?cadastro=recebido$/);
   await expect(page.getByRole("status")).toContainText(
     "Entre com seu e-mail e senha para continuar",
@@ -162,7 +172,15 @@ test("psychologist registration opens login only after acceptance", async ({
   await mock(page, "PSYCHOLOGIST", false);
   let status = 503;
   await page.route("**/api/backend/auth/register", async (route) => {
-    expect(route.request().postDataJSON().role).toBe("PSYCHOLOGIST");
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({
+      role: "PSYCHOLOGIST",
+      firstName: "Marina",
+      lastName: "Souza",
+      pronouns: "SHE_HER",
+    });
+    expect(body).not.toHaveProperty("displayName");
+    expect(body).not.toHaveProperty("confirmPassword");
     await route.fulfill({
       status,
       json:
@@ -172,14 +190,7 @@ test("psychologist registration opens login only after acceptance", async ({
     });
   });
   await page.goto("/cadastro");
-  await page.getByLabel("Como podemos chamar você?").fill("Profissional Teste");
-  await page.getByRole("radio", { name: "Psicóloga" }).check();
-  await page
-    .getByLabel("E-mail", { exact: true })
-    .fill("professional@example.test");
-  await page.locator('input[name="password"]').fill("password-example");
-  await page.locator('input[name="confirmPassword"]').fill("password-example");
-  await page.getByRole("button", { name: "Criar conta" }).click();
+  await completeRegistration(page, "Psicóloga(o)", "professional@example.test");
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(/\/cadastro$/);
   status = 202;

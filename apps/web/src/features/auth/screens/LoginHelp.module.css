@@ -1,0 +1,68 @@
+.root {
+  position: fixed;
+  z-index: 20;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #365d4c;
+  color: #f3f1ec;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 -2px 0 rgb(22 32 27 / 22%), 0 8px 24px rgb(22 32 27 / 16%);
+  transition: transform 120ms cubic-bezier(.23, 1, .32, 1), background-color 120ms ease;
+}
+.trigger:hover { background: #2c4d40; }
+.trigger:active { transform: translateY(1px); }
+.trigger:focus-visible { outline: 2px solid #d7a16c; outline-offset: 3px; }
+.panel {
+  width: min(320px, calc(100vw - 40px));
+  padding: 16px;
+  border-radius: 16px;
+  background: #fbfaf7;
+  color: #16201b;
+  box-shadow: 0 8px 24px rgb(22 32 27 / 14%), 0 0 0 1px rgb(22 32 27 / 6%);
+  transform-origin: bottom right;
+  animation: enter 180ms cubic-bezier(.23, 1, .32, 1);
+}
+.title { margin: 0 0 8px 4px; font-family: var(--font-display), system-ui, sans-serif; font-size: 17px; font-weight: 500; }
+.list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.topic {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.topic:hover { background: #ece9e2; }
+.topic:focus-visible { outline: 2px solid #365d4c; outline-offset: 1px; }
+.icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #dce9e2; color: #365d4c; }
+.text { display: grid; gap: 2px; min-width: 0; }
+.text strong { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.text span { color: #5b6660; font-size: 13px; line-height: 1.35; }
+.note { margin: 12px 4px 0; padding-top: 12px; border-top: 1px solid #dad6cc; color: #5b6660; font-size: 12px; line-height: 1.5; }
+@keyframes enter { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 480px) {
+  .trigger { width: 48px; padding: 0; justify-content: center; }
+  .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+  .trigger { transition: none; }
+}
