@@ -12,7 +12,8 @@ const mockMe=async(page:import("@playwright/test").Page,handler:(path:string,rou
 test("login screen links to the account recovery request page",async({page})=>{
  await mockMe(page,()=>false);
  await page.goto("/entrar");
- await page.getByRole("link",{name:"Encerrou sua conta? Recupere em até 30 dias"}).click();
+ await page.getByRole("button",{name:"Ajuda"}).click();
+ await page.getByRole("link",{name:/Encerrou sua conta/}).click();
  await expect(page).toHaveURL(/\/recuperar-conta$/);
  await expect(page.getByRole("heading",{name:"Recupere sua conta encerrada"})).toBeVisible();
 });

@@ -405,13 +405,37 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "firstName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "pronouns": {
+                    "type": "string",
+                    "enum": [
+                      "SHE_HER",
+                      "HE_HIM",
+                      "THEY_THEM",
+                      "OTHER",
+                      "PREFER_NOT_TO_SAY"
+                    ]
+                  },
+                  "pronounsCustom": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
                   }
                 },
                 "required": [
                   "email",
                   "password",
-                  "role",
-                  "displayName"
+                  "role"
                 ],
                 "additionalProperties": false
               }

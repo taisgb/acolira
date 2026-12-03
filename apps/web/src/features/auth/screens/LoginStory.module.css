@@ -1,0 +1,39 @@
+.story { display: grid; gap: 28px; }
+.stage { display: grid; }
+.slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 420ms cubic-bezier(.23, 1, .32, 1), transform 420ms cubic-bezier(.23, 1, .32, 1), visibility 0s linear 420ms;
+}
+.slide[data-active="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+.tabs { display: flex; gap: 8px; }
+.tab {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgb(243 241 236 / 64%);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: inset 0 -2px 0 transparent;
+  transition: color 160ms ease, box-shadow 160ms ease;
+}
+.tab:hover { color: #f3f1ec; }
+.tab[aria-selected="true"] { color: #f3f1ec; box-shadow: inset 0 -2px 0 #d7a16c; }
+.tab:focus-visible { outline: 2px solid #d7a16c; outline-offset: 2px; }
+@media (max-height: 760px) { .story { gap: 18px; } }
+@media (prefers-reduced-motion: reduce) {
+  .slide, .tab { transition: none; }
+  .slide { transform: none; }
+}

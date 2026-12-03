@@ -10,15 +10,28 @@ import type { Registration } from './contracts.js';
 export type Credential = { user_id: string; role: Identity['role']; status: string; password_hash: string; locked: boolean };
 export type SessionResult = { user_id: string; role: Identity['role']; session_id: string; expires_at: Date; outcome?: string };
 
+/** Cadastro com identidade (nome, sobrenome, pronomes) ou o caminho antigo, só com displayName. */
+function registerCall(id: string, input: Registration, hash: string): [string, unknown[]] {
+  if (input.firstName === undefined || input.lastName === undefined || input.pronouns === undefined) {
+    return ['SELECT auth_api.register_user($1,$2,$3,$4,$5)', [id, input.email, input.role, input.displayName, hash]];
+  }
+  return [
+    'SELECT auth_api.register_user_with_identity($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+    [id, input.email, input.role, input.displayName, hash, input.firstName, input.lastName, input.pronouns, input.pronounsCustom ?? null],
+  ];
+}
+
 export class AuthRepository {
   constructor(private readonly pool: pg.Pool) {}
   async register(id: string, input: Registration, hash: string): Promise<void> {
-    await this.pool.query('SELECT auth_api.register_user($1,$2,$3,$4,$5)',[id,input.email,input.role,input.displayName,hash]);
+    const [sql, params] = registerCall(id, input, hash);
+    await this.pool.query(sql, params);
   }
   // Atomic registration and verification outbox: duplicate e-mails remain a silent 202.
   async registerWithVerification(id:string,input:Registration,hash:string,tokenHash:string,job:string,payload:Envelope):Promise<void> {
     await withIdentity(this.pool,{userId:id,role:input.role},async client=>{
-      await client.query('SELECT auth_api.register_user($1,$2,$3,$4,$5)',[id,input.email,input.role,input.displayName,hash]);
+      const [sql, params] = registerCall(id, input, hash);
+      await client.query(sql, params);
       const created=(await client.query<{created:boolean}>(
         'SELECT EXISTS(SELECT 1 FROM app.users WHERE id=$1) AS created',[id])).rows[0]?.created;
       const issued=(await client.query<{issued:boolean}>(
