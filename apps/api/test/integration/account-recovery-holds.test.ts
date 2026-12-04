@@ -127,7 +127,7 @@ describe.sequential('0074: backfill do impedimento, rollback e reaplicacao',()=>
   const a=await signedAdmin();
   expect((await db.admin.query("SELECT prosrc LIKE '%account_reactivation_holds%' AS has FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='admin_api' AND proname='set_user_status'")).rows[0].has).toBe(true);
   // A 0075 (posterior) e revertida antes da 0074 e reaplicada junto com ela.
-  expect(await rollbackThroughMigration(db.migrator,'0074_account_reactivation_holds.up.sql')).toEqual(['0074_account_reactivation_holds.up.sql','0075_admin_plan_grants.up.sql','0076_care_goal_lookup_by_id.up.sql']);await assertDatabaseSecurityInvariants(db.runtime);
+  expect(await rollbackThroughMigration(db.migrator,'0074_account_reactivation_holds.up.sql')).toEqual(['0074_account_reactivation_holds.up.sql','0075_admin_plan_grants.up.sql','0076_care_goal_lookup_by_id.up.sql','0077_registration_identity.up.sql']);await assertDatabaseSecurityInvariants(db.runtime);
   expect((await db.admin.query("SELECT prosrc LIKE '%account_reactivation_holds%' AS has FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='admin_api' AND proname='set_user_status'")).rows[0].has).toBe(false);
   expect((await db.admin.query("SELECT to_regclass('auth_private.account_reactivation_holds') AS t")).rows[0].t).toBeNull();
   // Cenarios legados (0073 aplicada, sem a tabela de impedimentos).
