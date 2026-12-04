@@ -1,4 +1,21 @@
-# Staging dedicado — Cloud Run + Neon + R2 + Resend + AWS KMS
+# Staging dedicado — Northflank + Neon + R2 + Resend + AWS KMS
+
+## Hospedagem atual (04/12/2026)
+
+API e Web/BFF do staging rodam no **Northflank (plano gratuito)**, escolhido por custo. O restante da stack não mudou: Neon (PostgreSQL 17), Cloudflare (DNS e R2), AWS KMS, Resend e GitHub.
+
+| Serviço | Endereço |
+|---|---|
+| Web | `https://app.staging.acolira.com.br` |
+| API | `https://api.staging.acolira.com.br` (readiness: `/api/v1/health/ready`) |
+| Admin | `https://admin.staging.acolira.com.br` |
+
+- O deploy no Northflank é feito pelo painel do Northflank, fora deste repositório. `deploy-staging.yml`, `provision-gcp.sh` e as instruções de Cloud Run abaixo documentam a **estratégia anterior** e não são o caminho atual de publicação.
+- Antes de publicar uma revisão que traga migrations, aplicá-las com o papel `acolira_migrator` e conferir o readiness: a API recusa iniciar se o banco divergir do inventário de `assertDatabaseSecurity`.
+- Limites do plano gratuito a homologar: pausa por ociosidade e CPU/memória reduzidas afetam o processamento de e-mails e filas após ociosidade e a duração do readiness (limite de 3 s).
+- Pendente: registrar aqui como o deploy é feito no Northflank (serviços, origem da imagem, variáveis e segredos), sem incluir valores secretos.
+
+## Estratégia anterior — Cloud Run
 
 Somente dados sintéticos. Cada serviço tem conta/projeto, credenciais e bucket próprios de staging; nada é compartilhado com produção ou com a homologação local. Nenhum plano pago é contratado por estes arquivos.
 
