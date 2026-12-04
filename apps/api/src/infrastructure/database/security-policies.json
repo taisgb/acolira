@@ -1051,6 +1051,16 @@
   },
   {
     "schemaname": "auth_private",
+    "tablename": "professional_personal_details",
+    "policyname": "migration_owner",
+    "permissive": "PERMISSIVE",
+    "roles": "{acolira_migrator}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "auth_private",
     "tablename": "professional_session_notifications",
     "policyname": "migration_owner",
     "permissive": "PERMISSIVE",

@@ -11,6 +11,8 @@ type Access = { select?: true | readonly string[]; insert?: readonly string[]; u
 const tables: Record<string, Access> = {
   'auth_private.push_devices': {},
   'auth_private.professional_emotion_notifications': {},
+  // 0077: identidade da profissional; sem acesso direto do runtime (apenas via auth_api.register_user_with_identity).
+  'auth_private.professional_personal_details': {},
   'auth_private.professional_session_notifications': {},
   'care_private.worker_heartbeats': {},
   'care_private.storage_cleanup': {},

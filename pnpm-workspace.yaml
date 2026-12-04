@@ -10,16 +10,25 @@ overrides:
   decode-uri-component: 0.5.1
   source-map-js: 1.2.2
   vite: 8.3.3
-  node-forge: 1.4.3
+  node-forge: 1.4.4
   "json-schema-resolver>fast-uri": 3.1.9
 
   # Expo SDK 57 - correção de glob
-  "@expo/fingerprint>glob": 14.0.4
+  "@expo/fingerprint>glob": 14.0.7
 
   # ESLint - correção de minimatch
-  "eslint>minimatch": 11.0.7
-  "@eslint/config-array>minimatch": 11.0.7
-  "@typescript-eslint/typescript-estree>minimatch": 11.0.7
+  "eslint>minimatch": 11.0.10
+  "@eslint/config-array>minimatch": 11.0.10
+  "@typescript-eslint/typescript-estree>minimatch": 11.0.10
+  # Avisos de 04/12/2026 em ferramentas de build/lint/teste (mesma major, versões corrigidas).
+  "glob@>=13.0.5 <=14.0.5": 14.0.7
+  "minimatch@>=11.0.0 <11.0.8": 11.0.10
+  "@expo/fingerprint>minimatch": 11.0.10
+  "ws@>=8.0.0 <8.23.0": 8.23.1
+  "ws@>=7.0.0 <7.5.14": 7.5.14
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.2
+  "terser@>=5.0.0 <5.51.3": 5.51.4
+
 
 # Configuração de auditoria existente
 auditConfig:
