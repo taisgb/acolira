@@ -24,10 +24,10 @@ describe('identity contracts and tokens', () => {
   });
   it('registers with first name, last name and pronouns, deriving the display name', () => {
     const base = {email:'pessoa@example.com',password:'secure-test-password',role:'PSYCHOLOGIST'};
-    const parsed = registerSchema.parse({...base,firstName:'  Marina ',lastName:'Souza',pronouns:'SHE_HER'});
+    const parsed = registerSchema.parse({...base,firstName:'  Marina ',lastName:'Souza',pronouns:'SHE_HER',crpNumber:'123456',crpUf:'SP',termsAccepted:true});
     expect(parsed.displayName).toBe('Marina Souza');
     expect(parsed.pronounsCustom).toBeUndefined();
-    expect(registerSchema.parse({...base,firstName:'Alex',lastName:'Lima',pronouns:'OTHER',pronounsCustom:'ile/dele'}).pronounsCustom).toBe('ile/dele');
+    expect(registerSchema.parse({...base,firstName:'Alex',lastName:'Lima',pronouns:'OTHER',pronounsCustom:'ile/dele',crpNumber:'123456',crpUf:'RJ',termsAccepted:true}).pronounsCustom).toBe('ile/dele');
   });
   it('requires the whole identity and a custom pronoun only for OTHER', () => {
     const base = {email:'pessoa@example.com',password:'secure-test-password',role:'PATIENT'};
@@ -38,6 +38,16 @@ describe('identity contracts and tokens', () => {
     expect(registerSchema.safeParse({...base,firstName:'Ana',lastName:'Reis',pronouns:'SHE_HER',pronounsCustom:'ela'}).success).toBe(false);
     expect(registerSchema.safeParse({...base,firstName:'Ana',lastName:'Reis',pronouns:'MALE'}).success).toBe(false);
     expect(registerSchema.safeParse({...base,displayName:'Ana Reis'}).success).toBe(true);
+  });
+  it('requires terms acceptance, and CRP with UF only for psychologists', () => {
+    const id = {email:'pessoa@example.com',password:'secure-test-password',firstName:'Ana',lastName:'Reis',pronouns:'SHE_HER' as const};
+    expect(registerSchema.safeParse({...id,role:'PATIENT'}).success).toBe(false);
+    expect(registerSchema.safeParse({...id,role:'PATIENT',termsAccepted:true}).success).toBe(true);
+    expect(registerSchema.safeParse({...id,role:'PATIENT',termsAccepted:true,crpNumber:'123456',crpUf:'SP'}).success).toBe(false);
+    expect(registerSchema.safeParse({...id,role:'PSYCHOLOGIST',termsAccepted:true}).success).toBe(false);
+    expect(registerSchema.safeParse({...id,role:'PSYCHOLOGIST',termsAccepted:true,crpNumber:'12',crpUf:'SP'}).success).toBe(false);
+    expect(registerSchema.safeParse({...id,role:'PSYCHOLOGIST',termsAccepted:true,crpNumber:'123456',crpUf:'XX'}).success).toBe(false);
+    expect(registerSchema.safeParse({...id,role:'PSYCHOLOGIST',termsAccepted:true,crpNumber:'123456',crpUf:'SP'}).success).toBe(true);
   });
   it('issues minimal JWT claims and verifies signed identity', async () => {
     const sessionId = v7();

@@ -41,6 +41,8 @@ export function Auth({
     recovery = mode === "recuperar" || mode === "admin-recuperar",
     admin = mode === "admin" || mode === "admin-recuperar";
   const generalLogin = !register && !recovery && !admin;
+  // Login e recuperação de senha de paciente/profissional compartilham o painel verde perene.
+  const newShell = generalLogin || (recovery && !admin);
   const authCopy = admin && !recovery
     ? {
         eyebrow: "ACESSO ADMINISTRATIVO",
@@ -242,10 +244,10 @@ export function Auth({
   }
 
   return (
-    <EntryLayout className={withStyles(viewStyles, `auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}${generalLogin ? " auth-layout--login" : ""}`)} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
+    <EntryLayout className={withStyles(viewStyles, `auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}${newShell ? " auth-layout--login" : ""}`)} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
       <aside className={withStyles(viewStyles, "auth-story")}>
         <Link href="/" className={withStyles(viewStyles, "brand")}>
-          {generalLogin ? (
+          {newShell ? (
             <>
               <Logo variant="horizontal" tone="paper" height={30} className="auth-logo-paper" />
               <Logo variant="horizontal" height={28} className="auth-logo-green" />
@@ -256,6 +258,11 @@ export function Auth({
         </Link>
         {generalLogin ? (
           <LoginStory />
+        ) : newShell ? (
+          <div className={withStyles(viewStyles, "story-body")}>
+            <h1>Seu acesso, de volta.</h1>
+            <p>Enviaremos um link seguro para o e-mail da conta. Ele é temporário e deve ser usado só por você.</p>
+          </div>
         ) : (
           <div className={withStyles(viewStyles, "story-body")}>
             <div className={withStyles(viewStyles, "eyebrow")}>UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
@@ -270,7 +277,7 @@ export function Auth({
             </p>
           </div>
         )}
-        {!generalLogin && (
+        {!newShell && (
           <div className={withStyles(viewStyles, "story-footer")}>
             <ShieldCheck size={18} /> Cuidado começa com privacidade.
           </div>
@@ -284,7 +291,7 @@ export function Auth({
             </Message>
           )}
           <div className={withStyles(viewStyles, "auth-heading")}>
-            {!generalLogin && <span className={withStyles(viewStyles, "badge")}>{authCopy.eyebrow}</span>}
+            {!newShell && <span className={withStyles(viewStyles, "badge")}>{authCopy.eyebrow}</span>}
             <h2>{authCopy.title}</h2>
             <p>{authCopy.description}</p>
           </div>
@@ -395,7 +402,7 @@ export function Auth({
               </>
             )}
           </div>
-          {!generalLogin && (
+          {!newShell && (
             <div className={withStyles(viewStyles, "auth-note")}>
               {admin
                 ? "Acesso restrito à administração da plataforma."
@@ -405,7 +412,7 @@ export function Auth({
             </div>
           )}
         </div>
-        {generalLogin ? <LoginHelp /> : <footer>Acolira · Um cuidado que continua.</footer>}
+        {newShell ? <LoginHelp /> : <footer>Acolira · Um cuidado que continua.</footer>}
       </main>
     </EntryLayout>
   );

@@ -5,6 +5,10 @@ export const brandGreen = "#365D4C";
 /** Ponto de destaque do logotipo (assets/brand/README.md). */
 export const brandDot = "#D7A16C";
 
+/** Direção Vínculo: verde perene (painéis/fundos escuros) e papel. */
+export const brandDeep = "#24392F";
+export const brandPaper = "#F3F1EC";
+
 export const white = "#FFFFFF";
 
 /** Base neutra/verde do mobile (apps/mobile/src/theme/tokens.ts). */

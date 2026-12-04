@@ -57,6 +57,7 @@ test("sem fuso no perfil, envia exatamente um PUT DEVICE mesmo navegando e troca
   await expect.poll(() => timeZoneCalls(mutations).length).toBe(1);
   await page.getByRole("link", { name: "Pacientes", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/pacientes$/);
+  await page.getByLabel(/Abrir menu da conta/).click();
   await page
     .getByRole("link", { name: "Perfil e configurações", exact: true })
     .click();

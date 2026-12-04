@@ -57,9 +57,9 @@ for (const role of ["PATIENT", "PSYCHOLOGIST"] as const) {
     await expect(sidebar).toBeVisible({ timeout: 15_000 });
     await expect(sidebar).toHaveCSS("width", "76px");
     expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe("1");
-    await sidebar.getByRole("link", { name: "Perfil e configurações", exact: true }).click();
+    await page.getByLabel(/Abrir menu da conta/).click();
+    await page.getByRole("link", { name: "Perfil e configurações", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/conta$/);
-    await expect(sidebar.getByRole("link", { name: "Perfil e configurações", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.locator(".app-layout")).toHaveCSS("--primary", "#70566d");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });
@@ -84,7 +84,7 @@ test("tablet compaction and mobile drawer preserve keyboard focus and resize cle
     const first = sidebar.getByRole("link", { name: "Visão geral", exact: true });
     await expect(first).toBeFocused();
     await page.keyboard.press("Shift+Tab");
-    await expect(sidebar.getByRole("button", { name: "Sair da conta", exact: true })).toBeFocused();
+    await expect(sidebar.getByRole("link", { name: "Assinatura", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(first).toBeFocused();
     await page.keyboard.press("Escape");
@@ -125,9 +125,12 @@ test("blocked storage keeps preference usable in memory", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Storage blocked", "SecurityError"); } }));
   await mock(page, "PSYCHOLOGIST");
   await page.goto("/app");
-  await page.getByRole("button", { name: "Recolher menu", exact: true }).click();
+  // Teclado: o indicador do Next em desenvolvimento cobre o canto inferior esquerdo e intercepta o clique.
+  await page.getByRole("button", { name: "Recolher menu", exact: true }).focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator("#app-sidebar")).toHaveCSS("width", "76px");
-  await page.getByRole("button", { name: "Expandir menu", exact: true }).click();
+  await page.getByRole("button", { name: "Expandir menu", exact: true }).focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator("#app-sidebar")).not.toHaveCSS("width", "76px");
 });
 

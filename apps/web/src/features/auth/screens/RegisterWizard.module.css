@@ -59,3 +59,10 @@
 @media (prefers-reduced-motion: reduce) {
   .card, .chip span, .bar span { transition: none; }
 }
+
+.crp { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; }
+.crp select { width: 100%; min-height: 46px; padding: 0 12px; border-radius: 10px; background: #fbfaf7; color: #16201b; font: inherit; }
+.terms { display: grid; gap: 4px; }
+.terms label.termsLabel { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; font-size: 13px; font-weight: 400; line-height: 1.5; color: #16201b; }
+.terms label.termsLabel input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: #365d4c; }
+.terms label.termsLabel a { color: #365d4c; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }

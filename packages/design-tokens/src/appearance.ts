@@ -1,5 +1,5 @@
 import { webLegacy } from "./semantic";
-import { white } from "./primitives";
+import { brandPaper, white } from "./primitives";
 
 /** Appearance changes surfaces, never professional identity or emotion colors. */
 export const APPEARANCE = {
@@ -12,10 +12,10 @@ export const APPEARANCE = {
     dangerFill: webLegacy.colorDestructive, onDanger: white,
   },
   dark: {
-    canvas: "#15171A", surface: "#23262B", subtle: "#292D33", quiet: "#1B1E23",
-    ink: "#F1F2F4", muted: "#B7BDC5", border: "#383D45", borderStrong: "#4C525B",
-    danger: "#F29D98",
-    dangerFill: webLegacy.colorDestructive, onDanger: white,
+    canvas: "#16201B", surface: "#1F2C25", subtle: "#26362D", quiet: "#121A16",
+    ink: "#ECE9E0", muted: "#AAB4AC", border: "#34453B", borderStrong: "#4A5B51",
+    danger: "#E3A8A1",
+    dangerFill: webLegacy.colorDestructive, onDanger: brandPaper,
   },
 } as const;
 

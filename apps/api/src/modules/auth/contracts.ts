@@ -4,6 +4,8 @@ export const roleSchema = z.enum(['PATIENT','PSYCHOLOGIST','ADMIN']);
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 export const passwordSchema = z.string().min(12).max(128);
 const personNameSchema = z.string().trim().min(1).max(100);
+export const TERMS_VERSION = '2026-12';
+export const CRP_UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'] as const;
 export const pronounsSchema = z.enum(['SHE_HER','HE_HIM','THEY_THEM','OTHER','PREFER_NOT_TO_SAY']);
 /**
  * Cadastro novo: firstName + lastName + pronouns (displayName é derivado de nome e sobrenome).
@@ -17,11 +19,22 @@ export const registerSchema = z.strictObject({
   lastName: personNameSchema.optional(),
   pronouns: pronounsSchema.optional(),
   pronounsCustom: z.string().trim().min(1).max(60).optional(),
+  crpNumber: z.string().trim().regex(/^[0-9]{3,8}$/).optional(),
+  crpUf: z.enum(CRP_UFS).optional(),
+  termsAccepted: z.literal(true).optional(),
 }).superRefine((value, ctx) => {
   if ([value.firstName, value.lastName, value.pronouns].every(item => item === undefined)) {
     if (value.displayName === undefined) ctx.addIssue({ code: 'custom', path: ['firstName'], message: 'Informe nome e sobrenome' });
     if (value.pronounsCustom !== undefined) ctx.addIssue({ code: 'custom', path: ['pronounsCustom'], message: 'Pronome livre exige pronouns' });
+    if (value.crpNumber !== undefined || value.crpUf !== undefined || value.termsAccepted !== undefined) ctx.addIssue({ code: 'custom', path: ['firstName'], message: 'CRP e aceite exigem nome, sobrenome e pronomes' });
     return;
+  }
+  if (value.termsAccepted !== true) ctx.addIssue({ code: 'custom', path: ['termsAccepted'], message: 'Aceite os Termos de Uso e a Política de Privacidade' });
+  if (value.role === 'PSYCHOLOGIST') {
+    if (value.crpNumber === undefined) ctx.addIssue({ code: 'custom', path: ['crpNumber'], message: 'Informe o número do CRP' });
+    if (value.crpUf === undefined) ctx.addIssue({ code: 'custom', path: ['crpUf'], message: 'Informe a UF do CRP' });
+  } else if (value.crpNumber !== undefined || value.crpUf !== undefined) {
+    ctx.addIssue({ code: 'custom', path: ['crpNumber'], message: 'CRP é só para profissionais' });
   }
   for (const [key, item] of [['firstName', value.firstName], ['lastName', value.lastName], ['pronouns', value.pronouns]] as const) {
     if (item === undefined) ctx.addIssue({ code: 'custom', path: [key], message: 'Campo obrigatório' });

@@ -193,6 +193,17 @@ export type ProfessionalOverview = {
   recent: {id: string; patientId: string; patientName: string; emotionName: string; emotionCode: string; intensity: number; occurredAt: string}[];
 };
 
+export type AttentionReason =
+  | {code: "NEVER_RECORDED"; linkedDays: number}
+  | {code: "INACTIVE"; daysSince: number; lastRecordAt: string}
+  | {code: "EMOTION_RECURRENCE"; emotionCode: string; emotionName: string; distinctDays: number; windowDays: number}
+  | {code: "HIGH_INTENSITY"; emotionCode: string; emotionName: string; intensity: number; count: number; occurredAt: string; windowDays: number};
+
+export type ProfessionalAttention = {
+  total: number;
+  items: {patientId: string; displayName: string; reasons: AttentionReason[]; referenceAt: string | null}[];
+};
+
 export type Subscription = {
   id?: string;
   plan_name: string;

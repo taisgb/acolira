@@ -6,9 +6,10 @@ import { WorkspaceFrame } from "@/shared/layout/WorkspaceFrame/WorkspaceFrame";
 import { useNavigationDrawer } from "@/shared/hooks/useNavigationDrawer";
 import { usePathname } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Leaf, Settings, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Settings, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { User } from "@/lib/types";
 import { Button } from "@/shared/ui/Button/Button";
+import { Logo } from "@/shared/ui/Logo";
 import { session } from "@/lib/api";
 import { accentStyleVars, professionalEffectiveAccent } from "@/features/professional-space/model/professional-space";
 import { ErrorText } from "@/shared/lib/error-text";
@@ -129,10 +130,7 @@ export function Shell({
               </span>
             </>
           ) : (
-            <>
-              <Leaf />
-              acolira<span>•</span>
-            </>
+            <Logo height={22} />
           )}
         </Link>
         {curvedSidebar && (
@@ -181,17 +179,10 @@ export function Shell({
           </Link>
         ) : (
           <Link href={admin ? "/admin" : "/app"} className={withStyles(styles, `brand ${styles.brand}`)}>
-            <Leaf />
-            acolira<span>•</span>
+            {compact ? <Logo variant="symbol-small" tone="paper" height={32} /> : <Logo tone="paper" height={26} />}
           </Link>
         )}
-        <div className={withStyles(styles, `workspace-label ${styles.workspaceLabel}`)}>
-          {admin
-            ? "ADMINISTRAÇÃO"
-            : psych
-              ? "ESPAÇO PROFISSIONAL"
-              : "MEU ESPAÇO DE CUIDADO"}
-        </div>
+        {admin && <div className={withStyles(styles, `workspace-label ${styles.workspaceLabel}`)}>Administração</div>}
 
         <nav aria-label="Navegação principal">
           {admin
@@ -251,6 +242,8 @@ export function Shell({
               <span>{collapsedPref ? "Expandir menu" : "Recolher menu"}</span>
             </button>
           )}
+          {admin && (
+            <>
           <Link
             href="/app/conta"
             onClick={() => setOpen(false)}
@@ -265,6 +258,8 @@ export function Shell({
             <LogOut size={18} aria-hidden="true" />
             <span>Sair da conta</span>
           </button>
+            </>
+          )}
           {error && <small role="alert">{error}</small>}
 
         </div>

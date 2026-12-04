@@ -1,4 +1,4 @@
-import { base, sagePalette, white } from "./primitives";
+import { base, brandDeep, brandDot, brandGreen, brandPaper, sagePalette, white } from "./primitives";
 
 /** Tokens semânticos canônicos = valores atuais do mobile (colors em apps/mobile/src/theme/tokens.ts). */
 export const semantic = {
@@ -24,6 +24,13 @@ export const semantic = {
     primarySoft: sagePalette.soft,
     primaryFaint: sagePalette.faint,
   },
+  /** Identidade Vínculo. Fixas: não mudam com o tema da psicóloga. */
+  brand: {
+    green: brandGreen,
+    deep: brandDeep,
+    paper: brandPaper,
+    amber: brandDot,
+  },
   feedback: {
     danger: base.wine,
     dangerSoft: base.winePale,
@@ -40,21 +47,22 @@ export type SemanticTokens = typeof semantic;
  * nome da variável CSS existente. Existe só para o web preservar a aparência até a migração.
  * Remover quando o web adotar os tokens canônicos.
  */
+/** Direção Vínculo: papel, tinta e linhas quentes (Design System 2.0). Nome mantido por compatibilidade. */
 export const webLegacy = {
   primary: "#365d4c",
-  ink: "#26382f",
-  muted: "#65736c",
-  cream: "#f7f8f5",
-  surface: "#ffffff",
-  surfaceSubtle: "#f3f6f1",
-  surfaceQuiet: "#fafbf8",
-  border: "#dfe5de",
-  borderStrong: "#cfd8cf",
+  ink: "#16201b",
+  muted: "#5b6660",
+  cream: "#f3f1ec",
+  surface: "#fbfaf7",
+  surfaceSubtle: "#ece9e1",
+  surfaceQuiet: "#f7f5f0",
+  border: "#dad6cc",
+  borderStrong: "#c4bfb3",
   danger: "#a33f3b",
   colorPrimaryForeground: "#fff",
-  colorCard: "#fff",
-  colorMuted: "#f0f3ee",
-  colorBorder: "#dfe5de",
+  colorCard: "#fbfaf7",
+  colorMuted: "#ece9e1",
+  colorBorder: "#dad6cc",
   colorDestructive: "#a33f3b",
 } as const;
 

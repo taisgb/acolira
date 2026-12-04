@@ -12,13 +12,15 @@ import { Message } from "@/shared/ui/Message";
 import styles from "./RegisterWizard.module.css";
 
 type Role = "PATIENT" | "PSYCHOLOGIST";
-type Pronouns = "SHE_HER" | "HE_HIM" | "THEY_THEM" | "OTHER" | "PREFER_NOT_TO_SAY";
+type Pronouns = "SHE_HER" | "HE_HIM" | "THEY_THEM" | "PREFER_NOT_TO_SAY";
 type Values = {
   role: Role | "";
   firstName: string;
   lastName: string;
   pronouns: Pronouns | "";
-  pronounsCustom: string;
+  crpNumber: string;
+  crpUf: string;
+  terms: boolean;
   email: string;
   password: string;
   confirmPassword: string;
@@ -37,10 +39,10 @@ const ROLES: readonly { value: Role; title: string; detail: string }[] = [
 const PRONOUNS: readonly { value: Pronouns; label: string }[] = [
   { value: "SHE_HER", label: "Ela/dela" },
   { value: "HE_HIM", label: "Ele/dele" },
-  { value: "THEY_THEM", label: "Elu/delu" },
-  { value: "OTHER", label: "Outro" },
+  { value: "THEY_THEM", label: "Neutro" },
   { value: "PREFER_NOT_TO_SAY", label: "Prefiro não informar" },
 ];
+const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"] as const;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validate(step: number, values: Values): Errors {
@@ -50,13 +52,17 @@ function validate(step: number, values: Values): Errors {
     if (!values.firstName.trim()) errors.firstName = "Informe seu nome.";
     if (!values.lastName.trim()) errors.lastName = "Informe seu sobrenome.";
     if (!values.pronouns) errors.pronouns = "Escolha uma opção.";
-    if (values.pronouns === "OTHER" && !values.pronounsCustom.trim()) errors.pronounsCustom = "Conte como prefere ser tratada(o).";
+    if (values.role === "PSYCHOLOGIST") {
+      if (!/^\d{3,8}$/.test(values.crpNumber.trim())) errors.crpNumber = "Informe só os números do CRP.";
+      if (!values.crpUf) errors.crpUf = "Escolha a UF.";
+    }
   }
   if (step === 2) {
     if (!EMAIL_PATTERN.test(values.email.trim())) errors.email = "Informe um e-mail válido, como voce@exemplo.com.";
     if (values.password.length < 12) errors.password = "A senha precisa ter pelo menos 12 caracteres.";
     else if (values.password.length > 128) errors.password = "A senha pode ter no máximo 128 caracteres.";
     if (!errors.password && values.confirmPassword !== values.password) errors.confirmPassword = "As senhas não coincidem.";
+    if (!values.terms) errors.terms = "Aceite os termos para criar a conta.";
   }
   return errors;
 }
@@ -66,7 +72,7 @@ export function RegisterWizard() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<Values>({
-    role: "", firstName: "", lastName: "", pronouns: "", pronounsCustom: "", email: "", password: "", confirmPassword: "",
+    role: "", firstName: "", lastName: "", pronouns: "", crpNumber: "", crpUf: "", terms: false, email: "", password: "", confirmPassword: "",
   });
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
@@ -110,7 +116,8 @@ export function RegisterWizard() {
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         pronouns: values.pronouns,
-        ...(values.pronouns === "OTHER" ? { pronounsCustom: values.pronounsCustom.trim() } : {}),
+        ...(values.role === "PSYCHOLOGIST" ? { crpNumber: values.crpNumber.trim(), crpUf: values.crpUf } : {}),
+        termsAccepted: true,
         email: values.email.trim(),
         password: values.password,
       });
@@ -239,19 +246,32 @@ export function RegisterWizard() {
                   </div>
                   {fieldError("pronouns")}
                 </fieldset>
-                {values.pronouns === "OTHER" && (
+                {values.role === "PSYCHOLOGIST" && (
                   <div className={`auth-fields ${styles.fields}`}>
-                    <label>
-                      Como prefere ser tratada(o)?
-                      <input
-                        {...fieldProps("pronounsCustom")}
-                        name="pronounsCustom"
-                        maxLength={60}
-                        value={values.pronounsCustom}
-                        onChange={(event) => set("pronounsCustom", event.target.value)}
-                      />
-                      {fieldError("pronounsCustom")}
-                    </label>
+                    <div className={styles.crp}>
+                      <label>
+                        CRP
+                        <input
+                          {...fieldProps("crpNumber")}
+                          name="crpNumber"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          maxLength={8}
+                          placeholder="Só números"
+                          value={values.crpNumber}
+                          onChange={(event) => set("crpNumber", event.target.value.replace(/\D/g, ""))}
+                        />
+                        {fieldError("crpNumber")}
+                      </label>
+                      <label>
+                        UF
+                        <select {...fieldProps("crpUf")} aria-label="UF" name="crpUf" value={values.crpUf} onChange={(event) => set("crpUf", event.target.value)}>
+                          <option value="">Escolher</option>
+                          {UFS.map((uf) => <option key={uf} value={uf}>{uf}</option>)}
+                        </select>
+                        {fieldError("crpUf")}
+                      </label>
+                    </div>
                   </div>
                 )}
               </>
@@ -321,6 +341,21 @@ export function RegisterWizard() {
                     </button>
                   </div>
                   {fieldError("confirmPassword")}
+                </div>
+                <div className={styles.terms}>
+                  <label className={styles.termsLabel}>
+                    <input
+                      {...fieldProps("terms")}
+                      type="checkbox"
+                      name="terms"
+                      checked={values.terms}
+                      onChange={(event) => set("terms", event.target.checked)}
+                    />
+                    <span>
+                      Li e aceito os <Link href="/termos" target="_blank">Termos de Uso</Link> e a <Link href="/privacidade" target="_blank">Política de Privacidade</Link>.
+                    </span>
+                  </label>
+                  {fieldError("terms")}
                 </div>
               </div>
             )}

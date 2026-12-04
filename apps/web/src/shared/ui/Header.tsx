@@ -9,7 +9,7 @@ export function Header({
   description,
   action,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -17,7 +17,7 @@ export function Header({
   return (
     <header className={withStyles(viewStyles, "page-header")}>
       <div className={withStyles(viewStyles, "page-header-copy")}>
-        <div className={withStyles(viewStyles, "eyebrow")}>{eyebrow}</div>
+        {eyebrow && <div className={withStyles(viewStyles, "eyebrow")}>{eyebrow}</div>}
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>

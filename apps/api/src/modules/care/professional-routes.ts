@@ -7,10 +7,11 @@ import { errorResponses } from '../auth/contracts.js';
 import type { EntitlementService } from '../entitlements/service.js';
 import type { ProfessionalDashboardRepository } from '../care/dashboard.js';
 import type { ProfessionalHomeFocusRepository } from '../care/home-focus.js';
+import type { ProfessionalAttentionRepository } from '../care/attention.js';
 import type { ProfessionalPatientListRepository } from '../care/patient-list-overview.js';
 import { authenticatedIdentity as identity } from '../../security/authentication.js';
 import { AppError } from '../../shared/errors.js';
-export function careRoutes(instance: FastifyInstance, service: () => { entitlements: EntitlementService; dashboard: ProfessionalDashboardRepository; homeFocus: ProfessionalHomeFocusRepository; patientList: ProfessionalPatientListRepository }): void {
+export function careRoutes(instance: FastifyInstance, service: () => { entitlements: EntitlementService; dashboard: ProfessionalDashboardRepository; homeFocus: ProfessionalHomeFocusRepository; attention: ProfessionalAttentionRepository; patientList: ProfessionalPatientListRepository }): void {
   const app = instance.withTypeProvider<ZodTypeProvider>();
 app.get('/api/v1/psychologist/dashboard', {
     schema: {tags: ['Psychologist'], summary: 'Own active patients and consent-scoped emotional activity',
@@ -78,6 +79,26 @@ app.get('/api/v1/psychologist/home-focus', {
     const ent=await service().entitlements.get(actor);
     const mode=ent.ADVANCED_ANALYTICS!==true?'BASIC':ent.ADVANCED_REPORTS===true?'ADVANCED':'INSIGHTS';
     return service().homeFocus.overview(actor,mode,ent.CARE_GOALS===true);
+  });
+
+const attentionReason = z.discriminatedUnion('code', [
+  z.strictObject({ code: z.literal('NEVER_RECORDED'), linkedDays: z.number().int().nonnegative() }),
+  z.strictObject({ code: z.literal('INACTIVE'), daysSince: z.number().int().nonnegative(), lastRecordAt: z.iso.datetime() }),
+  z.strictObject({ code: z.literal('EMOTION_RECURRENCE'), emotionCode: z.string(), emotionName: z.string(), distinctDays: z.number().int().positive(), windowDays: z.number().int().positive() }),
+  z.strictObject({ code: z.literal('HIGH_INTENSITY'), emotionCode: z.string(), emotionName: z.string(), intensity: z.number().int().min(1).max(5), count: z.number().int().positive(), occurredAt: z.iso.datetime(), windowDays: z.number().int().positive() }),
+]);
+app.get('/api/v1/psychologist/attention', {
+  schema:{tags:['Psychologist'],summary:'Deterministic, consent-scoped list of linked patients worth following up (no clinical interpretation)',
+    response:{200:z.strictObject({
+      total:z.number().int().nonnegative(),
+      items:z.array(z.strictObject({patientId:z.uuid(),displayName:z.string(),reasons:z.array(attentionReason).min(1),referenceAt:z.iso.datetime().nullable()})).max(6),
+    }),...errorResponses}},
+  }, async (req, reply)=>{
+    const actor=identity(req);
+    authorize('clinical.read', actor);
+    await service().entitlements.requireAccess(actor);
+    reply.header('Cache-Control', 'private, no-store');
+    return service().attention.overview(actor);
   });
 const patientListOverviewQuery = z.strictObject({
     limit: z.coerce.number().int().min(1).max(100).default(20),

@@ -107,6 +107,7 @@ test("account starts empty, profile excludes credentials, route navigation clear
   await expect(
     page.getByRole("heading", { name: "Pacientes", exact: true }),
   ).toBeVisible();
+  await page.getByLabel(/Abrir menu da conta/).click();
   await page
     .getByRole("link", { name: "Perfil e configurações", exact: true })
     .click();

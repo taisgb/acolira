@@ -69,16 +69,16 @@ describe("paridade com o mobile", () => {
 });
 
 describe("paridade com o web", () => {
-  it("variáveis base de 00-foundations.css == webLegacy (via --ds-legacy-*, valores originais congelados)", () => {
+  it("variáveis base de 00-foundations.css == webLegacy (via --ds-legacy-*, valores Vínculo)", () => {
     const css = read("apps/web/src/styles/00-foundations.css");
-    // Valores originais (literais de 00-foundations.css antes da T10.3).
+    // Valores da direção Vínculo.
     const frozen: Record<string, [string, string]> = {
-      "--primary": ["primary", "#365d4c"], "--ink": ["ink", "#26382f"], "--muted": ["muted", "#65736c"],
-      "--cream": ["cream", "#f7f8f5"], "--surface": ["surface", "#ffffff"],
-      "--surface-subtle": ["surfaceSubtle", "#f3f6f1"], "--surface-quiet": ["surfaceQuiet", "#fafbf8"],
-      "--border": ["border", "#dfe5de"], "--border-strong": ["borderStrong", "#cfd8cf"], "--danger": ["danger", "#a33f3b"],
-      "--color-primary-foreground": ["colorPrimaryForeground", "#fff"], "--color-card": ["colorCard", "#fff"],
-      "--color-muted": ["colorMuted", "#f0f3ee"], "--color-border": ["colorBorder", "#dfe5de"],
+      "--primary": ["primary", "#365d4c"], "--ink": ["ink", "#16201b"], "--muted": ["muted", "#5b6660"],
+      "--cream": ["cream", "#f3f1ec"], "--surface": ["surface", "#fbfaf7"],
+      "--surface-subtle": ["surfaceSubtle", "#ece9e1"], "--surface-quiet": ["surfaceQuiet", "#f7f5f0"],
+      "--border": ["border", "#dad6cc"], "--border-strong": ["borderStrong", "#c4bfb3"], "--danger": ["danger", "#a33f3b"],
+      "--color-primary-foreground": ["colorPrimaryForeground", "#fff"], "--color-card": ["colorCard", "#fbfaf7"],
+      "--color-muted": ["colorMuted", "#ece9e1"], "--color-border": ["colorBorder", "#dad6cc"],
       "--color-destructive": ["colorDestructive", "#a33f3b"],
     };
     for (const [v, [key, literal]] of Object.entries(frozen)) {
@@ -143,7 +143,7 @@ describe("adaptadores", () => {
   });
   it("css legado reproduz os valores atuais do web", () => {
     expect(generateRootCss()).toContain("--ds-legacy-primary: #365d4c;");
-    expect(generateRootCss()).toContain("--ds-legacy-border-strong: #cfd8cf;");
+    expect(generateRootCss()).toContain("--ds-legacy-border-strong: #c4bfb3;");
   });
 });
 

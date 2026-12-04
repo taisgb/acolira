@@ -1,11 +1,13 @@
 "use client";
 
+import { RecoveryAside } from "./RecoveryAside";
+import { LoginHelp } from "./LoginHelp";
 import { RecoveryFlow, RecoverySuccess, RecoveryUnavailable } from "@/shared/layout/EntryLayout/RecoveryFlow";
 import { withStyles } from "@/shared/lib/css-modules";
 import localStyles from "./PasswordResetScreen.module.css";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Leaf, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff  } from "lucide-react";
 import { Button } from "@/shared/ui/Button/Button";
 import { Message } from "@/shared/ui/Message";
 
@@ -42,23 +44,10 @@ export function PasswordResetScreen({ adminRecovery = false, token, tokenReady, 
 
   return (
     <RecoveryFlow >
-      <aside className={withStyles(viewStyles, "auth-story")}>
-        <Link href="/" className={withStyles(viewStyles, "brand")} aria-label="Acolira — início">
-          <Leaf aria-hidden="true" />
-          acolira<span>•</span>
-        </Link>
-        <div className={withStyles(viewStyles, "story-body")}>
-          <div className={withStyles(viewStyles, "eyebrow")}>UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
-          <h1>Pequenos registros.<br />Novas perspectivas.</h1>
-          <p>Entre uma sessão e outra, há uma vida acontecendo. Acolha suas emoções e leve o que importa para a conversa.</p>
-          <div className={withStyles(viewStyles, "botanical")} aria-hidden="true"><div /><div /><div /><span /></div>
-        </div>
-        <div className={withStyles(viewStyles, "story-footer")}><ShieldCheck size={18} aria-hidden="true" /> Cuidado começa com privacidade.</div>
-      </aside>
+      <RecoveryAside text="Escolha uma senha nova para voltar a entrar com segurança. Seus registros continuam como estavam." />
       <main className={withStyles(viewStyles, "auth-main")} id="conteudo" tabIndex={-1}>
         <section className={withStyles(viewStyles, "auth-form")} aria-labelledby="reset-password-title">
           <div className={withStyles(viewStyles, "auth-heading")}>
-            <span className={withStyles(viewStyles, "badge")}>NOVA SENHA</span>
             <h2 id="reset-password-title">Crie sua nova senha</h2>
             <p>Defina uma senha para voltar a acessar sua conta com segurança.</p>
           </div>
@@ -104,9 +93,8 @@ export function PasswordResetScreen({ adminRecovery = false, token, tokenReady, 
           {!message && (
             <div className={withStyles(viewStyles, "auth-switch")}><Link href={adminRecovery ? "/admin/recuperar" : "/recuperar"}><ArrowLeft size={15} aria-hidden="true" /> Solicitar outro link</Link></div>
           )}
-          <div className={withStyles(viewStyles, "auth-note")}>Seus dados de acesso são pessoais e não devem ser compartilhados.</div>
         </section>
-        <footer>Acolira · Um cuidado que continua.</footer>
+        <LoginHelp />
       </main>
     </RecoveryFlow>
   );
