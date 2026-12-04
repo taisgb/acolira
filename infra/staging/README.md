@@ -2,20 +2,60 @@
 
 ## Hospedagem atual (04/12/2026)
 
-API e Web/BFF do staging rodam no **Northflank (plano gratuito)**, escolhido por custo. O restante da stack não mudou: Neon (PostgreSQL 17), Cloudflare (DNS e R2), AWS KMS, Resend e GitHub.
+API e Web/BFF rodam no **Northflank (plano gratuito Sandbox)**, que substituiu o Cloud Run. Neon, Cloudflare (DNS e R2), AWS KMS, Resend e GitHub continuam. Somente dados sintéticos.
 
-| Serviço | Endereço |
+Legenda: **Operacional** = verificado de fora em 04/12/2026; **Parcial** = existe no código/configuração, mas falta evidência no ambiente; **Previsto** = decisão sem implementação comprovada; **Pendente de validação** = só confirmável no painel do provedor.
+
+| Componente | Provedor | Estado | Evidência / o que falta |
+|---|---|---|---|
+| API (`acolira-api`, Fastify/TS, `Dockerfile.api`, porta 3000) | Northflank | Operacional | `https://api.staging.acolira.com.br`: HTTPS, HSTS, `/api/v1/health/live` e `/ready` 200; o readiness inclui `assertDatabaseSecurity`. Revisão publicada não confirmada (falta comparar com `main`). |
+| Web/BFF (`acolira-web`, **Next.js**, `Dockerfile.web`, porta 5173) | Northflank | Operacional | `https://app.staging.acolira.com.br` 200, CSP com nonce, `noindex`. Sem HSTS no domínio web (P2). |
+| Painel admin (mesmo serviço Web) | Northflank | Parcial | `https://admin.staging.acolira.com.br/admin` 200. Login com MFA não testado. |
+| Banco PostgreSQL 17 (`acolira-staging`) | Neon Free | Operacional | Readiness 200 implica banco acessível e inventário de segurança íntegro. Migrations aplicadas (até 0077) não confirmadas. |
+| E-mails transacionais | Resend via SMTP | Parcial | Código usa SMTP (`smtp.resend.com:465`), não a API Resend. Envio real e domínio remetente não testados. |
+| Workers (e-mail, limpeza de storage, cobrança) | Dentro do processo da API | Pendente de validação | Não há serviço separado: polling de 5 s em `server.ts`. Com pausa por ociosidade do plano gratuito, filas param até a próxima requisição. |
+| Armazenamento de áudio | Cloudflare R2 | Pendente de validação | Código exige bucket privado (`R2_PRIVATE_BUCKET_CONFIRMED`, `assertPrivate`). Bucket e política não verificados; áudio pode estar desligado no staging. |
+| Criptografia de campos | AWS KMS | Previsto | Código suporta `CRYPTO_PROVIDER=aws-kms`; configuração do staging e permissões IAM não confirmadas. |
+| Backup cifrado | R2 + `Dockerfile.backup` | Previsto | Job desenhado para Cloud Run Job. Não há job equivalente comprovado no Northflank; ensaio de restauração pendente. |
+| DNS e TLS | Cloudflare (DNS only) | Operacional | Certificados Let's Encrypt válidos nos três domínios. |
+| Observabilidade/monitoramento | — | Pendente | Nenhuma variável ou integração de monitoramento no código (só logs com redação). Nada configurado comprovado. |
+| CI | GitHub Actions | Operacional | `ci.yml` verde em `main` (PR #24). |
+| CD | Northflank | Pendente de validação | Branch, gatilho automático e imagem usados pelo Northflank não estão no repositório. `deploy-staging.yml` é da estratégia anterior. |
+| Mobile | Expo/EAS | Parcial | `apps/mobile/eas.json` existe; builds e distribuição não verificados. |
+
+### Variáveis de ambiente (nomes reais do código; sem valores)
+
+| Grupo | Variáveis |
 |---|---|
-| Web | `https://app.staging.acolira.com.br` |
-| API | `https://api.staging.acolira.com.br` (readiness: `/api/v1/health/ready`) |
-| Admin | `https://admin.staging.acolira.com.br` |
+| Aplicação | `NODE_ENV`, `APP_ENV`, `HOST`, `PORT`, `LOG_LEVEL`, `ACTIVITY_TIME_ZONE`, `READINESS_CACHE_MS`, `TRIAL_DAYS`, `TRIAL_PATIENT_LIMIT` |
+| PostgreSQL | `DATABASE_URL` (runtime, `acolira_app`), `DATABASE_SSL`, `DATABASE_CA_FILE`; migrations usam o papel `acolira_migrator` |
+| Autenticação | `JWT_SECRET_BASE64`, `JWT_ISSUER`, `JWT_AUDIENCE`, `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS` |
+| URLs, CORS, proxy | `PUBLIC_ROOT_DOMAIN`, `CORS_ORIGINS`, `TRUSTED_PROXY_CIDRS`, `BFF_ORIGIN_SECRET` (API e Web) |
+| Web/BFF | `API_INTERNAL_URL`, `WEB_ORIGIN`, `ADMIN_WEB_ORIGIN`, `BFF_TRUSTED_CLIENT_IP_HEADER`, `NEXT_PUBLIC_SPACE_DOMAIN` |
+| E-mail (Resend) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `CARE_MAIL_WORKER_ENABLED` |
+| Cloudflare R2 | `STORAGE_PROVIDER`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET_CONFIRMED`, `R2_CLEANUP_ACK`, `STORAGE_CLEANUP_ENABLED`, `STORAGE_CLEANUP_POLL_MS` |
+| Áudio | `AUDIO_ENCRYPTION_MODE`, `AUDIO_ALLOW_LEGACY_PLAINTEXT`, `AUDIO_OUTPUT_FORMAT`, `AUDIO_FFMPEG_PATH` |
+| Criptografia/KMS | `CRYPTO_PROVIDER`, `CRYPTO_KEY_ID`, `KMS_ALLOWED_KEY_IDS`, `AWS_REGION`, `LOCAL_CRYPTO_KEYS_JSON` (somente fora do KMS) |
+| Cobrança (desligada no Beta) | `BILLING_PROVIDER` (`disabled`), `BILLING_RETURN_URL`, `BILLING_RECOVERY_WORKER_ENABLED`, `BILLING_RECOVERY_POLL_MS`, `MP_ACCESS_TOKEN` |
+| Push | `ACOLIRA_PUSH_ENABLED`, `ACOLIRA_PROFESSIONAL_PUSH_ENABLED`, `EXPO_ACCESS_TOKEN` |
+| Backup | `BACKUP_BUCKET`, `BACKUP_R2_ACCOUNT_ID`, `BACKUP_AGE_RECIPIENT` |
+| Mobile (build) | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_APP_ENV`, `EXPO_PUBLIC_LINK_HOST`, `EXPO_PUBLIC_SPACE_DOMAIN`, `EXPO_PUBLIC_EAS_PROJECT_ID`, `EXPO_PUBLIC_APP_VERSION` |
+| Observabilidade | Nenhuma no código. |
 
-- O deploy no Northflank é feito pelo painel do Northflank, fora deste repositório. `deploy-staging.yml`, `provision-gcp.sh` e as instruções de Cloud Run abaixo documentam a **estratégia anterior** e não são o caminho atual de publicação.
-- Antes de publicar uma revisão que traga migrations, aplicá-las com o papel `acolira_migrator` e conferir o readiness: a API recusa iniciar se o banco divergir do inventário de `assertDatabaseSecurity`.
-- Limites do plano gratuito a homologar: pausa por ociosidade e CPU/memória reduzidas afetam o processamento de e-mails e filas após ociosidade e a duração do readiness (limite de 3 s).
-- Pendente: registrar aqui como o deploy é feito no Northflank (serviços, origem da imagem, variáveis e segredos), sem incluir valores secretos.
+Valores de referência não secretos: `env/api.yaml`, `env/web.yaml`, `env/migrate.yaml`, `env/backup.yaml` (campos `PREENCHER` fazem a API recusar iniciar).
+
+### Confirmar no painel do Northflank
+
+Região; branch e gatilho de deploy; tag da imagem; CPU/memória; health checks (usar `/api/v1/health/ready`, limite de 3 s); Secret Groups; se as migrations são aplicadas com `acolira_migrator` antes de cada deploy; vínculo efetivo de `admin.staging`.
+
+### Regras
+
+- Aplicar migrations antes de publicar a revisão: a API recusa iniciar se o banco divergir do inventário de `assertDatabaseSecurity`.
+- Não reintroduzir Cloud Run/Secret Manager sem nova decisão; não contratar planos pagos; não usar VPS ou Kubernetes; nada de dados clínicos reais.
 
 ## Estratégia anterior — Cloud Run
+
+Mantida só como referência. Os artefatos e passos abaixo não são o caminho atual de publicação.
 
 Somente dados sintéticos. Cada serviço tem conta/projeto, credenciais e bucket próprios de staging; nada é compartilhado com produção ou com a homologação local. Nenhum plano pago é contratado por estes arquivos.
 
