@@ -5,7 +5,7 @@ import type { Envelope } from '../../infrastructure/crypto/service.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
 import { transactionOrm } from '../../infrastructure/database/orm.js';
 import { users, sessions } from '../users/schema.js';
-import type { Registration } from './contracts.js';
+import { TERMS_VERSION, type Registration } from './contracts.js';
 
 export type Credential = { user_id: string; role: Identity['role']; status: string; password_hash: string; locked: boolean };
 export type SessionResult = { user_id: string; role: Identity['role']; session_id: string; expires_at: Date; outcome?: string };
@@ -16,8 +16,9 @@ function registerCall(id: string, input: Registration, hash: string): [string, u
     return ['SELECT auth_api.register_user($1,$2,$3,$4,$5)', [id, input.email, input.role, input.displayName, hash]];
   }
   return [
-    'SELECT auth_api.register_user_with_identity($1,$2,$3,$4,$5,$6,$7,$8,$9)',
-    [id, input.email, input.role, input.displayName, hash, input.firstName, input.lastName, input.pronouns, input.pronounsCustom ?? null],
+    'SELECT auth_api.register_user_with_profile($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',
+    [id, input.email, input.role, input.displayName, hash, input.firstName, input.lastName, input.pronouns, input.pronounsCustom ?? null,
+      input.crpNumber ?? null, input.crpUf ?? null, TERMS_VERSION],
   ];
 }
 

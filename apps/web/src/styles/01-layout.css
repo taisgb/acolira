@@ -118,7 +118,7 @@
   margin-bottom: 23px;
 }
 .welcome-card h2 {
-  font-family: Georgia, serif;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-size: 26px;
   font-weight: 400;
   max-width: 400px;

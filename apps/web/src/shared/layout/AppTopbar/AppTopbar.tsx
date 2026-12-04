@@ -3,7 +3,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronDown, Leaf } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { Logo } from "@/shared/ui/Logo";
 import { useEffect, useRef, useState } from "react";
 
 import type { Appearance } from "@/shared/hooks/useAppearance";
@@ -118,11 +119,7 @@ export function AppTopbar({
             aria-label="Tecnologia Acolira"
           >
             <span>Tecnologia</span>
-
-            <strong>
-              <Leaf size={16} aria-hidden="true" />
-              acolira
-            </strong>
+            <Logo height={16} decorative />
           </div>
         )}
       </div>

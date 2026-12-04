@@ -43,7 +43,7 @@ for (const role of ["PATIENT", "PSYCHOLOGIST"] as const) {
       await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
       await page.getByRole("button", { name: "Ativar modo claro" }).filter({ visible: true }).first().click();
       await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");
-      await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 248, 245)");
+      await expect(page.locator("body")).toHaveCSS("background-color", "rgb(243, 241, 236)");
       expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe("light");
     });
   }

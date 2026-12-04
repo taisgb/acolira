@@ -25,12 +25,12 @@ describe("tokens.generated.css", () => {
 });
 
 describe("00-foundations.css referencia --ds-legacy-*", () => {
-  // Valores originais congelados (literais antes da T10.3).
+  // Valores da direção Vínculo.
   const original: Record<string, string> = {
-    "--primary": "#365d4c", "--ink": "#26382f", "--muted": "#65736c", "--cream": "#f7f8f5", "--surface": "#ffffff",
-    "--surface-subtle": "#f3f6f1", "--surface-quiet": "#fafbf8", "--border": "#dfe5de", "--border-strong": "#cfd8cf",
-    "--danger": "#a33f3b", "--color-primary-foreground": "#fff", "--color-card": "#fff", "--color-muted": "#f0f3ee",
-    "--color-border": "#dfe5de", "--color-destructive": "#a33f3b",
+    "--primary": "#365d4c", "--ink": "#16201b", "--muted": "#5b6660", "--cream": "#f3f1ec", "--surface": "#fbfaf7",
+    "--surface-subtle": "#ece9e1", "--surface-quiet": "#f7f5f0", "--border": "#dad6cc", "--border-strong": "#c4bfb3",
+    "--danger": "#a33f3b", "--color-primary-foreground": "#fff", "--color-card": "#fbfaf7", "--color-muted": "#ece9e1",
+    "--color-border": "#dad6cc", "--color-destructive": "#a33f3b",
   };
   const css = read("src/styles/00-foundations.css");
   it("toda var(--ds-legacy-x) existe no gerado", () => {

@@ -92,6 +92,8 @@ async function mock(page: Page, role = "PATIENT", authenticated = true) {
     else if (path.startsWith("/relationships/"))
       value = { id: patientId, status: "ACTIVE", startedAt: "2026-01-05T12:00:00Z", historyAccessFrom: "2026-01-05T12:00:00Z" };
     else if (path === "/psychologist/dashboard") value = dashboardFixture();
+    else if (path === "/psychologist/attention")
+      value = { total: 1, items: [{ patientId, displayName: "Pessoa de teste", referenceAt: null, reasons: [{ code: "NEVER_RECORDED", linkedDays: 12 }] }] };
     else if (path.startsWith("/psychologist/patients/"))
       return route.fulfill({ status: 403, json: { code: "ACCESS_DENIED" } });
     else if (path === "/subscriptions/me")
@@ -125,10 +127,15 @@ async function completeRegistration(page: Page, profile: string, email: string) 
   await page.getByLabel("Nome", { exact: true }).fill("Marina");
   await page.getByLabel("Sobrenome", { exact: true }).fill("Souza");
   await page.getByRole("radio", { name: "Ela/dela" }).check();
+  if (profile.startsWith("Psic")) {
+    await page.getByLabel("CRP", { exact: true }).fill("123456");
+    await page.getByLabel("UF", { exact: true }).selectOption("SP");
+  }
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("E-mail", { exact: true }).fill(email);
   await page.getByLabel("Criar senha", { exact: true }).fill("password-example");
   await page.getByLabel("Confirmar senha", { exact: true }).fill("password-example");
+  await page.getByRole("checkbox", { name: /Li e aceito/ }).check();
   await page.getByRole("button", { name: "Criar conta" }).click();
 }
 test("public registration remains accessible and login opens the patient workspace", async ({
@@ -178,6 +185,9 @@ test("psychologist registration opens login only after acceptance", async ({
       firstName: "Marina",
       lastName: "Souza",
       pronouns: "SHE_HER",
+      crpNumber: "123456",
+      crpUf: "SP",
+      termsAccepted: true,
     });
     expect(body).not.toHaveProperty("displayName");
     expect(body).not.toHaveProperty("confirmPassword");

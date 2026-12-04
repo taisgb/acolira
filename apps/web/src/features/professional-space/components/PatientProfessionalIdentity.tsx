@@ -2,7 +2,6 @@
 import { withStyles } from "@/shared/lib/css-modules";
 import viewStyles from "./PatientProfessionalIdentity.module.css";
 import type { CSSProperties } from "react";
-import { Leaf } from "lucide-react";
 import type { PatientProfessionalSpace } from "@/lib/types";
 import { accentStyleVars } from "@/features/professional-space/model/professional-space";
 
@@ -59,7 +58,7 @@ export function PatientProfessionalIdentity({
           )}
         </span>
         <div className={withStyles(viewStyles, "patient-professional-copy")}>
-          <div className={withStyles(viewStyles, "eyebrow")}>SEU ESPAÇO DE ACOMPANHAMENTO</div>
+          <div className={withStyles(viewStyles, "eyebrow")}>Seu espaço de acompanhamento</div>
           <h2>{professionalName || "Espaço de acompanhamento"}</h2>
           <small>{space.spaceName}</small>
           {featured && (
@@ -77,7 +76,6 @@ export function PatientProfessionalIdentity({
         )}
         {space.guidance ? (
           <div className={withStyles(viewStyles, "professional-guidance patient-professional-guidance")}>
-            {featured && <Leaf size={22} strokeWidth={1.6} aria-hidden="true" />}
             <div>
               <strong>Uma orientação para você</strong>
               <p>{space.guidance}</p>
@@ -85,7 +83,6 @@ export function PatientProfessionalIdentity({
           </div>
         ) : featured ? (
           <div className={withStyles(viewStyles, "professional-guidance patient-professional-guidance")}>
-            <Leaf size={22} strokeWidth={1.6} aria-hidden="true" />
             <div>
               <strong>Um espaço para você</strong>
               <p>Registre suas emoções e o que deseja conversar na próxima sessão, no seu próprio ritmo.</p>

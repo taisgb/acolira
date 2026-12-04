@@ -20,7 +20,7 @@ describe("web appearance", () => {
     const css = readFileSync(new URL("../../src/app/_components/Shell.appearance.module.css", import.meta.url), "utf8");
     expect(css).toContain('.appearanceRoot[data-appearance="dark"]');
     expect(appearanceCss()).toContain(':root[data-appearance="dark"]');
-    expect(APPEARANCE.dark.canvas).toBe("#15171A");
+    expect(APPEARANCE.dark.canvas).toBe("#16201B");
     expect(css).not.toContain("--cream:");
     expect(css).not.toContain('--ds-brand:');
     expect(css).not.toContain('--ds-on-brand:');
