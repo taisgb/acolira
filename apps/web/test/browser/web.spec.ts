@@ -92,6 +92,8 @@ async function mock(page: Page, role = "PATIENT", authenticated = true) {
     else if (path.startsWith("/relationships/"))
       value = { id: patientId, status: "ACTIVE", startedAt: "2026-01-05T12:00:00Z", historyAccessFrom: "2026-01-05T12:00:00Z" };
     else if (path === "/psychologist/dashboard") value = dashboardFixture();
+    else if (path === "/psychologist/attention")
+      value = { total: 1, items: [{ patientId, displayName: "Pessoa de teste", referenceAt: null, reasons: [{ code: "NEVER_RECORDED", linkedDays: 12 }] }] };
     else if (path.startsWith("/psychologist/patients/"))
       return route.fulfill({ status: 403, json: { code: "ACCESS_DENIED" } });
     else if (path === "/subscriptions/me")

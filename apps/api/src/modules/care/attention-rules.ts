@@ -62,7 +62,6 @@ export function buildAttention(rows: AttentionRow[], nowMs: number, fallbackZone
       if (linkedDays >= ATTENTION_RULES.inactivityDays) reasons.push({ code: 'NEVER_RECORDED', linkedDays });
     }
     if (!reasons.length) continue;
-    reasons.sort((a, b) => PRIORITY[a.code] - PRIORITY[b.code]);
     items.push({ patientId: row.patient_id, displayName: row.display_name, reasons, referenceAt: row.high_at?.toISOString() ?? row.last_record_at?.toISOString() ?? null });
   }
   items.sort((a, b) => PRIORITY[a.reasons[0]!.code] - PRIORITY[b.reasons[0]!.code] || (b.referenceAt ?? '').localeCompare(a.referenceAt ?? '') || a.displayName.localeCompare(b.displayName, 'pt-BR'));

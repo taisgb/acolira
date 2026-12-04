@@ -22,11 +22,11 @@ import { RecoveryFlow, RecoverySuccess, RecoveryUnavailable } from "@/shared/lay
 import { withStyles } from "@/shared/lib/css-modules";
 import localStyles from "./AccountRecovery.module.css";
 
-const viewStyles = { ...localStyles };
+const viewStyles = localStyles;
 
 function Frame({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <RecoveryFlow >
+    <RecoveryFlow>
       <RecoveryAside />
       <main className={withStyles(viewStyles, "auth-main")} id="conteudo" tabIndex={-1}>
         <section className={withStyles(viewStyles, "auth-form")} aria-labelledby="account-recovery-title">
@@ -69,7 +69,7 @@ function RequestForm() {
       description="Se você encerrou sua conta há 30 dias ou menos, informe o e-mail cadastrado para receber um link de recuperação."
     >
       {sent ? (
-        <RecoverySuccess  role="status">
+        <RecoverySuccess role="status">
           <CheckCircle2 size={24} aria-hidden="true" />
           <div><strong>Solicitação recebida</strong><p>{REQUEST_NEUTRAL_MESSAGE}</p></div>
           <Button asChild><Link href="/entrar">Voltar para entrar <ArrowRight aria-hidden="true" size={16} /></Link></Button>
@@ -125,7 +125,7 @@ function ConfirmForm({ token, onRestart }: { token: string; onRestart: () => voi
   if (done) {
     return (
       <Frame title="Sua conta foi reativada" description="O acesso foi recuperado. Entre normalmente com seu e-mail e sua senha.">
-        <RecoverySuccess  role="status">
+        <RecoverySuccess role="status">
           <CheckCircle2 size={24} aria-hidden="true" />
           <div><strong>Conta reativada</strong><p>Vínculos, consentimentos e convites anteriores não foram restaurados. Enviamos um aviso de segurança para o seu e-mail.</p></div>
           <Button asChild><Link href="/entrar">Ir para o login <ArrowRight aria-hidden="true" size={16} /></Link></Button>

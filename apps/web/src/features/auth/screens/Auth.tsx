@@ -8,6 +8,7 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Logo } from "@/shared/ui/Logo";
 import { LoginHelp } from "./LoginHelp";
+import { RecoveryAside } from "./RecoveryAside";
 import { LoginStory } from "./LoginStory";
 import { RegisterWizard } from "./RegisterWizard";
 import { api, session } from "@/lib/api";
@@ -42,7 +43,8 @@ export function Auth({
     admin = mode === "admin" || mode === "admin-recuperar";
   const generalLogin = !register && !recovery && !admin;
   // Login e recuperação de senha de paciente/profissional compartilham o painel verde perene.
-  const newShell = generalLogin || (recovery && !admin);
+  const recoveryShell = recovery && !admin;
+  const newShell = generalLogin || recoveryShell;
   const authCopy = admin && !recovery
     ? {
         eyebrow: "ACESSO ADMINISTRATIVO",
@@ -245,7 +247,7 @@ export function Auth({
 
   return (
     <EntryLayout className={withStyles(viewStyles, `auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}${newShell ? " auth-layout--login" : ""}`)} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
-      <aside className={withStyles(viewStyles, "auth-story")}>
+      {recoveryShell ? <RecoveryAside /> : <aside className={withStyles(viewStyles, "auth-story")}>
         <Link href="/" className={withStyles(viewStyles, "brand")}>
           {newShell ? (
             <>
@@ -258,11 +260,6 @@ export function Auth({
         </Link>
         {generalLogin ? (
           <LoginStory />
-        ) : newShell ? (
-          <div className={withStyles(viewStyles, "story-body")}>
-            <h1>Seu acesso, de volta.</h1>
-            <p>Enviaremos um link seguro para o e-mail da conta. Ele é temporário e deve ser usado só por você.</p>
-          </div>
         ) : (
           <div className={withStyles(viewStyles, "story-body")}>
             <div className={withStyles(viewStyles, "eyebrow")}>UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
@@ -282,7 +279,7 @@ export function Auth({
             <ShieldCheck size={18} /> Cuidado começa com privacidade.
           </div>
         )}
-      </aside>
+      </aside>}
       <main className={withStyles(viewStyles, "auth-main")} id="conteudo" tabIndex={-1}>
         <div className={withStyles(viewStyles, "auth-form")}>
           {spaceSlug && spaceResolved && !professionalSpace && (
@@ -406,9 +403,7 @@ export function Auth({
             <div className={withStyles(viewStyles, "auth-note")}>
               {admin
                 ? "Acesso restrito à administração da plataforma."
-                : recovery
-                  ? "O link enviado por e-mail é temporário e deve ser usado apenas por você."
-                  : "Ao criar sua conta, você terá acesso apenas aos recursos permitidos para o perfil selecionado."}
+                : "Ao criar sua conta, você terá acesso apenas aos recursos permitidos para o perfil selecionado."}
             </div>
           )}
         </div>

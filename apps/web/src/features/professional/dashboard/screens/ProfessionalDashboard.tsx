@@ -16,7 +16,7 @@ import { PatientPhotoBadge } from "@/features/professional/patients/components/P
 
 const formatInteger = (number: number | null | undefined) => typeof number === "number" && Number.isFinite(number) ? number.toLocaleString("pt-BR") : "—";
 const isOverview = (value: ProfessionalOverview | null | undefined): value is ProfessionalOverview =>
-  Boolean(value) && Array.isArray(value!.patients) && Array.isArray(value!.recent) && Array.isArray(value!.daily);
+  Boolean(value) && Array.isArray(value!.patients) && Array.isArray(value!.recent);
 
 function recordDateTime(value: string): string {
   const date = new Date(value);
@@ -51,9 +51,7 @@ function DashboardIndicators({overview}: {overview: ProfessionalOverview}) {
   );
 }
 
-function AttentionList() {
-  const attention = useResource<ProfessionalAttention>("/psychologist/attention");
-  const photos = useResource<string[]>("/psychologist/patients/photo-ids");
+function AttentionList({ attention, photos }: { attention: ReturnType<typeof useResource<ProfessionalAttention>>; photos: ReturnType<typeof useResource<string[]>> }) {
   const ids = new Set(photos.data ?? []);
   const data = attention.data && Array.isArray(attention.data.items) ? attention.data : null;
   return (
@@ -132,6 +130,9 @@ function RecentRecords({ overview }: { overview: ProfessionalOverview }) {
 export function ProfessionalHomeDashboard({user}: {user: User}) {
   const overview = useResource<ProfessionalOverview>("/psychologist/dashboard");
   const subscription = useResource<Subscription>("/subscriptions/me");
+  // Disparadas junto com o dashboard (não depois dele) para não formar cascata de requisições.
+  const attention = useResource<ProfessionalAttention>("/psychologist/attention");
+  const photos = useResource<string[]>("/psychologist/patients/photo-ids");
   return (
     <div className={withStyles(viewStyles, "professional-home-page")}>
       <header className={withStyles(viewStyles, "professional-home-hero")}>
@@ -150,7 +151,7 @@ export function ProfessionalHomeDashboard({user}: {user: User}) {
         {isOverview(overview.data) ? <>
           <DashboardIndicators overview={overview.data} />
           <div className={withStyles(viewStyles, "professional-dashboard-layout")}>
-            <AttentionList />
+            <AttentionList attention={attention} photos={photos} />
             <RecentRecords overview={overview.data} />
           </div>
         </> : overview.data ? <Message error>Não foi possível interpretar os dados do acompanhamento. Tente novamente mais tarde.</Message> : null}
