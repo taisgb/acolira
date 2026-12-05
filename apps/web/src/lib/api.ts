@@ -22,6 +22,8 @@ const messages: Record<string, string> = {
   ACCESS_DENIED: "Você não possui acesso a este recurso.",
   ORIGIN_DENIED: "Não foi possível validar a origem desta solicitação. Atualize a página e tente novamente.",
   RESOURCE_NOT_FOUND: "Este conteúdo não está disponível para sua conta.",
+  AUDIO_EXPIRED: "Este áudio foi removido após o período de armazenamento.",
+  AUDIO_DAILY_LIMIT_REACHED: "Você já gravou o áudio de hoje. Tente novamente amanhã ou registre por texto.",
   FEATURE_NOT_AVAILABLE: "Este recurso não está disponível no plano atual.",
   FEEDBACK_UNAVAILABLE: "O canal de feedback está temporariamente indisponível. Tente novamente mais tarde.",
   FEEDBACK_NOT_CREATED: "Não foi possível registrar seu feedback. Tente novamente.",

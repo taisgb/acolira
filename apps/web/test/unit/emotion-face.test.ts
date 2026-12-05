@@ -22,10 +22,12 @@ describe('shared emotional facial microanimations', () => {
     expect(still).not.toContain('is-selected');
     expect(selected).toContain('is-selected');
     expect(selected).toContain('aria-hidden="true"');
-    expect(selected).toContain('face-brows');
+    expect(selected).not.toContain('face-brows');
+    const anxious = renderToStaticMarkup(createElement(EmotionFace, { code: 'ANXIETY', selected: true }));
+    expect(anxious).toContain('face-brows');
     expect(selected).toContain('face-eyes');
     expect(selected).toContain('face-mouth');
-    expect((selected.match(/class="face-active"/g) ?? []).length).toBe(3);
+    expect(selected).toContain('M19 36 Q28 43 37 36');
   });
   it('renders compact short explanation and optional details trigger', () => {
     const markup = renderToStaticMarkup(createElement(EmotionExplanation, {
@@ -42,10 +44,11 @@ describe('shared emotional facial microanimations', () => {
 });
 
 it('uses the official static face for every history and dashboard glyph', () => {
-  for (const [code, face] of Object.entries(faces)) {
+  for (const code of Object.keys(faces)) {
     const markup = renderToStaticMarkup(createElement(EmotionGlyph, {code}));
-    expect(markup).toContain(face.eyes);
-    expect(markup).toContain(face.mouth);
+    expect(markup).toContain('face-eyes');
+    expect(markup).toContain('face-mouth');
+    expect(markup).toContain('M5 46 V28');
     expect(markup).not.toContain('is-selected');
     expect(markup).not.toContain('lucide');
   }

@@ -5,7 +5,7 @@
   --color-muted: var(--ds-legacy-color-muted);
   --color-border: var(--ds-legacy-color-border);
   --color-destructive: var(--ds-legacy-color-destructive);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 :root {
   --primary: var(--ds-legacy-primary);
@@ -42,7 +42,7 @@ body {
   margin: 0;
   background: var(--cream);
   color: var(--ink);
-  font: 14px/1.6 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: 14px/1.6 var(--font-sans);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
@@ -173,19 +173,11 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 29px;
-  letter-spacing: -1.5px;
-  font-weight: 650;
-  color: var(--primary);
+  line-height: 0;
 }
-.brand svg {
-  width: 30px;
-  height: 30px;
-  stroke-width: 1.5;
-}
-.brand span {
-  color: #d7a16c;
-  font-size: 25px;
+.logo {
+  display: block;
+  flex: none;
 }
 .badge {
   display: inline-flex;
@@ -254,7 +246,7 @@ textarea::placeholder {
   padding: 65px 0 90px;
 }
 .story-body h1 {
-  font-family: Georgia, serif;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-size: 49px;
   font-weight: 400;
   letter-spacing: -1.8px;
@@ -346,4 +338,11 @@ textarea::placeholder {
   font-size: 11px;
   color: #62725b;
   margin-top: 35px;
+}
+
+/* Direção Vínculo: títulos em Outfit, texto em DM Sans. Chillax só no lettering da marca (--font-brand). */
+h1, h2, h3 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.012em;
 }

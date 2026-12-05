@@ -11,7 +11,6 @@ export function BetaInvitationForm({ onCreated }: { onCreated: () => void }) {
   return (
     <section className="admin-beta-invite" aria-labelledby="admin-beta-invite-title">
       <div className="admin-beta-invite-copy">
-        <div className="eyebrow">PROGRAMA BETA</div>
         <h2 id="admin-beta-invite-title">Convidar profissional</h2>
         <p>Acesso interno e gratuito, limitado a 4 pacientes durante o Beta.</p>
       </div>

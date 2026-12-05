@@ -5,6 +5,10 @@ export const brandGreen = "#365D4C";
 /** Ponto de destaque do logotipo (assets/brand/README.md). */
 export const brandDot = "#D7A16C";
 
+/** Direção Vínculo (assets/brand/vinculo/GUIA-DE-USO.md): verde noite = fundo escuro/texto; papel = fundo claro. */
+export const brandNight = "#1E2B25";
+export const brandPaper = "#F3F1EC";
+
 export const white = "#FFFFFF";
 
 /** Base neutra/verde do mobile (apps/mobile/src/theme/tokens.ts). */

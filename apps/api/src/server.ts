@@ -89,7 +89,7 @@ async function main() {
     if(storageConfig.STORAGE_CLEANUP_ENABLED)await storage?.assertUnversioned();
     startupStage = 'audio-encoder-readiness';
     await assertAudioEncoderReady(audioEncoding);
-    const sessionItems=new SessionItemService(pool,crypto,storage,audioEncoding);
+    const sessionItems=new SessionItemService(pool,crypto,storage,audioEncoding,storageConfig.AUDIO_RETENTION_DAYS);
     const pushDevices=new PushDeviceService(pool,crypto,pushConfig.enabled,pushConfig.professionalEnabled);
     const notifications=new ProfessionalNotificationService(pool);
     const pushWorker=pushConfig.enabled?new PushWorker(pool,crypto,new ExpoPushProvider(pushConfig.accessToken)):null;
@@ -107,7 +107,7 @@ async function main() {
       app.addHook('preClose',async()=>{await stopPush?.();});
     }
     const billingWorker=new BillingRecoveryWorker(pool,billing);
-    const storageWorker=storage?new StorageCleanupWorker(pool,storage):null;
+    const storageWorker=storage?new StorageCleanupWorker(pool,storage,storageConfig.AUDIO_RETENTION_DAYS):null;
     registerMonitoredWorkers(app,new WorkerMonitor(pool),[
       {name:'PASSWORD_MAIL',enabled:true,pollMs:5000,run:async()=>cycleOutcome(await recovery.deliverOne())},
       {name:'ACCOUNT_MAIL',enabled:true,pollMs:5000,run:async()=>cycleOutcome(await account.deliverOne())},
@@ -116,6 +116,7 @@ async function main() {
       {name:'STORAGE_CLEANUP',enabled:Boolean(storage)&&storageConfig.STORAGE_CLEANUP_ENABLED,pollMs:storageConfig.STORAGE_CLEANUP_POLL_MS,run:async()=>{
         if(!storageWorker)return 'ERROR';let scanFailed=false;
         try{await storageWorker.scanPage();}catch{scanFailed=true;}
+        try{await storageWorker.expireDueAudio();}catch{scanFailed=true;}
         const outcome=cycleOutcome(await storageWorker.deleteOne());return scanFailed?'RETRY':outcome;
       }},
     ]);

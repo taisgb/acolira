@@ -11,7 +11,6 @@ export function AdminList({ resource }: { resource: string }) {
   return (
     <>
       <Header
-        eyebrow="ADMINISTRAÇÃO"
         title={titles[resource] || "Administração"}
         description={descriptions[resource] || "Informações operacionais. Ações relevantes são auditadas."}
       />

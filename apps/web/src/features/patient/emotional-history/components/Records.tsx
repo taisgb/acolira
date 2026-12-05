@@ -1,25 +1,17 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { Fragment, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Activity,
-  BookOpen,
-  BriefcaseBusiness,
   CalendarRange,
-  Ellipsis,
-  Heart,
-  HeartPulse,
-  Moon,
   MoreHorizontal,
   Pencil,
   RotateCcw,
   SlidersHorizontal,
-  Sun,
   Tag,
   Trash2,
-  UsersRound,
 } from "lucide-react";
 import { v7 as uuid } from "uuid";
 import type { Emotion, RecordItem, ToolAssignment, ToolSession } from "@/lib/types";
@@ -27,6 +19,7 @@ import { api } from "@/lib/api";
 import { dateTime } from "@/shared/lib/utils";
 import { emotionColors } from "@/features/emotions/model/emotion-colors";
 import { EmotionGlyph } from "@/features/emotions/components/EmotionGlyph";
+import { faceInk } from "@/features/emotions/components/EmotionFace";
 import { contextLabels } from "@/features/emotions/components/ContextCategories";
 import { Button } from "@/shared/ui/Button/Button";
 import { Empty } from "@/shared/ui/Empty";
@@ -37,18 +30,55 @@ import { Resource } from "@/shared/feedback/Resource";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useResource } from "@/shared/hooks/useResource";
 import { intensityLabels } from "@/features/patient/emotional-records/model/intensityLabels";
+import { Dialog } from "@/shared/ui/Dialog/Dialog";
+import { RecordNote } from "@/features/patient/emotional-history/components/RecordNote";
 import { RecordEditForm } from "@/features/patient/emotional-history/components/RecordEditForm";
 
-const historyCategoryIcons: Record<string, typeof Tag> = {
-  WORK: BriefcaseBusiness,
-  RELATIONSHIPS: Heart,
-  FAMILY: UsersRound,
-  HEALTH: HeartPulse,
-  SLEEP: Moon,
-  STUDY: BookOpen,
-  LEISURE: Sun,
-  OTHER: Ellipsis,
-};
+function relativeDateTime(value: string) {
+  const date = new Date(value);
+  const time = date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+  if (days === 0) return `Hoje, ${time}`;
+  if (days === 1) return `Ontem, ${time}`;
+  return `${date.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")}, ${time}`;
+}
+
+function dayKey(value: string) {
+  const d = new Date(value);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function dayLabel(value: string) {
+  const date = new Date(value);
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+  if (days === 0) return "Hoje";
+  if (days === 1) return "Ontem";
+  const text = date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function timeOnly(value: string) {
+  return new Date(value).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** Intensidade em pontos (cor da emoção) e áreas como etiquetas neutras. */
+function RecordInfo({ intensity, tags, code }: { intensity: number; tags?: string[] | null; code: string }) {
+  return (
+    <div className="patient-history-row-info">
+      <span className="intensity-dots" role="img" aria-label={`Intensidade ${intensity} de 5`} style={{ "--dot": faceInk(code) } as CSSProperties}>
+        {[1, 2, 3, 4, 5].map((step) => <i key={step} className={step <= intensity ? "is-on" : undefined} />)}
+        <span aria-hidden="true">{intensity}/5</span>
+      </span>
+      {!!tags?.length && (
+        <ul className="patient-history-row-tags" aria-label="Áreas relacionadas">
+          {tags.map((tag) => <li key={tag}>{contextLabels[tag] || tag}</li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function Records({
   patientId,
@@ -186,7 +216,7 @@ function RecordPage({
       </label>
       <label className="patient-history-filter">
         <Tag size={18} aria-hidden="true" />
-        <span><strong>Contexto</strong><select value={contextFilter} onChange={event => updateHistoryFilter(() => setContextFilter(event.target.value))}>
+        <span><strong>Áreas relacionadas</strong><select value={contextFilter} onChange={event => updateHistoryFilter(() => setContextFilter(event.target.value))}>
           <option value="">Todos</option>{Object.entries(contextLabels).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select></span>
       </label>
@@ -200,19 +230,35 @@ function RecordPage({
         <RotateCcw size={15} aria-hidden="true" /> Limpar filtros
       </button>
     </div>}
+    {history && offset === 0 && !!result.data?.length && (() => {
+      const items = result.data;
+      const counts = new Map<string, number>();
+      for (const item of items) counts.set(item.emotionId, (counts.get(item.emotionId) ?? 0) + 1);
+      const topId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+      const topName = emotions.data?.find(item => item.id === topId)?.name;
+      const complete = items.length < 20;
+      return (
+        <dl className="patient-history-summary" aria-label="Resumo do período">
+          <div><dd>{complete ? items.length : "20+"}</dd><dt>{complete ? "Registros no período" : "Registros no período (mostrando os mais recentes)"}</dt></div>
+          <div><dd>{topName ?? "—"}</dd><dt>{complete ? "Emoção mais presente" : "Emoção mais presente nos recentes"}</dt></div>
+        </dl>
+      );
+    })()}
     <Resource {...result} loadingVariant="list">
       {error && <Message error>{error}</Message>}
       {!result.data?.length ? (
         <Empty
-          title={history ? "Nenhum registro encontrado" : patientId ? "Ainda não há registros disponíveis" : compact ? "Nenhum registro recente" : "Ainda não há registros por aqui"}
+          title={history ? (hasHistoryFilters ? "Nenhum registro com esses filtros" : "Nenhum registro neste período") : patientId ? "Ainda não há registros disponíveis" : compact ? "Nenhum registro recente" : "Ainda não há registros por aqui"}
           compact={compact}
-          action={!patientId && !compact ? (
+          action={history && hasHistoryFilters ? (
+            <Button variant="outline" onClick={resetHistoryFilters}>Limpar filtros</Button>
+          ) : !patientId && !compact ? (
             <Button asChild>
               <Link href="/app/registro">Registrar emoção</Link>
             </Button>
           ) : undefined}
         >
-          {history ? "Não há registros que correspondam aos filtros selecionados. Você pode modificar os filtros ou consultar todo o período."
+          {history ? (hasHistoryFilters ? "Tente outro período, emoção ou intensidade, ou limpe os filtros para ver todos os registros." : "Registre uma emoção ou escolha \"Todo o período\" para rever registros mais antigos.")
             : patientId
             ? "Os registros compartilhados por este vínculo aparecerão aqui."
             : compact
@@ -220,43 +266,48 @@ function RecordPage({
               : "Registre como você está se sentindo para começar a construir seu histórico."}
         </Empty>
       ) : (
-        result.data.map((r) => {
+        result.data.map((r, index, list) => {
+          const newDay = history && (index === 0 || dayKey(list[index - 1].occurredAt) !== dayKey(r.occurredAt));
           const recordEmotion = emotions.data?.find((item) => item.id === r.emotionId);
           const recordVariant = recordEmotion?.variants.find((item) => item.id === r.emotionVariantId);
           return (
-            <article className={`entry emotional-record ${patientId ? "professional-record" : "patient-record"} ${compact ? "is-compact" : ""} ${history ? "patient-history-record" : ""}`} key={r.id}>
-              {editing?.id === r.id ? (
-                <RecordEditForm record={r} emotions={emotions.data || []} saving={saving} onCancel={() => setEditing(null)} onSubmit={(e) => update(r, e)} />
-              ) : history ? (
-                <div className="patient-history-record-grid">
+            <Fragment key={r.id}>
+            {newDay && <h2 className="patient-history-day">{dayLabel(r.occurredAt)}</h2>}
+            <article className={`entry emotional-record ${patientId ? "professional-record" : "patient-record"} ${compact ? "is-compact" : ""} ${history ? "patient-history-record" : ""}`}>
+              {compact && !patientId ? (
+                <div className="patient-recent-row">
                   <span className="record-emotion-icon" style={{ backgroundColor: emotionColors(recordEmotion?.code).background, color: emotionColors(recordEmotion?.code).foreground }} aria-hidden="true">
                     <EmotionGlyph code={recordEmotion?.code || ""} />
                   </span>
-                  <div className="patient-history-record-identity">
-                    <h3>{recordEmotion?.name || "Registro emocional"}</h3>
-                    {recordVariant && <span className="record-variant">{recordVariant.name}</span>}
-                    <time dateTime={r.occurredAt}>{dateTime(r.occurredAt)}</time>
+                  <div className="patient-recent-row-copy">
+                    <h3>{recordEmotion?.name || "Registro emocional"}{recordVariant ? ` · ${recordVariant.name}` : ""}</h3>
+                    <RecordInfo intensity={r.intensity} tags={r.contextTags} code={recordEmotion?.code || ""} />
                   </div>
-                  <div className="patient-history-record-context">
-                    {!!r.contextTags?.length && <ul className="patient-history-context-tags" aria-label="Áreas relacionadas">
-                      {r.contextTags.map(code => {
-                        const CategoryIcon = historyCategoryIcons[code] || Ellipsis;
-                        return <li key={code}><CategoryIcon size={14} aria-hidden="true" /> {contextLabels[code] || code}</li>;
-                      })}
-                    </ul>}
-                    {r.context && <p>{r.context}</p>}
-                  </div>
-                  <span className="intensity-badge" aria-label={`Intensidade ${r.intensity} de 5: ${intensityLabels[r.intensity] || ""}`}>
-                    <span>{intensityLabels[r.intensity] || "Intensidade"}</span><small>{r.intensity}/5</small>
+                  <time dateTime={r.occurredAt}>{relativeDateTime(r.occurredAt)}</time>
+                </div>
+              ) : history ? (
+                <div className="patient-history-row">
+                  <span className="record-emotion-icon" aria-hidden="true">
+                    <EmotionGlyph code={recordEmotion?.code || ""} />
                   </span>
-                  <details className="entry-menu record-entry-menu">
-                    <summary aria-label={`Ações do registro de ${recordEmotion?.name || "emoção"}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
-                    <div className="entry-menu-popover">
-                      {thoughtAssignment && <Button variant="ghost" size="sm" disabled={Boolean(starting)} onClick={() => startThought(r.id)}>Registrar pensamento a partir desta emoção</Button>}
-                      <Button variant="ghost" size="sm" onClick={() => setEditing(r)}><Pencil />Editar</Button>
-                      <Button variant="ghost" size="sm" onClick={() => remove(r)}><Trash2 />Excluir</Button>
+                  <div className="patient-history-row-copy">
+                    <div className="patient-history-row-head">
+                      <h3>{recordEmotion?.name || "Registro emocional"}{recordVariant ? ` · ${recordVariant.name}` : ""}</h3>
+                      <div className="patient-history-row-meta">
+                        <time dateTime={r.occurredAt}>{timeOnly(r.occurredAt)}</time>
+                        <details className="entry-menu record-entry-menu">
+                          <summary aria-label={`Ações do registro de ${recordEmotion?.name || "emoção"}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
+                          <div className="entry-menu-popover">
+                            {thoughtAssignment && <Button variant="ghost" size="sm" disabled={Boolean(starting)} onClick={() => startThought(r.id)}>Registrar pensamento a partir desta emoção</Button>}
+                            <Button variant="ghost" size="sm" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setEditing(r); }}><Pencil />Editar</Button>
+                            <Button variant="ghost" size="sm" onClick={() => remove(r)}><Trash2 />Excluir</Button>
+                          </div>
+                        </details>
+                      </div>
                     </div>
-                  </details>
+                    <RecordInfo intensity={r.intensity} tags={r.contextTags} code={recordEmotion?.code || ""} />
+                    {r.context && <RecordNote text={r.context} />}
+                  </div>
                 </div>
               ) : (
                 <>
@@ -278,7 +329,7 @@ function RecordPage({
                       <summary aria-label="Ações do registro"><MoreHorizontal size={18} aria-hidden="true" /></summary>
                       <div className="entry-menu-popover">
                         {thoughtAssignment && <Button variant="ghost" size="sm" disabled={Boolean(starting)} onClick={() => startThought(r.id)}>Registrar pensamento a partir desta emoção</Button>}
-                        <Button variant="ghost" size="sm" onClick={() => setEditing(r)}><Pencil />Editar</Button>
+                        <Button variant="ghost" size="sm" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setEditing(r); }}><Pencil />Editar</Button>
                         <Button variant="ghost" size="sm" onClick={() => remove(r)}><Trash2 />Excluir</Button>
                       </div>
                     </details>
@@ -294,10 +345,11 @@ function RecordPage({
                 </>
               )}
             </article>
+            </Fragment>
           );
         })
       )}
-      {!compact && (
+      {!compact && !(result.data?.length === 0 && offset === 0) && (
         <Pager
           offset={offset}
           count={result.data?.length || 0}
@@ -306,6 +358,11 @@ function RecordPage({
       )}
     </Resource>
     {confirmation.dialog}
+    {editing && (
+      <Dialog open focusTitle title="Editar registro" description="Ajuste a emoção, a intensidade ou as áreas relacionadas." onClose={() => setEditing(null)}>
+        <RecordEditForm record={editing} emotions={emotions.data || []} saving={saving} onCancel={() => setEditing(null)} onSubmit={(e) => update(editing, e)} />
+      </Dialog>
+    )}
     </>
   );
 }

@@ -68,7 +68,6 @@ export function ArtifactsList({ resource, canArchive = false }: { resource: { da
     <section className="tool-artifacts-section" aria-labelledby="tool-artifacts-title">
       <div className="professional-tool-section-heading tool-artifacts-heading">
         <div>
-          <div className="eyebrow">MATERIAIS</div>
           <h2 id="tool-artifacts-title">Cartões e materiais salvos</h2>
           <p>Conteúdos gerados pelas ferramentas para consulta posterior.</p>
         </div>

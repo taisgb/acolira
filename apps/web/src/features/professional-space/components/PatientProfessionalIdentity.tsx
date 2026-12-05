@@ -1,6 +1,6 @@
 "use client";
 import type { CSSProperties } from "react";
-import { Leaf } from "lucide-react";
+import { HandHeart, MessageSquareText } from "lucide-react";
 import type { PatientProfessionalSpace } from "@/lib/types";
 import { accentStyleVars } from "@/features/professional-space/model/professional-space";
 
@@ -57,7 +57,6 @@ export function PatientProfessionalIdentity({
           )}
         </span>
         <div className="patient-professional-copy">
-          <div className="eyebrow">SEU ESPAÇO DE ACOMPANHAMENTO</div>
           <h2>{professionalName || "Espaço de acompanhamento"}</h2>
           <small>{space.spaceName}</small>
           {featured && (
@@ -75,7 +74,7 @@ export function PatientProfessionalIdentity({
         )}
         {space.guidance ? (
           <div className="professional-guidance patient-professional-guidance">
-            {featured && <Leaf size={22} strokeWidth={1.6} aria-hidden="true" />}
+            {featured && <MessageSquareText size={22} strokeWidth={1.6} aria-hidden="true" />}
             <div>
               <strong>Uma orientação para você</strong>
               <p>{space.guidance}</p>
@@ -83,7 +82,7 @@ export function PatientProfessionalIdentity({
           </div>
         ) : featured ? (
           <div className="professional-guidance patient-professional-guidance">
-            <Leaf size={22} strokeWidth={1.6} aria-hidden="true" />
+            <HandHeart size={22} strokeWidth={1.6} aria-hidden="true" />
             <div>
               <strong>Um espaço para você</strong>
               <p>Registre suas emoções e o que deseja conversar na próxima sessão, no seu próprio ritmo.</p>

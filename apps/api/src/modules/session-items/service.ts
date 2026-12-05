@@ -11,20 +11,26 @@ import type { Identity } from '../../security/authentication.js';
 import { authorize } from '../../security/policies.js';
 import { AppError } from '../../shared/errors.js';
 import { SessionItemRepository, columns, type Item } from './repository.js';
+/** Máximo de áudios que um paciente pode enviar por dia (um por dia). */
+export const DAILY_AUDIO_LIMIT=1;
 export class SessionItemService {
  private readonly repository: SessionItemRepository;
- constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly storage:PrivateStorage|null,private readonly audioEncoding:AudioEncodingConfig={outputFormat:'wav',ffmpegPath:'ffmpeg'}) { this.repository = new SessionItemRepository(pool); }
+ constructor(private readonly pool:pg.Pool,private readonly crypto:CryptoService,private readonly storage:PrivateStorage|null,private readonly audioEncoding:AudioEncodingConfig={outputFormat:'wav',ffmpegPath:'ffmpeg'},private readonly audioRetentionDays=30) { this.repository = new SessionItemRepository(pool); }
  /** Exact count for the authenticated patient; repository enforces RLS. */
  async counts(actor: Identity): Promise<{ pending: number; done: number }> {
   authorize('session-items.read', actor);
   return this.repository.counts(actor);
  }
  private binding(patientId:string,id:string) {return {resource:'session-item' as const,patientId,id};}
+ /** Áudios ativos criados hoje (dia de Brasília): ao excluir o áudio, o paciente pode gravar outro. */
+ private async audioUsedToday(c:pg.PoolClient,patientId:string) {
+  return (await c.query<{n:number}>("SELECT count(*)::int AS n FROM app.session_items WHERE patient_id=$1 AND type='AUDIO' AND deleted_at IS NULL AND created_at>=date_trunc('day',now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'",[patientId])).rows[0]?.n??0;
+ }
  async capabilities(actor:Identity) {
   authorize('session-items.write',actor);
   return withIdentity(this.pool,actor,async c=>{
    const row=(await c.query<{can_create_audio:boolean}>("SELECT EXISTS(SELECT 1 FROM app.psychologist_patient_relationships WHERE patient_id=$1 AND status='ACTIVE' AND billing_api.has_feature(psychologist_id,'AUDIO_SESSION_ITEMS')) AS can_create_audio",[actor.userId])).rows[0];
-   return {canCreateAudio:row?.can_create_audio===true,canManageDiscussion:true};
+   return {canCreateAudio:row?.can_create_audio===true,canManageDiscussion:true,audioDailyLimit:DAILY_AUDIO_LIMIT,audioUsedToday:await this.audioUsedToday(c,actor.userId)};
   });
  }
  private async current(c:pg.PoolClient,actor:Identity,id:string,deleted=false) {
@@ -48,6 +54,7 @@ export class SessionItemService {
    const row=await synced(this.pool,this.crypto,actor,{resource:'SESSION_ITEM',action:'CREATE',operationId:input.operationId,clientGeneratedId:input.clientGeneratedId,payload:{type:'AUDIO',sha256:createHash('sha256').update(bytes).digest('hex'),clientGeneratedId:input.clientGeneratedId??null,authoredAt:input.authoredAt?new Date(input.authoredAt).toISOString():null}},async c=>{
     const allowed=(await c.query("SELECT 1 FROM app.psychologist_patient_relationships WHERE patient_id=$1 AND status='ACTIVE' AND billing_api.has_feature(psychologist_id,'AUDIO_SESSION_ITEMS') LIMIT 1",[actor.userId])).rowCount;
     if(!allowed)throw new AppError('FEATURE_NOT_AVAILABLE',403);
+    if(await this.audioUsedToday(c,actor.userId)>=DAILY_AUDIO_LIMIT)throw new AppError('AUDIO_DAILY_LIMIT_REACHED',429);
     if(!this.storage)throw new AppError('STORAGE_UNAVAILABLE',503);
     // Encode only after entitlement/storage authorization, before taking the storage advisory lock.
     // Never silently fall back to WAV when AAC was explicitly enabled.
@@ -64,7 +71,18 @@ export class SessionItemService {
    return {id:row.id,durationSeconds:row.audio_duration_seconds!,clientGeneratedId:row.client_generated_id,version:row.version,authoredAt:row.authored_at.toISOString(),createdAt:row.created_at.toISOString()};
  }
  private rows(actor:Identity,patientId:string|null,id:string|null,limit:number,offset:number,discussion?:'pending'|'done') { return this.repository.rows(actor,patientId,id,limit,offset,discussion); }
- private async view(item:Item) {return {clientGeneratedId:item.client_generated_id,version:item.version,authoredAt:item.authored_at.toISOString(),id:item.id,patientId:item.patient_id,type:item.type,content:item.text_content_encrypted?await this.crypto.decrypt(item.text_content_encrypted,this.binding(item.patient_id,item.id)):null,durationSeconds:item.audio_duration_seconds,createdAt:item.created_at.toISOString(),updatedAt:item.updated_at.toISOString(),discussedAt:item.discussed_at?.toISOString()??null};}
+ /** Retention window of a patient's audio: it expires audioRetentionDays after recording, unless under legal hold. */
+ private audioExpiry(item:Item) {
+  if(item.type!=='AUDIO')return {audioExpiresAt:null,audioExpired:false};
+  if(item.audio_expired_at)return {audioExpiresAt:item.audio_expired_at.toISOString(),audioExpired:true};
+  const expiresAt=new Date(item.created_at.getTime()+this.audioRetentionDays*86_400_000);
+  return {audioExpiresAt:item.audio_legal_hold?null:expiresAt.toISOString(),audioExpired:!item.audio_legal_hold&&expiresAt.getTime()<=Date.now()};
+ }
+ private assertAudioAvailable(item:Item|undefined):asserts item is Item&{audio_storage_key:string} {
+  if(item&&this.audioExpiry(item).audioExpired)throw new AppError('AUDIO_EXPIRED',410);
+  if(!item?.audio_storage_key)throw new AppError('RESOURCE_NOT_FOUND',404);
+ }
+ private async view(item:Item) {return {...this.audioExpiry(item),clientGeneratedId:item.client_generated_id,version:item.version,authoredAt:item.authored_at.toISOString(),id:item.id,patientId:item.patient_id,type:item.type,content:item.text_content_encrypted?await this.crypto.decrypt(item.text_content_encrypted,this.binding(item.patient_id,item.id)):null,durationSeconds:item.audio_duration_seconds,createdAt:item.created_at.toISOString(),updatedAt:item.updated_at.toISOString(),discussedAt:item.discussed_at?.toISOString()??null};}
  async list(actor:Identity,patientId:string,limit:number,offset:number,discussion?:'pending'|'done') {
   authorize('session-items.read',actor);
   if(patientId!==actor.userId)throw new AppError('RESOURCE_NOT_FOUND',404);
@@ -77,7 +95,7 @@ export class SessionItemService {
   const items=[];
   for(const row of rows) {
    const item=await this.view(row);
-   items.push({id:item.id,type:item.type,content:item.content,durationSeconds:item.durationSeconds,authoredAt:item.authoredAt,createdAt:item.createdAt,discussedAt:item.discussedAt});
+   items.push({id:item.id,type:item.type,content:item.content,durationSeconds:item.durationSeconds,authoredAt:item.authoredAt,createdAt:item.createdAt,discussedAt:item.discussedAt,audioExpired:item.audioExpired,audioExpiresAt:item.audioExpiresAt});
   }
   return items;
  }
@@ -85,13 +103,13 @@ export class SessionItemService {
  async sharedAudio(actor:Identity,patientId:string,id:string) {
   authorize('session-items.read.shared',actor);
   const row=await this.repository.sharedAudio(actor,patientId,id);
-  if(!row?.audio_storage_key)throw new AppError('RESOURCE_NOT_FOUND',404);
+  this.assertAudioAvailable(row);
   if(!this.storage)throw new AppError('STORAGE_UNAVAILABLE',503);
   return {url:await this.storage.download(row.audio_storage_key),expiresIn:60 as const};
  }
 
  private async authorizedAudioStream(row:Item|undefined) {
-  if(!row?.audio_storage_key)throw new AppError('RESOURCE_NOT_FOUND',404);
+  this.assertAudioAvailable(row);
   const storage=this.storage;
   if(!storage?.openAudio)throw new AppError('STORAGE_UNAVAILABLE',503);
   try {
@@ -140,7 +158,7 @@ export class SessionItemService {
   return this.view(row);
  }
  async download(actor:Identity,id:string) {
-  const row=(await this.rows(actor,null,id,1,0))[0];if(!row?.audio_storage_key)throw new AppError('RESOURCE_NOT_FOUND',404);
+  const row=(await this.rows(actor,null,id,1,0))[0];this.assertAudioAvailable(row);
   if(!this.storage)throw new AppError('STORAGE_UNAVAILABLE',503);return {url:await this.storage.download(row.audio_storage_key),expiresIn:60 as const};
  }
  async remove(actor:Identity,id:string,input:Mutation={}) {

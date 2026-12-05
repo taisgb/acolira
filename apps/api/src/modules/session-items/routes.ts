@@ -11,7 +11,7 @@ const creationFields={clientGeneratedId:clientId.optional(),operationId:clientId
 const textBody=z.strictObject({content:z.string().min(1).max(10000),...creationFields}).refine(v=>!v.clientGeneratedId||Boolean(v.authoredAt),{message:'authoredAt required with clientGeneratedId'});
 const textUpdate=z.strictObject({content:z.string().min(1).max(10000),...mutationFields});
 const audioQuery=z.strictObject(creationFields).refine(v=>!v.clientGeneratedId||Boolean(v.authoredAt),{message:'authoredAt required with clientGeneratedId'});
-const view=z.strictObject({clientGeneratedId:z.uuid().nullable(),version:z.number().int(),authoredAt:z.iso.datetime(),id:z.uuid(),patientId:z.uuid(),type:z.enum(['TEXT','AUDIO']),content:z.string().nullable(),durationSeconds:z.number().nullable(),createdAt:z.iso.datetime(),updatedAt:z.iso.datetime(),discussedAt:z.iso.datetime().nullable()});
+const view=z.strictObject({clientGeneratedId:z.uuid().nullable(),version:z.number().int(),authoredAt:z.iso.datetime(),id:z.uuid(),patientId:z.uuid(),type:z.enum(['TEXT','AUDIO']),content:z.string().nullable(),durationSeconds:z.number().nullable(),createdAt:z.iso.datetime(),updatedAt:z.iso.datetime(),discussedAt:z.iso.datetime().nullable(),audioExpired:z.boolean(),audioExpiresAt:z.iso.datetime().nullable()});
 export function sessionItemRoutes(instance:FastifyInstance,items:SessionItemService|undefined) {
  const app=instance.withTypeProvider<ZodTypeProvider>();const service=()=>{if(!items)throw new AppError('SESSION_ITEMS_UNAVAILABLE',503);return items;};
  app.addContentTypeParser('audio/wav',{parseAs:'buffer',bodyLimit:5242880},(_request,body,done)=>done(null,body));
@@ -19,12 +19,12 @@ export function sessionItemRoutes(instance:FastifyInstance,items:SessionItemServ
  app.post('/api/v1/session-items/audio',{bodyLimit:5242880,config:{rateLimit:{max:5,timeWindow:'1 minute'}},schema:{tags:['Session items'],summary:'PCM 16-bit WAV, maximum 60 seconds; active professional audio entitlement required',headers:z.object({'content-type':z.literal('audio/wav')}),querystring:audioQuery,response:{201:z.strictObject({id:z.uuid(),durationSeconds:z.number().max(60),clientGeneratedId:z.uuid().nullable(),version:z.number().int(),authoredAt:z.iso.datetime(),createdAt:z.iso.datetime()}),...errorResponses}}},async(r,reply)=>{
   if(!Buffer.isBuffer(r.body))throw new AppError('INVALID_AUDIO',400);return reply.code(201).send(await service().audio(actor(r),r.body,r.query));
  });
- app.get('/api/v1/session-items/capabilities',{schema:{tags:['Session items'],summary:'Patient capabilities derived from active professional entitlements; no billing metadata is exposed',response:{200:z.strictObject({canCreateAudio:z.boolean(),canManageDiscussion:z.boolean()}),...errorResponses}}},async(r,reply)=>{reply.header('cache-control','private, no-store');return service().capabilities(actor(r));});
+ app.get('/api/v1/session-items/capabilities',{schema:{tags:['Session items'],summary:'Patient capabilities derived from active professional entitlements; no billing metadata is exposed',response:{200:z.strictObject({canCreateAudio:z.boolean(),canManageDiscussion:z.boolean(),audioDailyLimit:z.number().int(),audioUsedToday:z.number().int()}),...errorResponses}}},async(r,reply)=>{reply.header('cache-control','private, no-store');return service().capabilities(actor(r));});
  const professionalParams=z.strictObject({patientId:z.uuid()});
  const professionalAudioParams=z.strictObject({patientId:z.uuid(),id:z.uuid()});
  // Optional lower bound (authoredAt) for the session-preparation period filter; RLS still applies.
  const sharedQuery=pageQuery.extend({from:z.iso.datetime({offset:true}).optional()});
- const sharedView=z.strictObject({id:z.uuid(),type:z.enum(['TEXT','AUDIO']),content:z.string().nullable(),durationSeconds:z.number().nullable(),authoredAt:z.iso.datetime(),createdAt:z.iso.datetime(),discussedAt:z.iso.datetime().nullable()});
+ const sharedView=z.strictObject({id:z.uuid(),type:z.enum(['TEXT','AUDIO']),content:z.string().nullable(),durationSeconds:z.number().nullable(),authoredAt:z.iso.datetime(),createdAt:z.iso.datetime(),discussedAt:z.iso.datetime().nullable(),audioExpired:z.boolean(),audioExpiresAt:z.iso.datetime().nullable()});
  app.get('/api/v1/psychologist/patients/:patientId/session-items',{
   schema:{tags:['Session items'],summary:'Next-session content shared with the actively linked psychologist, scoped by history consent',params:professionalParams,querystring:sharedQuery,response:{200:z.array(sharedView),...errorResponses}}
  },async(r,reply)=>{reply.header('Cache-Control','private, no-store');return service().shared(actor(r),r.params.patientId,r.query.limit,r.query.offset,r.query.from);});

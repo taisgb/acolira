@@ -222,7 +222,6 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
         {session.data && (
           <>
             <Header
-              eyebrow={readOnly ? "ATIVIDADE DO PACIENTE" : "ATIVIDADE"}
               title={session.data.definition.name}
               description={readOnly ? `${session.data.definition.estimatedDuration} · visualização do acompanhamento` : session.data.definition.estimatedDuration}
             />
@@ -241,7 +240,6 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
             {session.data.sourceContext?.status === "AVAILABLE" && (
               <section className="tool-source-context" aria-label="Contexto do registro emocional">
                 <div>
-                  <div className="eyebrow">CONTEXTO DO REGISTRO</div>
                   <h3>Registro emocional relacionado</h3>
                 </div>
                 <div className="tool-source-context-value">
@@ -264,7 +262,7 @@ export function ToolSessionView({ id, readOnly = false }: { id: string; readOnly
               {visibleSteps.slice(currentIndex, currentIndex + 1)
                 .map((step) => (
                   <Card key={step.id} className="tool-focus-card tool-session-focus-card">
-                    <div className="eyebrow">ETAPA {currentIndex + 1}</div>
+                    <div className="eyebrow">Etapa {currentIndex + 1}</div>
                     <h2>{configuredTitle(session.data!.definition, step, session.data!.configuration)}</h2>
                     {patientDescription(step) && <p className="hint tool-step-description">{patientDescription(step)}</p>}
                     {step.type === "source_context" && <p className="hint">As informações acima vêm do registro emocional autorizado e são somente leitura.</p>}

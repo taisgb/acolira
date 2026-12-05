@@ -1,0 +1,11 @@
+.chip {
+  min-height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--ds-border-default); background: var(--ds-surface-default);
+  color: var(--ds-text-default); font: 600 14px var(--font-body), system-ui, sans-serif; cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.chip:hover { background: var(--ds-surface-muted); }
+.chip:focus-visible { outline: 2px solid var(--ds-action-primary); outline-offset: 2px; }
+.chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.selected { border-color: var(--ds-action-primary); background: var(--ds-action-primary-soft); color: var(--ds-brand-night); }
+.selected:hover { background: var(--ds-action-primary-soft); }

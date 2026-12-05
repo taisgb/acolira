@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, MoreVertical, Plus, Search } from "
 import { api } from "@/lib/api";
 import { ErrorText } from "@/shared/lib/error-text";
 import { Empty } from "@/shared/ui/Empty";
+import { Chip } from "@/shared/ui/Chip/Chip";
 import { Message } from "@/shared/ui/Message";
 import { Resource } from "@/shared/feedback/Resource";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
@@ -99,11 +100,9 @@ export function ProfessionalPatientsPage() {
 
   return <div className="professional-patients-page">
     <header className="professional-patients-hero">
-      <div className="professional-patients-botanical" aria-hidden="true" />
       <div className="professional-patients-hero-copy">
-        <span className="eyebrow">ACOMPANHAMENTO</span>
         <h1>Pacientes</h1>
-        <p>Cada pessoa, uma história. Acompanhe seus vínculos e os registros compartilhados.</p>
+        <p>{payload ? `${payload.counts?.all ?? total} ${(payload.counts?.all ?? total) === 1 ? "pessoa em acompanhamento" : "pessoas em acompanhamento"}.` : "Seus vínculos e os registros compartilhados."}</p>
       </div>
       <Link className="professional-patients-invite" href="/app/convites"><Plus size={18} aria-hidden="true" /> Convidar paciente</Link>
     </header>
@@ -111,15 +110,14 @@ export function ProfessionalPatientsPage() {
     <section className="professional-patients-surface" aria-label="Lista de pacientes">
       <div className="professional-patients-toolbar">
         <label className="professional-patients-search">
-          <Search size={19} aria-hidden="true" />
           <span className="sr-only">Buscar paciente por nome</span>
-          <input type="search" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome do paciente..." />
+          <Search size={19} aria-hidden="true" />
+          <input type="search" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome" />
         </label>
         <div className="professional-patients-filters" role="group" aria-label="Filtrar por registros nos últimos 30 dias">
-          {tabs.map(tab => <button type="button" key={tab.value} className={activity === tab.value ? "is-active" : ""}
-            aria-pressed={activity === tab.value} onClick={() => {setActivity(tab.value); setOffset(0);}}>
-            {tab.label}{tab.count !== undefined ? ` (${tab.count})` : ""}
-          </button>)}
+          {tabs.map(tab => <Chip key={tab.value} selected={activity === tab.value} onClick={() => {setActivity(tab.value); setOffset(0);}}>
+            {tab.label}{tab.count !== undefined ? ` ${tab.count}` : ""}
+          </Chip>)}
         </div>
         <label className="professional-patients-sort">
           <span className="sr-only">Ordenar pacientes</span>
@@ -128,9 +126,9 @@ export function ProfessionalPatientsPage() {
             <option value="NAME">Nome (A–Z)</option>
             <option value="FREQUENCY">Mais registros</option>
           </select>
-          <ChevronDown size={16} aria-hidden="true" />
         </label>
       </div>
+          <ChevronDown size={16} aria-hidden="true" />
       {actionError && <div className="professional-patients-alert"><Message error>{actionError}</Message></div>}
       <Resource {...resource} loadingVariant="list" errorTitle="Não foi possível carregar seus pacientes">
         {payload && (payload.patients.length === 0 ? <div className="professional-patients-empty">

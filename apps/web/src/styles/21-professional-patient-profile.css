@@ -11,7 +11,7 @@
 .patient-profile-botanical {
   position: absolute; z-index: -1; inset: 0 0 0 auto; pointer-events: none;
   width: min(620px, 52%); height: 100%;
-  background: url('/professional-dashboard-botanical.webp') right top / contain no-repeat;
+  background: none;
   opacity: .83;
   -webkit-mask-image: linear-gradient(to right,transparent,black 30%,black);
   mask-image: linear-gradient(to right,transparent,black 30%,black);
@@ -311,3 +311,7 @@
   .patient-profile-page .patient-session-search-wrap { justify-content: flex-end; }
   .patient-profile-page label.patient-session-sort { flex: 0 0 152px; }
 }
+
+/* Direção Vínculo: títulos em Outfit. */
+.patient-profile-hero h1 { font-weight: 500; letter-spacing: -0.02em; }
+.patient-profile-metric strong { font-family: var(--font-display), system-ui, sans-serif; font-weight: 500; }

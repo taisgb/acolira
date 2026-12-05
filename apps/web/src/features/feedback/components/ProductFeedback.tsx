@@ -145,7 +145,6 @@ export function ProductFeedback({
       >
         <div className="feedback-dialog-heading">
           <div>
-            <span className="eyebrow">PROGRAMA BETA</span>
             <h2 id="feedback-dialog-title">Conte como foi sua experiência</h2>
           </div>
           <Button

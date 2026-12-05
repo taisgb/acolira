@@ -21,9 +21,9 @@
   margin: 0 10px 28px;
 }
 .workspace-label {
-  font-size: 9px;
-  letter-spacing: 1.55px;
-  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 600;
   color: var(--muted);
   margin: 0 10px 14px;
 }
@@ -301,7 +301,7 @@
   margin-bottom: 23px;
 }
 .welcome-card h2 {
-  font-family: Georgia, serif;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-size: 26px;
   font-weight: 400;
   max-width: 400px;

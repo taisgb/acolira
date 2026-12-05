@@ -12,11 +12,14 @@ export function ItemList({
   setOffset,
   discussion = "pending",
   canManageDiscussion = false,
+  onItemsChanged,
 }: {
   offset: number;
   setOffset: (n: number) => void;
   discussion?: "pending" | "done";
   canManageDiscussion?: boolean;
+  /** Chamado após excluir ou marcar um item, para quem depende do total (ex.: limite diário de áudio). */
+  onItemsChanged?: () => void;
 }) {
   const data = useResource<SessionItem[]>(`/session-items?limit=20&offset=${offset}${canManageDiscussion ? `&discussion=${discussion}` : ""}`);
   return (
@@ -28,7 +31,7 @@ export function ItemList({
             item={item}
             own
             canManageDiscussion={canManageDiscussion}
-            onChange={data.reload}
+            onChange={() => { data.reload(); onItemsChanged?.(); }}
           />
         ))
       ) : (

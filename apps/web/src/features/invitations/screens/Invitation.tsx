@@ -433,7 +433,6 @@ export function Invitation({
   return (
     <main id="conteudo" tabIndex={-1} className="content narrow invitation-page">
       <Header
-        eyebrow={beta ? "PROGRAMA BETA" : "SEU CONVITE"}
         title={
           invite.state === "VALID"
             ? beta

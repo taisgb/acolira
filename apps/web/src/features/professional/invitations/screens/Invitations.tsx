@@ -91,7 +91,6 @@ export function Invitations() {
     <header className="professional-invites-hero">
       <div className="professional-invites-hero-art" aria-hidden="true" />
       <div className="professional-invites-hero-copy">
-        <span className="eyebrow">ESPAÇO PROFISSIONAL</span>
         <h1>Convites</h1>
         <p>Convide seus pacientes por e-mail e acompanhe cada convite enviado.</p>
       </div>

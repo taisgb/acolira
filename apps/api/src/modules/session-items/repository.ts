@@ -4,8 +4,8 @@ import type { Envelope } from '../../infrastructure/crypto/service.js';
 import { withIdentity } from '../../infrastructure/database/transaction.js';
 import { authorize } from '../../security/policies.js';
 import { AppError } from '../../shared/errors.js';
-export type Item={audio_size_bytes:number|null;client_generated_id:string|null;version:number;authored_at:Date;deleted_at:Date|null;id:string;patient_id:string;type:'TEXT'|'AUDIO';text_content_encrypted:Envelope|null;audio_storage_key:string|null;audio_duration_seconds:number|null;created_at:Date;updated_at:Date;discussed_at?:Date|null};
-export const columns='audio_size_bytes,client_generated_id,version,authored_at,deleted_at,id,patient_id,type,text_content_encrypted,audio_storage_key,audio_duration_seconds,created_at,updated_at,discussed_at';
+export type Item={audio_size_bytes:number|null;client_generated_id:string|null;version:number;authored_at:Date;deleted_at:Date|null;id:string;patient_id:string;type:'TEXT'|'AUDIO';text_content_encrypted:Envelope|null;audio_storage_key:string|null;audio_duration_seconds:number|null;created_at:Date;updated_at:Date;discussed_at?:Date|null;audio_expired_at:Date|null;audio_legal_hold:boolean};
+export const columns='audio_size_bytes,client_generated_id,version,authored_at,deleted_at,id,patient_id,type,text_content_encrypted,audio_storage_key,audio_duration_seconds,created_at,updated_at,discussed_at,audio_expired_at,audio_legal_hold';
 
 /** Queries stay within the same actor transaction; RLS remains authoritative. */
 export class SessionItemRepository {

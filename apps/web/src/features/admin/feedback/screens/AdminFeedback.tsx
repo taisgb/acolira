@@ -84,7 +84,6 @@ export function AdminFeedback() {
   return (
     <>
       <Header
-        eyebrow="ADMINISTRAÇÃO"
         title="Feedback do beta"
         description="Retornos enviados por pacientes e profissionais durante o uso da plataforma."
       />

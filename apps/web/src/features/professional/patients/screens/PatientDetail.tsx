@@ -284,7 +284,7 @@ function NextSessionSection({ patientId }: { patientId: string }) {
           </div>
           {item.type === "TEXT" ? <p className="patient-session-item-body">{item.content}</p> : <div className="patient-session-audio">
             {item.durationSeconds !== null && <span>Duração: {sessionAudioDuration(item.durationSeconds)}</span>}
-            {audioUrls[item.id] ? <div className="patient-session-audio-controls">
+            {item.audioExpired ? <p className="patient-session-item-body">Áudio expirado. Gravação removida após o período de armazenamento.</p> : audioUrls[item.id] ? <div className="patient-session-audio-controls">
               <audio controls preload="none" src={audioUrls[item.id]} aria-label={`Áudio compartilhado em ${dateTimeLabel(item.authoredAt)}`} />
               <button type="button" className="patient-session-reload-audio" onClick={() => void playAudio(item.id)} disabled={audioLoading === item.id}>Atualizar áudio</button>
             </div> : <button type="button" className="patient-session-play" disabled={audioLoading === item.id} onClick={() => void playAudio(item.id)}>
@@ -346,10 +346,8 @@ export function PatientDetail({id}: {id:string}) {
 
   return <div className="patient-detail-page patient-profile-page">
     <header className="patient-profile-hero">
-      <div className="patient-profile-botanical" aria-hidden="true"/>
       <div className="patient-profile-hero-content">
         <Link href="/app/pacientes" className="patient-profile-back"><ArrowLeft size={16} aria-hidden="true"/> Voltar aos pacientes</Link>
-        <span className="eyebrow">PACIENTE</span>
         <div className="patient-profile-heading"><PatientPhotoBadge id={id} name={name} className="avatar patient-profile-avatar" available={activeRelationship && Boolean(photos.data?.includes(id))}/><div><div className="patient-profile-name"><h1>{patients.loading ? "Carregando paciente…" : name}</h1>{activeRelationship && <span className="patient-profile-status">Vínculo ativo</span>}</div><p>{relationship.data ? `Início do vínculo: ${dateLabel(relationship.data.startedAt)} · ${durationLabel(relationship.data.startedAt)} de acompanhamento` : "Acompanhamento emocional e informações autorizadas"}</p></div></div>
       </div>
       {activeRelationship && <button type="button" className="patient-profile-hero-action" onClick={()=>setTab("registros")}>Ver registros <ArrowRight size={17} aria-hidden="true"/></button>}

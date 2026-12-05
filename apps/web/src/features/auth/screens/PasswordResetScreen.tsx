@@ -1,8 +1,9 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, Leaf, ShieldCheck } from "lucide-react";
+import { Logo } from "@/shared/ui/Logo";
 import { Button } from "@/shared/ui/Button/Button";
 import { Message } from "@/shared/ui/Message";
 
@@ -39,21 +40,18 @@ export function PasswordResetScreen({ adminRecovery = false, token, tokenReady, 
     <div className="auth-layout auth-layout--general-login auth-layout--password-reset">
       <aside className="auth-story">
         <Link href="/" className="brand" aria-label="Acolira — início">
-          <Leaf aria-hidden="true" />
-          acolira<span>•</span>
+          <Logo height={34} decorative />
         </Link>
         <div className="story-body">
-          <div className="eyebrow">UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
           <h1>Pequenos registros.<br />Novas perspectivas.</h1>
           <p>Entre uma sessão e outra, há uma vida acontecendo. Acolha suas emoções e leve o que importa para a conversa.</p>
-          <div className="botanical" aria-hidden="true"><div /><div /><div /><span /></div>
         </div>
         <div className="story-footer"><ShieldCheck size={18} aria-hidden="true" /> Cuidado começa com privacidade.</div>
       </aside>
       <main className="auth-main" id="conteudo" tabIndex={-1}>
         <section className="auth-form" aria-labelledby="reset-password-title">
           <div className="auth-heading">
-            <span className="badge">NOVA SENHA</span>
+            <span className="badge">Nova senha</span>
             <h2 id="reset-password-title">Crie sua nova senha</h2>
             <p>Defina uma senha para voltar a acessar sua conta com segurança.</p>
           </div>
@@ -61,14 +59,14 @@ export function PasswordResetScreen({ adminRecovery = false, token, tokenReady, 
             <div className="auth-password-flow-success" role="status">
               <CheckCircle2 size={24} aria-hidden="true" />
               <div><strong>Senha atualizada</strong><p>{message}</p></div>
-              <Button asChild><Link href={adminRecovery ? "/admin/entrar" : "/entrar"}>Entrar na conta <ArrowRight aria-hidden="true" size={16} /></Link></Button>
+              <Button asChild><Link href={adminRecovery ? "/admin/entrar" : "/entrar"}>Entrar na conta</Link></Button>
             </div>
           ) : !tokenReady ? (
             <p className="auth-password-flow-check" role="status">Verificando link de recuperação…</p>
           ) : !token ? (
             <div className="auth-password-flow-unavailable">
               <Message error>Este link está incompleto, expirou ou não contém o código necessário. Abra novamente o e-mail de recuperação ou solicite outro link.</Message>
-              <Button asChild><Link href={adminRecovery ? "/admin/recuperar" : "/recuperar"}>Solicitar novo link <ArrowRight aria-hidden="true" size={16} /></Link></Button>
+              <Button asChild><Link href={adminRecovery ? "/admin/recuperar" : "/recuperar"}>Solicitar novo link</Link></Button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="stack auth-fields" noValidate={false}>

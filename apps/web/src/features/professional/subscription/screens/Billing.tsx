@@ -171,7 +171,6 @@ export function Billing({ userId }: { userId: string }) {
   return (
     <>
       <Header
-        eyebrow="SEU ESPAÇO PROFISSIONAL"
         title="Plano e assinatura"
         description="Consulte seu plano atual e compare limites e recursos disponíveis."
       />
@@ -180,7 +179,6 @@ export function Billing({ userId }: { userId: string }) {
           <Card className="billing-current-card">
             <div className="row spread">
               <div>
-                <div className="eyebrow">PLANO ATUAL</div>
                 <h2>{sub.data.plan_name}</h2>
               </div>
               <Status value={sub.data.status} />
@@ -287,7 +285,6 @@ export function Billing({ userId }: { userId: string }) {
                   <Card key={plan.id} className={`plan-option-card ${isCurrent ? "is-current" : ""}`}>
                     <div className="plan-option-heading">
                       <div>
-                        <div className="eyebrow">PLANO</div>
                         <h3>{plan.name}</h3>
                       </div>
                       {isCurrent && <span className="badge">Plano atual</span>}

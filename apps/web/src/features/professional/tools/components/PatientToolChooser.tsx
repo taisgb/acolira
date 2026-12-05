@@ -46,7 +46,6 @@ export function PatientToolChooser({ onChoose, onCancel }: Props) {
     <section className="patient-tool-chooser" aria-labelledby="patient-tool-chooser-title">
       <div className="patient-tool-chooser-heading">
         <div>
-          <span className="eyebrow">INDICAÇÃO DE ATIVIDADE</span>
           <h2 id="patient-tool-chooser-title">Escolher ferramenta</h2>
           <p>Selecione a ferramenta que deseja indicar ao paciente deste acompanhamento.</p>
         </div>

@@ -22,7 +22,6 @@ export function AdminHome() {
   return (
     <>
       <Header
-        eyebrow="ADMINISTRAÇÃO"
         title="Visão geral"
         description="Indicadores operacionais da plataforma, sem exposição de conteúdo clínico."
       />
@@ -31,7 +30,6 @@ export function AdminHome() {
           <section className="admin-overview-section" aria-labelledby="admin-accounts-title">
             <div className="admin-overview-heading">
               <div>
-                <div className="eyebrow">GESTÃO</div>
                 <h2 id="admin-accounts-title">Contas e vínculos</h2>
               </div>
               <Link href="/admin/users" className="text-link">Gerenciar pessoas</Link>
@@ -49,7 +47,6 @@ export function AdminHome() {
           <section className="admin-overview-section" aria-labelledby="admin-access-title">
             <div className="admin-overview-heading">
               <div>
-                <div className="eyebrow">ACESSO E RECEITA</div>
                 <h2 id="admin-access-title">Assinaturas e acessos</h2>
               </div>
               <Link href="/admin/subscriptions" className="text-link">Gerenciar assinaturas</Link>

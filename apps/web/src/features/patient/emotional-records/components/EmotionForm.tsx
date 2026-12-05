@@ -19,6 +19,7 @@ import { useResource } from "@/shared/hooks/useResource";
 import { getDeviceTimeZone } from "@/lib/time-zone";
 import { newRecordBody } from "@/features/patient/emotional-records/model/record-body";
 import { intensityLabels } from "@/features/patient/emotional-records/model/intensityLabels";
+import { RECORD_CONTEXT_MAX } from "@/features/patient/emotional-records/model/context-limit";
 
 export function EmotionForm({ onSaved }: { onSaved: () => void }) {
   const emotions = useResource<Emotion[]>("/emotions");
@@ -207,11 +208,11 @@ export function EmotionForm({ onSaved }: { onSaved: () => void }) {
                   name="context"
                   value={context}
                   onChange={(e) => setContext(e.target.value)}
-                  maxLength={4000}
+                  maxLength={RECORD_CONTEXT_MAX}
                   placeholder="O que estava acontecendo?"
                 />
               </div>
-              <p id="patient-context-counter" className="patient-context-character-counter">{context.length}/4000 caracteres</p>
+              <p id="patient-context-counter" className="patient-context-character-counter">{context.length}/{RECORD_CONTEXT_MAX} caracteres</p>
               <ContextCategories tags={contextTags} onTags={setContextTags} appearance="record" />
             </div>
           )}

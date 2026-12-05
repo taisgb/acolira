@@ -2,28 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import {
-  Leaf,
-  LayoutDashboard,
-  Home,
-  BookOpen,
-  Sparkles,
-  Target,
-  NotebookPen,
-  Users,
-  HeartHandshake,
-  CreditCard,
-  Settings,
-  LogOut,
-  Menu,
-  X,
-  Activity,
-  Mail,
-  ScrollText,
-  Palette,
-  UserRound,
-  MessageSquareText,
-} from "lucide-react";
+import { History, House, NotebookPen, Sparkles, Target, UserRound } from "lucide-react";
+import { Logo } from "@/shared/ui/Logo";
 import type { User } from "@/lib/types";
 import { Button } from "@/shared/ui/Button/Button";
 import { session } from "@/lib/api";
@@ -106,52 +86,52 @@ export function Shell({
 
   const nav = psych
     ? ([
-        ["/app", "Visão geral", LayoutDashboard],
-        ["/app/pacientes", "Pacientes", Users],
-        ["/app/convites", "Convites", Mail],
-        ["/app/biblioteca", "Biblioteca", BookOpen],
-        ["/app/espaco", "Espaço profissional", Palette],
-        ["/app/assinatura", "Assinatura", CreditCard],
+        ["/app", "Visão geral"],
+        ["/app/pacientes", "Pacientes"],
+        ["/app/convites", "Convites"],
+        ["/app/biblioteca", "Biblioteca"],
+        ["/app/espaco", "Espaço profissional"],
+        ["/app/assinatura", "Assinatura"],
       ] as const)
     : ([
-        ["/app", "Hoje", Home],
-        ["/app/historico", "Histórico", Activity],
-        ["/app/sessao", "Sessão", NotebookPen],
-        ["/app/metas", "Metas", Target],
-        ["/app/ferramentas", "Ferramentas", Sparkles],
+        ["/app", "Início"],
+        ["/app/historico", "Histórico"],
+        ["/app/sessao", "Sessão"],
+        ["/app/metas", "Metas"],
+        ["/app/ferramentas", "Ferramentas"],
       ] as const);
 
   const adminNavSections = [
     {
-      label: "GESTÃO",
+      label: "Gestão",
       items: [
-        ["/admin", "Visão geral", LayoutDashboard],
-        ["/admin/users", "Pessoas", Users],
-        ["/admin/relationships", "Vínculos", HeartHandshake],
-        ["/admin/invitations", "Convites", Mail],
-        ["/admin/feedback", "Feedback do beta", MessageSquareText],
+        ["/admin", "Visão geral"],
+        ["/admin/users", "Pessoas"],
+        ["/admin/relationships", "Vínculos"],
+        ["/admin/invitations", "Convites"],
+        ["/admin/feedback", "Feedback do beta"],
       ] as const,
     },
     {
-      label: "PLANOS E RECEITA",
+      label: "Planos e receita",
       items: [
-        ["/admin/subscriptions", "Assinaturas", CreditCard],
-        ["/admin/financeiro", "Financeiro", CreditCard],
-        ["/admin/plans", "Planos", BookOpen],
+        ["/admin/subscriptions", "Assinaturas"],
+        ["/admin/financeiro", "Financeiro"],
+        ["/admin/plans", "Planos"],
       ] as const,
     },
     {
-      label: "OPERAÇÃO",
+      label: "Operação",
       items: [
-        ["/admin/operacao", "Processamento", Activity],
-        ["/admin/audit", "Auditoria", ScrollText],
+        ["/admin/operacao", "Processamento"],
+        ["/admin/audit", "Auditoria"],
       ] as const,
     },
   ] as const;
 
   const patientMobileNav = [
-    ["/app", "Hoje", Home],
-    ["/app/historico", "Histórico", Activity],
+    ["/app", "Início", House],
+    ["/app/historico", "Histórico", History],
     ["/app/sessao", "Sessão", NotebookPen],
     ["/app/metas", "Metas", Target],
     ["/app/ferramentas", "Ferramentas", Sparkles],
@@ -210,10 +190,7 @@ export function Shell({
               </span>
             </>
           ) : (
-            <>
-              <Leaf />
-              acolira<span>•</span>
-            </>
+            <Logo height={26} />
           )}
         </Link>
         {!patient && (
@@ -226,7 +203,7 @@ export function Shell({
             aria-controls="app-sidebar"
             onClick={() => setOpen(!open)}
           >
-            {open ? <X /> : <Menu />}
+            {open ? "Fechar" : "Menu"}
           </Button>
         )}
       </div>
@@ -259,16 +236,15 @@ export function Shell({
           </Link>
         ) : (
           <Link href={admin ? "/admin" : "/app"} className="brand">
-            <Leaf />
-            acolira<span>•</span>
+            <Logo height={30} tone={brandedPatient ? "green" : "paper"} />
           </Link>
         )}
         <div className="workspace-label">
           {admin
-            ? "ADMINISTRAÇÃO"
+            ? "Administração"
             : psych
-              ? "ESPAÇO PROFISSIONAL"
-              : "MEU ESPAÇO DE CUIDADO"}
+              ? "Espaço profissional"
+              : "Meu espaço de cuidado"}
         </div>
 
         <nav aria-label="Navegação principal">
@@ -276,7 +252,7 @@ export function Shell({
             ? adminNavSections.map((section) => (
                 <div className="sidebar-nav-section" key={section.label}>
                   <div className="sidebar-nav-section-label">{section.label}</div>
-                  {section.items.map(([href, label, Icon]) => {
+                  {section.items.map(([href, label]) => {
                     const active = isActive(href);
                     return (
                       <Link
@@ -286,14 +262,13 @@ export function Shell({
                         aria-current={active ? "page" : undefined}
                         className={active ? "active" : ""}
                       >
-                        <Icon size={19} aria-hidden="true" />
                         <span>{label}</span>
                       </Link>
                     );
                   })}
                 </div>
               ))
-            : nav.map(([href, label, Icon]) => {
+            : nav.map(([href, label]) => {
                 const active = isActive(href);
                 return (
                   <Link
@@ -303,7 +278,6 @@ export function Shell({
                     aria-current={active ? "page" : undefined}
                     className={active ? "active" : ""}
                   >
-                    <Icon size={19} aria-hidden="true" />
                     <span>{label}</span>
                   </Link>
                 );
@@ -312,7 +286,7 @@ export function Shell({
 
         <div className="sidebar-bottom">
           {brandedPatient && (
-            <div className="patient-sidebar-powered-by"><span>Tecnologia</span><strong><Leaf size={16} aria-hidden="true" /> acolira</strong></div>
+            <div className="patient-sidebar-powered-by"><span>Tecnologia</span><strong><Logo height={18} /></strong></div>
           )}
           <Link
             href="/app/conta"
@@ -320,11 +294,11 @@ export function Shell({
             className={`account-link ${isActive("/app/conta") ? "active" : ""}`}
             aria-current={isActive("/app/conta") ? "page" : undefined}
           >
-            <Settings size={18} aria-hidden="true" />
+           
             Perfil e configurações
           </Link>
           <button className="account-link" onClick={logout}>
-            <LogOut size={18} aria-hidden="true" />
+           
             Sair da conta
           </button>
           {error && <small role="alert">{error}</small>}
@@ -369,7 +343,7 @@ export function Shell({
                 className={active ? "active" : ""}
                 aria-current={active ? "page" : undefined}
               >
-                <Icon size={20} aria-hidden="true" />
+                <span className="bottom-nav-icon" aria-hidden="true"><Icon size={21} strokeWidth={active ? 2.3 : 1.8} /></span>
                 <span>{label}</span>
               </Link>
             );

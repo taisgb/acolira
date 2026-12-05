@@ -17,7 +17,6 @@ export function Finance() {
   return (
     <>
       <Header
-        eyebrow="ADMINISTRAÇÃO"
         title="Visão financeira"
         description="Contratos e distribuição das contas por modalidade, sem dados sensíveis de pagamento."
         action={<Button variant="outline" onClick={data.reload}>Atualizar</Button>}
@@ -25,7 +24,6 @@ export function Finance() {
       <Resource {...data} loadingVariant="stats">
         <div className="admin-finance-layout">
           <Card className="admin-finance-primary">
-            <div className="eyebrow">RECEITA CONTRATADA</div>
             <span className="stat-label">MRR contratado</span>
             <strong>{money(data.data?.contractedMrrCents ?? 0)}</strong>
             <p>Valor mensal normalizado das assinaturas pagas ativas.</p>

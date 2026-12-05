@@ -7,6 +7,7 @@ import { EmotionGlyph } from "@/features/emotions/components/EmotionGlyph";
 import { RecordContextCategories } from "@/features/emotions/components/ContextCategories";
 import { Button } from "@/shared/ui/Button/Button";
 import { intensityLabels } from "@/features/patient/emotional-records/model/intensityLabels";
+import { RECORD_CONTEXT_MAX } from "@/features/patient/emotional-records/model/context-limit";
 
 export function RecordEditForm({ record, emotions, saving, onCancel, onSubmit }: { record: RecordItem; emotions: Emotion[]; saving: boolean; onCancel: () => void; onSubmit: (e: FormEvent<HTMLFormElement>) => void }) {
   const [emotionId, setEmotionId] = useState(record.emotionId);
@@ -73,7 +74,7 @@ export function RecordEditForm({ record, emotions, saving, onCancel, onSubmit }:
         <small className="hint">{intensityLabels[editIntensity]} · {editIntensity}/5</small>
       </div>
 
-      <label>Contexto opcional<textarea name="context" defaultValue={record.context || ""} maxLength={4000} /></label>
+      <label>Contexto opcional<textarea name="context" defaultValue={record.context || ""} maxLength={RECORD_CONTEXT_MAX} /></label>
       <RecordContextCategories tags={record.contextTags}/>
       <div className="row record-edit-actions"><Button disabled={saving}>Salvar alterações</Button><Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button></div>
     </form>

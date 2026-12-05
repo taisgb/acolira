@@ -136,7 +136,7 @@
   letter-spacing: 1.7px;
 }
 .patient-premium-home .patient-identity-featured .patient-professional-copy h2 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-size: clamp(30px, 2.8vw, 45px);
   line-height: 1.11;
   font-weight: 400;
@@ -195,7 +195,7 @@
 .patient-premium-home > .page-header h1,
 .patient-premium-home .patient-checkin-card h2,
 .patient-premium-home .patient-recent-block h2 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 400;
   letter-spacing: -.55px;
 }

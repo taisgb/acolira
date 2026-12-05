@@ -1,8 +1,9 @@
 "use client";
+import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Leaf, ShieldCheck } from "lucide-react";
+import { Logo } from "@/shared/ui/Logo";
 import { api, session } from "@/lib/api";
 import type { PublicProfessionalSpace } from "@/lib/types";
 import { accentStyleVars, professionalSlugFromHostname } from "@/features/professional-space/model/professional-space";
@@ -37,24 +38,24 @@ export function Auth({
   const generalLogin = !register && !recovery && !admin;
   const authCopy = admin && !recovery
     ? {
-        eyebrow: "ACESSO ADMINISTRATIVO",
+        eyebrow: "Acesso administrativo",
         title: "Administração",
         description: "Entre com sua conta administrativa e confirme o código de autenticação.",
       }
     : register
       ? {
-          eyebrow: "CRIAR CONTA",
+          eyebrow: "Criar conta",
           title: "Crie seu acesso ao Acolira",
           description: "Leva apenas alguns minutos. Seus dados de acesso ficam vinculados ao perfil escolhido abaixo.",
         }
       : recovery
         ? {
-            eyebrow: "RECUPERAR ACESSO",
+            eyebrow: "Recuperar acesso",
             title: "Redefina sua senha",
             description: "Informe seu e-mail. Se a conta estiver elegível, enviaremos as instruções para continuar.",
           }
         : {
-            eyebrow: "ENTRAR",
+            eyebrow: "Entrar",
             title: "Acesse sua conta",
             description: "Continue seu acompanhamento ou acesse seu espaço profissional.",
           };
@@ -153,7 +154,7 @@ export function Auth({
           <div className="professional-public-actions">
             <Button asChild className="professional-public-primary">
               <Link href="/entrar">
-                Entrar no meu espaço <ArrowRight aria-hidden="true" />
+                Entrar no meu espaço
               </Link>
             </Button>
             <Button
@@ -188,7 +189,7 @@ export function Auth({
       <ProfessionalSpacePublicFrame space={professionalSpace} slug={spaceSlug}>
         <div className="professional-public-divider" />
         <section className="professional-public-access" aria-labelledby="professional-access-title">
-          <span className="professional-public-access-label">ACESSO AO ESPAÇO</span>
+          <span className="professional-public-access-label">Acesso ao espaço</span>
           <h2 id="professional-access-title">Acesse seu espaço</h2>
           <p>Entre com sua conta para continuar seu acompanhamento com segurança.</p>
 
@@ -227,7 +228,7 @@ export function Auth({
             {error && <Message error>{error}</Message>}
             <Button disabled={busy} type="submit" className="professional-public-primary">
               {busy ? "Aguarde…" : "Entrar na conta"}
-              <ArrowRight aria-hidden="true" />
+             
             </Button>
           </form>
 
@@ -243,12 +244,10 @@ export function Auth({
   return (
     <div className={`auth-layout${generalLogin || recovery || register ? " auth-layout--general-login" : ""}${recovery ? " auth-layout--password-recovery" : ""}${register ? " auth-layout--registration" : ""}`} style={authStyle} data-accent={professionalSpace ? "personalized" : undefined}>
       <aside className="auth-story">
-        <Link href="/" className="brand">
-          <Leaf />
-          acolira<span>•</span>
+        <Link href="/" className="brand" aria-label="Acolira — início">
+          <Logo height={34} decorative />
         </Link>
         <div className="story-body">
-          <div className="eyebrow">UM ESPAÇO PARA O QUE VOCÊ SENTE</div>
           <h1>
             Pequenos registros.
             <br />
@@ -258,12 +257,6 @@ export function Auth({
             Entre uma sessão e outra, há uma vida acontecendo. Acolha suas
             emoções e leve o que importa para a conversa.
           </p>
-          <div className="botanical" aria-hidden="true">
-            <div />
-            <div />
-            <div />
-            <span />
-          </div>
         </div>
         <div className="story-footer">
           <ShieldCheck size={18} /> Cuidado começa com privacidade.
@@ -454,7 +447,7 @@ export function Auth({
                     : admin
                     ? "Entrar na administração"
                     : "Entrar"}
-              <ArrowRight />
+             
             </Button>
           </form>
           <div className="auth-switch">

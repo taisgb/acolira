@@ -45,10 +45,10 @@
 .auth-layout--general-login .story-body h1 {
   max-width: 480px;
   margin: 22px 0 22px;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-size: clamp(39px, 3.5vw, 57px);
-  font-weight: 400;
-  letter-spacing: -.048em;
+  font-weight: 500;
+  letter-spacing: -.02em;
   line-height: 1.13;
   color: #253d31;
 }
@@ -72,7 +72,7 @@
   height: 315px;
   opacity: .62;
   pointer-events: none;
-  background: url('/professional-dashboard-botanical.webp') right bottom / contain no-repeat;
+  background: none;
   transform: rotate(-5deg);
 }
 .auth-layout--general-login .botanical > * { display: none; }

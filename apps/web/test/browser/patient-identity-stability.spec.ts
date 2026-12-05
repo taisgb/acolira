@@ -36,7 +36,7 @@ test("slow identity never flashes default brand and survives all patient navigat
     Object.assign(window, { originalSidebar: document.querySelector("#app-sidebar") });
     (window as unknown as { identityObservations: { watchIdentity: boolean } }).identityObservations.watchIdentity = true;
   });
-  for (const name of ["Histórico", "Sessão", "Metas", "Ferramentas", "Hoje"]) {
+  for (const name of ["Histórico", "Sessão", "Metas", "Ferramentas", "Início"]) {
     const calls = state.calls;
     await page.getByRole("navigation", { name: "Navegação principal", exact: true }).getByRole("link", { name, exact: true }).click();
     await expect.poll(() => state.calls).toBe(calls + 1);

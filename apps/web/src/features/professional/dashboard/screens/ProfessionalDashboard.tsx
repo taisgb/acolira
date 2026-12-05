@@ -1,7 +1,7 @@
 "use client";
 
+import { ArrowRight, ChartNoAxesColumnIncreasing, FileText, Mail, UsersRound } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, ChartNoAxesColumnIncreasing, FileText, Leaf, Mail, UsersRound } from "lucide-react";
 import { EmotionGlyph, emotionTone } from "@/features/emotions/components/EmotionGlyph";
 import type { Subscription, User, ProfessionalOverview } from "@/lib/types";
 import { dateBRLabel } from "@/lib/calendar-date";
@@ -112,7 +112,7 @@ function EmotionalTrend({ overview }: { overview: ProfessionalOverview }) {
         <span className="professional-home-period">Últimos 30 dias</span>
       </div>
       {points.length === 0 ? (
-        <div className="professional-home-chart-empty"><Leaf size={21} aria-hidden="true" /><p>Não há registros disponíveis neste período.</p></div>
+        <div className="professional-home-chart-empty"><ChartNoAxesColumnIncreasing size={21} aria-hidden="true" /><p>Não há registros disponíveis neste período.</p></div>
       ) : (
         <div className="professional-home-chart" role="img" aria-label={`Gráfico descritivo da intensidade média, de 1 a 5, em ${points.length} ${points.length === 1 ? "dia com registros" : "dias com registros"} nos últimos 30 dias.`}>
           <svg viewBox={`0 0 ${width} 200`} preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">
@@ -137,7 +137,7 @@ function EmotionalTrend({ overview }: { overview: ProfessionalOverview }) {
 function PlanSummary({ subscription }: { subscription: ReturnType<typeof useResource<Subscription>> }) {
   return (
     <section className="professional-home-aside-section" aria-labelledby="home-plan-title">
-      <h2 className="eyebrow" id="home-plan-title">SEU PLANO</h2>
+      <h2 className="eyebrow" id="home-plan-title">Seu plano</h2>
       <Resource {...subscription} loadingVariant="content">
         {subscription.data && <>
           <div className="professional-home-plan-name">
@@ -189,9 +189,7 @@ export function ProfessionalHomeDashboard({user}: {user: User}) {
   return (
     <div className="professional-home-page">
       <header className="professional-home-hero">
-        <div className="professional-home-botanical" aria-hidden="true" />
         <div className="professional-home-hero-copy">
-          <div className="eyebrow">ESPAÇO PROFISSIONAL</div>
           <h1>Olá, {user.displayName.trim().split(/\s+/)[0]}.</h1>
           <p>Acompanhe seus pacientes e os registros que eles compartilharam.</p>
         </div>

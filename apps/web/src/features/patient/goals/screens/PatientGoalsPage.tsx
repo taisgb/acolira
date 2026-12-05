@@ -232,7 +232,7 @@ export function PatientGoalsPage() {
   return <section className="patient-goals-page pgx" aria-label="Minhas metas">
     <header className="pgx-hero">
       <div>
-        <span className="pgx-eyebrow">Seu acompanhamento</span>
+        
         <h1>{selected ? selected.title : "Minhas metas"}</h1>
         <p>{selected ? "Acompanhe seus registros e pratique no seu ritmo." : "Pequenos passos também fazem parte do seu processo."}</p>
       </div>
@@ -256,13 +256,13 @@ export function PatientGoalsPage() {
             </div>}
           </article>
           {selected.status === "PROPOSED" && <article className="pgx-surface pgx-action-panel">
-            <span className="pgx-eyebrow">Nova proposta</span><h2>Esta meta foi proposta para você</h2>
+            <h2>Esta meta foi proposta para você</h2>
             <p>Ao aceitar, você poderá registrar seu acompanhamento e compartilhar os valores com sua psicóloga.</p>
             <div className="pgx-actions"><button type="button" className="pgx-primary" disabled={busy} onClick={() => void updateStatus(selected,"ACTIVE")}>Aceitar e compartilhar</button><button type="button" className="pgx-secondary" disabled={busy} onClick={() => void updateStatus(selected,"DECLINED")}>Recusar</button></div>
           </article>}
           {selected.status === "ACTIVE" && <article className="pgx-surface pgx-action-panel">
             {isCheckinGoal(selected) ? <GoalDailyCheckin key={selected.id} goal={selected} disabled={busy} afterSave={resource.reload}/> : <>
-              <span className="pgx-eyebrow">Seu registro</span><h2>Como foi sua experiência?</h2>
+              <h2>Como foi sua experiência?</h2>
               {selected.trackingType === "QUALITATIVE" ? <QualitativeForm busy={busy} onSave={body=>mutate(`/care-goals/${selected.id}/observations`,"POST",body)} /> :
               <QuantitativeForm goal={selected} busy={busy} onSave={body=>mutate(`/care-goals/${selected.id}/observations`,"POST",body)} />}
             </>}
@@ -291,18 +291,18 @@ export function PatientGoalsPage() {
         </nav>
         {view === "today" && <div className="pgx-section-layout">
           <div className="pgx-main-column">
-            {pending.length > 0 && <section className="pgx-section"><div className="pgx-section-heading"><div><span className="pgx-eyebrow">Aguardando você</span><h2>Novas propostas <span className="pgx-count">{pending.length}</span></h2></div></div>
+            {pending.length > 0 && <section className="pgx-section"><div className="pgx-section-heading"><div><h2>Novas propostas <span className="pgx-count">{pending.length}</span></h2></div></div>
               <div className="pgx-card-list">{pending.map(goal=><GoalRow key={goal.id} goal={goal} days={days} onOpen={()=>openGoal(goal)} badge="Analisar proposta" />)}</div></section>}
-            <section className="pgx-section"><div className="pgx-section-heading"><div><span className="pgx-eyebrow">Seu dia</span><h2>Para registrar hoje</h2><p>Escolha uma meta e faça seu check-in.</p></div></div>
+            <section className="pgx-section"><div className="pgx-section-heading"><div><h2>Para registrar hoje</h2><p>Escolha uma meta e faça seu check-in.</p></div></div>
               {due.length ? <div className="pgx-card-list">{due.map(goal=><GoalRow key={goal.id} goal={goal} days={days} onOpen={()=>openGoal(goal)} badge="Registrar hoje" />)}</div> : <div className="pgx-empty-inline"><CheckCircle2 size={20}/><p>Não há check-ins diários pendentes no momento.</p></div>}</section>
             {otherActive.length>0 && <section className="pgx-section"><div className="pgx-section-heading"><div><h2>Outros registros</h2><p>Metas que podem ser acompanhadas no seu ritmo.</p></div></div><div className="pgx-card-list">{otherActive.map(goal=><GoalRow key={goal.id} goal={goal} days={days} onOpen={()=>openGoal(goal)} />)}</div></section>}
             {recorded.length>0 && <section className="pgx-section"><div className="pgx-section-heading"><div><h2>Com registro disponível</h2><p>Confira os check-ins já realizados ou as ações concluídas.</p></div></div><div className="pgx-card-list">{recorded.map(goal=><GoalRow key={goal.id} goal={goal} days={days} onOpen={()=>openGoal(goal)} badge="Ver registro" />)}</div></section>}
           </div>
           <aside className="pgx-aside-column"><div className="pgx-surface pgx-help"><div className="pgx-side-heading"><HeartHandshake size={20}/><h2>No seu ritmo</h2></div><p>O acompanhamento não precisa ser perfeito. Dias difíceis e tentativas também fazem parte da sua experiência.</p><div className="pgx-help-note"><Info size={17}/><span>Um dia sem registro não significa que a meta não foi cumprida.</span></div></div></aside>
         </div>}
-        {view === "active" && <section className="pgx-section"><div className="pgx-section-heading"><div><span className="pgx-eyebrow">Seu progresso</span><h2>Em acompanhamento <span className="pgx-count">{active.length}</span></h2><p>Acesse os detalhes de cada meta para ver registros e evolução.</p></div></div>
+        {view === "active" && <section className="pgx-section"><div className="pgx-section-heading"><div><h2>Em acompanhamento <span className="pgx-count">{active.length}</span></h2><p>Acesse os detalhes de cada meta para ver registros e evolução.</p></div></div>
           {active.length ? <div className="pgx-active-grid">{active.map(goal=><GoalRow key={goal.id} goal={goal} days={days} onOpen={()=>openGoal(goal)} detailed />)}</div> : <div className="pgx-empty-inline"><Circle size={18}/><p>Você ainda não tem metas em acompanhamento.</p></div>}</section>}
-        {view === "history" && <section className="pgx-section"><div className="pgx-section-heading"><div><span className="pgx-eyebrow">Seus registros</span><h2>Histórico de acompanhamento</h2><p>Registros anteriores organizados por data, sem uma lista interminável.</p></div></div>
+        {view === "history" && <section className="pgx-section"><div className="pgx-section-heading"><div><h2>Histórico de acompanhamento</h2><p>Registros anteriores organizados por data, sem uma lista interminável.</p></div></div>
           <div className="pgx-surface pgx-history-surface">{allEntries.length ? <>{recordList(allEntries.slice((historyPage-1)*HISTORY_PAGE_SIZE, historyPage*HISTORY_PAGE_SIZE))}<PageNav page={historyPage} total={allEntries.length} pageSize={HISTORY_PAGE_SIZE} onChange={setPage}/></> : <div className="pgx-empty-inline"><Clock3 size={20}/><p>Ainda não há registros no histórico.</p></div>}</div>
           {archived.length>0 && <div className="pgx-archive"><h3>Metas encerradas ou não aceitas</h3><div className="pgx-card-list">{archived.map(goal=><GoalRow key={goal.id} goal={goal} days={days} onOpen={()=>openGoal(goal)}/>)}</div></div>}
         </section>}

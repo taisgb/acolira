@@ -240,7 +240,7 @@ export function PatientAnalytics({ id }: { id: string }) {
 
   return <div className="patient-report-page">
     <div className="report-toolbar">
-      <div><p className="eyebrow">ACOMPANHAMENTO EMOCIONAL</p><h2>Relatório emocional</h2><p className="hint">Síntese dos registros autorizados do paciente no período selecionado.</p></div>
+      <div><h2>Relatório emocional</h2><p className="hint">Síntese dos registros autorizados do paciente no período selecionado.</p></div>
       <div className="report-toolbar-actions">
         <label className="report-period-control">Período
           <select value={period} onChange={(e) => changePeriod(e.target.value)} aria-label="Período do relatório">

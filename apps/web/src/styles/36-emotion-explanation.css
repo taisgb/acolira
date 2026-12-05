@@ -100,3 +100,15 @@
 .emotion-flow .emotion-grid,.emotion-flow .emotion-preview,.emotion-flow .emotion-preview-copy{min-width:0;max-width:100%}
 .emotion-preview-link,.emotion-preview-top strong{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 .emotion-preview-link{flex-shrink:1}
+
+/* Direção Vínculo: rótulos em frase normal, sem caixa-alta nem espaçamento entre letras. */
+.eyebrow, .pgx-eyebrow, .goal-checkin-eyebrow, .care-goals-eyebrow,
+.billing-current-meta span, .admin-table th, .admin-table td::before,
+.account-settings-title, .patient-detail-meta span, .record-context > span,
+.record-context-category-section > span, .tool-source-context-value span,
+.invitation-summary dt, .patient-profile-page .professional-timeline-context strong,
+.patient-activities-v2 .professional-assignment-guidance span {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.eyebrow { font-size: 13px; font-weight: 600; }

@@ -9,7 +9,12 @@ export interface StorageInventory {
 }
 export class StorageCleanupWorker {
  private cursor:string|undefined;
- constructor(private readonly pool:pg.Pool,private readonly storage:PrivateStorage & StorageInventory) {}
+ constructor(private readonly pool:pg.Pool,private readonly storage:PrivateStorage & StorageInventory,private readonly audioRetentionDays=30) {}
+ /** Drops the DB reference of audio older than the retention window and queues the file for deletion. */
+ async expireDueAudio() {
+  const result=await this.pool.query<{expired:number}>('SELECT care_api.expire_due_audio($1,$2) AS expired',[this.audioRetentionDays,50]);
+  return result.rows[0]?.expired??0;
+ }
  async scanPage() {
   const page=await this.storage.listAudio(this.cursor);let staged=0;
   for(const object of page.objects) {

@@ -31,7 +31,7 @@ export const emotionalRecords=appSchema.table('emotional_records',{
 export const sessionItems=appSchema.table('session_items',{
  id:uuid('id').primaryKey(),patientId:uuid('patient_id').notNull().references(()=>patientProfiles.userId),clientGeneratedId:uuid('client_generated_id'),
  type:text('type').$type<'TEXT'|'AUDIO'>().notNull(),textContentEncrypted:jsonb('text_content_encrypted'),audioStorageKey:text('audio_storage_key').unique(),
- audioDurationSeconds:doublePrecision('audio_duration_seconds'),audioSizeBytes:integer('audio_size_bytes'),
+ audioDurationSeconds:doublePrecision('audio_duration_seconds'),audioExpiredAt:timestamp('audio_expired_at',{withTimezone:true}),audioLegalHold:boolean('audio_legal_hold').notNull().default(false),audioSizeBytes:integer('audio_size_bytes'),
  authoredAt:timestamp('authored_at',{withTimezone:true}).notNull().defaultNow(),version:integer('version').notNull().default(1),
  createdAt:created(),updatedAt:updated(),deletedAt:timestamp('deleted_at',{withTimezone:true}),
 },t=>[unique('session_client_unique').on(t.patientId,t.clientGeneratedId),check('session_version',sql`${t.version}>0`)]).enableRLS();

@@ -154,14 +154,13 @@ export function Account({
   return (
     <>
       <Header
-        eyebrow="SEU ACESSO, SUAS ESCOLHAS"
         title="Perfil e configurações"
         description={
           admin
             ? "Gerencie seus dados e a segurança do acesso administrativo."
             : psych
               ? "Conta profissional, privacidade, segurança e suporte."
-              : "Conta, acompanhamento, privacidade, segurança e suporte."
+              : "Seus dados, segurança e quem acompanha você."
         }
       />
 
@@ -226,7 +225,6 @@ export function Account({
 
       <section className="account-details-section" aria-labelledby="account-details-title">
         <div className="account-section-heading">
-          <span className="eyebrow">DADOS DA CONTA</span>
           <h2 id="account-details-title">Informações pessoais</h2>
           <p>Revise e atualize seus dados de acesso sem deixar informações sensíveis expostas o tempo todo.</p>
         </div>

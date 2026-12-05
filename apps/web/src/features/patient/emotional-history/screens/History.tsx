@@ -10,7 +10,6 @@ export function History() {
   return (
     <div className="patient-history-page">
       <Header
-        eyebrow="MINHA JORNADA"
         title="Meu histórico"
         description="Reveja seus registros em ordem cronológica e perceba o que esteve mais presente."
         action={

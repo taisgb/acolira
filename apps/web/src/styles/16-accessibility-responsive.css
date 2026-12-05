@@ -25,7 +25,6 @@ html {
 }
 
 /* Navigation labels must remain legible even in dense operational areas. */
-.workspace-label,
 .sidebar-nav-section-label {
   font-size: 10px;
 }
@@ -263,4 +262,5 @@ html {
 .tool-source-context-value span {
   font-size: 10px;
 }
+
 

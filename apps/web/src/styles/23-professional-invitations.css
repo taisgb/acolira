@@ -1,7 +1,7 @@
 /* Acolira / Psychologist invitations — email-only, Quiet Clinical. */
 .professional-invites { width:100%; max-width:1320px; min-width:0; margin-inline:auto; padding-bottom:32px; display:grid; gap:20px; }
 .professional-invites-hero { position:relative; isolation:isolate; min-height:162px; display:flex; align-items:center; overflow:hidden; }
-.professional-invites-hero-art {position:absolute; inset:0 0 0 auto; width:min(550px,48%); background:url('/professional-dashboard-botanical.webp') right center / contain no-repeat; opacity:.75; z-index:-1; -webkit-mask-image:linear-gradient(to right,transparent,black 25%);mask-image:linear-gradient(to right,transparent,black 25%);pointer-events:none;}
+.professional-invites-hero-art {position:absolute; inset:0 0 0 auto; width:min(550px,48%); background: none; opacity:.75; z-index:-1; -webkit-mask-image:linear-gradient(to right,transparent,black 25%);mask-image:linear-gradient(to right,transparent,black 25%);pointer-events:none;}
 .professional-invites-hero-copy {position:relative;z-index:1;max-width:72%;}
 .professional-invites-hero .eyebrow {display:block; margin-bottom:11px;letter-spacing:.14em;}
 .professional-invites-hero h1 {font-size:clamp(29px,3vw,39px);color:#17382e; font-weight:650; letter-spacing:-.025em;line-height:1.12;margin:0 0 10px;}

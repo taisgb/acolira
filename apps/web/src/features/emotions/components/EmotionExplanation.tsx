@@ -173,7 +173,7 @@ export function EmotionExplanation({
                 >
                   <EmotionFace
                     code={faceCode ?? "TRANQUILITY"}
-                    size={72}
+                    size={84}
                   />
                 </span>
 

@@ -22,7 +22,7 @@
   z-index: -1;
   inset: 0 0 0 auto;
   width: min(47%, 590px);
-  background: url('/professional-dashboard-botanical.webp') right center / contain no-repeat;
+  background: none;
   opacity: .8;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 36%);

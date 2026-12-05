@@ -22,14 +22,18 @@ export function Button({
   variant,
   size,
   asChild = false,
+  loading = false,
+  disabled,
   ...props
 }: React.ComponentProps<"button"> &
-  VariantProps<typeof variants> & { asChild?: boolean }) {
+  VariantProps<typeof variants> & { asChild?: boolean; loading?: boolean }) {
   const Comp = asChild ? Slot : "button";
   return (
     <Comp
       data-slot="button"
       className={cn(variants({ variant, size, className }))}
+      aria-busy={loading || undefined}
+      disabled={asChild ? undefined : disabled || loading}
       {...props}
     />
   );

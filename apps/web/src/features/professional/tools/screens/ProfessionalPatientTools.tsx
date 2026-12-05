@@ -118,7 +118,6 @@ export function ProfessionalPatientTools({ patientId }: { patientId: string }) {
     <div className="professional-tools-view patient-activities-v2">
       <header className="patient-activities-intro">
         <div>
-          <div className="eyebrow">ACOMPANHAMENTO TERAPÊUTICO</div>
           <h2>Atividades do paciente</h2>
           <p>Consulte as indicações, acompanhe as atividades realizadas e acesse os materiais compartilhados.</p>
         </div>

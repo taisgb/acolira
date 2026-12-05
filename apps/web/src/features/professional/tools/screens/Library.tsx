@@ -35,7 +35,6 @@ export function Library() {
     <div className="library-page">
       <div className="library-page-hero">
         <Header
-          eyebrow="RECURSOS PARA O ACOMPANHAMENTO"
           title="Biblioteca Terapêutica"
           description="Encontre ferramentas de acordo com o objetivo do acompanhamento."
         />

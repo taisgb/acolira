@@ -319,3 +319,12 @@
 /* Limite de plano é informativo, não uma falha de carregamento. */
 .plan-unavailable { border-color: var(--border); background: var(--surface, #fff); }
 .plan-unavailable .error-state-icon { color: var(--muted); background: transparent; }
+
+.notice.success {
+  border-color: color-mix(in srgb, var(--ds-feedback-positive) 35%, white);
+  background: color-mix(in srgb, var(--ds-feedback-positive) 10%, white);
+}
+.notice.warning {
+  border-color: color-mix(in srgb, var(--ds-feedback-warning) 40%, white);
+  background: var(--ds-feedback-warning-soft);
+}

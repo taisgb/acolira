@@ -73,28 +73,28 @@ describe.sequential('SaaS billing and sessionItems content',()=>{
  it('reports patient audio capability from active professional entitlements without exposing billing data',async()=>{
   const psych=await user(),patient=await user('PATIENT');
   let response=await req(patient,'GET','/api/v1/session-items/capabilities');
-  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false,canManageDiscussion:true});expect(response.headers['cache-control']).toBe('private, no-store');
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false,canManageDiscussion:true,audioDailyLimit:1,audioUsedToday:0});expect(response.headers['cache-control']).toBe('private, no-store');
   expect(response.body).not.toMatch(/plan|price|subscription|billing/i);
 
   await link(psych,patient);
   response=await req(patient,'GET','/api/v1/session-items/capabilities');
-  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false,canManageDiscussion:true});
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false,canManageDiscussion:true,audioDailyLimit:1,audioUsedToday:0});
 
   await activate(psych,'PROFESSIONAL');
   response=await req(patient,'GET','/api/v1/session-items/capabilities');
-  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true,canManageDiscussion:true});
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true,canManageDiscussion:true,audioDailyLimit:1,audioUsedToday:0});
 
   await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='ESSENTIAL') WHERE psychologist_id=$1",[psych.id]);
   response=await req(patient,'GET','/api/v1/session-items/capabilities');
-  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false,canManageDiscussion:true});
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:false,canManageDiscussion:true,audioDailyLimit:1,audioUsedToday:0});
 
   await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='GUEST'),status='GUEST',amount=0,billing_cycle=NULL,current_period_start=NULL,current_period_end=NULL WHERE psychologist_id=$1",[psych.id]);
   response=await req(patient,'GET','/api/v1/session-items/capabilities');
-  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true,canManageDiscussion:true});
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true,canManageDiscussion:true,audioDailyLimit:1,audioUsedToday:0});
 
   await db.admin.query("UPDATE app.subscriptions SET plan_id=(SELECT id FROM app.plans WHERE code='BETA'),status='BETA',amount=0,billing_cycle=NULL,current_period_start=NULL,current_period_end=NULL WHERE psychologist_id=$1",[psych.id]);
   response=await req(patient,'GET','/api/v1/session-items/capabilities');
-  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true,canManageDiscussion:true});
+  expect(response.statusCode,response.body).toBe(200);expect(response.json()).toEqual({canCreateAudio:true,canManageDiscussion:true,audioDailyLimit:1,audioUsedToday:0});
 
   expect((await req(psych,'GET','/api/v1/session-items/capabilities')).statusCode).toBe(403);
  });

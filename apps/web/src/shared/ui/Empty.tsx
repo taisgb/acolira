@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { Leaf } from "lucide-react";
+import { Logo } from "@/shared/ui/Logo";
 
 export function Empty({
   title,
@@ -16,7 +16,7 @@ export function Empty({
   return (
     <div className={`empty ${compact ? "is-compact" : ""}`}>
       <span className="empty-icon" aria-hidden="true">
-        <Leaf size={compact ? 21 : 25} />
+        <Logo variant="symbol" height={compact ? 20 : 24} decorative />
       </span>
       <div className="empty-copy">
         <h3>{title}</h3>

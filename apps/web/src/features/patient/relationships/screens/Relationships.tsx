@@ -55,7 +55,6 @@ export function Relationships({ embedded = false }: { embedded?: boolean }) {
   return (
     <>
       {!embedded && <Header
-        eyebrow="VÍNCULOS E CONSENTIMENTOS"
         title="Meu acompanhamento"
         description="Você decide sobre o compartilhamento do seu histórico anterior."
       />}

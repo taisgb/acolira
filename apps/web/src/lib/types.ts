@@ -100,6 +100,9 @@ export type SessionItem = {
   authoredAt: string;
   version: number;
   discussedAt?: string | null;
+  /** Áudio removido após o período de armazenamento. */
+  audioExpired?: boolean;
+  audioExpiresAt?: string | null;
 };
 export type Patient = {
   id: string;

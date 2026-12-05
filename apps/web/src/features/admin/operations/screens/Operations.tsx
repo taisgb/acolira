@@ -46,7 +46,6 @@ export function Operations() {
   return (
     <>
       <Header
-        eyebrow="ADMINISTRAÇÃO"
         title="Processamento"
         description="Saúde dos processos e das filas executadas em segundo plano."
         action={
@@ -65,7 +64,6 @@ export function Operations() {
         <section className="admin-operation-panel" aria-labelledby="admin-workers-title">
           <div className="admin-operation-heading">
             <div>
-              <div className="eyebrow">PROCESSOS</div>
               <h2 id="admin-workers-title">Workers</h2>
               <p>Instâncias responsáveis por e-mails, cobrança e tarefas de manutenção.</p>
             </div>
@@ -113,7 +111,6 @@ export function Operations() {
         <section className="admin-operation-panel" aria-labelledby="admin-queues-title">
           <div className="admin-operation-heading">
             <div>
-              <div className="eyebrow">FILAS</div>
               <h2 id="admin-queues-title">Estado das filas</h2>
               <p>Volume atual de tarefas pendentes, em execução, concluídas ou que exigem revisão.</p>
             </div>

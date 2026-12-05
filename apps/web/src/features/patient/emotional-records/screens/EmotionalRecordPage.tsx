@@ -12,7 +12,7 @@ export function EmotionalRecordPage() {
   const [saved, setSaved] = useState(false);
   return (
     <div className="patient-focus-page">
-      <Header eyebrow="UM MOMENTO PARA VOCÊ" title="Registrar emoção" description="Um passo de cada vez." />
+      <Header title="Registrar emoção" description="Um passo de cada vez." />
       <Card className="emotion-flow-card">
         {saved ? (
           <div className="stack record-success">

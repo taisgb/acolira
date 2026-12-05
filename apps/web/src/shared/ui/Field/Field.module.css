@@ -1,0 +1,8 @@
+.field { display: grid; gap: 6px; }
+.label { font-size: 14px; font-weight: 600; }
+.control { min-height: 44px; padding: 10px 14px; border: 1px solid var(--ds-border-default); border-radius: 10px; background: #fff; color: var(--ds-text-default); font: 400 15px var(--font-body), system-ui, sans-serif; width: 100%; box-sizing: border-box; }
+.control:focus-visible { outline: 2px solid var(--ds-action-primary); outline-offset: 1px; }
+.area { min-height: 110px; resize: vertical; }
+.invalid { border-color: var(--ds-feedback-danger); }
+.hint { font-size: 13px; color: var(--ds-text-muted); }
+.error { font-size: 13px; color: var(--ds-feedback-danger); }

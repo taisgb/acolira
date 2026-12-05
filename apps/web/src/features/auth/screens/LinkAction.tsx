@@ -111,7 +111,6 @@ export function LinkAction({
         <div className="link-action-heading">
           <span className="link-action-icon" aria-hidden="true"><ActionIcon size={22} /></span>
           <div>
-            <div className="eyebrow">ACOLIRA</div>
             <h1 id="link-action-title">{titles[kind]}</h1>
             <p>{descriptions[kind] || "Confirme a ação para continuar."}</p>
           </div>

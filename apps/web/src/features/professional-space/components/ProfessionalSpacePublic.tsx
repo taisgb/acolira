@@ -1,31 +1,12 @@
 "use client";
 
+import { CalendarDays, Globe2, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { CalendarDays, Globe2, Leaf, MessageCircle } from "lucide-react";
+import { Logo } from "@/shared/ui/Logo";
 import type { PublicProfessionalSpace } from "@/lib/types";
 import { accentStyleVars } from "@/features/professional-space/model/professional-space";
 
-
-function InstagramMark() {
-  return (
-    <svg
-      width="19"
-      height="19"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect width="18" height="18" x="3" y="3" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37Z" />
-      <path d="M17.5 6.5h.01" />
-    </svg>
-  );
-}
 
 type ProfessionalSpacePublicFrameProps = {
   space: PublicProfessionalSpace;
@@ -64,7 +45,6 @@ function ProfessionalIdentity({
           <span>{space.spaceName.slice(0, 2).toUpperCase()}</span>
         )}
       </div>
-      <div className="professional-public-eyebrow">ESPAÇO PROFISSIONAL</div>
       {preview ? <h2>{space.spaceName}</h2> : <h1>{space.spaceName}</h1>}
       <p className="professional-public-owner">
         Acompanhamento com {space.professionalName}
@@ -88,21 +68,19 @@ function ProfessionalLinks({ space }: { space: PublicProfessionalSpace }) {
       ? { href: space.whatsappUrl, label: "WhatsApp", icon: <MessageCircle size={19} aria-hidden="true" /> }
       : null,
     space.instagramUrl
-      ? { href: space.instagramUrl, label: "Instagram", icon: <InstagramMark /> }
+      ? { href: space.instagramUrl, label: "Instagram" }
       : null,
   ].filter(link => { if (!link) return false; try { return new URL(link.href).protocol === "https:"; } catch { return false; } }) as Array<{
     href: string;
     label: string;
-    icon: ReactNode;
   }>;
 
   if (!links.length) return null;
 
   return (
     <nav className="professional-public-links" aria-label="Links profissionais">
-      {links.map(({ href, label, icon }) => (
+      {links.map(({ href, label }) => (
         <a key={label} href={href} target="_blank" rel="noopener noreferrer">
-          {icon}
           <span>{label}</span>
         </a>
       ))}
@@ -127,8 +105,7 @@ export function ProfessionalSpacePublicFrame({
     <div className={`professional-public-page${preview ? " is-preview" : ""}${showLinks ? " is-presentation" : ""}`} style={style} data-accent="personalized">
       <header className="professional-public-topbar">
         <Link href="/" className="brand professional-public-brand" aria-label="Acolira">
-          <Leaf aria-hidden="true" />
-          acolira<span>•</span>
+          <Logo height={28} decorative />
         </Link>
         <span className="professional-public-topline">
           TECNOLOGIA A SERVIÇO DO CUIDADO
@@ -138,10 +115,6 @@ export function ProfessionalSpacePublicFrame({
       <LayoutTag className="professional-public-layout">
         <section className="professional-public-story" aria-label="Acolira">
           <div className="professional-public-story-copy">
-            <div className="professional-public-kicker">
-              <span aria-hidden="true" />
-              ESPAÇO PROFISSIONAL
-            </div>
             <h2>
               Um espaço
               <br />
@@ -175,8 +148,8 @@ export function ProfessionalSpacePublicFrame({
             {children}
 
             <div className="professional-public-powered">
-              <Leaf size={16} aria-hidden="true" />
-              <span>Tecnologia Acolira</span>
+              <span>Tecnologia</span>
+              <Logo height={16} />
             </div>
           </div>
         </section>

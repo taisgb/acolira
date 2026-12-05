@@ -1,6 +1,6 @@
 /* Botanically anchored header, shared visual direction with the professional pages. */
 .library-page .library-page-hero { position: relative; overflow: hidden; min-height: 190px; display: flex; align-items: center; margin-bottom: 10px; isolation: isolate; }
-.library-page .library-page-hero::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 auto; width: min(47%, 530px); background: url("/professional-dashboard-botanical.webp") no-repeat right center / cover; -webkit-mask-image: linear-gradient(to right, transparent, black 42%); mask-image: linear-gradient(to right, transparent, black 42%); opacity: .75; pointer-events: none; }
+.library-page .library-page-hero::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 auto; width: min(47%, 530px); background: none; -webkit-mask-image: linear-gradient(to right, transparent, black 42%); mask-image: linear-gradient(to right, transparent, black 42%); opacity: .75; pointer-events: none; }
 .library-page .library-page-hero .page-header { margin: 0; padding: 22px 0; position: relative; z-index: 1; }
 .library-page .library-page-hero .page-header-copy { max-width: 700px; }
 @media(max-width: 680px) { .library-page .library-page-hero { min-height: 145px; } .library-page .library-page-hero::before { opacity: .2; width: 60%; } }
@@ -25,3 +25,5 @@
 @media (max-width: 800px) { .library-page .library-search-field { max-width: none; } }
 @media (max-width: 680px) { .library-page .library-objective-card { min-height: 0; padding: 18px; } .library-page .library-objective-filters button { min-height: 38px; } }
 @media (prefers-reduced-motion: reduce) { .library-page * { scroll-behavior: auto; } }
+
+.library-detail-meta { margin: 0 0 6px; font-size: 14px; color: var(--ds-text-muted); }

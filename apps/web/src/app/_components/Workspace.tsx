@@ -121,7 +121,6 @@ export function Workspace() {
     return (
       <main id="conteudo" tabIndex={-1} className="content narrow">
         <Header
-          eyebrow="ESPAÇO PROFISSIONAL"
           title="Sua conta ainda não está vinculada a este espaço"
           description="Você entrou com uma conta que não possui vínculo ativo com este Espaço Profissional."
         />
@@ -200,9 +199,8 @@ export function Workspace() {
       content = (
         <>
           <Header
-            eyebrow="PARA A PRÓXIMA CONVERSA"
-            title="Próxima sessão"
-            description="Um espaço para guardar o que você quer conversar."
+            title="Para a próxima sessão"
+            description="Registros que deseja levar para conversar na terapia. Todos os registros são compartilhados com seu terapeuta."
           />
           <SessionItems />
         </>

@@ -251,7 +251,6 @@ export function ProfessionalSpaceSettings({ professionalName }: { professionalNa
   return (
     <div className="professional-space-editor">
       <Header
-        eyebrow="IDENTIDADE PROFISSIONAL"
         title="Seu espaço profissional no Acolira"
         description="Crie um ambiente próprio para seus pacientes dentro do Acolira, mantendo a estrutura, a segurança e a identidade da plataforma."
       />

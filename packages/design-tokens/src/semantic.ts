@@ -1,4 +1,4 @@
-import { base, sagePalette, white } from "./primitives";
+import { base, brandDot, brandGreen, brandNight, brandPaper, sagePalette, white } from "./primitives";
 
 /** Tokens semânticos canônicos = valores atuais do mobile (colors em apps/mobile/src/theme/tokens.ts). */
 export const semantic = {
@@ -23,6 +23,13 @@ export const semantic = {
     primaryPressed: sagePalette.pressed,
     primarySoft: sagePalette.soft,
     primaryFaint: sagePalette.faint,
+  },
+  /** Identidade Vínculo. Fixas: nunca mudam com o tema da psicóloga. */
+  brand: {
+    green: brandGreen,
+    night: brandNight,
+    paper: brandPaper,
+    amber: brandDot,
   },
   feedback: {
     danger: base.wine,

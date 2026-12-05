@@ -98,8 +98,7 @@ export function PatientTools() {
   return (
     <div className="patient-tools-page patient-tools-redesign">
       <Header
-        eyebrow="FERRAMENTAS"
-        title="Práticas e atividades"
+        title="Práticas para o seu momento"
         description="Escolha uma prática para este momento ou acompanhe o que já foi indicado para você."
       />
 
@@ -157,8 +156,7 @@ export function PatientTools() {
           <section className="patient-tool-section" aria-labelledby="self-guided-tools-title">
             <div className="patient-tool-section-heading">
               <div>
-                <div className="eyebrow">PRÁTICAS AUTOGUIADAS</div>
-                <h2 id="self-guided-tools-title">Práticas para o seu momento</h2>
+                <h2 id="self-guided-tools-title">Práticas autoguiadas</h2>
               </div>
               <p>Exercícios que você pode iniciar por conta própria, no seu ritmo.</p>
             </div>
@@ -232,7 +230,7 @@ export function PatientTools() {
         <div id="patient-tools-panel-assigned" role="tabpanel" aria-labelledby="patient-tools-tab-assigned" className="patient-tools-tab-panel">
           <section className="patient-tool-section" aria-labelledby="assigned-tools-title">
             <div className="patient-tool-section-heading">
-              <div><div className="eyebrow">INDICADAS PARA VOCÊ</div><h2 id="assigned-tools-title">Atividades indicadas</h2></div>
+              <div><h2 id="assigned-tools-title">Atividades indicadas</h2></div>
               <p>Indicações recebidas e sessões em andamento, sem misturar as práticas autoguiadas.</p>
             </div>
             <Resource {...assignments} loadingVariant="list">
@@ -331,7 +329,7 @@ export function PatientTools() {
         <div id="patient-tools-panel-completed" role="tabpanel" aria-labelledby="patient-tools-tab-completed" className="patient-tools-tab-panel">
           <section className="patient-tool-section" aria-labelledby="patient-tool-completed-title">
             <div className="patient-tool-section-heading">
-              <div><div className="eyebrow">SEU HISTÓRICO DE ATIVIDADES</div><h2 id="patient-tool-completed-title">Atividades concluídas</h2></div>
+              <div><h2 id="patient-tool-completed-title">Atividades concluídas</h2></div>
               <p>Práticas breves ficam no histórico por data. Respostas e materiais gerados continuam disponíveis para consulta.</p>
             </div>
             <Resource {...sessions} loadingVariant="list">
